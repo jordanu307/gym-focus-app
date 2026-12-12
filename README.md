@@ -2,6 +2,8 @@
 
 Step 1 of a gym focus app: a single web page that uses the phone camera to count squats, so I can measure how accurate camera-based rep counting is before building anything else.
 
+**Try it:** https://jordanu307.github.io/gym-focus-app/
+
 ## What it does
 
 - Tracks your body with Google's MediaPipe Pose Landmarker, right in the browser (no server, nothing uploaded)
