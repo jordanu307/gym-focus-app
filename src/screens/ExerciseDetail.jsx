@@ -1,0 +1,89 @@
+import { useState } from "react";
+import { Screen } from "../components/Sheet.jsx";
+import Thumb from "../components/Thumb.jsx";
+import { ProgressLine } from "../components/Charts.jsx";
+import { useStore } from "../lib/store.js";
+import { findExercise, fullName, MUSCLES } from "../data/exercises.js";
+import { exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
+import { setText } from "./WorkoutDetail.jsx";
+
+const CHARTS = {
+  weight: [
+    { id: "bestE1rm", label: "Est. 1RM" },
+    { id: "heaviest", label: "Heaviest" },
+    { id: "volume", label: "Volume" },
+  ],
+  reps: [{ id: "mostReps", label: "Most reps" }],
+  time: [],
+};
+
+// Records, a progress chart and every session for one exercise.
+export default function ExerciseDetail({ id, onBack, nav }) {
+  const { workouts, customExercises, profile } = useStore();
+  const e = findExercise(id, customExercises);
+  const u = profile.unit;
+  const r = records(workouts, id, u);
+  const hist = exerciseHistory(workouts, id, u);
+  const charts = CHARTS[e.kind];
+  const [metric, setMetric] = useState(charts[0]?.id);
+  const fmt = (v) => (metric === "mostReps" ? `${v} reps` : `${fmtNum(v)} ${u}`);
+
+  return (
+    <Screen title="" label={fullName(e)} onBack={onBack}>
+      <div className="ex-hero">
+        <Thumb e={e} size={72} />
+        <div>
+          <h1 className="display-md">{e.name}</h1>
+          <p className="ex-tags">
+            <span className="tag"><i className={"dot bg-" + e.muscle} />{MUSCLES.find((m) => m.id === e.muscle)?.name}</span>
+            {e.equipment && <span className="tag">{e.equipment}</span>}
+          </p>
+        </div>
+      </div>
+
+      {!r.sessions ? (
+        <p className="muted pad">You haven't logged this exercise yet. Your records and a progress chart show up here after you do.</p>
+      ) : (
+        <>
+          <dl className="stat-grid">
+            {e.kind === "weight" && <>
+              <div><dt>Heaviest</dt><dd>{fmtWeight(r.heaviest)}<small>{u}</small></dd></div>
+              <div><dt>Best est. 1RM</dt><dd>{fmtNum(r.bestE1rm)}<small>{u}</small></dd></div>
+              <div><dt>Best set volume</dt><dd>{fmtNum(r.bestSetVolume)}<small>{u}</small></dd></div>
+            </>}
+            {e.kind !== "time" && <div><dt>Most reps</dt><dd>{r.mostReps}</dd></div>}
+            {e.kind === "time" && <div><dt>Longest</dt><dd>{fmtClock(r.longest * 1000)}</dd></div>}
+            <div><dt>Workouts</dt><dd>{r.sessions}</dd></div>
+          </dl>
+
+          {charts.length > 0 && (
+            <div className="card">
+              {charts.length > 1 && (
+                <div className="seg-chips top" role="tablist">
+                  {charts.map((c) => <button key={c.id} role="tab" aria-selected={metric === c.id} className={"chip" + (metric === c.id ? " solid" : "")} onClick={() => setMetric(c.id)}>{c.label}</button>)}
+                </div>
+              )}
+              <ProgressLine points={hist.map((h) => ({ at: h.at, value: h[metric] }))} format={fmt} />
+            </div>
+          )}
+
+          <h2 className="section-title">History</h2>
+          <ul className="history">
+            {[...hist].reverse().map((h) => {
+              const w = workouts.find((x) => x.id === h.id);
+              return (
+                <li key={h.id}>
+                  <button onClick={() => nav.workout(h.id)}>
+                    <span className="hist-head"><b>{w?.title}</b><span className="muted small">{new Date(h.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span></span>
+                    <span className="hist-sets">{h.sets.map((s, i) => <span key={i}>{setText(s, e.kind, h.unit)}</span>)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {e.kind === "weight" && <p className="muted small">Est. 1RM is your estimated one-rep max: weight × (1 + reps ÷ 30), the Epley formula.</p>}
+        </>
+      )}
+    </Screen>
+  );
+}

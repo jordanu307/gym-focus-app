@@ -1,76 +1,233 @@
-// Numbers for the profile and leaderboard, worked out from saved sessions.
-export const sessionMs = (s) => (s.endedAt || s.startedAt) - s.startedAt;
-export const setReps = (set) => set.actual ?? set.counted;
-export const sessionReps = (s) => s.sets.reduce((n, set) => n + setReps(set), 0);
-export const sessionVolume = (s) => s.sets.reduce((n, set) => n + setReps(set) * (set.weight || 0), 0);
+// Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
+export const LB_PER_KG = 2.20462;
 
-export function sessionQuality(s) {
-  const reps = s.sets.flatMap((set) => set.reps || []);
-  if (!reps.length) return null;
-  return Math.round(reps.reduce((n, r) => n + r.score, 0) / reps.length);
+export function convert(w, from, to) {
+  if (w == null || from === to) return w;
+  const v = from === "kg" ? w * LB_PER_KG : w / LB_PER_KG;
+  return Math.round(v * 10) / 10;
 }
 
-export function focusPct(s) {
-  const total = sessionMs(s);
-  if (!total) return 100;
-  return Math.max(0, Math.round(100 * (1 - (s.awayMs || 0) / total)));
+export const isWork = (set) => set.done && set.type !== "warmup";
+
+// Estimated one-rep max (Epley formula).
+export function e1rm(weight, reps) {
+  if (!weight || !reps) return 0;
+  return reps === 1 ? weight : weight * (1 + reps / 30);
 }
 
-const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+// Volume in `unit`: weight × reps of completed working sets.
+export function workoutVolume(w, unit = w.unit) {
+  let v = 0;
+  for (const ex of w.exercises) for (const s of ex.sets) if (isWork(s) && s.weight && s.reps) v += convert(s.weight, w.unit, unit) * s.reps;
+  return Math.round(v);
+}
 
-export function streakDays(sessions, now = new Date()) {
-  const days = new Set(sessions.map((s) => dayKey(new Date(s.startedAt))));
+export const doneSets = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0);
+export const workoutReps = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter(isWork).reduce((m, s) => m + (s.reps || 0), 0), 0);
+export const workoutMs = (w) => (w.endedAt || Date.now()) - w.startedAt;
+
+// The sets you did for this exercise last time (most recent finished workout that has it).
+export function previousSets(workouts, exId, before = Infinity) {
+  const past = workouts.filter((w) => w.startedAt < before).sort((a, b) => b.startedAt - a.startedAt);
+  for (const w of past) {
+    const ex = w.exercises.find((e) => e.exId === exId && e.sets.some((s) => s.done));
+    if (ex) return { unit: w.unit, sets: ex.sets.filter((s) => s.done) };
+  }
+  return null;
+}
+
+// Best numbers ever for an exercise, in `unit`.
+export function records(workouts, exId, unit) {
+  const r = { heaviest: 0, bestE1rm: 0, bestSetVolume: 0, mostReps: 0, longest: 0, sessions: 0 };
+  for (const w of workouts) {
+    const ex = w.exercises.filter((e) => e.exId === exId);
+    if (!ex.length) continue;
+    r.sessions++;
+    for (const e of ex) for (const s of e.sets) {
+      if (!isWork(s)) continue;
+      const wt = convert(s.weight || 0, w.unit, unit);
+      r.heaviest = Math.max(r.heaviest, wt);
+      r.bestE1rm = Math.max(r.bestE1rm, e1rm(wt, s.reps));
+      r.bestSetVolume = Math.max(r.bestSetVolume, wt * (s.reps || 0));
+      r.mostReps = Math.max(r.mostReps, s.reps || 0);
+      r.longest = Math.max(r.longest, s.seconds || 0);
+    }
+  }
+  return r;
+}
+
+// New records set in `w` compared with everything before it.
+export function findPRs(w, history) {
+  const before = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt);
+  const out = [];
+  const ids = [...new Set(w.exercises.map((e) => e.exId))];
+  for (const exId of ids) {
+    const old = records(before, exId, w.unit);
+    if (!old.sessions) continue; // first time doing it isn't a record
+    const now = records([w], exId, w.unit);
+    if (now.heaviest > old.heaviest) out.push({ exId, kind: "heaviest", value: now.heaviest });
+    if (now.bestE1rm > old.bestE1rm + 0.01) out.push({ exId, kind: "e1rm", value: Math.round(now.bestE1rm) });
+    if (now.bestSetVolume > old.bestSetVolume) out.push({ exId, kind: "volume", value: Math.round(now.bestSetVolume) });
+    if (!now.heaviest && now.mostReps > old.mostReps) out.push({ exId, kind: "reps", value: now.mostReps });
+    if (now.longest > old.longest) out.push({ exId, kind: "time", value: now.longest });
+  }
+  return out;
+}
+
+export const PR_LABELS = { heaviest: "Heaviest weight", e1rm: "Best est. 1RM", volume: "Best set volume", reps: "Most reps", time: "Longest" };
+
+// Per-session history for one exercise, oldest first.
+export function exerciseHistory(workouts, exId, unit) {
+  return workouts
+    .filter((w) => w.exercises.some((e) => e.exId === exId))
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((w) => {
+      const sets = w.exercises.filter((e) => e.exId === exId).flatMap((e) => e.sets.filter((s) => s.done));
+      const work = sets.filter((s) => s.type !== "warmup");
+      const conv = (s) => convert(s.weight || 0, w.unit, unit);
+      return {
+        id: w.id, at: w.startedAt, sets,
+        unit: w.unit,
+        heaviest: Math.max(0, ...work.map(conv)),
+        bestE1rm: Math.round(Math.max(0, ...work.map((s) => e1rm(conv(s), s.reps)))),
+        mostReps: Math.max(0, ...work.map((s) => s.reps || 0)),
+        volume: Math.round(work.reduce((n, s) => n + conv(s) * (s.reps || 0), 0)),
+      };
+    });
+}
+
+export const weekStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); };
+
+// Last `n` weeks (oldest first): { start, workouts, ms, volume, reps }
+export function weeks(workouts, n = 8, unit, now = Date.now()) {
+  const cur = weekStart(now);
+  return Array.from({ length: n }, (_, i) => {
+    const start = cur - (n - 1 - i) * 7 * 864e5;
+    const ws = workouts.filter((w) => w.startedAt >= start && w.startedAt < start + 7 * 864e5);
+    return {
+      start,
+      workouts: ws.length,
+      ms: ws.reduce((a, w) => a + workoutMs(w), 0),
+      volume: ws.reduce((a, w) => a + workoutVolume(w, unit), 0),
+      reps: ws.reduce((a, w) => a + workoutReps(w), 0),
+    };
+  });
+}
+
+// Weeks in a row (ending this week or last week) with at least one workout.
+export function weekStreak(workouts, now = Date.now()) {
+  const have = new Set(workouts.map((w) => weekStart(w.startedAt)));
+  let wk = weekStart(now);
+  if (!have.has(wk)) wk -= 7 * 864e5;
   let n = 0;
-  const d = new Date(now);
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1); // today not done yet: streak still counts through yesterday
-  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  while (have.has(wk)) { n++; wk -= 7 * 864e5; }
   return n;
 }
 
-// Minutes lifted per day, Sunday to Saturday, for the week containing `ref` (offset in weeks).
-export function weekMinutes(sessions, offset = 0, ref = new Date()) {
-  const start = new Date(ref);
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - start.getDay() + offset * 7);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
-  const days = Array(7).fill(0);
-  for (const s of sessions) {
-    if (s.startedAt < start || s.startedAt >= end) continue;
-    days[new Date(s.startedAt).getDay()] += sessionMs(s) / 60000;
+// Completed working sets per muscle group in the last `days` days.
+export function muscleSplit(workouts, find, days = 30, now = Date.now()) {
+  const out = {};
+  for (const w of workouts) {
+    if (w.startedAt < now - days * 864e5) continue;
+    for (const ex of w.exercises) {
+      const m = find(ex.exId).muscle;
+      out[m] = (out[m] || 0) + ex.sets.filter(isWork).length;
+    }
   }
-  return { start, days };
+  return out;
 }
 
-export function totals(sessions) {
-  return {
-    ms: sessions.reduce((n, s) => n + sessionMs(s), 0),
-    longestMs: sessions.reduce((n, s) => Math.max(n, sessionMs(s)), 0),
-    reps: sessions.reduce((n, s) => n + sessionReps(s), 0),
-    sets: sessions.reduce((n, s) => n + s.sets.length, 0),
-  };
+// One week, Sunday to Saturday, for the stacked day chart. Each workout's time is split across
+// muscle groups by its share of working sets. muscle = "all" or one group id.
+export function weekDays(workouts, start, find, muscle = "all") {
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: dayStart(start + i * 864e5 + 3600e3), ms: 0, parts: {} }));
+  for (const w of workouts) {
+    if (w.startedAt < start || w.startedAt >= start + 7 * 864e5) continue;
+    const d = days.find((x, i) => w.startedAt < (days[i + 1]?.day ?? Infinity)) || days[6];
+    const sets = {};
+    let total = 0;
+    for (const ex of w.exercises) {
+      const n = ex.sets.filter(isWork).length || ex.sets.filter((s) => s.done).length;
+      const m = find(ex.exId).muscle;
+      sets[m] = (sets[m] || 0) + n;
+      total += n;
+    }
+    const ms = workoutMs(w);
+    if (!total) { if (muscle === "all") { d.parts.other = (d.parts.other || 0) + ms; d.ms += ms; } continue; }
+    for (const [m, n] of Object.entries(sets)) {
+      if (muscle !== "all" && m !== muscle) continue;
+      const part = (ms * n) / total;
+      d.parts[m] = (d.parts[m] || 0) + part;
+      d.ms += part;
+    }
+  }
+  return days;
 }
 
-// How often the camera count matched what you said you did.
-export function counterAccuracy(sessions) {
-  const sets = sessions.flatMap((s) => s.sets).filter((set) => set.actual != null);
-  if (!sets.length) return null;
-  const exact = sets.filter((set) => set.actual === set.counted).length;
-  const miss = sets.reduce((n, set) => n + Math.abs(set.actual - set.counted), 0) / sets.length;
-  return { sets: sets.length, exactPct: Math.round((100 * exact) / sets.length), avgMiss: miss };
+export function weekSummary(workouts, start, find, muscle = "all") {
+  const days = weekDays(workouts, start, find, muscle);
+  const last = weekDays(workouts, start - 7 * 864e5, find, muscle);
+  const total = days.reduce((n, d) => n + d.ms, 0);
+  const lastTotal = last.reduce((n, d) => n + d.ms, 0);
+  const sessions = workouts.filter((w) => w.startedAt >= start && w.startedAt < start + 7 * 864e5 &&
+    (muscle === "all" || w.exercises.some((e) => find(e.exId).muscle === muscle))).length;
+  return { days, total, lastTotal, change: total - lastTotal, dailyAvg: total / 7, sessions, sessionAvg: sessions ? total / sessions : 0 };
 }
 
-export function fmtDuration(ms, { seconds = false } = {}) {
+const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+export const longestWorkout = (workouts) => Math.max(0, ...workouts.map(workoutMs));
+export const totalTime = (workouts) => workouts.reduce((n, w) => n + workoutMs(w), 0);
+
+// Whole days since you last trained (0 if you trained today, null if never).
+export function restDays(workouts, now = Date.now()) {
+  if (!workouts.length) return null;
+  const last = Math.max(...workouts.map((w) => w.startedAt));
+  return Math.round((dayStart(now) - dayStart(last)) / 864e5);
+}
+
+// Workouts this week (Sunday to Saturday).
+export const thisWeekCount = (workouts, now = Date.now()) => {
+  const s = weekStart(now);
+  return workouts.filter((w) => w.startedAt >= s && w.startedAt < s + 7 * 864e5).length;
+};
+
+// Every record ever set, newest first: [{ exId, kind, value, w }]
+export function allRecords(workouts) {
+  return [...workouts].sort((a, b) => b.startedAt - a.startedAt).flatMap((w) => findPRs(w, workouts).map((p) => ({ ...p, w })));
+}
+
+export function prValue(p, unit) {
+  if (p.kind === "time") return fmtClock(p.value * 1000);
+  if (p.kind === "reps") return `${p.value} reps`;
+  return `${fmtNum(p.value)} ${unit}`;
+}
+
+// "Today", "Yesterday", "3d", or a date.
+export function ago(t, now = Date.now()) {
+  const d = Math.round((dayStart(now) - dayStart(t)) / 864e5);
+  if (d <= 0) {
+    const h = Math.floor((now - t) / 3600e3);
+    return h < 1 ? "Just now" : `${h}h ago`;
+  }
+  if (d === 1) return "Yesterday";
+  if (d < 7) return `${d} days ago`;
+  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function fmtDuration(ms) {
   const t = Math.round(ms / 1000);
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
   if (h) return `${h}h ${m}m`;
-  if (seconds && m < 10) return m ? `${m}m ${s}s` : `${s}s`;
-  return `${m}m`;
+  if (m) return `${m}m`;
+  return `${s}s`;
 }
 
 export function fmtClock(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
-  const mm = h ? String(m).padStart(2, "0") : String(m);
-  return `${h ? h + ":" : ""}${mm}:${String(s).padStart(2, "0")}`;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
 }
+
+export const fmtNum = (n) => Math.round(n).toLocaleString();
+export const fmtWeight = (w) => (w == null ? "" : Number.isInteger(w) ? String(w) : w.toFixed(1).replace(/\.0$/, ""));

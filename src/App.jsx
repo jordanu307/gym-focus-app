@@ -1,35 +1,91 @@
-import { useState } from "react";
-import Lift from "./screens/Lift.jsx";
-import You from "./screens/You.jsx";
-import Friends from "./screens/Friends.jsx";
-import { IconFriends, IconPlate, IconYou } from "./components/icons.jsx";
+import { useEffect, useState } from "react";
+import Home from "./screens/Home.jsx";
+import WorkoutTab from "./screens/WorkoutTab.jsx";
+import Profile from "./screens/Profile.jsx";
+import ActiveWorkout from "./screens/ActiveWorkout.jsx";
+import WorkoutDetail from "./screens/WorkoutDetail.jsx";
+import Activity from "./screens/Activity.jsx";
+import Calendar from "./screens/Calendar.jsx";
+import ExerciseDetail from "./screens/ExerciseDetail.jsx";
+import { ExercisesScreen } from "./components/ExercisePicker.jsx";
+import { useStore } from "./lib/store.js";
+import { fmtClock } from "./lib/stats.js";
+import { IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
 
 const TABS = [
-  { id: "friends", label: "Friends", Icon: IconFriends },
-  { id: "lift", label: "Lift", Icon: IconPlate },
-  { id: "you", label: "You", Icon: IconYou },
+  { id: "home", label: "Home", Icon: IconHome, On: IconHomeFill },
+  { id: "workout", label: "Workout", Icon: IconDumbbell, On: IconDumbbellFill },
+  { id: "profile", label: "Profile", Icon: IconYou, On: IconYouFill },
 ];
 
 export default function App() {
-  const [tab, setTab] = useState("lift");
-  const [openSession, setOpenSession] = useState(null);
+  const active = useStore((s) => s.active);
+  const [tab, setTab] = useState("home");
+  const [open, setOpen] = useState(active ? "active" : null); // "active" shows the live workout full screen
+  const [stack, setStack] = useState([]);                      // screens on top of the tabs: { type, id }
+  const [now, setNow] = useState(Date.now());
+
+  const push = (type, id) => setStack((s) => [...s, { type, id }]);
+  const pop = () => setStack((s) => s.slice(0, -1));
+  const nav = {
+    workout: (id) => push("workout", id),
+    exercise: (id) => push("exercise", id),
+    activity: () => push("activity"),
+    calendar: () => push("calendar"),
+    exercises: () => push("exercises"),
+  };
+
+  useEffect(() => {
+    if (!active || open === "active") return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active, open]);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
   return (
     <div className="app">
-      {/* Lift stays mounted so a workout keeps running while you look at other tabs. */}
-      <Lift active={tab === "lift"} onSaved={(id) => { setOpenSession(id); setTab("you"); }} />
-      {tab === "you" && <You openId={openSession} onOpened={() => setOpenSession(null)} />}
-      {tab === "friends" && <Friends />}
+      {tab === "home" && <Home nav={nav} onStart={() => setTab("workout")} />}
+      {tab === "workout" && <WorkoutTab onOpenActive={() => setOpen("active")} />}
+      {tab === "profile" && <Profile nav={nav} />}
 
-      <nav className="tabbar" aria-label="Main">
-        {TABS.map(({ id, label, Icon }) => (
-          <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => setTab(id)}
-            aria-current={tab === id ? "page" : undefined}>
-            <Icon size={26} />
-            <span className="sr">{label}</span>
-          </button>
-        ))}
-      </nav>
+      {stack.map((s, i) => {
+        const key = i + s.type + (s.id || "");
+        if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} onBack={pop} nav={nav} />;
+        if (s.type === "exercise") return <ExerciseDetail key={key} id={s.id} onBack={pop} nav={nav} />;
+        if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
+        if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
+        if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
+        return null;
+      })}
+
+      {/* The live workout stays mounted while minimized, so filming keeps going. */}
+      {active && (
+        <ActiveWorkout
+          hidden={open !== "active"}
+          onMinimize={() => setOpen(null)}
+          onFinished={(id) => { setOpen(null); setTab("home"); setStack([{ type: "workout", id }]); }}
+        />
+      )}
+
+      {active && open !== "active" && (
+        <button className="mini-bar" onClick={() => setOpen("active")}>
+          <span className="rec-dot" aria-hidden="true" />
+          <span className="mini-text"><b>{active.title}</b><span>{fmtClock(now - active.startedAt)}</span></span>
+          <span className="mini-resume">Resume</span>
+        </button>
+      )}
+
+      {open !== "active" && (
+        <nav className="tabbar" aria-label="Main">
+          {TABS.map(({ id, label, Icon, On }) => (
+            <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => { setTab(id); setStack([]); }} aria-current={tab === id ? "page" : undefined}>
+              {tab === id ? <On size={22} /> : <Icon size={22} />}
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

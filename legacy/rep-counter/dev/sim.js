@@ -13,16 +13,16 @@ const noise = (a) => (rnd() * 2 - 1) * a;
 const rad = (d) => (d * Math.PI) / 180;
 
 // kneeDeg = interior knee angle (180 = straight). Returns 33 landmarks in normalized coords.
-export function sidePose(kneeDeg, { ax = 360, ay = 1100, shin = 300, thigh = 310, torso = 380, jitter = 3, vis = 0.92, scale = 1 } = {}) {
+export function sidePose(kneeDeg, { ax = 360, ay = 1100, shin = 300, thigh = 310, torso = 380, jitter = 3, vis = 0.92, scale = 1, lean = null } = {}) {
   shin *= scale; thigh *= scale; torso *= scale;
   const flex = 180 - kneeDeg;                       // knee flexion
   const tibia = rad(flex * 0.25);                   // shin leans forward as you sink (thigh flat at ~60° knee)
   const knee = { x: ax + Math.sin(tibia) * shin, y: ay - Math.cos(tibia) * shin };
   const femur = tibia - rad(flex);                  // thigh direction (from knee up to hip)
   const hip = { x: knee.x + Math.sin(femur) * thigh, y: knee.y - Math.cos(femur) * thigh };
-  const lean = rad(flex * 0.5);                     // torso leans forward to balance
-  const sh = { x: hip.x + Math.sin(lean) * torso, y: hip.y - Math.cos(lean) * torso };
-  const head = { x: sh.x + Math.sin(lean) * 90, y: sh.y - Math.cos(lean) * 90 };
+  const torsoLean = rad(lean ?? flex * 0.5);       // torso leans forward to balance
+  const sh = { x: hip.x + Math.sin(torsoLean) * torso, y: hip.y - Math.cos(torsoLean) * torso };
+  const head = { x: sh.x + Math.sin(torsoLean) * 90, y: sh.y - Math.cos(torsoLean) * 90 };
   const elbow = { x: sh.x + 40, y: sh.y + 120 }, wrist = { x: sh.x + 90, y: sh.y + 60 };
 
   const P = (p, v = vis) => ({ x: (p.x + noise(jitter)) / W, y: (p.y + noise(jitter)) / H, z: 0, visibility: v });

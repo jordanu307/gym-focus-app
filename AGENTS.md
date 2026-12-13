@@ -4,80 +4,76 @@ Read this before helping with this repo.
 
 ## What it is
 
-A lifting app that keeps you off your phone. You prop your phone up and start a set. The app counts your reps from the camera, scores each rep, records a timelapse of the set, and runs your rest timer. Leaving the app counts as "time away" and lowers your focus score. The goal is to compete with friends each week on reps, sets, time, rep quality and focus.
+A workout tracker in the style of Hevy, plus a timelapse camera in the spirit of Latent. You log your lifts (exercises, sets, weight, reps) and, if you want, prop your phone up so it films a timelapse of the whole workout while you log. The goal later is to follow friends, see their workouts and timelapses, and compete.
 
-The layout follows the Latent focus app (three tabs: Friends, Lift, You), but the design is its own: cast-iron greys, chalk white, bumper-plate colors per exercise, and Barlow / Barlow Condensed type.
+Camera rep counting was tried in v2 and v3 and retired because it was too unreliable in a real gym. That code lives in `legacy/rep-counter/` and is not part of the app.
 
 ## Stack
 
 - React 19 + Vite, plain JavaScript (no TypeScript)
-- MediaPipe Pose Landmarker (`@mediapipe/tasks-vision` 1.4.0) running in the browser
-- Data saved on the phone for now: sessions in localStorage (`src/lib/store.js`), timelapse frames in IndexedDB (`src/lib/frames.js`)
+- Saved on the phone for now: workouts, routines, custom exercises and settings in localStorage (`src/lib/store.js`); timelapse photos in IndexedDB (`src/lib/frames.js`)
 - Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`
 - Installable to the home screen as a web app (`public/manifest.webmanifest`)
 
 ## Commands
 
 - `npm install`: first time only
-- `npm run dev`: run locally. Open the localhost link on your laptop. Add `?demo` to the address to drive the app with a simulated lifter (no camera).
-- `npm test`: rep counter tests (simulated squats, no camera)
+- `npm run dev`: run locally. Add `?demo` to the address for sample workouts, routines and a fake camera (kept separate from real data).
+- `npm test`: tests for the workout math (`tests/stats.test.js`)
 - `npm run build`: production build into `dist/`
 
-Phone cameras only work on https, so test on a phone with the GitHub Pages link, not the local one.
+Phone cameras only work on https, so test filming on a phone with the GitHub Pages link.
 
 ## Files
 
-- `src/engine/`: the rep counter. Pure JavaScript, no React, DOM or camera code.
-  - `tracker.js`: picks the lifter, rejects detections that can't be a real body (like a water bottle), and stays locked on that person
-  - `squat.js`: squat counting, depth and rep quality
-  - `landmarks.js`: MediaPipe landmark indices and geometry helpers
-  - `exercises.js`: exercise list (only squat works so far)
-- `src/dev/sim.js`: fake poses of a squatting person, used by tests and `?demo`
-- `src/screens/`: `Lift.jsx` (camera, sets, rest), `You.jsx` (profile, stats, sessions), `Friends.jsx` (leaderboard preview)
-- `src/components/`: sheets, set review, timelapse player, icons
-- `src/lib/`: storage, stats, pose model loading
-- `legacy/`: the first single-file prototype, kept for reference
+- `src/App.jsx`: three tabs (Home, Workout, Profile), a stack of full screens on top of them, the live workout overlay and its minimized bar
+- `src/screens/`
+  - `Home.jsx`: this week's days, feed of finished workouts (friends' workouts will join it)
+  - `Activity.jsx`: your records and streak (kudos and comments join later)
+  - `Calendar.jsx`: month view of the days you trained, streak and rest days
+  - `WorkoutTab.jsx`: start an empty workout, routines, routine editor
+  - `ActiveWorkout.jsx`: the live workout: timer, volume and sets, camera panel, exercise cards with sets table, set types, rest timer, finish
+  - `WorkoutDetail.jsx`: a finished workout with its timelapse, records and sets
+  - `ExerciseDetail.jsx`: records, progress chart and history for one exercise
+  - `Profile.jsx`: totals, this-week card, 12-week chart, timelapse grid, dashboard, settings
+- `src/components/`: `Sheet` (bottom sheets and the `Screen` full-page layer), `ExercisePicker` (pick or browse exercises, custom exercises), `TimelapsePlayer` (play, scrub, save as video), `Cover` (timelapse cover photo, avatar), `Thumb` (round exercise picture), `Charts`, `icons`
+- `src/lib/scene.js` and `src/lib/demoFrames.js`: a drawn gym scene used only by `?demo` for the fake camera and sample timelapses
+- `src/data/exercises.js`: built-in exercise library. `kind` is `weight` (weight × reps), `reps` (bodyweight) or `time` (seconds)
+- `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion. Pure functions, tested.
+- `src/lib/timelapse.js`: `useTimelapse` (takes a photo every N seconds, stamps it with the current exercise, set and time, saves chunks of 20 to IndexedDB), `makeVideo` (MediaRecorder on a canvas), `shareOrDownload`
 
-## How squat counting works (engine v2)
+## Design
 
-1. **Lock onto the lifter.** Every detection must pass checks: hip, knee, ankle and shoulder visible on one side; body big enough in frame; thigh/shin and torso/thigh proportions human; shoulder above hip above ankle. The biggest valid body that stays steady for 8 frames gets locked, and after that only the detection overlapping the lifter's box is used.
-2. **Learn standing height.** While you stand still, it learns your leg length and standing hip height. No calibration reps.
-3. **Track hip drop.** The main signal is how far the hips drop, measured in leg lengths. That works from the side or front and doesn't depend on height or distance from the phone. From the side, the knee angle is a second check.
-4. **Validate each rep.** A rep needs at least 0.18 leg lengths of hip drop, knee bent at least to a quarter squat (140° interior angle) from the side, 0.5 to 12 seconds long, and the lifter tracked for at least 60% of it. Losing the lifter for over 1.5 s mid-rep cancels that rep.
-5. **Score it.** Depth is where the hip ends up compared with the knee: 100% = hip level with the knee (parallel). Quality = 60% depth + 20% control on the way down + 20% consistency with earlier reps.
+Latent's look with Hevy's layout. Keep new screens in this style:
+- Colors live in `:root` in `src/styles.css`: warm black background, cream text, gold (`--gold`) for the main action on a screen, green only for completed sets. Each muscle group has its own color (`--m-chest` and so on), used for dots, exercise pictures and chart stacks.
+- Type: Instrument Serif for page titles (with the small gold dot after them) and big numbers; Figtree for everything else.
+- Buttons are rounded (16px) or pills; controls over the camera are dark glass. The tab bar floats at the bottom.
 
-## Reference points
+## Data model
 
-- Parallel squat: hip crease level with the top of the kneecap. Deep squat: below it. ([UNC review](https://dptportfolios.web.unc.edu/wp-content/uploads/sites/2565/2020/05/McClureC_AdvOrtho.pdf))
-- Knee flexion: quarter squat about 40-50°, deeper squats 110-130° ([trial protocol citing Escamilla 2001](https://cdn.clinicaltrials.gov/large-docs/97/NCT07351097/Prot_SAP_ICF_000.pdf)). The code uses interior angles (180° = straight).
-- Off-the-shelf pose models struggle in gyms because of camera angles, equipment blocking the body, lighting and clothing ([Fitness-AQA paper](https://arxiv.org/abs/2202.14019v2)).
+```
+workout = { id, title, startedAt, endedAt, unit: "lb" | "kg", notes, routineId,
+  exercises: [{ key, exId, notes, restSec,
+    sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, done }] }],
+  timelapse: { chunks, frames, intervalSec } | null }
+routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
+```
 
-## Datasets for adding more exercises
-
-Use these to test each new counter: run MediaPipe over the videos, compare the counter's reps with the labeled reps, and tune. Check each license before using one in a product; many are research-only or non-commercial.
-
-| Dataset | What's in it | Useful for |
-| --- | --- | --- |
-| [Penn Action](https://dreamdragon.github.io/PennAction) | 2,326 videos, 15 actions incl. bench press, squat, pull-up, push-up, clean and jerk; joints labeled every frame | Bench, pull-up, push-up |
-| [Fit3D](https://fit3d.imar.ro/fit3d) | 47 exercises, 611 recordings, 4 camera angles, every rep's start and end labeled | Barbell and dumbbell lifts, rep timing |
-| [RepCount](https://svip-lab.github.io/dataset/RepCount_dataset.html) | 1,041 YouTube videos incl. squats and pull-ups, start and end of every rep labeled | Testing rep counts on messy real videos |
-| [Fitness-AQA](https://github.com/ParitoshParmar/Fitness-AQA) | Real gym videos of back squat, barbell row and overhead press with form errors | Form feedback, gym conditions |
-| [Kaggle Workout/Exercises Video](https://huggingface.co/datasets/34data/workout-vids) | 22 exercises incl. lat pulldown, incline bench, shoulder press | Machine exercises |
-| [Multi-view 7-exercise set](https://data.mendeley.com/datasets/kgbb3yn47p/3) | Phone videos filmed in a gym, good and bad form, several angles | Phone-camera conditions |
-
-Best data of all: your own sets. Every time someone fixes a rep count after a set, that set is a labeled example.
+- Weights are stored in the unit the workout was logged in; `convert()` handles display in the other unit.
+- Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
+- Previous values come from the most recent earlier workout with that exercise. Empty boxes use them when you tick a set.
 
 ## Rules for changes
 
-- Keep `src/engine/` pure so it can be tested without a camera. Add a test in `tests/engine.test.js` for every bug fixed or rule changed.
-- Run `npm test` after engine changes and `npm run build` before pushing.
+- Keep math in `src/lib/stats.js` and add a test in `tests/stats.test.js` when you change it.
+- Run `npm test` and `npm run build` before pushing.
 - Explain the plan before editing, and keep changes small.
 - I'm a high school student learning as I build. Explain anything new in plain words.
 
 ## Roadmap
 
-1. Squat counter accurate on real sets (now). Track it on the You tab under "Camera count accuracy".
-2. Accounts and friends with Supabase: profiles, sessions in the database, weekly leaderboard.
-3. More exercises, one at a time, each tested against a dataset above.
-4. Share timelapses as video.
-5. React Native with Expo only if App Store features are needed (push notifications, blocking other apps).
+1. Workout tracker with timelapses (now)
+2. Accounts and friends with Supabase: profiles, workouts in the database, follow friends, feed of their workouts and timelapses, likes and comments
+3. Weekly leaderboards with friends (volume, sets, workouts, time)
+4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
+5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)

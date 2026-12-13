@@ -1,0 +1,125 @@
+// Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { convert, e1rm, workoutVolume, doneSets, previousSets, records, findPRs, weekStreak, weeks, muscleSplit, fmtClock, fmtDuration, weekStart, weekSummary, restDays, longestWorkout, allRecords, thisWeekCount, ago } from "../src/lib/stats.js";
+import { findExercise, fullName, EXERCISES } from "../src/data/exercises.js";
+
+const day = 864e5;
+const now = new Date(2026, 11, 12, 18).getTime(); // a Saturday
+const W = (daysAgo, exercises, unit = "lb", mins = 60) => ({
+  id: "w" + daysAgo, title: "t", startedAt: now - daysAgo * day, endedAt: now - daysAgo * day + mins * 60e3, unit,
+  exercises: exercises.map(([exId, sets]) => ({ key: exId, exId, restSec: 90, notes: "", sets: sets.map(([weight, reps, type = "normal", done = true]) => ({ key: Math.random(), type, weight, reps, done })) })),
+});
+
+test("unit conversion goes both ways", () => {
+  assert.equal(convert(100, "kg", "lb"), 220.5);
+  assert.equal(convert(225, "lb", "kg"), 102.1);
+  assert.equal(convert(135, "lb", "lb"), 135);
+});
+
+test("estimated 1RM uses Epley, and 1 rep is just the weight", () => {
+  assert.equal(e1rm(225, 1), 225);
+  assert.equal(Math.round(e1rm(200, 5)), 233);
+  assert.equal(e1rm(0, 5), 0);
+});
+
+test("volume counts completed working sets only (not warm-ups or unticked sets)", () => {
+  const w = W(0, [["bench-bb", [[95, 10, "warmup"], [155, 8], [155, 8, "normal", false]]]]);
+  assert.equal(workoutVolume(w), 155 * 8);
+  assert.equal(doneSets(w), 2);
+});
+
+test("volume converts when the workout was logged in kg", () => {
+  const w = W(0, [["squat-bb", [[100, 5]]]], "kg");
+  assert.equal(workoutVolume(w, "lb"), Math.round(220.5 * 5));
+});
+
+test("previous sets come from the latest earlier workout with that exercise", () => {
+  const hist = [W(9, [["bench-bb", [[135, 8]]]]), W(2, [["bench-bb", [[145, 8], [145, 6]]]]), W(1, [["squat-bb", [[185, 5]]]])];
+  const p = previousSets(hist, "bench-bb", now);
+  assert.equal(p.sets.length, 2);
+  assert.equal(p.sets[0].weight, 145);
+  assert.equal(previousSets(hist, "deadlift", now), null);
+});
+
+test("records and new PRs", () => {
+  const hist = [W(7, [["bench-bb", [[155, 8], [155, 6]]]])];
+  const today = W(0, [["bench-bb", [[165, 5], [155, 9]]], ["deadlift", [[225, 5]]]]);
+  const r = records(hist, "bench-bb", "lb");
+  assert.equal(r.heaviest, 155);
+  const prs = findPRs(today, [...hist, today]);
+  const kinds = prs.filter((p) => p.exId === "bench-bb").map((p) => p.kind).sort();
+  assert.deepEqual(kinds, ["e1rm", "heaviest", "volume"]);
+  assert.ok(!prs.some((p) => p.exId === "deadlift"), "first time doing an exercise isn't a record");
+});
+
+test("week streak counts weeks in a row with a workout", () => {
+  const ws = [W(0, []), W(7, []), W(14, []), W(28, [])];
+  assert.equal(weekStreak(ws, now), 3);
+  assert.equal(weekStreak([W(8, [])], now), 1); // last week still counts until this week ends
+  assert.equal(weekStreak([], now), 0);
+});
+
+test("weekly totals line up oldest to newest", () => {
+  const ws = weeks([W(0, [["bench-bb", [[100, 10]]]], "lb", 45)], 4, "lb", now);
+  assert.equal(ws.length, 4);
+  assert.equal(ws[3].workouts, 1);
+  assert.equal(ws[3].volume, 1000);
+  assert.equal(Math.round(ws[3].ms / 60e3), 45);
+});
+
+test("muscle split counts working sets per muscle group", () => {
+  const s = muscleSplit([W(1, [["bench-bb", [[1, 1], [1, 1, "warmup"]]], ["squat-bb", [[1, 1], [1, 1]]]])], (id) => findExercise(id), 30, now);
+  assert.deepEqual(s, { chest: 1, legs: 2 });
+});
+
+test("exercise library has unique ids and readable names", () => {
+  const ids = EXERCISES.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(fullName(findExercise("bench-bb")), "Bench press (Barbell)");
+  assert.equal(fullName(findExercise("pull-up")), "Pull-up");
+});
+
+test("time formatting", () => {
+  assert.equal(fmtClock(65_000), "1:05");
+  assert.equal(fmtClock(3_725_000), "1:02:05");
+  assert.equal(fmtDuration(3_725_000), "1h 2m");
+  assert.equal(fmtDuration(40_000), "40s");
+});
+
+test("week summary splits each workout's time across muscle groups by working sets", () => {
+  const find = (id) => findExercise(id);
+  // Thursday: 60 min, 2 chest sets + 2 back sets. Monday last week: 30 min legs.
+  const ws = [W(2, [["bench-bb", [[135, 5], [135, 5]]], ["row-bb", [[95, 8], [95, 8]]]]), W(12, [["squat-bb", [[185, 5]]]], "lb", 30)];
+  const s = weekSummary(ws, weekStart(now), find);
+  assert.equal(s.total, 60 * 60e3);
+  assert.equal(s.lastTotal, 30 * 60e3);
+  assert.equal(s.change, 30 * 60e3);
+  assert.equal(s.sessions, 1);
+  const thu = s.days[4];
+  assert.equal(Math.round(thu.parts.chest / 60e3), 30);
+  assert.equal(Math.round(thu.parts.back / 60e3), 30);
+  assert.equal(s.days.filter((d) => d.ms).length, 1);
+});
+
+test("rest days, longest workout and this week's count", () => {
+  const ws = [W(2, [["bench-bb", [[135, 5]]]], "lb", 45), W(4, [["bench-bb", [[135, 5]]]], "lb", 80)];
+  assert.equal(restDays(ws, now), 2);
+  assert.equal(restDays([], now), null);
+  assert.equal(longestWorkout(ws), 80 * 60e3);
+  assert.equal(thisWeekCount(ws, now), 2);
+});
+
+test("all records come newest first with their workout", () => {
+  const ws = [W(1, [["bench-bb", [[165, 5]]]]), W(5, [["bench-bb", [[155, 5]]]])];
+  const r = allRecords(ws);
+  assert.ok(r.length >= 1);
+  assert.equal(r[0].w.id, "w1");
+  assert.equal(r.find((x) => x.kind === "heaviest").value, 165);
+});
+
+test("ago reads naturally", () => {
+  assert.equal(ago(now - 864e5, now), "Yesterday");
+  assert.equal(ago(now - 3 * 864e5, now), "3 days ago");
+  assert.equal(ago(now - 2 * 3600e3, now), "2h ago");
+});

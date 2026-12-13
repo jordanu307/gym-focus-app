@@ -1,17 +1,24 @@
-// Sessions and profile, saved on this device (localStorage). Accounts and friends come later
-// with Supabase; keeping everything behind these functions makes that swap easy.
+// Everything the app saves, kept on this phone (localStorage). Accounts and friends come later with
+// Supabase; every screen goes through these functions, so that swap stays in one file.
 import { useSyncExternalStore } from "react";
 
-const KEY = "spotter.v1";
-const empty = { profile: { name: "", unit: "lb", model: "full", sound: true }, sessions: [] };
+const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
+const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
+
+const empty = {
+  profile: { name: "", unit: "lb", restSec: 90, tlIntervalSec: 3, weekGoal: 3 },
+  workouts: [],
+  routines: [],
+  customExercises: [],
+  active: null,
+};
 
 function read() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "null");
-    return raw ? { ...empty, ...raw, profile: { ...empty.profile, ...raw.profile } } : empty;
-  } catch {
-    return empty;
-  }
+    if (raw) return { ...empty, ...raw, profile: { ...empty.profile, ...raw.profile } };
+  } catch { /* fall through */ }
+  return DEMO ? demoState() : empty;
 }
 
 let state = read();
@@ -23,23 +30,132 @@ function write(next) {
   listeners.forEach((l) => l());
 }
 
+export const getState = () => state;
 export function useStore(select = (s) => s) {
   return select(useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => state));
 }
 
-export const getState = () => state;
-
-export function updateProfile(patch) {
-  write({ ...state, profile: { ...state.profile, ...patch } });
+export function newId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-export function saveSession(session) {
-  const others = state.sessions.filter((s) => s.id !== session.id);
-  write({ ...state, sessions: [session, ...others].sort((a, b) => b.startedAt - a.startedAt) });
+export const updateProfile = (patch) => write({ ...state, profile: { ...state.profile, ...patch } });
+
+// ---------- Live workout ----------
+const blankSet = (from = {}) => ({ key: newId(), type: "normal", weight: null, reps: null, seconds: null, done: false, ...from });
+
+export function newExercise(exId, sets = 3, restSec = state.profile.restSec) {
+  return { key: newId(), exId, notes: "", restSec, sets: Array.from({ length: sets }, () => blankSet()) };
 }
 
-export function deleteSession(id) {
-  write({ ...state, sessions: state.sessions.filter((s) => s.id !== id) });
+export function startWorkout(routine = null) {
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
+  const active = {
+    id: newId(),
+    title: routine?.name || `${part} workout`,
+    routineId: routine?.id || null,
+    startedAt: Date.now(),
+    unit: state.profile.unit,
+    notes: "",
+    exercises: routine
+      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, r.restSec ?? state.profile.restSec), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
+      : [],
+    timelapse: null,
+  };
+  write({ ...state, active });
+  return active;
 }
 
-export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export function updateActive(fn) {
+  if (!state.active) return;
+  write({ ...state, active: fn(state.active) });
+}
+
+// Keeps only completed sets (and exercises that have some), like Hevy does.
+export function finishActive({ title, notes }) {
+  const a = state.active;
+  if (!a) return null;
+  const exercises = a.exercises
+    .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
+    .filter((e) => e.sets.length);
+  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises };
+  write({ ...state, active: null, workouts: [done, ...state.workouts].sort((x, y) => y.startedAt - x.startedAt) });
+  return done;
+}
+
+export const discardActive = () => write({ ...state, active: null });
+
+// ---------- History ----------
+export const deleteWorkout = (id) => write({ ...state, workouts: state.workouts.filter((w) => w.id !== id) });
+
+// ---------- Routines ----------
+export function saveRoutine(r) {
+  const routine = { ...r, id: r.id || newId() };
+  write({ ...state, routines: [routine, ...state.routines.filter((x) => x.id !== routine.id)] });
+  return routine;
+}
+export const deleteRoutine = (id) => write({ ...state, routines: state.routines.filter((r) => r.id !== id) });
+
+export function routineFromWorkout(w) {
+  return {
+    name: w.title,
+    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, sets: e.sets.map((s) => ({ type: s.type })) })),
+  };
+}
+
+// ---------- Custom exercises ----------
+export function addCustomExercise({ name, muscle, equipment, kind }) {
+  const ex = { id: "custom-" + newId(), name: name.trim(), muscle, equipment, kind, custom: true };
+  write({ ...state, customExercises: [...state.customExercises, ex] });
+  return ex;
+}
+
+// ---------- Demo data (only with ?demo in the address) ----------
+function demoState() {
+  const day = 864e5;
+  const now = Date.now();
+  const mk = (daysAgo, title, list, mins, filmed = true) => {
+    const startedAt = now - daysAgo * day - 3 * 3600e3;
+    return {
+      // Fixed ids, so the demo timelapses (drawn by demoFrames.js) stay matched to their workouts.
+      id: "demo-" + daysAgo, title, routineId: null, startedAt, endedAt: startedAt + mins * 60e3, unit: "lb", notes: "",
+      timelapse: filmed ? { chunks: 2, frames: 40, intervalSec: 3 } : null,
+      exercises: list.map(([exId, sets]) => ({
+        key: newId(), exId, notes: "", restSec: 90,
+        sets: sets.map(([weight, reps, type = "normal"]) => ({ key: newId(), type, weight, reps, seconds: null, done: true })),
+      })),
+    };
+  };
+  const push = (b) => [
+    ["bench-bb", [[95, 10, "warmup"], [155 + b, 8], [155 + b, 7], [155 + b, 6]]],
+    ["incline-bench-db", [[50, 10], [50, 9], [50, 8]]],
+    ["lateral-raise-db", [[20, 12], [20, 12], [20, 10]]],
+    ["pushdown", [[50, 12], [50, 11], [50, 10]]],
+  ];
+  const legs = (b) => [
+    ["squat-bb", [[135, 8, "warmup"], [205 + b, 6], [205 + b, 6], [205 + b, 5]]],
+    ["rdl", [[155, 8], [155, 8], [155, 8]]],
+    ["leg-ext", [[110, 12], [110, 12], [110, 10]]],
+    ["calf-raise", [[140, 15], [140, 14]]],
+  ];
+  const pull = (b) => [
+    ["deadlift", [[135, 5, "warmup"], [245 + b, 5], [245 + b, 5]]],
+    ["lat-pulldown", [[120, 10], [120, 9], [120, 8]]],
+    ["row-db", [[60, 10], [60, 10], [60, 9]]],
+    ["curl-db", [[30, 10], [30, 10], [30, 8]]],
+  ];
+  const workouts = [
+    mk(1, "Push day", push(10), 62), mk(3, "Leg day", legs(10), 71), mk(5, "Pull day", pull(10), 58),
+    mk(8, "Push day", push(5), 60), mk(10, "Leg day", legs(5), 68, false), mk(12, "Pull day", pull(5), 55),
+    mk(15, "Push day", push(0), 57, false), mk(17, "Leg day", legs(0), 66), mk(19, "Pull day", pull(0), 54),
+    mk(23, "Push day", push(-5), 52, false), mk(26, "Leg day", legs(-5), 63, false), mk(29, "Pull day", pull(-5), 50, false),
+  ];
+  const routines = [
+    { id: "r-push", name: "Push day", exercises: push(0).map(([exId, sets]) => ({ exId, restSec: 90, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
+    { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, restSec: 120, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
+    { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, restSec: 90, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
+  ];
+  return { ...empty, profile: { ...empty.profile, name: "Alex" }, workouts, routines };
+}
+export const IS_DEMO = DEMO;

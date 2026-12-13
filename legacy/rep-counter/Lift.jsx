@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SquatCounter, REJECT_LABELS } from "../engine/squat.js";
+import { PoseClassifier } from "../engine/poseClassifier.js";
+import poseSamples from "../engine/data/poseSamples.json";
 import { EXERCISES, exerciseById } from "../engine/exercises.js";
 import { LEG } from "../engine/landmarks.js";
 import { loadPose, POSE_CONNECTIONS } from "../lib/pose.js";
 import { useStore, saveSession, updateProfile, newId } from "../lib/store.js";
-import { saveFrames } from "../lib/frames.js";
+import { saveFrames, saveTrace } from "../lib/frames.js";
 import { fmtClock } from "../lib/stats.js";
 import SetSheet from "../components/SetSheet.jsx";
 import { sidePose } from "../dev/sim.js";
@@ -17,6 +19,8 @@ const MAX_FRAMES = 600;       // 5 minutes of set per timelapse
 // Open the app with ?demo to drive it with a simulated lifter instead of the camera.
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 const DEMO_FRAME = { videoWidth: 720, videoHeight: 1280, readyState: 4 };
+// Google ML Kit squat samples, compared against every frame (see engine/poseClassifier.js).
+const classifier = new PoseClassifier(poseSamples);
 
 export default function Lift({ active, onSaved }) {
   const profile = useStore((s) => s.profile);
@@ -25,7 +29,8 @@ export default function Lift({ active, onSaved }) {
   const capRef = useRef(null);
   const streamRef = useRef(null);
   const landmarkerRef = useRef(null);
-  const counterRef = useRef(new SquatCounter());
+  const counterRef = useRef(null);
+  counterRef.current ??= new SquatCounter({}, { classifier });
   const liveRef = useRef({});
   const framesRef = useRef([]);
   const lastCapRef = useRef(0);
@@ -42,7 +47,8 @@ export default function Lift({ active, onSaved }) {
   const [modelState, setModelState] = useState("off"); // off | loading | ready | error
   const [camError, setCamError] = useState("");
   const [live, setLive] = useState({});
-  const [mode, setModeState] = useState("idle"); // idle | set | review | rest
+  const [mode, setModeState] = useState("idle"); // idle | arming | set | review | rest
+  const [armStart, setArmStart] = useState(0);
   const [session, setSessionState] = useState(null);
   const [setStart, setSetStart] = useState(0);
   const [restStart, setRestStart] = useState(0);
@@ -159,6 +165,14 @@ export default function Lift({ active, onSaved }) {
     liveRef.current = out;
     draw(out, w, h);
 
+    if (modeRef.current === "arming" && out.event?.type === "ready") {
+      setMode("set");
+      setSetStart(Date.now());
+      setNow(Date.now());
+      sayRef.current("Go");
+      navigator.vibrate?.(60);
+      return;
+    }
     if (modeRef.current !== "set") return;
     if (out.event?.type === "rep") {
       sayRef.current(out.event.rep.n);
@@ -249,20 +263,34 @@ export default function Lift({ active, onSaved }) {
   }, [now, mode, restStart, restTarget, say]);
 
   // ---------- Set flow ----------
+  // Tap at the phone, then walk to your spot. Counting starts once you're in place and still.
   function startSet() {
     if (!sessionRef.current) setSession({ id: newId(), startedAt: Date.now(), exercise, sets: [], awayMs: 0 });
-    counterRef.current.resetSet();
+    counterRef.current.arm();
     framesRef.current = [];
     lastCapRef.current = 0;
-    setSetStart(Date.now());
+    rejectRef.current = null;
+    setArmStart(Date.now());
     setNow(Date.now());
-    setMode("set");
-    say("Go");
+    setMode("arming");
+    say("Get in position");
+  }
+
+  function cancelArming() {
+    counterRef.current.disarm();
+    if (sessionRef.current?.sets.length) {
+      setMode("rest");
+    } else {
+      setSession(null);
+      setMode("idle");
+    }
   }
 
   function endSet() {
     const c = counterRef.current;
+    c.disarm();
     setReview({
+      trace: c.trace,
       counted: c.reps.length,
       reps: c.reps.map(({ n, depth, parallel, score, descentMs, ascentMs }) => ({ n, depth, parallel, score, descentMs, ascentMs })),
       summary: c.summary(),
@@ -284,6 +312,7 @@ export default function Lift({ active, onSaved }) {
     setSession({ ...s, sets: [...s.sets, set] });
     updateProfile({ lastWeight: { ...(profile.lastWeight || {}), [exercise]: weight } });
     try { await saveFrames(s.id, idx, review.frames); } catch { /* storage full: keep the set, lose the timelapse */ }
+    try { await saveTrace(s.id, idx, review.trace); } catch { /* motion data is optional */ }
     setReview(null);
     restAnnouncedRef.current = false;
     setRestStart(Date.now());
@@ -318,7 +347,8 @@ export default function Lift({ active, onSaved }) {
   // ---------- Render ----------
   const ex = exerciseById(exercise);
   const reps = mode === "set" ? live.reps ?? 0 : 0;
-  const ready = modelState === "ready" && live.status === "locked" && live.standingH != null;
+  const seen = live.status === "locked";
+  const canStart = camOn && modelState === "ready";
   const ignored = live.rejectedDetections?.length || 0;
   const lastReject = mode === "set" && rejectRef.current && now - rejectRef.current.at < 2500 ? rejectRef.current.label : null;
 
@@ -361,19 +391,23 @@ export default function Lift({ active, onSaved }) {
           </header>
 
           <div className="hero">
+            {mode === "arming" && <><div className="hero-label">Set {(session?.sets.length || 0) + 1}</div><div className="big getset">Get set</div></>}
             {mode === "set" && <><div className="hero-label">Set {(session?.sets.length || 0) + 1}</div><div className="big">{reps}</div></>}
             {mode === "rest" && <><div className="hero-label">Rest (goal {fmtClock(restTarget * 1000)})</div><div className={"big" + (now - restStart >= restTarget * 1000 ? " go" : "")}>{fmtClock(now - restStart)}</div></>}
             {(mode === "idle" || mode === "review") && <div className="big dim">{fmtClock(sessionMs)}</div>}
-            <button className="exercise-chip" onClick={() => mode !== "set" && setPicker(true)} disabled={mode === "set"}>
+            <button className="exercise-chip" onClick={() => setPicker(true)} disabled={mode === "set" || mode === "arming"}>
               <span className={"dot plate-" + ex.id} />{ex.name}<IconChevron size={18} />
             </button>
-            <div className={"status" + (ready ? " ok" : "")} role="status">
+            <div className={"status" + (seen ? " ok" : "")} role="status">
               {lastReject || status}
-              {ready && ignored > 0 && <span className="muted">, ignoring {ignored} other {ignored === 1 ? "thing" : "things"} in frame</span>}
+              {seen && ignored > 0 && <span className="muted">, ignoring {ignored} other {ignored === 1 ? "thing" : "things"} in frame</span>}
             </div>
+            {mode === "arming" && now - armStart > 20000 && (
+              <p className="tip">Prop the phone 2 to 3 meters away so it sees you from head to feet, then stand still.</p>
+            )}
           </div>
 
-          {live.standingH != null && (mode === "set" || mode === "idle") && <DepthMeter depth={live.depthNow ?? 0} />}
+          {mode === "set" && live.depthNow != null && <DepthMeter depth={live.depthNow} />}
 
           {mode === "set" && (
             <div className="ticks" aria-hidden="true">
@@ -396,15 +430,15 @@ export default function Lift({ active, onSaved }) {
             <div className="controls-row">
               <span className="side-slot" />
               <button
-                className={"plate-btn" + (mode === "set" ? " stop" : "")}
-                onClick={mode === "set" ? endSet : startSet}
-                disabled={mode === "review" || (mode !== "set" && !ready)}
-                aria-label={mode === "set" ? "End set" : "Start set"}
+                className={"plate-btn" + (mode === "set" ? " stop" : mode === "arming" ? " wait" : "")}
+                onClick={mode === "set" ? endSet : mode === "arming" ? cancelArming : startSet}
+                disabled={mode === "review" || !canStart}
+                aria-label={mode === "set" ? "End set" : mode === "arming" ? "Cancel set" : "Start set"}
               >
-                <span>{mode === "set" ? "End set" : "Start set"}</span>
+                <span>{mode === "set" ? "End set" : mode === "arming" ? "Cancel" : "Start set"}</span>
               </button>
               <span className="side-slot">
-                {session && mode !== "set" && <button className="btn ghost small" onClick={finishWorkout}>Finish</button>}
+                {session && (mode === "rest" || mode === "idle") && <button className="btn ghost small" onClick={finishWorkout}>Finish</button>}
               </span>
             </div>
           </div>

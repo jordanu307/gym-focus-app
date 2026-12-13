@@ -1,0 +1,105 @@
+import { useState } from "react";
+import Sheet, { Screen } from "../components/Sheet.jsx";
+import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
+import Thumb from "../components/Thumb.jsx";
+import { Avatar } from "../components/Cover.jsx";
+import { findExercise, fullName } from "../data/exercises.js";
+import { useStore, deleteWorkout, saveRoutine, routineFromWorkout } from "../lib/store.js";
+import { deleteTimelapse } from "../lib/frames.js";
+import { doneSets, findPRs, fmtDuration, fmtNum, fmtWeight, fmtClock, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
+import { IconDots, IconNext, IconTrophyFill } from "../components/icons.jsx";
+
+const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
+
+export function setText(s, kind, unit) {
+  if (kind === "time") return fmtClock((s.seconds || 0) * 1000);
+  if (kind === "reps") return `${s.reps} reps`;
+  return `${fmtWeight(s.weight || 0)} ${unit} × ${s.reps}`;
+}
+
+export default function WorkoutDetail({ id, onBack, nav }) {
+  const { workouts, customExercises, profile } = useStore();
+  const w = workouts.find((x) => x.id === id);
+  const [menu, setMenu] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">This workout was deleted.</p></Screen>;
+  const find = (exId) => findExercise(exId, customExercises);
+  const prs = findPRs(w, workouts);
+  const prKeys = new Set(prs.map((p) => p.exId));
+
+  const remove = async () => {
+    if (!confirm("Delete this workout and its timelapse? This can't be undone.")) return;
+    if (w.timelapse?.chunks) await deleteTimelapse(w.id, w.timelapse.chunks).catch(() => {});
+    deleteWorkout(w.id);
+    onBack();
+  };
+
+  return (
+    <Screen title="" label={w.title} onBack={onBack}
+      right={<button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
+      <div className="detail-who">
+        <Avatar name={profile.name} size={44} />
+        <div>
+          <b>{profile.name || "You"}</b>
+          <span className="muted small">{new Date(w.startedAt).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+        </div>
+      </div>
+      <h1 className="display-lg">{w.title}</h1>
+      <dl className="post-stats wide">
+        <div><dt>Time</dt><dd>{fmtDuration(workoutMs(w))}</dd></div>
+        <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, profile.unit))} {profile.unit}</dd></div>
+        <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>
+        {prs.length > 0 && <div><dt>Records</dt><dd className="gold-text"><IconTrophyFill size={18} /> {prs.length}</dd></div>}
+      </dl>
+
+      {w.timelapse?.frames > 0 && <TimelapsePlayer workoutId={w.id} chunks={w.timelapse.chunks} title={w.title} />}
+
+      {prs.length > 0 && (
+        <div className="card records-card">
+          <h2 className="card-title">Records</h2>
+          <ul className="prs">
+            {[...new Set(prs.map((p) => p.exId))].map((exId) => (
+              <li key={exId}><IconTrophyFill size={18} className="gold-text" /><span><b>{fullName(find(exId))}</b>
+                <span className="muted">{prs.filter((p) => p.exId === exId).map((p) => `${PR_LABELS[p.kind]} ${prValue(p, w.unit)}`).join(", ")}</span></span></li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <h2 className="section-title">Workout</h2>
+      <div className="detail-ex">
+        {w.exercises.map((ex) => {
+          const e = find(ex.exId);
+          let n = 0;
+          return (
+            <section key={ex.key} className="detail-ex-card">
+              <button className="detail-ex-head" onClick={() => nav.exercise(ex.exId)}>
+                <Thumb e={e} size={44} />
+                <h3>{fullName(e)}</h3>
+                {prKeys.has(ex.exId) && <IconTrophyFill size={18} className="gold-text" />}
+                <IconNext size={18} className="chev" />
+              </button>
+              {ex.notes && <p className="ex-note-text">{ex.notes}</p>}
+              <div className="set-head"><span>Set</span><span>{e.kind === "weight" ? "Weight and reps" : e.kind === "reps" ? "Reps" : "Time"}</span></div>
+              <ol className="set-lines">
+                {ex.sets.map((s) => {
+                  if (s.type !== "warmup") n++;
+                  return <li key={s.key}><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span><span>{setText(s, e.kind, w.unit)}</span></li>;
+                })}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
+
+      {menu && (
+        <Sheet title={w.title} onClose={() => setMenu(false)}>
+          <ul className="menu">
+            <li><button disabled={saved} onClick={() => { saveRoutine(routineFromWorkout(w)); setSaved(true); setMenu(false); }}>{saved ? "Saved as routine" : "Save as routine"}</button></li>
+            <li><button className="danger" onClick={() => { setMenu(false); remove(); }}>Delete workout</button></li>
+          </ul>
+        </Sheet>
+      )}
+    </Screen>
+  );
+}

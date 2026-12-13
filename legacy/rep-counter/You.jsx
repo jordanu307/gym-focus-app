@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore, updateProfile, deleteSession } from "../lib/store.js";
-import { loadFrames, deleteFrames } from "../lib/frames.js";
+import { loadFrames, deleteFrames, loadTrace } from "../lib/frames.js";
 import {
   totals, streakDays, weekMinutes, counterAccuracy, fmtDuration, sessionMs, sessionReps,
   sessionQuality, focusPct, setReps, sessionVolume,
@@ -88,6 +88,8 @@ export default function You({ openId, onOpened }) {
           </select>
         </label>
         <p className="muted small">Your workouts are saved on this phone only, until accounts arrive. Changing body tracking takes effect next time you open the app.</p>
+        <button className="btn ghost small" onClick={() => exportData(all)} disabled={!all.length}>Export workout data</button>
+        <p className="muted small">Downloads every set's rep counts and motion data as a file. Share it when the counter gets something wrong so it can be tuned.</p>
       </footer>
     </section>
   );
@@ -234,3 +236,20 @@ function SessionView({ s, unit, onClose }) {
   );
 }
 
+
+async function exportData(sessions) {
+  const out = [];
+  for (const s of sessions) {
+    const sets = [];
+    for (const set of s.sets) sets.push({ ...set, trace: await loadTrace(s.id, set.idx).catch(() => []) });
+    out.push({ ...s, sets });
+  }
+  const blob = new Blob([JSON.stringify({ app: "spotter", version: 3, exportedAt: new Date().toISOString(), traceColumns: ["t_ms", "thigh_angle", "hip_drop", "squat_down_votes"], sessions: out })], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `spotter-data-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
