@@ -4,7 +4,8 @@ import Thumb from "./Thumb.jsx";
 import { EXERCISES, MUSCLES, fullName, muscleName } from "../data/exercises.js";
 import { addCustomExercise, useStore } from "../lib/store.js";
 import { haptic } from "../lib/haptics.js";
-import { IconCheck, IconNext, IconSearch, IconPlus } from "./icons.jsx";
+import { IconCheck, IconNext, IconSearch, IconPlus, IconInfo } from "./icons.jsx";
+import { HowToSheet } from "./HowTo.jsx";
 
 const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Smith Machine", "Bodyweight", "Kettlebell", "EZ bar", "Band", "Medicine ball", "Other"];
 const KINDS = [
@@ -20,6 +21,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
   const [muscle, setMuscle] = useState("all");   // a group id, or "t:Lats" for one muscle
   const [equip, setEquip] = useState("all");
   const [filter, setFilter] = useState(null);    // "muscle" | "equipment"
+  const [how, setHow] = useState(null);          // exercise to preview
 
   const all = useMemo(() => [...custom, ...EXERCISES], [custom]);
   const recentIds = useMemo(() => {
@@ -47,9 +49,14 @@ function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
   const row = (e) => {
     const on = picked.includes(e.id);
     return (
-      <li key={e.id}>
+      <li key={e.id} className={"ex-li" + (on ? " on" : "")}>
+        {mode === "pick" && (
+          <button className="thumb-btn" onClick={() => { haptic(); setHow(e); }} aria-label={`How to do ${fullName(e)}`}>
+            <Thumb e={e} size={52} /><span className="info-dot"><IconInfo size={13} /></span>
+          </button>
+        )}
         <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
-          <Thumb e={e} size={52} />
+          {mode !== "pick" && <Thumb e={e} size={52} />}
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
             <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
@@ -91,6 +98,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
       ))}
       {!list.length && <p className="muted small pad">Nothing matches. Tap Create exercise to add it as your own.</p>}
 
+      {how && <HowToSheet e={how} onClose={() => setHow(null)} />}
       {filter && (
         <Sheet title={filter === "muscle" ? "Muscle" : "Equipment"} onClose={() => setFilter(null)} tall={filter === "muscle"}>
           <ul className="menu">

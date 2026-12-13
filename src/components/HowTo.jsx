@@ -1,5 +1,5 @@
 // The animated figure plus a few plain-language cues for the movement.
-import Motion from "./Motion.jsx";
+import Motion, { EquipIcon } from "./Motion.jsx";
 import Sheet from "./Sheet.jsx";
 import { patternFor } from "../data/patterns.js";
 import { fullName, muscleName } from "../data/exercises.js";
@@ -57,6 +57,18 @@ const CUES = {
   jump: ["Dip quickly into a quarter squat.", "Explode up, swinging the arms.", "Land softly with bent knees."],
   clean: ["Pull the bar from the floor like a deadlift.", "Extend hard, then drop under and catch it on your shoulders.", "Stand up tall."],
   snatch: ["Wide grip, pull from the floor.", "Extend hard and pull yourself under the bar.", "Catch overhead with straight arms."],
+  chestpress: ["Seat set so the handles line up with mid-chest.", "Press forward until your arms are nearly straight.", "Let the handles come back until you feel a chest stretch."],
+  lateral: ["Slight bend in the elbows, weights at your sides.", "Raise your arms out to the sides up to shoulder height.", "Lower slowly; don't shrug or swing."],
+  pecdeck: ["Seat set so your elbows sit at chest height.", "Bring the pads or handles together in front of your chest.", "Open back slowly to a stretch."],
+  cablefly: ["Handles at shoulder height, step forward, slight bend in the elbows.", "Sweep your hands together in front of your chest.", "Open back slowly, keeping the elbow bend the same."],
+  dbfly: ["Lie flat with the dumbbells over your chest, elbows soft.", "Open your arms wide until you feel a chest stretch.", "Bring them back up in the same arc."],
+  hipabd: ["Sit tall with the pads on the outside of your knees.", "Push your knees out as far as you can.", "Return slowly without letting the stack slam."],
+  hipadd: ["Sit tall with the pads on the inside of your knees.", "Squeeze your legs together.", "Open back out slowly."],
+  rotation: ["Stand side-on to the cable, arms straight in front.", "Turn your chest away from the machine, keeping the hips still.", "Return slowly against the pull."],
+  jacks: ["Stand tall, arms at your sides.", "Jump your feet out while your arms go overhead.", "Jump back in, and keep a steady rhythm."],
+  seatedcalf: ["Pad on your thighs just above the knees, balls of the feet on the step.", "Push your heels up as high as you can and pause.", "Lower to a deep stretch."],
+  backext: ["Hips on the pad, ankles locked in.", "Lower your torso by hinging at the hips.", "Raise back up until your body is in a straight line; don't arch past it."],
+  glutekick: ["On hands and knees, or facing the cable with the strap on your ankle.", "Push one leg back and up, squeezing the glute.", "Lower slowly without arching your lower back."],
   hold: ["Get set in position.", "Brace and breathe.", "Hold for time."],
 };
 
@@ -68,7 +80,11 @@ export function HowToSheet({ e, onClose }) {
   return (
     <Sheet title={fullName(e)} onClose={onClose}>
       <div className={"how mc-" + e.muscle}><Motion e={e} /></div>
-      <p className="muted small">{muscleName(e.muscle)}{e.target && e.target !== muscleName(e.muscle) ? `, ${e.target.toLowerCase()}` : ""}{e.compound ? ", compound lift" : ""}</p>
+      <p className="ex-tags">
+        <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
+        {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
+        <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
+      </p>
       <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
     </Sheet>
   );

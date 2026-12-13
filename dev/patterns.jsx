@@ -1,30 +1,41 @@
-// Dev page: every movement pattern at the start, middle and end of a rep, plus the live animation.
+// Dev page: every movement pattern, with real exercises from the library that use it, animated.
 // Open with: npm run dev, then go to /dev/patterns.html
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/archivo/wdth.css";
 import "../src/styles.css";
-import Motion, { Pose } from "../src/components/Motion.jsx";
-import { PATTERNS } from "../src/data/patterns.js";
+import Motion from "../src/components/Motion.jsx";
+import Thumb from "../src/components/Thumb.jsx";
+import { PATTERNS, patternFor } from "../src/data/patterns.js";
+import { EXERCISES, fullName } from "../src/data/exercises.js";
 
-const muscleOf = (n) => (/squat|dead|rdl|good|swing|lunge|step|leg|bridge|calf|jump|clean|snatch|run|bike|rower|carry/.test(n) ? "legs"
-  : /row|pull|face|shrug/.test(n) ? "back" : /curl|push|ext|skull|kick|dip/.test(n) ? "arms" : /ohp|press|raise/.test(n) ? "shoulders"
-  : /crunch|sit|plank|twist|roll/.test(n) ? "core" : "chest");
+const only = new URLSearchParams(location.search).get("p");
+const byPattern = {};
+for (const e of EXERCISES) (byPattern[patternFor(e)] ??= []).push(e);
+
+function examples(list) {
+  // one per equipment type, so each kind of weight shows up
+  const seen = new Set(), out = [];
+  for (const e of list) if (!seen.has(e.equipment)) { seen.add(e.equipment); out.push(e); }
+  return out.slice(0, 4);
+}
 
 function App() {
+  const names = Object.keys(PATTERNS).filter((n) => !only || only.split(",").includes(n));
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, 300px)", gap: 12, padding: 12 }}>
-      {Object.keys(PATTERNS).map((n) => {
-        const e = { id: "p-" + n, name: n, pattern: n, muscle: muscleOf(n), equipment: "" };
-        return (
-          <div key={n} className="card" style={{ margin: 0 }}>
-            <b>{n}</b>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
-              {[0, 0.5, 1].map((k) => <span key={k} className={"thumb mc-" + e.muscle} style={{ width: 64, height: 64 }}><Pose e={e} k={k} /></span>)}
-              <span className={"mc-" + e.muscle} style={{ width: 64, height: 64, display: "block" }}><Motion e={e} /></span>
-            </div>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, 560px)", gap: 12, padding: 12 }}>
+      {names.map((n) => (
+        <div key={n} className="card" style={{ margin: 0 }}>
+          <b>{n}</b> <span className="muted small">{(byPattern[n] || []).length} exercises</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 8 }}>
+            {examples(byPattern[n] || []).map((e) => (
+              <div key={e.id} className={"mc-" + e.muscle}>
+                <div style={{ height: 120 }}><Motion e={e} /></div>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}><Thumb e={e} size={40} /><span className="small">{fullName(e)}</span></div>
+              </div>
+            ))}
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }

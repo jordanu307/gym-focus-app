@@ -1,5 +1,7 @@
-// The workout grade: a ring with the letter, a one-line summary, and (in full) each part with tips.
+// The workout grade: a ring with the letter, a one-line summary, and (in full) each part, what would
+// raise it the most, and concrete targets for next time.
 import { summaryFor } from "../lib/grade.js";
+import { fullName } from "../data/exercises.js";
 
 export function GradeRing({ g, size = 96 }) {
   const r = 42, c = 2 * Math.PI * r;
@@ -14,14 +16,14 @@ export function GradeRing({ g, size = 96 }) {
   );
 }
 
-export default function Grade({ g, full = false }) {
+export default function Grade({ g, full = false, find }) {
   return (
     <div className="grade-card">
       <div className="grade">
         <GradeRing g={g} />
         <div className="grade-text">
           <b>{summaryFor(g.score)}</b>
-          <p>{g.score} out of 100, from volume, rest, progress, completion and focus.</p>
+          <p>{g.score} out of 100. Harder sets, good rest and beating last time raise it.</p>
         </div>
       </div>
       {full && (
@@ -35,7 +37,16 @@ export default function Grade({ g, full = false }) {
           ))}
         </ul>
       )}
-      {g.tips.length > 0 && <ul className="tips">{g.tips.map((t) => <li key={t}>{t}</li>)}</ul>}
+      {g.tips.length > 0 && <>
+        <h3 className="grade-sub">To raise your grade</h3>
+        <ul className="tips">{g.tips.map((t) => <li key={t.text}><span>{t.text}</span><b className="gain">+{t.gain}</b></li>)}</ul>
+      </>}
+      {find && g.next?.length > 0 && <>
+        <h3 className="grade-sub">Next time</h3>
+        <ul className="next-list">
+          {g.next.map((n) => <li key={n.exId}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>)}
+        </ul>
+      </>}
     </div>
   );
 }

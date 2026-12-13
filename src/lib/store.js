@@ -1,6 +1,8 @@
 // Everything the app saves, kept on this phone (localStorage). Accounts and friends come later with
 // Supabase; every screen goes through these functions, so that swap stays in one file.
 import { useSyncExternalStore } from "react";
+import { findExercise } from "../data/exercises.js";
+import { restFor } from "./rest.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
@@ -8,8 +10,9 @@ const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
 const empty = {
   profile: {
     name: "", username: "", photo: "",          // Edit profile
-    unit: "lb", restSec: 90, weekGoal: 3,       // Settings
-    tlMode: "auto", dimAfterSec: 30, haptics: true,
+    unit: "lb", weekGoal: 3,                    // Settings
+    suggestRest: true, restSec: 90, restByEx: {}, // rest: suggested per exercise, or a fixed default
+    tlMode: "auto", dimSec: 10, haptics: true,
   },
   workouts: [],
   routines: [],
@@ -48,7 +51,7 @@ export const updateProfile = (patch) => write({ ...state, profile: { ...state.pr
 // ---------- Live workout ----------
 const blankSet = (from = {}) => ({ key: newId(), type: "normal", weight: null, reps: null, seconds: null, done: false, ...from });
 
-export function newExercise(exId, sets = 3, restSec = state.profile.restSec) {
+export function newExercise(exId, sets = 3, restSec = restFor(findExercise(exId, state.customExercises), state.profile)) {
   return { key: newId(), exId, notes: "", restSec, sets: Array.from({ length: sets }, () => blankSet()) };
 }
 
@@ -63,7 +66,7 @@ export function startWorkout(routine = null) {
     unit: state.profile.unit,
     notes: "",
     exercises: routine
-      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, r.restSec ?? state.profile.restSec), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
+      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile)), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
       : [],
     timelapse: null,
   };
@@ -174,9 +177,9 @@ function demoState() {
     mk(23, "Push day", push(-5), 52, false), mk(26, "Leg day", legs(-5), 63, false), mk(29, "Pull day", pull(-5), 50, false),
   ];
   const routines = [
-    { id: "r-push", name: "Push day", exercises: push(0).map(([exId, sets]) => ({ exId, restSec: 90, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
-    { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, restSec: 120, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
-    { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, restSec: 90, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
+    { id: "r-push", name: "Push day", exercises: push(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
+    { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
+    { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
   ];
   return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts" }, workouts, routines };
 }

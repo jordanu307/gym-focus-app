@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -89,6 +90,11 @@ test("exercise library has unique ids and readable names", () => {
 
 test("every exercise gets a movement for its animation", () => {
   for (const e of EXERCISES) assert.ok(PATTERNS[patternFor(e)], e.id);
+  // Every animation has its own how-to steps (HowTo.jsx is JSX, so read its keys as text).
+  const howTo = readFileSync(new URL("../src/components/HowTo.jsx", import.meta.url), "utf8");
+  const cueKeys = new Set([...howTo.matchAll(/^  ([a-z]+): \[/gm)].map((m) => m[1]));
+  const used = new Set(EXERCISES.map(patternFor));
+  for (const p of used) assert.ok(cueKeys.has(p), `no how-to steps for "${p}"`);
   assert.equal(patternFor(findExercise("squat-bb")), "squat");
   assert.equal(patternFor(findExercise("lat-pulldown")), "pulldown");
   assert.equal(patternFor(findExercise("bench-db")), "dbbench");

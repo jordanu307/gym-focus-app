@@ -57,7 +57,7 @@ export default function WorkoutDetail({ id, onBack, nav }) {
 
       {w.timelapse?.frames > 0 && <TimelapsePlayer workoutId={w.id} chunks={w.timelapse.chunks} title={w.title} />}
 
-      <div className="card"><Grade g={g} full /></div>
+      <div className="card"><Grade g={g} full find={find} /></div>
 
       {prs.length > 0 && (
         <div className="card records-card">

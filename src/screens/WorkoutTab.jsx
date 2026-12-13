@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { fmtClock } from "../lib/stats.js";
+import { restFor } from "../lib/rest.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
@@ -76,12 +77,12 @@ export default function WorkoutTab({ onOpenActive }) {
         </Sheet>
       )}
 
-      {editing && <RoutineEditor routine={editing} find={find} defaultRest={profile.restSec} onClose={() => setEditing(null)} />}
+      {editing && <RoutineEditor routine={editing} find={find} profile={profile} onClose={() => setEditing(null)} />}
     </section>
   );
 }
 
-function RoutineEditor({ routine, find, defaultRest, onClose }) {
+function RoutineEditor({ routine, find, profile, onClose }) {
   const [name, setName] = useState(routine.name);
   const [list, setList] = useState(routine.exercises.map((x) => ({ ...x, key: newId() })));
   const [picking, setPicking] = useState(false);
@@ -117,7 +118,7 @@ function RoutineEditor({ routine, find, defaultRest, onClose }) {
       </ul>
       <button className="btn accent wide" onClick={() => setPicking(true)}><IconPlus size={20} /> Add exercise</button>
       {picking && <ExercisePicker onClose={() => setPicking(false)} onPick={(ids) => {
-        setList((l) => [...l, ...ids.map((exId) => ({ key: newId(), exId, restSec: defaultRest, sets: [{ type: "normal" }, { type: "normal" }, { type: "normal" }] }))]);
+        setList((l) => [...l, ...ids.map((exId) => ({ key: newId(), exId, restSec: restFor(find(exId), profile), sets: [{ type: "normal" }, { type: "normal" }, { type: "normal" }] }))]);
         setPicking(false);
       }} />}
     </Screen>

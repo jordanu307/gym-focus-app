@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
-import Motion from "../components/Motion.jsx";
+import Motion, { EquipIcon } from "../components/Motion.jsx";
 import { cuesFor } from "../components/HowTo.jsx";
 import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
@@ -36,7 +36,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
         <h1 className="display-lg">{e.name}</h1>
         <p className="ex-tags">
           <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
-          {e.equipment && <span className="tag">{e.equipment}</span>}
+          {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
           <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
         </p>
         <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>

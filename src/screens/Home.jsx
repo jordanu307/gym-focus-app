@@ -3,7 +3,8 @@ import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import { gradeWorkout } from "../lib/grade.js";
-import Cover, { Avatar } from "../components/Cover.jsx";
+import { Avatar } from "../components/Cover.jsx";
+import AutoPlayer from "../components/AutoPlayer.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { BoardRows, useBoard } from "./Leaderboard.jsx";
 import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, Logo } from "../components/icons.jsx";
@@ -66,13 +67,13 @@ export default function Home({ nav, onStart }) {
       )}
 
       <div className="feed">
-        {workouts.map((w) => <Post key={w.id} w={w} profile={profile} workouts={workouts} onOpen={() => nav.workout(w.id)} />)}
+        {workouts.map((w) => <Post key={w.id} w={w} profile={profile} workouts={workouts} onOpen={() => nav.workout(w.id)} onExercise={nav.exercise} />)}
       </div>
     </section>
   );
 }
 
-function Post({ w, profile, workouts, onOpen }) {
+function Post({ w, profile, workouts, onOpen, onExercise }) {
   const custom = useStore((s) => s.customExercises);
   const find = (id) => findExercise(id, custom);
   const prs = findPRs(w, workouts).length;
@@ -95,10 +96,10 @@ function Post({ w, profile, workouts, onOpen }) {
           {prs > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={17} /> {prs}</dd></div>}
         </dl>
       </button>
-      <Cover w={w} onOpen={onOpen} />
+      {w.timelapse?.frames > 0 && <AutoPlayer w={w} />}
       <ul className="post-ex">
         {w.exercises.slice(0, 3).map((ex) => (
-          <li key={ex.key}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></li>
+          <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></button></li>
         ))}
       </ul>
       {w.exercises.length > 3 && <button className="see-more" onClick={onOpen}>See {w.exercises.length - 3} more exercise{w.exercises.length - 3 === 1 ? "" : "s"}</button>}

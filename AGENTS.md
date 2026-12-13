@@ -30,20 +30,21 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 - `src/App.jsx`: three tabs (Home, Workout, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
 - `src/screens/`
-  - `Home.jsx`: this week, leaderboard card, feed of workouts with grades
+  - `Home.jsx`: this week, leaderboard card, feed of workouts with grades; timelapses autoplay in the feed (`AutoPlayer`)
   - `Leaderboard.jsx`: weekly board by grade, volume, workouts or focus
   - `Activity.jsx`: your records and streak
   - `Calendar.jsx`: month view of the days you trained
   - `WorkoutTab.jsx`: start a workout, routines, routine editor
-  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table, rest timer with alerts, screen dimming, finish with grade
+  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, screen dimming after 10 seconds, finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
   - `ExerciseDetail.jsx`: animation, how-to cues, records, progress chart, history
   - `Profile.jsx`: you, this-week card, 12-week chart, timelapse grid, Edit profile (name, username, photo)
   - `Settings.jsx`: units, goals, timers, camera, dimming, haptics, storage, export
-- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (animated exercise figure) and `Thumb`, `HowTo` (cues), `Grade`, `TimelapsePlayer`, `Cover`, `Charts`, `icons` (also the logo)
+- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (animated exercise figure, side or front view, with the right equipment drawn: barbell, dumbbell, kettlebell, cable tower, weight stack, band) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
 - `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and holds the two poses the figure animates between.
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
-- `src/lib/grade.js`: the workout grade and the research behind it (see comments)
+- `src/lib/grade.js`: the workout grade, tips worth the most points, and next-time targets (double progression); the research is in the comments
+- `src/lib/rest.js`: suggested rest per exercise (heaviest lifts 3:00, heavy compounds 2:30, other compounds 2:00, isolation 1:30, small muscles 1:15, holds 1:00, abs 0:45) and `restFor`, which uses the user's own pick first
 - `src/lib/timelapse.js`: `useTimelapse` (iPhone-style pacing and the 720-photo limit), `makeVideo`, `shareOrDownload`
 - `src/lib/haptics.js`: tap feedback and the rest chime; `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
 
@@ -75,7 +76,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 
 ## Roadmap
 
-1. Workout tracker with timelapses (now)
+1. Workout tracker with timelapses (now, v0.7)
 2. Accounts with Supabase Auth and "Sign in with Google" (no passwords stored by us), then friends: profiles, workouts in the database, follow friends, their workouts and timelapses in the feed, real leaderboard, kudos
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)

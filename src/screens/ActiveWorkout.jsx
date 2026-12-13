@@ -3,6 +3,7 @@ import { useStore, updateActive, updateProfile, newExercise, finishActive, disca
 import { findExercise, fullName } from "../data/exercises.js";
 import { previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtNum, fmtWeight } from "../lib/stats.js";
 import { gradeWorkout } from "../lib/grade.js";
+import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { haptic, chime } from "../lib/haptics.js";
@@ -49,19 +50,19 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
 
   // ---------- Dim when nobody touches the phone ----------
   useEffect(() => {
-    const ms = (profile.dimAfterSec || 0) * 1000;
+    const ms = (profile.dimSec ?? 10) * 1000;
     if (hidden || !ms || dimmed) { setDimSoon(false); return; }
     let t1, t2;
     const arm = () => {
       clearTimeout(t1); clearTimeout(t2); setDimSoon(false);
-      t1 = setTimeout(() => setDimSoon(true), Math.max(0, ms - 5000));
+      t1 = setTimeout(() => setDimSoon(true), Math.max(0, ms - 3000));
       t2 = setTimeout(() => { setDimSoon(false); setDimmed(true); }, ms);
     };
     arm();
     const evs = ["pointerdown", "keydown", "scroll", "input"];
     evs.forEach((ev) => document.addEventListener(ev, arm, { capture: true, passive: true }));
     return () => { clearTimeout(t1); clearTimeout(t2); evs.forEach((ev) => document.removeEventListener(ev, arm, { capture: true })); };
-  }, [hidden, profile.dimAfterSec, dimmed]);
+  }, [hidden, profile.dimSec, dimmed]);
 
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); }, [toast]);
 
@@ -136,7 +137,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
 
   const addExercises = (ids) => {
     haptic("success");
-    updateActive((a) => ({ ...a, exercises: [...a.exercises, ...ids.map((id) => newExercise(id, 3, profile.restSec))] }));
+    updateActive((a) => ({ ...a, exercises: [...a.exercises, ...ids.map((id) => newExercise(id, 3))] }));
     setPicker(null);
   };
 
@@ -223,7 +224,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
       {rest && <RestBar rest={rest} onChange={(d) => { haptic(); setRest((r) => (r ? { ...r, endsAt: r.endsAt + d * 1000, total: Math.max(1, r.total + d) } : r)); }} onSkip={() => { haptic(); setRest(null); }} />}
 
       {dimSoon && !dimmed && !hidden && (
-        <div className="toast" role="status"><IconDim size={22} /><div><b>Dimming in 5 seconds</b><small>Tap anywhere to keep the screen on.</small></div></div>
+        <div className="toast" role="status"><IconDim size={22} /><div><b>Dimming in 3 seconds</b><small>Tap anywhere to keep the screen on.</small></div></div>
       )}
       {toast && !dimmed && !hidden && <div className="toast" role="status"><IconTimer size={22} /><div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
@@ -256,14 +257,26 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
         if (!ex) return null;
         return (
           <Sheet title="Rest timer" onClose={() => setRestFor(null)}>
-            <p className="muted small">Starts when you tick off a set of {fullName(find(ex.exId))}. Research finds rest under about 90 seconds costs reps on big lifts.</p>
+            <div className="suggest">
+              <b>Suggested: {recommendedRest(find(ex.exId)) ? fmtClock(recommendedRest(find(ex.exId)) * 1000) : "off"}</b>
+              <p className="muted small">{restReason(find(ex.exId))}</p>
+            </div>
             <ul className="menu cols">
-              {REST_OPTIONS.map((sec) => (
-                <li key={sec}><button className={ex.restSec === sec ? "on" : ""} onClick={() => { haptic(); editEx(ex.key, (x) => ({ ...x, restSec: sec })); setRestFor(null); }}>
+              {[...new Set([...REST_OPTIONS, recommendedRest(find(ex.exId))])].sort((a, b) => a - b).map((sec) => (
+                <li key={sec}><button className={(ex.restSec === sec ? "on" : "") + (sec === recommendedRest(find(ex.exId)) ? " rec" : "")} onClick={() => {
+                  haptic();
+                  editEx(ex.key, (x) => ({ ...x, restSec: sec }));
+                  // Remember the choice for this exercise; picking the suggestion goes back to suggesting.
+                  const mine = { ...(profile.restByEx || {}) };
+                  if (sec === recommendedRest(find(ex.exId))) delete mine[ex.exId]; else mine[ex.exId] = sec;
+                  updateProfile({ restByEx: mine });
+                  setRestFor(null);
+                }}>
                   {sec ? fmtClock(sec * 1000) : "Off"}
                 </button></li>
               ))}
             </ul>
+            <p className="muted small">Spotter remembers what you pick for this exercise.</p>
           </Sheet>
         );
       })()}
@@ -298,13 +311,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
         <Sheet title="Workout settings" onClose={() => setSettings(false)}>
           <div className="form">
             <label>Dim the screen after
-              <select value={profile.dimAfterSec} onChange={(e) => updateProfile({ dimAfterSec: +e.target.value })}>
-                {[[0, "Never"], [15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <label>Rest timer for new exercises
-              <select value={profile.restSec} onChange={(e) => updateProfile({ restSec: +e.target.value })}>
-                {REST_OPTIONS.map((s) => <option key={s} value={s}>{s ? fmtClock(s * 1000) : "Off"}</option>)}
+              <select value={profile.dimSec ?? 10} onChange={(e) => updateProfile({ dimSec: +e.target.value })}>
+                {[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
           </div>
@@ -387,7 +395,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     <article className="ex-card">
       <header>
         <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={46} /></button>
-        <h3>{fullName(e)}</h3>
+        <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || ""}{e.target ? ", " : ""}tap for how-to</span></button>
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>
       <div className="ex-chips">
@@ -479,7 +487,7 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     <Sheet title="Finish workout" onClose={onClose} tall
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
         <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
-      <Grade g={g} />
+      <Grade g={g} find={find} />
       <dl className="facts">
         <div><dt>Duration</dt><dd>{fmtDuration(Date.now() - w.startedAt)}</dd></div>
         <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>

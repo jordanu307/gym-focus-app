@@ -62,13 +62,22 @@ export default function Settings({ onBack }) {
       <div className="set-group">
         <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
         <Choice label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
-        <Choice label="Default rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />
+        <button className="set-row" role="switch" aria-checked={profile.suggestRest !== false} onClick={() => { haptic(); updateProfile({ suggestRest: profile.suggestRest === false }); }}>
+          <span>Suggested rest times<small>Each exercise starts with a research-based rest: about 3 min for heavy squats, 1:15 for curls.</small></span>
+          <span className={"switch" + (profile.suggestRest !== false ? " on" : "")} aria-hidden="true"><i /></span>
+        </button>
+        {profile.suggestRest === false && <Choice label="Rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />}
+        {Object.keys(profile.restByEx || {}).length > 0 && (
+          <button className="set-row" onClick={() => { haptic(); updateProfile({ restByEx: {} }); }}>
+            <span>Reset my rest times<small>You've changed the rest on {Object.keys(profile.restByEx).length} exercise{Object.keys(profile.restByEx).length === 1 ? "" : "s"}. Go back to the suggestions.</small></span>
+          </button>
+        )}
       </div>
 
       <h2 className="list-title">Camera and screen</h2>
       <div className="set-group">
         <Choice label="Timelapse pace" value={profile.tlMode} options={[["auto", "Auto (like iPhone)"], [1, "1 photo a second"], [2, "Every 2 seconds"], [5, "Every 5 seconds"]]} onPick={(v) => updateProfile({ tlMode: v === "auto" ? "auto" : +v })} />
-        <Choice label="Dim the screen after" value={profile.dimAfterSec} options={[[0, "Never"], [15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimAfterSec: +v })} />
+        <Choice label="Dim the screen after" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.haptics !== false} onClick={() => { updateProfile({ haptics: profile.haptics === false }); haptic(); }}>
           <span>Haptics and sounds<small>Taps you can feel, and a chime when rest is over.</small></span>
           <span className={"switch" + (profile.haptics !== false ? " on" : "")} aria-hidden="true"><i /></span>
@@ -98,7 +107,7 @@ export default function Settings({ onBack }) {
         <p className="muted small">Everything is saved on this phone until accounts are added. Export now and then as a backup.</p>
       </div>
 
-      <p className="muted small about">Spotter 0.6. Exercise list adapted from free-exercise-db (public domain). No ads, no tracking.</p>
+      <p className="muted small about">Spotter 0.7. Exercise list adapted from free-exercise-db (public domain). No ads, no tracking.</p>
     </Screen>
   );
 }

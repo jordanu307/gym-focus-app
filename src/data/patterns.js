@@ -4,9 +4,16 @@
 //   t torso (hip to shoulder), th/sh thigh/shin of the near leg, th2/sh2 far leg,
 //   ua/fa upper arm/forearm of the near arm, ua2/fa2 far arm.
 // anchor says which point stays put: "feet" (near ankle), "hip", "hands" (near hand), "toes".
-// props draw the equipment: bar (plate at the hands), barback (plate on the shoulders), db, kb,
-// cable (with from: [x, y] pulley), bench ([x, y, w]), seat, pullbar, dipbar, pad, sled, box.
+// props draw the surroundings (bench, seat, pullbar, box, pad, sled...). The weight itself is drawn
+// from the exercise's equipment (barbell, dumbbell, kettlebell, cable, machine...) at the spot the
+// pattern holds it: "bar"/"db"/"kb" mean the hands, "barback" the upper back, "barhip" the hips.
+// machineAt: where a machine's lever meets the body ("hands" or "feet"). from: [x, y] cable pulley.
+// view: "front" patterns are drawn facing you, for moves that happen out to the sides:
+//   ua/fa: upper arm/forearm angle from straight down, outward positive (180 = up); squeeze pulls
+//   the arms toward the middle (0 to 1); th/sh legs; spread: seated knee width; lift: shoulders up;
+//   top: seen from above, lying on a bench, with open 0 (hands together) to 1 (arms wide).
 
+const GROUND_Y = 134;
 const stand = { t: 0, th: 180, sh: 180, ua: 180, fa: 180 };
 const P = (a, b, extra = {}) => ({ a: { ...stand, ...a }, b: { ...stand, ...a, ...b }, ...extra });
 
@@ -20,11 +27,11 @@ export const PATTERNS = {
   swing: P({ t: 62, th: 160, sh: 196, ua: 190, fa: 190 }, { t: 2, th: 180, sh: 180, ua: 92, fa: 92 }, { anchor: "feet", props: ["kb"] }),
   lunge: P({ th2: 180, sh2: 180, ua: 182, fa: 182 }, { th: 102, sh: 182, th2: 205, sh2: 262 }, { anchor: "feet", props: ["db"] }),
   stepup: P({ th: 110, sh: 196, th2: 180, sh2: 180 }, { th: 175, sh: 180, th2: 168, sh2: 205 }, { anchor: "feet", footY: -26, props: ["box", "db"] }),
-  legpress: P({ t: -55, th: 32, sh: 120, ua: 150, fa: 150 }, { th: 62, sh: 62 }, { anchor: "hip", props: ["seatback", "sled"] }),
-  legext: P({ t: -6, th: 92, sh: 182, ua: 160, fa: 140 }, { sh: 96 }, { anchor: "hip", props: ["seat", "pad"] }),
-  legcurl: P({ t: -88, th: 92, sh: 92, ua: 200, fa: 230 }, { sh: 10 }, { anchor: "hip", props: ["bench", "pad"] }),
+  legpress: P({ t: -55, th: 32, sh: 120, ua: 150, fa: 150 }, { th: 62, sh: 62 }, { anchor: "hip", props: ["seatback", "sled"], machineAt: "feet" }),
+  legext: P({ t: -6, th: 92, sh: 182, ua: 160, fa: 140 }, { sh: 96 }, { anchor: "hip", props: ["seat", "backpad", "pad"], machineAt: "feet" }),
+  legcurl: P({ t: -88, th: 92, sh: 92, ua: 200, fa: 230 }, { sh: 10 }, { anchor: "hip", props: ["bench", "pad"], machineAt: "feet" }),
   bridge: P({ t: -62, th: 60, sh: 200, ua: 200, fa: 200 }, { t: -86, th: 88, sh: 182 }, { anchor: "feet", props: ["barhip", "benchlow"] }),
-  calf: P({}, { ft: 38 }, { anchor: "toes", props: ["db"] }),
+  calf: P({ ua: 180, fa: 180 }, { ft: 38 }, { anchor: "toes", props: ["step", "db"], machineAt: "shoulders" }),
   bench: P({ t: -90, th: 100, sh: 180, ua: 2, fa: 2 }, { ua: 122, fa: 0 }, { anchor: "hip", props: ["bench", "bar"] }),
   incline: P({ t: -50, th: 100, sh: 180, ua: 20, fa: 20 }, { ua: 140, fa: 15 }, { anchor: "hip", props: ["incline", "bar"] }),
   dbbench: P({ t: -90, th: 100, sh: 180, ua: 2, fa: 2 }, { ua: 122, fa: 0 }, { anchor: "hip", props: ["bench", "db"] }),
@@ -65,9 +72,37 @@ export const PATTERNS = {
   clean: P({ t: 70, th: 158, sh: 200 }, { t: 2, ua: 125, fa: 0 }, { anchor: "feet", props: ["bar"] }),
   snatch: P({ t: 70, th: 158, sh: 200 }, { t: 2, ua: 2, fa: 2 }, { anchor: "feet", props: ["bar"] }),
   hold: P({ ua: 180, fa: 180 }, { ua: 176, fa: 176 }, { anchor: "feet", props: [] }),
+  chestpress: P({ t: -8, th: 92, sh: 182, ua: 205, fa: 88 }, { ua: 96, fa: 92 }, { anchor: "hip", props: ["seat", "backpad", "bar"] }),
+  seatedcalf: P({ t: -2, th: 92, sh: 182, ua: 150, fa: 120 }, { ft: 50 }, { anchor: "toes", at: [140, GROUND_Y - 3], props: ["seat", "kneepad"], machineAt: "knees" }),
+  backext: P({ t: 150, th: 250, sh: 245, ua: 175, fa: 170 }, { t: 95, ua: 105, fa: 100 }, { anchor: "hip", at: [92, 82], props: ["hyperpad"] }),
+  glutekick: P({ t: 90, th: 182, sh: 268, th2: 182, sh2: 268, ua: 180, fa: 180 }, { th: 285, sh: 300 }, { anchor: "hands", at: [150, GROUND_Y - 3], props: [] }),
+  // Facing you
+  lateral: { view: "front", a: { ua: 8, fa: 10 }, b: { ua: 86, fa: 92 }, anchor: "feet", props: ["db"] },
+  shrug: { view: "front", a: { ua: 3, fa: 3 }, b: { ua: 3, fa: 3, lift: 8 }, anchor: "feet", props: ["db"] },
+  uprow: { view: "front", a: { ua: 10, fa: -18 }, b: { ua: 96, fa: -72 }, anchor: "feet", props: ["bar"] },
+  pecdeck: { view: "front", a: { ua: 88, fa: 178, squeeze: 0 }, b: { ua: 88, fa: 178, squeeze: 1 }, anchor: "hip", seated: true, props: ["backpad", "armpads"], machineAt: "none" },
+  cablefly: { view: "front", a: { ua: 118, fa: 122 }, b: { ua: 40, fa: 30, squeeze: 0.85 }, anchor: "feet", props: ["cable2"], fromY: 26 },
+  dbfly: { view: "front", top: true, a: { open: 0 }, b: { open: 1 }, anchor: "hip", props: ["benchtop", "db"] },
+  pulldown: { view: "front", a: { ua: 158, fa: 166 }, b: { ua: 38, fa: 176 }, anchor: "hip", seated: true, props: ["widebar", "cabletop", "kneepad"] },
+  pullup: { view: "front", a: { ua: 166, fa: 172 }, b: { ua: 42, fa: 176 }, anchor: "hands", props: ["pullbar"] },
+  hipabd: { view: "front", a: { spread: 3 }, b: { spread: 22 }, anchor: "hip", seated: true, props: ["backpad", "kneepads"], machineAt: "none" },
+  hipadd: { view: "front", a: { spread: 22 }, b: { spread: 3 }, anchor: "hip", seated: true, props: ["backpad", "kneepads"], machineAt: "none" },
+  rotation: { view: "front", a: { ua: 4, fa: 14 }, b: { ua: 4, fa: 96 }, anchor: "feet", props: ["db"] },
+  jacks: { view: "front", a: { ua: 6, fa: 6, th: 2, sh: 2 }, b: { ua: 168, fa: 174, th: 20, sh: 20 }, anchor: "feet", props: [] },
 };
 
 const RULES = [
+  [/\b(treadmill|run|running|jog|jogging|sprint|sprints|elliptical)\b|stair ?climber|stairmaster/, "run"],
+  [/\b(bike|cycling|bicycling|spin|airdyne)\b/, "bike"], [/rowing machine|\brower\b|\berg\b|rowing, stationary/, "rower"],
+  [/leg raise|knee raise|knee\/hip raise|toes to bar|leg lift/, "legraise"], [/glute.?ham/, "legcurl"],
+  [/external rotation|internal rotation/, "rotation"],
+  [/shrug/, "shrug"], [/seated calf/, "seatedcalf"], [/calf|calves/, "calf"],
+  [/(decline|incline|lying).*(triceps|tricep) (extension|press)|skull/, "skull"],
+  [/lateral raise|side lateral|side raise|deltoid raise|lateral delt|rear delt (fly|flye|raise)|reverse fly|reverse flye|bent.?over.*raise|y raise/, "lateral"],
+  [/pec deck|butterfly|machine fly/, "pecdeck"], [/crossover/, "cablefly"],
+  [/abduct/, "hipabd"], [/adduct/, "hipadd"], [/jumping jack|star jump/, "jacks"],
+  [/hyperextension|back extension|reverse hyper/, "backext"], [/glute kickback|donkey kick|hip extension/, "glutekick"],
+  [/seated calf/, "seatedcalf"], [/chest press|machine press|hammer.*press/, "chestpress"],
   [/front squat|zercher/, "frontsquat"], [/goblet/, "goblet"], [/hack squat|leg press/, "legpress"],
   [/split squat|lunge/, "lunge"], [/step.?up/, "stepup"], [/jump|box jump|plyo|burpee|skip|hop|bound/, "jump"],
   [/squat/, "squat"], [/romanian|stiff.?leg|rdl/, "rdl"], [/good morning/, "goodmorning"],
@@ -80,13 +115,12 @@ const RULES = [
   [/bench press|floor press|chest press|board press|close.?grip bench/, "bench"], [/push.?up|pushup/, "pushup"], [/dip/, "dip"],
   [/arnold|shoulder press|military|overhead press|push press|seated press/, "ohp"],
   [/lateral raise|front raise|deltoid raise|side raise|y raise|raise/, "raise"], [/upright row/, "uprow"], [/shrug/, "shrug"],
-  [/face pull|rear delt|reverse fly|pull apart/, "facepull"], [/pulldown|pull.?down/, "pulldown"],
+  [/face pull|pull apart/, "facepull"], [/pulldown|pull.?down/, "pulldown"],
   [/pull.?up|chin.?up|muscle up/, "pullup"], [/seated (cable )?row|cable row|low.?pulley row/, "cablerow"],
   [/one.?arm.*row|single.?arm.*row|renegade/, "dbrow"], [/row/, "row"],
   [/leg raise|knee raise|toes to bar/, "legraise"], [/sit.?up|v.?up|jackknife/, "situp"], [/crunch|ab crunch/, "crunch"],
   [/plank|hollow|hold|wall sit|l.?sit/, "plank"], [/twist|woodchop|rotation|russian|windmill/, "twist"],
   [/rollout|ab roller|ab wheel/, "rollout"], [/carry|farmer|walk|yoke|sled/, "carry"],
-  [/treadmill|run|jog|sprint|stair|elliptical/, "run"], [/bike|cycling|spin|airdyne/, "bike"], [/rowing|rower|erg/, "rower"],
   [/rope|battling/, "jump"],
 ];
 
@@ -106,6 +140,10 @@ export function patternFor(e) {
   if (p === "curl" && e.equipment === "Cable") p = "cablecurl";
   if (p === "curl" && (e.equipment === "Barbell" || e.equipment === "EZ bar")) p = "barcurl";
   if (p === "ohp" && e.equipment === "Dumbbell") p = "dbpress";
+  if (p === "ohp" && e.equipment === "Machine") p = "dbpress";
+  if (p === "fly") p = e.equipment === "Cable" ? "cablefly" : e.equipment === "Machine" ? "pecdeck" : e.equipment === "Dumbbell" ? "dbfly" : "fly";
+  if (p === "bench" && e.equipment === "Machine") p = "chestpress";
+  if (p === "chestpress" && e.equipment !== "Machine" && /bench|floor/.test(n)) p = "bench";
   cache.set(e.id, p);
   return p;
 }
