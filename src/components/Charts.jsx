@@ -1,4 +1,4 @@
-// Small SVG charts in the app's style: gold bars, warm grid lines, muscle-colored stacks.
+// Small SVG charts in the app's style: accent bars, quiet grid lines, muscle-colored stacks.
 import { MUSCLES } from "../data/exercises.js";
 
 const ORDER = [...MUSCLES.map((m) => m.id), "other"];
@@ -98,8 +98,8 @@ export function ProgressLine({ points, format = (v) => v }) {
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`From ${format(vs[0])} to ${format(vs[vs.length - 1])}, best ${format(best.value)}`}>
         <defs>
           <linearGradient id="pl-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--gold)" stopOpacity=".28" />
-            <stop offset="1" stopColor="var(--gold)" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--accent)" stopOpacity=".28" />
+            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={`${d} L${x(points.length - 1)},${H} L${x(0)},${H} Z`} fill="url(#pl-fill)" />

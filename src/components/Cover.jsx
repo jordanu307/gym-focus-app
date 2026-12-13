@@ -21,6 +21,7 @@ export default function Cover({ w, onOpen, kind = "post", label }) {
   );
 }
 
-export function Avatar({ name, size = 44 }) {
-  return <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">{(name || "?")[0].toUpperCase()}</span>;
+export function Avatar({ name, photo, size = 44 }) {
+  if (photo) return <img className="avatar" src={photo} alt="" width={size} height={size} style={{ width: size, height: size, objectFit: "cover" }} />;
+  return <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">{(name || "?")[0].toUpperCase()}</span>;
 }

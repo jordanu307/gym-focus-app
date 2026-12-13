@@ -40,7 +40,7 @@ export default function Activity({ onBack, nav }) {
     <Screen title="Activity" serif onBack={onBack}>
       {streak > 1 && (
         <div className="act-row">
-          <span className="act-avatar"><Avatar name={profile.name} size={52} /><i className="act-badge"><IconFlame size={14} /></i></span>
+          <span className="act-avatar"><Avatar name={profile.name} photo={profile.photo} size={52} /><i className="act-badge"><IconFlame size={14} /></i></span>
           <p><b>{streak}-week streak.</b> You've trained every week for {streak} weeks.</p>
         </div>
       )}
@@ -54,7 +54,7 @@ export default function Activity({ onBack, nav }) {
           <h2>{g.name}</h2>
           {g.items.map((r, i) => (
             <div className="act-row" key={i}>
-              <span className="act-avatar"><Avatar name={profile.name} size={52} /><i className="act-badge"><IconTrophyFill size={14} /></i></span>
+              <span className="act-avatar"><Avatar name={profile.name} photo={profile.photo} size={52} /><i className="act-badge"><IconTrophyFill size={14} /></i></span>
               <button className="act-text" onClick={() => nav.exercise(r.exId)}>
                 New {PR_LABELS[r.list[0].kind][0].toLowerCase()}{PR_LABELS[r.list[0].kind].slice(1)} on <b>{fullName(find(r.exId))}</b>: {prValue(r.list[0], r.w.unit)}.{r.list.length > 1 && <span className="muted"> Plus {r.list.length - 1} more.</span>} <span className="muted">{short(r.w.startedAt)}</span>
               </button>

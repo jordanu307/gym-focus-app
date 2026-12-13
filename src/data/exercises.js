@@ -1,95 +1,100 @@
-// Built-in exercise library. kind: "weight" (weight × reps), "reps" (bodyweight reps), "time" (seconds).
-// Muscle groups map to bumper-plate colors in styles.css.
+// Exercise library: a hand-picked list of the most common lifts (stable ids that saved workouts use),
+// plus about 700 more imported from free-exercise-db (see scripts/import-exercises.mjs).
+// kind: "weight" (weight × reps), "reps" (bodyweight reps), "time" (seconds).
+// muscle is the group used for colors, charts and grading; target is the specific muscle.
+import { LIBRARY } from "./library.js";
+
 export const MUSCLES = [
-  { id: "chest", name: "Chest" },
-  { id: "back", name: "Back" },
-  { id: "shoulders", name: "Shoulders" },
-  { id: "arms", name: "Arms" },
-  { id: "legs", name: "Legs" },
-  { id: "core", name: "Core" },
-  { id: "cardio", name: "Cardio" },
+  { id: "chest", name: "Chest", targets: ["Chest"] },
+  { id: "back", name: "Back", targets: ["Lats", "Upper back", "Lower back", "Traps"] },
+  { id: "shoulders", name: "Shoulders", targets: ["Shoulders", "Neck"] },
+  { id: "arms", name: "Arms", targets: ["Biceps", "Triceps", "Forearms"] },
+  { id: "legs", name: "Legs", targets: ["Quads", "Hamstrings", "Glutes", "Calves", "Adductors", "Abductors"] },
+  { id: "core", name: "Core", targets: ["Abs"] },
+  { id: "cardio", name: "Cardio", targets: ["Cardio"] },
 ];
 
-const E = (id, name, muscle, equipment, kind = "weight") => ({ id, name, muscle, equipment, kind });
-
-export const EXERCISES = [
-  // Chest
-  E("bench-bb", "Bench press", "chest", "Barbell"),
-  E("incline-bench-bb", "Incline bench press", "chest", "Barbell"),
-  E("bench-db", "Bench press", "chest", "Dumbbell"),
-  E("incline-bench-db", "Incline bench press", "chest", "Dumbbell"),
-  E("fly-db", "Chest fly", "chest", "Dumbbell"),
-  E("chest-press-m", "Chest press", "chest", "Machine"),
-  E("pec-deck", "Pec deck", "chest", "Machine"),
-  E("cable-fly", "Cable fly", "chest", "Cable"),
-  E("push-up", "Push-up", "chest", "Bodyweight", "reps"),
-  E("chest-dip", "Chest dip", "chest", "Bodyweight", "reps"),
-  // Back
-  E("deadlift", "Deadlift", "back", "Barbell"),
-  E("row-bb", "Bent-over row", "back", "Barbell"),
-  E("row-db", "One-arm row", "back", "Dumbbell"),
-  E("tbar-row", "T-bar row", "back", "Machine"),
-  E("lat-pulldown", "Lat pulldown", "back", "Cable"),
-  E("cable-row", "Seated cable row", "back", "Cable"),
-  E("pull-up", "Pull-up", "back", "Bodyweight", "reps"),
-  E("chin-up", "Chin-up", "back", "Bodyweight", "reps"),
-  E("assisted-pull-up", "Assisted pull-up", "back", "Machine"),
-  E("face-pull", "Face pull", "back", "Cable"),
-  E("back-ext", "Back extension", "back", "Bodyweight", "reps"),
-  E("shrug-db", "Shrug", "back", "Dumbbell"),
-  // Shoulders
-  E("ohp-bb", "Overhead press", "shoulders", "Barbell"),
-  E("shoulder-press-db", "Shoulder press", "shoulders", "Dumbbell"),
-  E("shoulder-press-m", "Shoulder press", "shoulders", "Machine"),
-  E("lateral-raise-db", "Lateral raise", "shoulders", "Dumbbell"),
-  E("lateral-raise-cable", "Lateral raise", "shoulders", "Cable"),
-  E("rear-delt-fly", "Rear delt fly", "shoulders", "Dumbbell"),
-  E("arnold-press", "Arnold press", "shoulders", "Dumbbell"),
-  E("upright-row", "Upright row", "shoulders", "Barbell"),
-  // Arms
-  E("curl-bb", "Bicep curl", "arms", "Barbell"),
-  E("curl-db", "Bicep curl", "arms", "Dumbbell"),
-  E("hammer-curl", "Hammer curl", "arms", "Dumbbell"),
-  E("incline-curl", "Incline curl", "arms", "Dumbbell"),
-  E("preacher-curl", "Preacher curl", "arms", "Machine"),
-  E("cable-curl", "Cable curl", "arms", "Cable"),
-  E("pushdown", "Triceps pushdown", "arms", "Cable"),
-  E("overhead-ext", "Overhead triceps extension", "arms", "Cable"),
-  E("skull-crusher", "Skull crusher", "arms", "Barbell"),
-  E("close-grip-bench", "Close-grip bench press", "arms", "Barbell"),
-  E("triceps-dip", "Triceps dip", "arms", "Bodyweight", "reps"),
-  // Legs
-  E("squat-bb", "Squat", "legs", "Barbell"),
-  E("front-squat", "Front squat", "legs", "Barbell"),
-  E("goblet-squat", "Goblet squat", "legs", "Dumbbell"),
-  E("hack-squat", "Hack squat", "legs", "Machine"),
-  E("leg-press", "Leg press", "legs", "Machine"),
-  E("rdl", "Romanian deadlift", "legs", "Barbell"),
-  E("split-squat", "Bulgarian split squat", "legs", "Dumbbell"),
-  E("lunge-db", "Walking lunge", "legs", "Dumbbell"),
-  E("hip-thrust", "Hip thrust", "legs", "Barbell"),
-  E("leg-ext", "Leg extension", "legs", "Machine"),
-  E("leg-curl", "Leg curl", "legs", "Machine"),
-  E("calf-raise", "Calf raise", "legs", "Machine"),
-  E("kb-swing", "Kettlebell swing", "legs", "Kettlebell"),
-  // Core
-  E("plank", "Plank", "core", "Bodyweight", "time"),
-  E("crunch", "Crunch", "core", "Bodyweight", "reps"),
-  E("cable-crunch", "Cable crunch", "core", "Cable"),
-  E("hanging-leg-raise", "Hanging leg raise", "core", "Bodyweight", "reps"),
-  E("ab-wheel", "Ab wheel", "core", "Bodyweight", "reps"),
-  E("russian-twist", "Russian twist", "core", "Bodyweight", "reps"),
-  // Cardio
-  E("treadmill", "Treadmill", "cardio", "Machine", "time"),
-  E("bike", "Stationary bike", "cardio", "Machine", "time"),
-  E("rower", "Rowing machine", "cardio", "Machine", "time"),
-  E("stairs", "Stair climber", "cardio", "Machine", "time"),
-  E("jump-rope", "Jump rope", "cardio", "Bodyweight", "time"),
+// [id, name, muscle, equipment, kind, target, secondary groups, compound]
+const C = [
+  ["bench-bb", "Bench Press", "chest", "Barbell", "weight", "Chest", "arms shoulders", 1],
+  ["incline-bench-bb", "Incline Bench Press", "chest", "Barbell", "weight", "Chest", "arms shoulders", 1],
+  ["bench-db", "Bench Press", "chest", "Dumbbell", "weight", "Chest", "arms shoulders", 1],
+  ["incline-bench-db", "Incline Bench Press", "chest", "Dumbbell", "weight", "Chest", "arms shoulders", 1],
+  ["fly-db", "Chest Fly", "chest", "Dumbbell", "weight", "Chest", "shoulders", 0],
+  ["chest-press-m", "Chest Press", "chest", "Machine", "weight", "Chest", "arms shoulders", 1],
+  ["pec-deck", "Pec Deck", "chest", "Machine", "weight", "Chest", "shoulders", 0],
+  ["cable-fly", "Chest Fly", "chest", "Cable", "weight", "Chest", "shoulders", 0],
+  ["push-up", "Push-Up", "chest", "Bodyweight", "reps", "Chest", "arms shoulders", 1],
+  ["chest-dip", "Chest Dip", "chest", "Bodyweight", "reps", "Chest", "arms shoulders", 1],
+  ["deadlift", "Deadlift", "back", "Barbell", "weight", "Lower back", "legs", 1],
+  ["row-bb", "Bent Over Row", "back", "Barbell", "weight", "Upper back", "arms", 1],
+  ["row-db", "One Arm Row", "back", "Dumbbell", "weight", "Lats", "arms", 1],
+  ["tbar-row", "T-Bar Row", "back", "Machine", "weight", "Upper back", "arms", 1],
+  ["lat-pulldown", "Lat Pulldown", "back", "Cable", "weight", "Lats", "arms", 1],
+  ["cable-row", "Seated Row", "back", "Cable", "weight", "Upper back", "arms", 1],
+  ["pull-up", "Pull-Up", "back", "Bodyweight", "reps", "Lats", "arms", 1],
+  ["chin-up", "Chin-Up", "back", "Bodyweight", "reps", "Lats", "arms", 1],
+  ["assisted-pull-up", "Assisted Pull-Up", "back", "Machine", "weight", "Lats", "arms", 1],
+  ["face-pull", "Face Pull", "back", "Cable", "weight", "Upper back", "shoulders", 0],
+  ["back-ext", "Back Extension", "back", "Bodyweight", "reps", "Lower back", "legs", 0],
+  ["shrug-db", "Shrug", "back", "Dumbbell", "weight", "Traps", "", 0],
+  ["ohp-bb", "Overhead Press", "shoulders", "Barbell", "weight", "Shoulders", "arms", 1],
+  ["shoulder-press-db", "Shoulder Press", "shoulders", "Dumbbell", "weight", "Shoulders", "arms", 1],
+  ["shoulder-press-m", "Shoulder Press", "shoulders", "Machine", "weight", "Shoulders", "arms", 1],
+  ["lateral-raise-db", "Lateral Raise", "shoulders", "Dumbbell", "weight", "Shoulders", "", 0],
+  ["lateral-raise-cable", "Lateral Raise", "shoulders", "Cable", "weight", "Shoulders", "", 0],
+  ["rear-delt-fly", "Rear Delt Fly", "shoulders", "Dumbbell", "weight", "Shoulders", "back", 0],
+  ["arnold-press", "Arnold Press", "shoulders", "Dumbbell", "weight", "Shoulders", "arms", 1],
+  ["upright-row", "Upright Row", "shoulders", "Barbell", "weight", "Shoulders", "back", 1],
+  ["curl-bb", "Bicep Curl", "arms", "Barbell", "weight", "Biceps", "", 0],
+  ["curl-db", "Bicep Curl", "arms", "Dumbbell", "weight", "Biceps", "", 0],
+  ["hammer-curl", "Hammer Curl", "arms", "Dumbbell", "weight", "Biceps", "", 0],
+  ["incline-curl", "Incline Curl", "arms", "Dumbbell", "weight", "Biceps", "", 0],
+  ["preacher-curl", "Preacher Curl", "arms", "Machine", "weight", "Biceps", "", 0],
+  ["cable-curl", "Bicep Curl", "arms", "Cable", "weight", "Biceps", "", 0],
+  ["pushdown", "Triceps Pushdown", "arms", "Cable", "weight", "Triceps", "", 0],
+  ["overhead-ext", "Overhead Triceps Extension", "arms", "Cable", "weight", "Triceps", "", 0],
+  ["skull-crusher", "Skull Crusher", "arms", "Barbell", "weight", "Triceps", "", 0],
+  ["close-grip-bench", "Close Grip Bench Press", "arms", "Barbell", "weight", "Triceps", "chest", 1],
+  ["triceps-dip", "Triceps Dip", "arms", "Bodyweight", "reps", "Triceps", "chest", 1],
+  ["squat-bb", "Squat", "legs", "Barbell", "weight", "Quads", "back", 1],
+  ["front-squat", "Front Squat", "legs", "Barbell", "weight", "Quads", "core", 1],
+  ["goblet-squat", "Goblet Squat", "legs", "Dumbbell", "weight", "Quads", "", 1],
+  ["hack-squat", "Hack Squat", "legs", "Machine", "weight", "Quads", "", 1],
+  ["leg-press", "Leg Press", "legs", "Machine", "weight", "Quads", "", 1],
+  ["rdl", "Romanian Deadlift", "legs", "Barbell", "weight", "Hamstrings", "back", 1],
+  ["split-squat", "Bulgarian Split Squat", "legs", "Dumbbell", "weight", "Quads", "", 1],
+  ["lunge-db", "Walking Lunge", "legs", "Dumbbell", "weight", "Quads", "", 1],
+  ["hip-thrust", "Hip Thrust", "legs", "Barbell", "weight", "Glutes", "", 1],
+  ["leg-ext", "Leg Extension", "legs", "Machine", "weight", "Quads", "", 0],
+  ["leg-curl", "Leg Curl", "legs", "Machine", "weight", "Hamstrings", "", 0],
+  ["calf-raise", "Calf Raise", "legs", "Machine", "weight", "Calves", "", 0],
+  ["kb-swing", "Kettlebell Swing", "legs", "Kettlebell", "weight", "Glutes", "back", 1],
+  ["plank", "Plank", "core", "Bodyweight", "time", "Abs", "", 0],
+  ["crunch", "Crunch", "core", "Bodyweight", "reps", "Abs", "", 0],
+  ["cable-crunch", "Crunch", "core", "Cable", "weight", "Abs", "", 0],
+  ["hanging-leg-raise", "Hanging Leg Raise", "core", "Bodyweight", "reps", "Abs", "", 0],
+  ["ab-wheel", "Ab Wheel", "core", "Bodyweight", "reps", "Abs", "", 0],
+  ["russian-twist", "Russian Twist", "core", "Bodyweight", "reps", "Abs", "", 0],
+  ["treadmill", "Treadmill", "cardio", "Machine", "time", "Cardio", "", 0],
+  ["bike", "Stationary Bike", "cardio", "Machine", "time", "Cardio", "", 0],
+  ["rower", "Rowing Machine", "cardio", "Machine", "time", "Cardio", "", 0],
+  ["stairs", "Stair Climber", "cardio", "Machine", "time", "Cardio", "", 0],
+  ["jump-rope", "Jump Rope", "cardio", "Bodyweight", "time", "Cardio", "", 0],
 ];
+
+const make = ([id, name, muscle, equipment, kind, target, sec, compound]) =>
+  ({ id, name, muscle, equipment, kind, target, secondary: sec ? sec.split(" ") : [], compound: !!compound });
+
+export const CURATED = C.map(make);
+export const EXERCISES = [...CURATED, ...LIBRARY.map(make)];
+const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 
 export function findExercise(id, custom = []) {
-  return EXERCISES.find((e) => e.id === id) || custom.find((e) => e.id === id) || { id, name: "Unknown exercise", muscle: "core", equipment: "", kind: "weight" };
+  return BY_ID.get(id) || custom.find((e) => e.id === id) ||
+    { id, name: "Unknown exercise", muscle: "core", equipment: "", kind: "weight", target: "", secondary: [], compound: false };
 }
 
-// "Bench press (Barbell)", the way lifters tell variations apart.
-export const fullName = (e) => (e.equipment && e.equipment !== "Bodyweight" ? `${e.name} (${e.equipment})` : e.name);
+// "Bench Press (Barbell)", the way lifters tell variations apart.
+export const fullName = (e) => (e.equipment && e.muscle !== "cardio" && !["Bodyweight", "Other"].includes(e.equipment) ? `${e.name} (${e.equipment})` : e.name);
+export const muscleName = (id) => MUSCLES.find((m) => m.id === id)?.name || "Other";

@@ -1,20 +1,30 @@
-// Filming a workout timelapse: one small photo every few seconds while you lift, stamped with
-// what you're doing, saved in chunks. Plus turning those photos into a video you can share.
+// Filming a workout timelapse: a photo every so often while you lift, stamped with what you're doing,
+// saved in chunks. It works like the iPhone's Time-Lapse: Auto starts at 2 photos a second, and each
+// time the limit is reached it drops every other photo and halves the pace. So a 10-minute workout and a
+// 2-hour one both end up as a 12 to 24 second video, and storage never grows past the limit.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveChunk } from "./frames.js";
+import { saveChunk, thinTimelapse } from "./frames.js";
 import { drawGymScene } from "./scene.js";
 
-const WIDTH = 360;          // frame width in pixels (portrait frames are 360 × 640)
-const QUALITY = 0.6;        // JPEG quality
-const CHUNK = 20;           // frames per saved chunk
+const LONG_SIDE = 1080;     // pixels on the long side of each photo (1080 × 608 for 16:9)
+const QUALITY = 0.78;       // JPEG quality
+const CHUNK = 20;           // photos per saved chunk
+export const MAX_FRAMES = 720;   // about 50 MB at most per workout; 720 photos = 24 s at 30 fps
+export const VIDEO_FPS = 30;
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 
-export function useTimelapse({ workoutId, intervalSec, stamp, initial, onSaved }) {
+// Seconds between photos: the base pace, doubled once for every time the photos were thinned.
+export const paceFor = (mode, step = 0) => (mode === "auto" ? 0.5 : Number(mode)) * 2 ** step;
+
+export function useTimelapse({ workoutId, mode, stamp, initial, onSaved }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const bufRef = useRef([]);
   const chunkRef = useRef(initial?.chunks || 0);
   const countRef = useRef(initial?.frames || 0);
+  const bytesRef = useRef(initial?.bytes || 0);
+  const stepRef = useRef(initial?.step || 0);
+  const busyRef = useRef(false);
   const canvasRef = useRef(null);
   const stampRef = useRef(stamp);
   stampRef.current = stamp;
@@ -23,16 +33,35 @@ export function useTimelapse({ workoutId, intervalSec, stamp, initial, onSaved }
   const [on, setOn] = useState(false);
   const [facing, setFacing] = useState("environment");
   const [frames, setFrames] = useState(initial?.frames || 0);
+  const [step, setStep] = useState(initial?.step || 0);
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
+
+  const report = () => savedRef.current?.({ chunks: chunkRef.current, frames: countRef.current, bytes: bytesRef.current, step: stepRef.current });
 
   const flush = useCallback(async () => {
     if (!bufRef.current.length) return;
     const part = bufRef.current;
     bufRef.current = [];
     const n = chunkRef.current++;
-    try { await saveChunk(workoutId, n, part); } catch { /* storage full: lose this chunk */ }
-    savedRef.current?.({ chunks: chunkRef.current, frames: countRef.current });
-  }, [workoutId]);
+    try { await saveChunk(workoutId, n, part); } catch { setWarning("Your phone is out of space for photos. The timelapse stopped growing."); }
+    report();
+  }, [workoutId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // At the limit: save what's in memory, drop every other photo, and slow down.
+  const thin = useCallback(async () => {
+    busyRef.current = true;
+    try {
+      await flush();
+      const r = await thinTimelapse(workoutId, chunkRef.current, CHUNK);
+      chunkRef.current = r.chunks; countRef.current = r.frames; bytesRef.current = r.bytes;
+      stepRef.current += 1;
+      setStep(stepRef.current);
+      setFrames(r.frames);
+      report();
+    } catch { /* keep filming even if thinning failed */ }
+    busyRef.current = false;
+  }, [flush, workoutId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stopStream = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -44,12 +73,16 @@ export function useTimelapse({ workoutId, intervalSec, stamp, initial, onSaved }
     try {
       stopStream();
       const stream = DEMO ? demoStream() : await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+        video: { facingMode: face, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
       });
       streamRef.current = stream;
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
       setOn(true);
+      // Ask the browser to keep these photos even when the phone runs low on space, and warn early.
+      navigator.storage?.persist?.().catch(() => {});
+      const est = await navigator.storage?.estimate?.().catch(() => null);
+      if (est?.quota && est.quota - est.usage < 150e6) setWarning("Space is getting low. Free some up in Settings > Storage so the timelapse can keep going.");
     } catch (e) {
       setError(e?.name === "NotAllowedError"
         ? "Camera access is off. Allow it for this site in Settings, then try again."
@@ -69,16 +102,20 @@ export function useTimelapse({ workoutId, intervalSec, stamp, initial, onSaved }
     if (on) start(f);
   };
 
-  // Take a frame every few seconds while filming.
+  // Take photos at the current pace while filming.
   useEffect(() => {
     if (!on) return;
-    const id = setInterval(() => {
+    let timer;
+    const shoot = () => {
+      timer = setTimeout(shoot, paceFor(mode, stepRef.current) * 1000);
       const v = videoRef.current;
-      if (!v || v.readyState < 2 || !v.videoWidth) return;
+      if (busyRef.current || !v || v.readyState < 2 || !v.videoWidth) return;
       const c = (canvasRef.current ??= document.createElement("canvas"));
-      const w = WIDTH, h = Math.round((WIDTH * v.videoHeight) / v.videoWidth);
-      c.width = w; c.height = h;
+      const scale = Math.min(1, LONG_SIDE / Math.max(v.videoWidth, v.videoHeight));
+      const w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       const g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
       if (facing === "user") { g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, w, h); g.restore(); }
       else g.drawImage(v, 0, 0, w, h);
       drawStamp(g, w, h, stampRef.current?.());
@@ -86,17 +123,20 @@ export function useTimelapse({ workoutId, intervalSec, stamp, initial, onSaved }
         if (!b) return;
         bufRef.current.push(b);
         countRef.current++;
+        bytesRef.current += b.size;
         setFrames(countRef.current);
-        if (bufRef.current.length >= CHUNK) flush();
+        if (countRef.current >= MAX_FRAMES) thin();
+        else if (bufRef.current.length >= CHUNK) flush();
       }, "image/jpeg", QUALITY);
-    }, intervalSec * 1000);
-    return () => clearInterval(id);
-  }, [on, intervalSec, facing, flush]);
+    };
+    timer = setTimeout(shoot, 300);
+    return () => clearTimeout(timer);
+  }, [on, mode, facing, flush, thin]);
 
   // Stop filming if this screen goes away.
   useEffect(() => () => { stopStream(); flush(); }, [flush]);
 
-  return { videoRef, on, start, stop, flip, facing, frames, error, flush };
+  return { videoRef, on, start, stop, flip, facing, frames, step, pace: paceFor(mode, step), error, warning, flush };
 }
 
 export function drawStamp(g, w, h, s) {
@@ -104,19 +144,19 @@ export function drawStamp(g, w, h, s) {
   const pad = 16;
   g.save();
   const grad = g.createLinearGradient(0, h - 110, 0, h);
-  grad.addColorStop(0, "rgba(14,13,12,0)");
-  grad.addColorStop(1, "rgba(14,13,12,.72)");
+  grad.addColorStop(0, "rgba(11,12,15,0)");
+  grad.addColorStop(1, "rgba(11,12,15,.72)");
   g.fillStyle = grad;
   g.fillRect(0, h - 110, w, 110);
-  g.fillStyle = "#f3eee3";
-  g.font = '700 20px Figtree, system-ui, sans-serif';
+  g.fillStyle = "#edf0f5";
+  g.font = '700 20px "Archivo Variable", system-ui, sans-serif';
   if (s.title) g.fillText(s.title, pad, h - 44, w - pad * 2 - 70);
-  g.font = '600 15px Figtree, system-ui, sans-serif';
-  g.fillStyle = "rgba(243,238,227,.78)";
+  g.font = '600 15px "Archivo Variable", system-ui, sans-serif';
+  g.fillStyle = "rgba(237,240,245,.78)";
   if (s.detail) g.fillText(s.detail, pad, h - 20, w - pad * 2 - 70);
   if (s.clock) {
-    g.fillStyle = "#e8c766";
-    g.font = '800 20px Figtree, system-ui, sans-serif';
+    g.fillStyle = "#a594ff";
+    g.font = '800 20px "Archivo Variable", system-ui, sans-serif';
     g.textAlign = "right";
     g.fillText(s.clock, w - pad, h - 20);
   }
@@ -149,7 +189,7 @@ const TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "v
 
 export const canMakeVideo = () => typeof MediaRecorder !== "undefined" && TYPES.some((t) => MediaRecorder.isTypeSupported?.(t));
 
-export async function makeVideo(blobs, { fps = 24, onProgress } = {}) {
+export async function makeVideo(blobs, { fps = VIDEO_FPS, onProgress } = {}) {
   const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
   const first = await createImageBitmap(blobs[0]);
   const c = document.createElement("canvas");
@@ -157,7 +197,7 @@ export async function makeVideo(blobs, { fps = 24, onProgress } = {}) {
   const g = c.getContext("2d");
   g.drawImage(first, 0, 0);
   const stream = c.captureStream(fps);
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 3_000_000 });
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
   const parts = [];
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const done = new Promise((r) => (rec.onstop = r));

@@ -9,7 +9,7 @@ import { fmtClock, workoutMs } from "./stats.js";
 const LIFT = { legs: "squat", back: "deadlift" };
 
 export async function seedDemoFrames(workouts) {
-  try { await Promise.all(["700 20px Figtree", "600 15px Figtree", "800 20px Figtree"].map((f) => document.fonts.load(f))); } catch { /* fonts optional */ }
+  try { await Promise.all(["700 20px \"Archivo Variable\"", "600 15px \"Archivo Variable\"", "800 20px \"Archivo Variable\""].map((f) => document.fonts.load(f))); } catch { /* fonts optional */ }
   const c = document.createElement("canvas");
   c.width = 360; c.height = 640;
   const g = c.getContext("2d");

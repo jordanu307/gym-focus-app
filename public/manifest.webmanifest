@@ -1,13 +1,13 @@
 {
   "name": "Spotter",
   "short_name": "Spotter",
-  "description": "Track your lifts and film a timelapse of every workout.",
+  "description": "Track your lifts, film a timelapse of every workout, and get a grade.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e0d0c",
-  "theme_color": "#0e0d0c",
+  "background_color": "#0b0c0f",
+  "theme_color": "#0b0c0f",
   "icons": [
     {
       "src": "icon-192.png",

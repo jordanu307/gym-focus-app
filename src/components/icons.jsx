@@ -43,3 +43,22 @@ export const IconSliders = (p) => <S {...p}><path d="M4 7h9M17 7h3M4 17h3M11 17h
 export const IconUsers = (p) => <S {...p}><circle cx="9" cy="8.5" r="3.3" /><path d="M3.2 19.5c.7-3.2 3-5 5.8-5s5.1 1.8 5.8 5M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.2 14.6c2 .5 3.3 2.2 3.7 4.9" /></S>;
 export const IconBody = (p) => <S {...p}><circle cx="12" cy="4.6" r="2" /><path d="M6 8.4l6 1 6-1M12 9.4v5.2M12 14.6l-3 6M12 14.6l3 6" /></S>;
 export const IconRec = (p) => <S {...p}><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none" /></S>;
+export const IconInfo = (p) => <S {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.2M12 7.8v.01" strokeWidth="2.2" /></S>;
+export const IconMedal = (p) => <S {...p}><path d="M8 3.5h8l-2.5 6h-3z" /><circle cx="12" cy="15" r="5.5" /><path d="M12 12.6v4.8" /></S>;
+export const IconGauge = (p) => <S {...p}><path d="M4.5 17a8 8 0 1 1 15 0" /><path d="M12 13l4-4" strokeWidth="2.2" /><circle cx="12" cy="13" r="1.3" fill="currentColor" /></S>;
+export const IconDisk = (p) => <S {...p}><ellipse cx="12" cy="6.5" rx="7.5" ry="2.8" /><path d="M4.5 6.5v11c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-11M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8" /></S>;
+export const IconImage = (p) => <S {...p}><rect x="3.8" y="4.8" width="16.4" height="14.4" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M5 17.5l4.6-4.4 3 2.8 2.4-2.2 4 3.8" /></S>;
+export const IconDim = (p) => <S {...p}><path d="M12 3.8v1.6M12 18.6v1.6M5.5 5.5l1.1 1.1M17.4 17.4l1.1 1.1M3.8 12h1.6M18.6 12h1.6M5.5 18.5l1.1-1.1M17.4 6.6l1.1-1.1" /><path d="M12 8a4 4 0 1 0 0 8z" fill="currentColor" /><circle cx="12" cy="12" r="4" /></S>;
+
+// Spotter's mark: a record light inside a ring (the camera that spots you).
+export function Logo({ size = 30, word = true }) {
+  return (
+    <span className="logo">
+      <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="12.5" fill="none" stroke="var(--accent)" strokeWidth="4" />
+        <circle cx="16" cy="16" r="5.5" fill="var(--text)" />
+      </svg>
+      {word && <span className="logo-word">spotter</span>}
+    </span>
+  );
+}

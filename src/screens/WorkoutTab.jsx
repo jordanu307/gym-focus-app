@@ -20,7 +20,7 @@ export default function WorkoutTab({ onOpenActive }) {
   return (
     <section className="page">
       <header className="top">
-        <h1 className="display-title">Workout<i className="dot-gold" aria-hidden="true" /></h1>
+        <h1 className="title">Workout</h1>
       </header>
 
       {active ? (
@@ -35,7 +35,7 @@ export default function WorkoutTab({ onOpenActive }) {
 
       <div className="film-tip">
         <span className="film-icon"><IconCamera size={22} /></span>
-        <p><b>Film your session.</b> After you start, prop your phone up and tap the gold button. It takes a photo every {profile.tlIntervalSec} seconds while you log sets.</p>
+        <p><b>Film your session.</b> Start a workout, prop your phone up and tap record. The screen dims while you lift and wakes for your rest timer.</p>
       </div>
 
       <h2 className="section-title">Routines</h2>
@@ -61,7 +61,7 @@ export default function WorkoutTab({ onOpenActive }) {
                 <span className="muted small">{r.exercises.length} exercises, {sets} sets</span>
               </div>
               <p className="routine-names">{names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}</p>
-              <button className="btn gold wide" disabled={!!active} onClick={() => begin(r)}>Start routine</button>
+              <button className="btn accent wide" disabled={!!active} onClick={() => begin(r)}>Start routine</button>
             </article>
           );
         })}
@@ -98,7 +98,7 @@ function RoutineEditor({ routine, find, defaultRest, onClose }) {
 
   return (
     <Screen title={routine.id ? "Edit routine" : "New routine"} onBack={onClose}
-      right={<button className="text-btn gold" disabled={!ok} onClick={save}>Save</button>}>
+      right={<button className="text-btn accent" disabled={!ok} onClick={save}>Save</button>}>
       <input className="big-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Routine name" aria-label="Routine name" />
       {!list.length && <p className="muted small pad">Add the exercises you do in this routine. You can change sets and weights when you start it.</p>}
       <ul className="routine-edit">
@@ -115,7 +115,7 @@ function RoutineEditor({ routine, find, defaultRest, onClose }) {
           </li>
         ))}
       </ul>
-      <button className="btn gold wide" onClick={() => setPicking(true)}><IconPlus size={20} /> Add exercise</button>
+      <button className="btn accent wide" onClick={() => setPicking(true)}><IconPlus size={20} /> Add exercise</button>
       {picking && <ExercisePicker onClose={() => setPicking(false)} onPick={(ids) => {
         setList((l) => [...l, ...ids.map((exId) => ({ key: newId(), exId, restSec: defaultRest, sets: [{ type: "normal" }, { type: "normal" }, { type: "normal" }] }))]);
         setPicking(false);

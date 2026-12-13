@@ -52,7 +52,7 @@ export function Screen({ title, serif = false, onBack, right, children, foot, la
     <section className={"screen " + className} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} ref={ref} data-layer>
       <header className="screen-head">
         <button className="round-btn" onClick={onBack} aria-label="Back"><IconArrowLeft size={22} /></button>
-        {serif ? <h1 className="display-title">{title}<i className="dot-gold" aria-hidden="true" /></h1> : <h1 className="screen-title">{title}</h1>}
+        {serif ? <h1 className="title">{title}</h1> : <h1 className="screen-title">{title}</h1>}
         <div className="screen-right">{right}</div>
       </header>
       <div className="screen-body">{children}</div>

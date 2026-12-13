@@ -1,13 +1,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/figtree/500.css";
-import "@fontsource/figtree/600.css";
-import "@fontsource/figtree/700.css";
-import "@fontsource/figtree/800.css";
+import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
 import App from "./App.jsx";
 import { IS_DEMO, getState } from "./lib/store.js";
+import { unlockAudio } from "./lib/haptics.js";
+
+// iPhone Safari only shows pressed (:active) styles when a touch listener exists.
+document.addEventListener("touchstart", () => {}, { passive: true });
+// Sounds can only start after a tap, so the first tap anywhere gets audio ready for the rest timer.
+document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
 
 const render = () => createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -6,7 +6,11 @@ const DEMO = typeof location !== "undefined" && new URLSearchParams(location.sea
 const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
 
 const empty = {
-  profile: { name: "", unit: "lb", restSec: 90, tlIntervalSec: 3, weekGoal: 3 },
+  profile: {
+    name: "", username: "", photo: "",          // Edit profile
+    unit: "lb", restSec: 90, weekGoal: 3,       // Settings
+    tlMode: "auto", dimAfterSec: 30, haptics: true,
+  },
   workouts: [],
   routines: [],
   customExercises: [],
@@ -76,10 +80,12 @@ export function updateActive(fn) {
 export function finishActive({ title, notes }) {
   const a = state.active;
   if (!a) return null;
+  // Remember how many sets were planned, so the grade can tell finished from skipped.
+  const plannedSets = a.exercises.reduce((n, e) => n + e.sets.filter((s) => s.type !== "warmup").length, 0);
   const exercises = a.exercises
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
     .filter((e) => e.sets.length);
-  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises };
+  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets };
   write({ ...state, active: null, workouts: [done, ...state.workouts].sort((x, y) => y.startedAt - x.startedAt) });
   return done;
 }
@@ -87,6 +93,8 @@ export function finishActive({ title, notes }) {
 export const discardActive = () => write({ ...state, active: null });
 
 // ---------- History ----------
+export const setTimelapse = (id, timelapse) =>
+  write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, timelapse: { ...w.timelapse, ...timelapse } } : w)) });
 export const deleteWorkout = (id) => write({ ...state, workouts: state.workouts.filter((w) => w.id !== id) });
 
 // ---------- Routines ----------
@@ -105,8 +113,8 @@ export function routineFromWorkout(w) {
 }
 
 // ---------- Custom exercises ----------
-export function addCustomExercise({ name, muscle, equipment, kind }) {
-  const ex = { id: "custom-" + newId(), name: name.trim(), muscle, equipment, kind, custom: true };
+export function addCustomExercise({ name, muscle, target, equipment, kind }) {
+  const ex = { id: "custom-" + newId(), name: name.trim(), muscle, target: target || "", secondary: [], compound: false, equipment, kind, custom: true };
   write({ ...state, customExercises: [...state.customExercises, ex] });
   return ex;
 }
@@ -120,12 +128,26 @@ function demoState() {
     return {
       // Fixed ids, so the demo timelapses (drawn by demoFrames.js) stay matched to their workouts.
       id: "demo-" + daysAgo, title, routineId: null, startedAt, endedAt: startedAt + mins * 60e3, unit: "lb", notes: "",
-      timelapse: filmed ? { chunks: 2, frames: 40, intervalSec: 3 } : null,
-      exercises: list.map(([exId, sets]) => ({
+      timelapse: filmed ? { chunks: 2, frames: 40, step: 0, bytes: 40 * 26e3 } : null,
+      plannedSets: list.reduce((n, [, sets]) => n + sets.filter(([, , t]) => t !== "warmup").length, 0) + (daysAgo % 4 === 0 ? 2 : 0),
+      exercises: timed(startedAt, daysAgo, list.map(([exId, sets]) => ({
         key: newId(), exId, notes: "", restSec: 90,
         sets: sets.map(([weight, reps, type = "normal"]) => ({ key: newId(), type, weight, reps, seconds: null, done: true })),
-      })),
+      }))),
     };
+  };
+  // Set times: rests near 2 minutes, shorter on some days, and the odd long phone break.
+  const timed = (start, seed, exercises) => {
+    let t = start + 4 * 60e3, r = seed * 9301 + 49297;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    return exercises.map((ex, i) => ({
+      ...ex,
+      sets: ex.sets.map((s, j) => {
+        const rest = j === 0 ? (i ? 150 : 0) : (seed % 3 === 1 ? 55 : 95) + rnd() * 70 + (rnd() < (seed % 5 === 0 ? 0.25 : 0.05) ? 420 : 0);
+        t += (rest + 10 + (s.reps || 0) * 3) * 1000;
+        return { ...s, doneAt: Math.round(t) };
+      }),
+    }));
   };
   const push = (b) => [
     ["bench-bb", [[95, 10, "warmup"], [155 + b, 8], [155 + b, 7], [155 + b, 6]]],
@@ -156,6 +178,6 @@ function demoState() {
     { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, restSec: 120, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
     { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, restSec: 90, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
   ];
-  return { ...empty, profile: { ...empty.profile, name: "Alex" }, workouts, routines };
+  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts" }, workouts, routines };
 }
 export const IS_DEMO = DEMO;

@@ -1,0 +1,75 @@
+// The animated figure plus a few plain-language cues for the movement.
+import Motion from "./Motion.jsx";
+import Sheet from "./Sheet.jsx";
+import { patternFor } from "../data/patterns.js";
+import { fullName, muscleName } from "../data/exercises.js";
+
+const CUES = {
+  squat: ["Bar on your upper back, feet about shoulder width.", "Sit down between your heels, knees tracking over your toes.", "Drive up through the whole foot and keep your chest up."],
+  frontsquat: ["Bar resting on the front of your shoulders, elbows high.", "Sit straight down, staying tall.", "Push up through mid-foot without letting the elbows drop."],
+  goblet: ["Hold the weight at your chest.", "Sit down between your knees, back tall.", "Stand up by pushing the floor away."],
+  deadlift: ["Bar over mid-foot, shins close to it.", "Brace, then push the floor away, keeping the bar against your legs.", "Stand tall at the top; lower it the same way."],
+  rdl: ["Start standing, soft knees.", "Push your hips back and slide the bar down your thighs until you feel the hamstrings stretch.", "Drive the hips forward to stand back up."],
+  goodmorning: ["Bar on your upper back, soft knees.", "Hinge at the hips with a flat back until you feel a hamstring stretch.", "Squeeze the glutes to come back up."],
+  swing: ["Hinge and hike the bell back between your legs.", "Snap the hips forward so it floats to chest height.", "Let it fall back into the next hinge."],
+  lunge: ["Step forward and lower until both knees are near 90 degrees.", "Keep the front heel down and your torso upright.", "Push back up through the front foot."],
+  stepup: ["Whole foot on the box.", "Drive up through that leg without pushing off the back foot.", "Step down slowly."],
+  legpress: ["Feet shoulder width in the middle of the platform.", "Lower until the knees are bent past 90 degrees, lower back on the pad.", "Press back up without locking the knees hard."],
+  legext: ["Line your knees up with the machine's pivot.", "Straighten your legs and squeeze the quads at the top.", "Lower under control."],
+  legcurl: ["Pad just above your heels.", "Curl your heels toward your glutes.", "Lower slowly to a full stretch."],
+  bridge: ["Upper back on the bench, feet flat.", "Drive the hips up until your body is level from knees to shoulders.", "Squeeze the glutes at the top, then lower."],
+  calf: ["Balls of the feet on the edge, heels free.", "Rise as high as you can and pause.", "Lower to a deep stretch."],
+  bench: ["Eyes under the bar, shoulder blades pinched, feet planted.", "Lower to mid-chest with elbows a little tucked.", "Press back up over your shoulders."],
+  incline: ["Bench at about 30 degrees.", "Lower to your upper chest.", "Press up and slightly back."],
+  dbbench: ["Dumbbells over your chest, shoulder blades pinched.", "Lower until the weights reach chest level.", "Press up and in."],
+  fly: ["Slight bend in the elbows, kept the same all the way.", "Open your arms in a wide arc until you feel a chest stretch.", "Hug them back together over your chest."],
+  pullover: ["Weight over your chest, arms nearly straight.", "Lower it back behind your head until you feel a stretch.", "Pull it back over your chest."],
+  pushup: ["Hands just outside your shoulders, body in one straight line.", "Lower your chest toward the floor.", "Push back up without letting the hips sag."],
+  dip: ["Start with arms straight.", "Lower until your shoulders are just below your elbows.", "Press back up to straight arms."],
+  ohp: ["Bar at your shoulders, glutes and abs tight.", "Press straight up, moving your head back out of the way.", "Finish with the bar over your mid-foot."],
+  dbpress: ["Dumbbells at shoulder height.", "Press up until your arms are straight.", "Lower back to your shoulders."],
+  raise: ["Slight bend in the elbows.", "Raise the weights to shoulder height, leading with the elbows.", "Lower slowly; don't swing."],
+  uprow: ["Hands about shoulder width.", "Pull the bar up along your body, elbows leading.", "Stop around chest height, then lower."],
+  shrug: ["Arms straight, weights at your sides.", "Lift your shoulders toward your ears.", "Pause, then lower all the way."],
+  row: ["Hinge forward with a flat back.", "Pull the weight to your lower ribs, elbows back.", "Lower until your arms are straight."],
+  dbrow: ["One hand and knee on the bench, back flat.", "Pull the weight to your hip.", "Lower to a full stretch."],
+  cablerow: ["Sit tall, slight bend in the knees.", "Pull the handle to your stomach, shoulder blades together.", "Let your arms go straight without rounding."],
+  facepull: ["Rope at face height.", "Pull toward your eyes with elbows high and wide.", "Return slowly."],
+  pulldown: ["Thighs under the pad, hands a bit wider than shoulders.", "Pull the bar to your upper chest, elbows down.", "Let it rise until your arms are straight."],
+  pullup: ["Hang with straight arms.", "Pull your chest toward the bar, elbows down.", "Lower all the way each rep."],
+  curl: ["Elbows pinned at your sides.", "Curl the weight up without swinging.", "Lower slowly to straight arms."],
+  barcurl: ["Hands shoulder width, elbows at your sides.", "Curl the bar up to your shoulders.", "Lower slowly."],
+  cablecurl: ["Elbows at your sides.", "Curl the handle up.", "Lower slowly against the cable."],
+  pushdown: ["Elbows tucked at your sides.", "Push down until your arms are straight.", "Let it rise until your forearms are about level."],
+  overheadext: ["Weight overhead, elbows pointing up.", "Lower it behind your head.", "Straighten your arms back up."],
+  skull: ["Arms angled slightly back over your face.", "Bend only at the elbows to lower the weight toward your forehead.", "Straighten your arms."],
+  kickback: ["Hinge forward, upper arm along your side.", "Straighten your arm back.", "Lower without moving the upper arm."],
+  crunch: ["Knees bent, lower back down.", "Curl your shoulders off the floor.", "Lower slowly."],
+  situp: ["Feet anchored, knees bent.", "Sit all the way up.", "Lower under control."],
+  plank: ["Forearms under shoulders.", "Body in a straight line, squeeze glutes and abs.", "Breathe and hold."],
+  legraise: ["Hang with straight arms.", "Raise your legs to hip height without swinging.", "Lower slowly."],
+  twist: ["Lean back a little, feet up or down.", "Rotate the weight side to side.", "Move from your trunk, not just your arms."],
+  rollout: ["Kneel, hands on the wheel or bar.", "Roll forward as far as you can keep your back flat.", "Pull back with your abs."],
+  carry: ["Heavy weights at your sides, stand tall.", "Walk with short, steady steps.", "Keep your shoulders level."],
+  run: ["Stay relaxed and upright.", "Land under your hips.", "Keep a pace you can hold."],
+  bike: ["Seat at hip height when standing.", "Smooth circles.", "Keep the pace steady."],
+  rower: ["Legs, then body, then arms.", "Return arms, body, then legs.", "Keep the stroke smooth."],
+  jump: ["Dip quickly into a quarter squat.", "Explode up, swinging the arms.", "Land softly with bent knees."],
+  clean: ["Pull the bar from the floor like a deadlift.", "Extend hard, then drop under and catch it on your shoulders.", "Stand up tall."],
+  snatch: ["Wide grip, pull from the floor.", "Extend hard and pull yourself under the bar.", "Catch overhead with straight arms."],
+  hold: ["Get set in position.", "Brace and breathe.", "Hold for time."],
+};
+
+export function cuesFor(e) {
+  return CUES[patternFor(e)] || CUES.hold;
+}
+
+export function HowToSheet({ e, onClose }) {
+  return (
+    <Sheet title={fullName(e)} onClose={onClose}>
+      <div className={"how mc-" + e.muscle}><Motion e={e} /></div>
+      <p className="muted small">{muscleName(e.muscle)}{e.target && e.target !== muscleName(e.muscle) ? `, ${e.target.toLowerCase()}` : ""}{e.compound ? ", compound lift" : ""}</p>
+      <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
+    </Sheet>
+  );
+}

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
-import Thumb from "../components/Thumb.jsx";
+import Motion from "../components/Motion.jsx";
+import { cuesFor } from "../components/HowTo.jsx";
 import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
-import { findExercise, fullName, MUSCLES } from "../data/exercises.js";
+import { findExercise, fullName, muscleName } from "../data/exercises.js";
 import { exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
 import { setText } from "./WorkoutDetail.jsx";
 
@@ -31,18 +32,18 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   return (
     <Screen title="" label={fullName(e)} onBack={onBack}>
       <div className="ex-hero">
-        <Thumb e={e} size={72} />
-        <div>
-          <h1 className="display-md">{e.name}</h1>
-          <p className="ex-tags">
-            <span className="tag"><i className={"dot bg-" + e.muscle} />{MUSCLES.find((m) => m.id === e.muscle)?.name}</span>
-            {e.equipment && <span className="tag">{e.equipment}</span>}
-          </p>
-        </div>
+        <div className={"how mc-" + e.muscle}><Motion e={e} /></div>
+        <h1 className="display-lg">{e.name}</h1>
+        <p className="ex-tags">
+          <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
+          {e.equipment && <span className="tag">{e.equipment}</span>}
+          <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
+        </p>
+        <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
       </div>
 
       {!r.sessions ? (
-        <p className="muted pad">You haven't logged this exercise yet. Your records and a progress chart show up here after you do.</p>
+        <p className="muted pad">Your records and a progress chart show up here after you log this exercise.</p>
       ) : (
         <>
           <dl className="stat-grid">

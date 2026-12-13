@@ -7,7 +7,10 @@ import WorkoutDetail from "./screens/WorkoutDetail.jsx";
 import Activity from "./screens/Activity.jsx";
 import Calendar from "./screens/Calendar.jsx";
 import ExerciseDetail from "./screens/ExerciseDetail.jsx";
+import Leaderboard from "./screens/Leaderboard.jsx";
+import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
+import { haptic } from "./lib/haptics.js";
 import { useStore } from "./lib/store.js";
 import { fmtClock } from "./lib/stats.js";
 import { IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
@@ -33,6 +36,8 @@ export default function App() {
     activity: () => push("activity"),
     calendar: () => push("calendar"),
     exercises: () => push("exercises"),
+    leaderboard: () => push("leaderboard"),
+    settings: () => push("settings"),
   };
 
   useEffect(() => {
@@ -56,6 +61,8 @@ export default function App() {
         if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
         if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
         if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
+        if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} />;
+        if (s.type === "settings") return <Settings key={key} onBack={pop} />;
         return null;
       })}
 
@@ -79,7 +86,7 @@ export default function App() {
       {open !== "active" && (
         <nav className="tabbar" aria-label="Main">
           {TABS.map(({ id, label, Icon, On }) => (
-            <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => { setTab(id); setStack([]); }} aria-current={tab === id ? "page" : undefined}>
+            <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => { if (tab !== id) haptic(); setTab(id); setStack([]); }} aria-current={tab === id ? "page" : undefined}>
               {tab === id ? <On size={22} /> : <Icon size={22} />}
               <span>{label}</span>
             </button>

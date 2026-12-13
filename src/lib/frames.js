@@ -41,5 +41,29 @@ export async function loadCover(workoutId) {
   return first?.length ? first[Math.min(first.length - 1, 6)] : null;
 }
 
+// Drops every other photo (like the iPhone does when a time-lapse runs long). Rewrites the chunks in
+// place, front to back; a chunk is only overwritten after it has been read. Returns the new totals.
+export async function thinTimelapse(workoutId, chunks, size = 20) {
+  let g = 0, w = 0, frames = 0, bytes = 0;
+  const out = [];
+  for (let i = 0; i < chunks; i++) {
+    const part = (await tx("readonly", (s) => s.get(key(workoutId, i))).catch(() => null)) || [];
+    for (const b of part) if (g++ % 2 === 0) { out.push(b); frames++; bytes += b.size; }
+    while (out.length >= size) await saveChunk(workoutId, w++, out.splice(0, size));
+  }
+  if (out.length) await saveChunk(workoutId, w++, out);
+  for (let i = w; i < chunks; i++) await tx("readwrite", (s) => s.delete(key(workoutId, i)));
+  return { chunks: w, frames, bytes };
+}
+
+// Keeps only the cover photo, to free space while the workout still shows a picture.
+export async function keepCoverOnly(workoutId, chunks) {
+  const cover = await loadCover(workoutId);
+  await deleteTimelapse(workoutId, chunks);
+  if (!cover) return { chunks: 0, frames: 0, bytes: 0 };
+  await saveChunk(workoutId, 0, [cover]);
+  return { chunks: 1, frames: 1, bytes: cover.size };
+}
+
 export const deleteTimelapse = (workoutId, chunks) =>
   tx("readwrite", (s) => { for (let i = 0; i < chunks; i++) s.delete(key(workoutId, i)); });

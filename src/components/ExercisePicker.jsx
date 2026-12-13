@@ -1,25 +1,25 @@
 import { useMemo, useState } from "react";
 import Sheet, { Screen } from "./Sheet.jsx";
 import Thumb from "./Thumb.jsx";
-import { EXERCISES, MUSCLES, fullName } from "../data/exercises.js";
+import { EXERCISES, MUSCLES, fullName, muscleName } from "../data/exercises.js";
 import { addCustomExercise, useStore } from "../lib/store.js";
+import { haptic } from "../lib/haptics.js";
 import { IconCheck, IconNext, IconSearch, IconPlus } from "./icons.jsx";
 
-const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight", "Kettlebell", "Band", "Other"];
+const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Smith Machine", "Bodyweight", "Kettlebell", "EZ bar", "Band", "Medicine ball", "Other"];
 const KINDS = [
   { id: "weight", label: "Weight and reps" },
   { id: "reps", label: "Reps only" },
   { id: "time", label: "Time" },
 ];
-const muscleName = (id) => MUSCLES.find((m) => m.id === id)?.name || "Other";
 
-// Search, filter by equipment and muscle, recent first. Used to pick exercises and to browse them.
-function ExerciseBrowser({ picked = [], onRow, mode }) {
+// Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
+function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
   const { customExercises: custom, workouts } = useStore();
   const [q, setQ] = useState("");
-  const [muscle, setMuscle] = useState("all");
+  const [muscle, setMuscle] = useState("all");   // a group id, or "t:Lats" for one muscle
   const [equip, setEquip] = useState("all");
-  const [filter, setFilter] = useState(null); // "muscle" | "equipment"
+  const [filter, setFilter] = useState(null);    // "muscle" | "equipment"
 
   const all = useMemo(() => [...custom, ...EXERCISES], [custom]);
   const recentIds = useMemo(() => {
@@ -29,20 +29,30 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
     return seen.slice(0, 8);
   }, [workouts]);
 
-  const match = (e) => (muscle === "all" || e.muscle === muscle) && (equip === "all" || e.equipment === equip) &&
-    fullName(e).toLowerCase().includes(q.trim().toLowerCase());
-  const recent = recentIds.map((id) => all.find((e) => e.id === id)).filter((e) => e && match(e));
-  const rest = all.filter(match).sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (e) => {
+    if (muscle !== "all" && (muscle.startsWith("t:") ? e.target !== muscle.slice(2) : e.muscle !== muscle)) return false;
+    if (equip !== "all" && e.equipment !== equip) return false;
+    const name = fullName(e).toLowerCase();
+    return words.every((w) => name.includes(w) || (e.target || "").toLowerCase().includes(w));
+  };
+  const list = all.filter(match);
+  const recent = !words.length ? recentIds.map((id) => all.find((e) => e.id === id)).filter((e) => e && match(e)) : [];
+  // Searching: best matches first (name starts with the search, then your own, then A to Z).
+  const searched = words.length ? [...list].sort((a, b) =>
+    (fullName(b).toLowerCase().startsWith(words[0]) - fullName(a).toLowerCase().startsWith(words[0])) || (!!b.custom - !!a.custom) || fullName(a).localeCompare(fullName(b))) : null;
+  const groups = !words.length ? MUSCLES.map((m) => ({ ...m, items: list.filter((e) => e.muscle === m.id).sort((a, b) => fullName(a).localeCompare(fullName(b))) })).filter((g) => g.items.length) : [];
+  const muscleLabel = muscle === "all" ? "All muscles" : muscle.startsWith("t:") ? muscle.slice(2) : muscleName(muscle);
 
   const row = (e) => {
     const on = picked.includes(e.id);
     return (
       <li key={e.id}>
-        <button className={"ex-row" + (on ? " on" : "")} onClick={() => onRow(e)} aria-pressed={mode === "pick" ? on : undefined}>
-          <Thumb e={e} size={50} />
+        <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
+          <Thumb e={e} size={52} />
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
-            <span>{muscleName(e.muscle)}{e.custom ? ", custom" : ""}</span>
+            <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
           </span>
           {mode === "pick"
             ? <span className={"pick-mark" + (on ? " on" : "")}>{on && <IconCheck size={16} />}</span>
@@ -56,37 +66,50 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
     <div className="browser">
       <label className="search">
         <IconSearch size={20} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search exercise" aria-label="Search exercise" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${all.length} exercises`} aria-label="Search exercises" />
       </label>
       <div className="filter-row">
         <button className={"filter-btn" + (equip !== "all" ? " on" : "")} onClick={() => setFilter("equipment")}>{equip === "all" ? "All equipment" : equip}</button>
-        <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>
-          {muscle === "all" ? "All muscles" : <><i className={"dot bg-" + muscle} />{muscleName(muscle)}</>}
-        </button>
+        <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
       </div>
 
+      <button className="create-row" onClick={onCreate}>
+        <span><IconPlus size={22} /></span>
+        <div><b>Create exercise</b><small>Can't find a machine at your gym? Add it.</small></div>
+      </button>
+
       {recent.length > 0 && <>
-        <h2 className="list-title">Recent exercises</h2>
+        <h2 className="group-head">Recent</h2>
         <ul className="ex-rows">{recent.map(row)}</ul>
       </>}
-      <h2 className="list-title">{recent.length ? "All exercises" : "Exercises"}</h2>
-      <ul className="ex-rows">{rest.map(row)}</ul>
-      {!rest.length && <p className="muted small pad">Nothing matches. Tap Create to add it as your own exercise.</p>}
+      {searched && <ul className="ex-rows">{searched.map(row)}</ul>}
+      {groups.map((g) => (
+        <section key={g.id}>
+          <h2 className="group-head"><i className={"dot bg-" + g.id} />{g.name}<span>{g.items.length}</span></h2>
+          <ul className="ex-rows">{g.items.map(row)}</ul>
+        </section>
+      ))}
+      {!list.length && <p className="muted small pad">Nothing matches. Tap Create exercise to add it as your own.</p>}
 
       {filter && (
-        <Sheet title={filter === "muscle" ? "Muscle group" : "Equipment"} onClose={() => setFilter(null)}>
+        <Sheet title={filter === "muscle" ? "Muscle" : "Equipment"} onClose={() => setFilter(null)} tall={filter === "muscle"}>
           <ul className="menu">
             <li><button className={(filter === "muscle" ? muscle : equip) === "all" ? "on" : ""} onClick={() => { filter === "muscle" ? setMuscle("all") : setEquip("all"); setFilter(null); }}>
               {filter === "muscle" ? "All muscles" : "All equipment"}{(filter === "muscle" ? muscle : equip) === "all" && <IconCheck size={18} />}
             </button></li>
-            {(filter === "muscle" ? MUSCLES.map((m) => [m.id, m.name]) : EQUIPMENT.map((x) => [x, x])).map(([id, name]) => {
-              const on = (filter === "muscle" ? muscle : equip) === id;
-              return (
-                <li key={id}><button className={on ? "on" : ""} onClick={() => { filter === "muscle" ? setMuscle(id) : setEquip(id); setFilter(null); }}>
-                  <span className="menu-label">{filter === "muscle" && <i className={"dot bg-" + id} />}{name}</span>{on && <IconCheck size={18} />}
+            {filter === "equipment" && EQUIPMENT.map((x) => (
+              <li key={x}><button className={equip === x ? "on" : ""} onClick={() => { setEquip(x); setFilter(null); }}>{x}{equip === x && <IconCheck size={18} />}</button></li>
+            ))}
+            {filter === "muscle" && MUSCLES.flatMap((m) => [
+              <li key={m.id}><button className={muscle === m.id ? "on" : ""} onClick={() => { setMuscle(m.id); setFilter(null); }}>
+                <span className="menu-label"><i className={"dot bg-" + m.id} /><b>{m.name}</b></span>{muscle === m.id && <IconCheck size={18} />}
+              </button></li>,
+              ...(m.targets.length > 1 ? m.targets.map((t) => (
+                <li key={t}><button className={muscle === "t:" + t ? "on" : ""} onClick={() => { setMuscle("t:" + t); setFilter(null); }}>
+                  <span className="menu-label" style={{ paddingLeft: 21 }}>{t}</span>{muscle === "t:" + t && <IconCheck size={18} />}
                 </button></li>
-              );
-            })}
+              )) : []),
+            ])}
           </ul>
         </Sheet>
       )}
@@ -104,43 +127,52 @@ export default function ExercisePicker({ onPick, onClose, multi = true, title = 
   };
   return (
     <Screen title={title} onBack={onClose} className="picker"
-      right={<button className="text-btn gold" onClick={() => setCreating(true)}>Create</button>}
+      right={<button className="text-btn accent" onClick={() => setCreating(true)}>Create</button>}
       foot={multi && picked.length > 0 && (
-        <button className="btn gold wide" onClick={() => onPick(picked)}>Add {picked.length} exercise{picked.length === 1 ? "" : "s"}</button>
+        <button className="btn accent wide" onClick={() => onPick(picked)}>Add {picked.length} exercise{picked.length === 1 ? "" : "s"}</button>
       )}>
-      <ExerciseBrowser mode="pick" picked={picked} onRow={(e) => toggle(e.id)} />
+      <ExerciseBrowser mode="pick" picked={picked} onRow={(e) => toggle(e.id)} onCreate={() => setCreating(true)} />
       {creating && <CustomExercise onDone={(ex) => { setCreating(false); if (ex) toggle(ex.id); }} />}
     </Screen>
   );
 }
 
-// Every exercise, to look up records and history.
+// Every exercise, to look up how to do it, records and history.
 export function ExercisesScreen({ onBack, onOpen }) {
   const [creating, setCreating] = useState(false);
   return (
     <Screen title="Exercises" onBack={onBack}
-      right={<button className="text-btn gold" onClick={() => setCreating(true)}>Create</button>}>
-      <ExerciseBrowser mode="browse" onRow={(e) => onOpen(e.id)} />
+      right={<button className="text-btn accent" onClick={() => setCreating(true)}>Create</button>}>
+      <ExerciseBrowser mode="browse" onRow={(e) => onOpen(e.id)} onCreate={() => setCreating(true)} />
       {creating && <CustomExercise onDone={() => setCreating(false)} />}
     </Screen>
   );
 }
 
-function CustomExercise({ onDone }) {
+export function CustomExercise({ onDone }) {
   const [name, setName] = useState("");
   const [muscle, setMuscle] = useState("chest");
+  const [target, setTarget] = useState("Chest");
   const [equipment, setEquipment] = useState("Machine");
   const [kind, setKind] = useState("weight");
+  const targets = MUSCLES.find((m) => m.id === muscle).targets;
   return (
-    <Sheet title="Create exercise" onClose={() => onDone(null)}
-      foot={<button className="btn gold wide" disabled={!name.trim()} onClick={() => onDone(addCustomExercise({ name, muscle, equipment, kind }))}><IconPlus size={20} /> Save exercise</button>}>
+    <Sheet title="Create exercise" onClose={() => onDone(null)} tall
+      foot={<button className="btn accent wide" disabled={!name.trim()} onClick={() => { haptic("success"); onDone(addCustomExercise({ name, muscle, target, equipment, kind })); }}><IconPlus size={20} /> Save exercise</button>}>
       <div className="form">
-        <label>Name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Hip abduction" autoFocus /></label>
+        <label>Name<input value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} placeholder="e.g. Hip Abduction" autoFocus /></label>
         <label>Muscle group
-          <select value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+          <select value={muscle} onChange={(e) => { setMuscle(e.target.value); setTarget(MUSCLES.find((m) => m.id === e.target.value).targets[0]); }}>
             {MUSCLES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
+        {targets.length > 1 && (
+          <label>Main muscle
+            <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              {targets.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+        )}
         <label>Equipment
           <select value={equipment} onChange={(e) => setEquipment(e.target.value)}>
             {EQUIPMENT.map((x) => <option key={x}>{x}</option>)}

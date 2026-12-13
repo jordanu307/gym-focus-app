@@ -3,6 +3,8 @@ import Sheet, { Screen } from "../components/Sheet.jsx";
 import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { Avatar } from "../components/Cover.jsx";
+import Grade from "../components/Grade.jsx";
+import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout } from "../lib/store.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -25,6 +27,7 @@ export default function WorkoutDetail({ id, onBack, nav }) {
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">This workout was deleted.</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
   const prs = findPRs(w, workouts);
+  const g = gradeWorkout(w, workouts, find);
   const prKeys = new Set(prs.map((p) => p.exId));
 
   const remove = async () => {
@@ -38,7 +41,7 @@ export default function WorkoutDetail({ id, onBack, nav }) {
     <Screen title="" label={w.title} onBack={onBack}
       right={<button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
       <div className="detail-who">
-        <Avatar name={profile.name} size={44} />
+        <Avatar name={profile.name} photo={profile.photo} size={44} />
         <div>
           <b>{profile.name || "You"}</b>
           <span className="muted small">{new Date(w.startedAt).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
@@ -49,17 +52,19 @@ export default function WorkoutDetail({ id, onBack, nav }) {
         <div><dt>Time</dt><dd>{fmtDuration(workoutMs(w))}</dd></div>
         <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, profile.unit))} {profile.unit}</dd></div>
         <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>
-        {prs.length > 0 && <div><dt>Records</dt><dd className="gold-text"><IconTrophyFill size={18} /> {prs.length}</dd></div>}
+        {prs.length > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={18} /> {prs.length}</dd></div>}
       </dl>
 
       {w.timelapse?.frames > 0 && <TimelapsePlayer workoutId={w.id} chunks={w.timelapse.chunks} title={w.title} />}
+
+      <div className="card"><Grade g={g} full /></div>
 
       {prs.length > 0 && (
         <div className="card records-card">
           <h2 className="card-title">Records</h2>
           <ul className="prs">
             {[...new Set(prs.map((p) => p.exId))].map((exId) => (
-              <li key={exId}><IconTrophyFill size={18} className="gold-text" /><span><b>{fullName(find(exId))}</b>
+              <li key={exId}><IconTrophyFill size={18} className="pr-text" /><span><b>{fullName(find(exId))}</b>
                 <span className="muted">{prs.filter((p) => p.exId === exId).map((p) => `${PR_LABELS[p.kind]} ${prValue(p, w.unit)}`).join(", ")}</span></span></li>
             ))}
           </ul>
@@ -76,15 +81,17 @@ export default function WorkoutDetail({ id, onBack, nav }) {
               <button className="detail-ex-head" onClick={() => nav.exercise(ex.exId)}>
                 <Thumb e={e} size={44} />
                 <h3>{fullName(e)}</h3>
-                {prKeys.has(ex.exId) && <IconTrophyFill size={18} className="gold-text" />}
+                {prKeys.has(ex.exId) && <IconTrophyFill size={18} className="pr-text" />}
                 <IconNext size={18} className="chev" />
               </button>
               {ex.notes && <p className="ex-note-text">{ex.notes}</p>}
               <div className="set-head"><span>Set</span><span>{e.kind === "weight" ? "Weight and reps" : e.kind === "reps" ? "Reps" : "Time"}</span></div>
               <ol className="set-lines">
-                {ex.sets.map((s) => {
+                {ex.sets.map((s, i) => {
                   if (s.type !== "warmup") n++;
-                  return <li key={s.key}><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span><span>{setText(s, e.kind, w.unit)}</span></li>;
+                  const before = i && s.doneAt && ex.sets[i - 1].doneAt ? Math.max(0, (s.doneAt - ex.sets[i - 1].doneAt) / 1000 - ((s.seconds || 0) + (s.reps || 0) * 3 + 10)) : null;
+                  return <li key={s.key}><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span><span>{setText(s, e.kind, w.unit)}</span>
+                    {before != null && <span className="rest-after">{fmtClock(before * 1000)} rest</span>}</li>;
                 })}
               </ol>
             </section>

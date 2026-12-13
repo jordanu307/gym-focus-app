@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { convert, e1rm, workoutVolume, doneSets, previousSets, records, findPRs, weekStreak, weeks, muscleSplit, fmtClock, fmtDuration, weekStart, weekSummary, restDays, longestWorkout, allRecords, thisWeekCount, ago } from "../src/lib/stats.js";
 import { findExercise, fullName, EXERCISES } from "../src/data/exercises.js";
+import { PATTERNS, patternFor } from "../src/data/patterns.js";
 
 const day = 864e5;
 const now = new Date(2026, 11, 12, 18).getTime(); // a Saturday
@@ -76,8 +77,22 @@ test("muscle split counts working sets per muscle group", () => {
 test("exercise library has unique ids and readable names", () => {
   const ids = EXERCISES.map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(fullName(findExercise("bench-bb")), "Bench press (Barbell)");
-  assert.equal(fullName(findExercise("pull-up")), "Pull-up");
+  assert.equal(fullName(findExercise("bench-bb")), "Bench Press (Barbell)");
+  assert.equal(fullName(findExercise("pull-up")), "Pull-Up");
+  assert.ok(EXERCISES.length > 700, "imported library is loaded");
+  for (const e of EXERCISES) {
+    assert.ok(["chest", "back", "shoulders", "arms", "legs", "core", "cardio"].includes(e.muscle), e.id);
+    assert.ok(["weight", "reps", "time"].includes(e.kind), e.id);
+    assert.ok(e.name.length > 2 && !/[<>]/.test(e.name), e.id);
+  }
+});
+
+test("every exercise gets a movement for its animation", () => {
+  for (const e of EXERCISES) assert.ok(PATTERNS[patternFor(e)], e.id);
+  assert.equal(patternFor(findExercise("squat-bb")), "squat");
+  assert.equal(patternFor(findExercise("lat-pulldown")), "pulldown");
+  assert.equal(patternFor(findExercise("bench-db")), "dbbench");
+  assert.equal(patternFor(findExercise("rdl")), "rdl");
 });
 
 test("time formatting", () => {
