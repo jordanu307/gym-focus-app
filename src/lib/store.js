@@ -12,7 +12,7 @@ const empty = {
     name: "", username: "", photo: "",          // Edit profile
     unit: "lb", weekGoal: 3,                    // Settings
     suggestRest: true, restSec: 90, restByEx: {}, // rest: suggested per exercise, or a fixed default
-    tlMode: "auto", dimSec: 10, haptics: true,
+    dimSec: 10, haptics: true,
   },
   workouts: [],
   routines: [],

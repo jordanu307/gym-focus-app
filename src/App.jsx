@@ -10,6 +10,7 @@ import ExerciseDetail from "./screens/ExerciseDetail.jsx";
 import Leaderboard from "./screens/Leaderboard.jsx";
 import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
+import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
 import { useStore } from "./lib/store.js";
 import { fmtClock } from "./lib/stats.js";
@@ -40,6 +41,8 @@ export default function App() {
     settings: () => push("settings"),
   };
 
+  // Finish any timelapse videos that weren't made yet (for example if the app was closed early).
+  useEffect(() => { const t = setTimeout(makePendingVideos, 2500); return () => clearTimeout(t); }, []);
   useEffect(() => {
     if (!active || open === "active") return;
     const id = setInterval(() => setNow(Date.now()), 1000);

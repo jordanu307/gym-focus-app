@@ -1,7 +1,8 @@
 // Filming a workout timelapse: a photo every so often while you lift, stamped with what you're doing,
-// saved in chunks. It works like the iPhone's Time-Lapse: Auto starts at 2 photos a second, and each
+// saved in chunks. It works like the iPhone's Time-Lapse: it starts at 2 photos a second, and each
 // time the limit is reached it drops every other photo and halves the pace. So a 10-minute workout and a
-// 2-hour one both end up as a 12 to 24 second video, and storage never grows past the limit.
+// 2-hour one both end up as a 7 to 15 second video, and storage never grows past the limit.
+// When the workout is saved, videos.js turns the photos into one small video and deletes them.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveChunk, thinTimelapse } from "./frames.js";
 import { drawGymScene } from "./scene.js";
@@ -9,14 +10,14 @@ import { drawGymScene } from "./scene.js";
 const LONG_SIDE = 1080;     // pixels on the long side of each photo (1080 × 608 for 16:9)
 const QUALITY = 0.78;       // JPEG quality
 const CHUNK = 20;           // photos per saved chunk
-export const MAX_FRAMES = 720;   // about 50 MB at most per workout; 720 photos = 24 s at 30 fps
+export const MAX_FRAMES = 450;   // 450 photos = a 15 second video at 30 fps (about 30 MB while filming)
 export const VIDEO_FPS = 30;
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 
-// Seconds between photos: the base pace, doubled once for every time the photos were thinned.
-export const paceFor = (mode, step = 0) => (mode === "auto" ? 0.5 : Number(mode)) * 2 ** step;
+// Seconds between photos: half a second, doubled once for every time the photos were thinned.
+export const paceFor = (step = 0) => 0.5 * 2 ** step;
 
-export function useTimelapse({ workoutId, mode, stamp, initial, onSaved }) {
+export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const bufRef = useRef([]);
@@ -107,7 +108,7 @@ export function useTimelapse({ workoutId, mode, stamp, initial, onSaved }) {
     if (!on) return;
     let timer;
     const shoot = () => {
-      timer = setTimeout(shoot, paceFor(mode, stepRef.current) * 1000);
+      timer = setTimeout(shoot, paceFor(stepRef.current) * 1000);
       const v = videoRef.current;
       if (busyRef.current || !v || v.readyState < 2 || !v.videoWidth) return;
       const c = (canvasRef.current ??= document.createElement("canvas"));
@@ -131,12 +132,12 @@ export function useTimelapse({ workoutId, mode, stamp, initial, onSaved }) {
     };
     timer = setTimeout(shoot, 300);
     return () => clearTimeout(timer);
-  }, [on, mode, facing, flush, thin]);
+  }, [on, facing, flush, thin]);
 
   // Stop filming if this screen goes away.
   useEffect(() => () => { stopStream(); flush(); }, [flush]);
 
-  return { videoRef, on, start, stop, flip, facing, frames, step, pace: paceFor(mode, step), error, warning, flush };
+  return { videoRef, on, start, stop, flip, facing, frames, step, pace: paceFor(step), error, warning, flush };
 }
 
 export function drawStamp(g, w, h, s) {
@@ -189,7 +190,10 @@ const TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "v
 
 export const canMakeVideo = () => typeof MediaRecorder !== "undefined" && TYPES.some((t) => MediaRecorder.isTypeSupported?.(t));
 
-export async function makeVideo(blobs, { fps = VIDEO_FPS, onProgress } = {}) {
+// Plays the photos into a recorder in real time (a 15 s video takes 15 s to make).
+// stop() is checked between photos: if it returns true the video is abandoned (for example when the
+// app goes to the background, where browsers slow timers down and the video would stutter).
+export async function makeVideo(blobs, { fps = VIDEO_FPS, bitrate = 8_000_000, onProgress, stop } = {}) {
   const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
   const first = await createImageBitmap(blobs[0]);
   const c = document.createElement("canvas");
@@ -197,20 +201,24 @@ export async function makeVideo(blobs, { fps = VIDEO_FPS, onProgress } = {}) {
   const g = c.getContext("2d");
   g.drawImage(first, 0, 0);
   const stream = c.captureStream(fps);
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate });
   const parts = [];
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const done = new Promise((r) => (rec.onstop = r));
   rec.start();
   for (let i = 0; i < blobs.length; i++) {
+    if (stop?.()) { rec.stop(); await done; stream.getTracks().forEach((t) => t.stop()); throw new Error("stopped"); }
     const bmp = i === 0 ? first : await createImageBitmap(blobs[i]);
     g.drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close?.();
     onProgress?.((i + 1) / blobs.length);
     await new Promise((r) => setTimeout(r, 1000 / fps));
   }
+  // Hold the last photo for a moment so the recorder catches it.
+  await new Promise((r) => setTimeout(r, 1000 / fps));
   rec.stop();
   await done;
+  stream.getTracks().forEach((t) => t.stop());
   return new Blob(parts, { type: type.split(";")[0] });
 }
 

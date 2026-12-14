@@ -6,6 +6,7 @@ import { gradeWorkout } from "../lib/grade.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
+import { makePendingVideos } from "../lib/videos.js";
 import { haptic, chime } from "../lib/haptics.js";
 import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
@@ -16,7 +17,6 @@ import { HowToSheet } from "../components/HowTo.jsx";
 import { IconCamera, IconCheck, IconDim, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
-const MODES = ["auto", 1, 2, 5];
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 const TYPE_NAME = { normal: "Normal set", warmup: "Warm-up set", drop: "Drop set", failure: "Failure set" };
 
@@ -99,7 +99,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
   };
   const tl = useTimelapse({
     workoutId: w.id,
-    mode: profile.tlMode || "auto",
     stamp,
     initial: w.timelapse,
     onSaved: (t) => updateActive((a) => ({ ...a, timelapse: t })),
@@ -158,6 +157,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     const saved = finishActive({ title: w.title });
     haptic("success");
     onFinished(saved.id);
+    // Turn the photos into a short video in the background.
+    setTimeout(makePendingVideos, 600);
   };
 
   const discard = async () => {
@@ -194,7 +195,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
       </div>
 
       <div className="active-body">
-        <CameraPanel tl={tl} mode={profile.tlMode || "auto"} startedAt={w.startedAt} />
+        <CameraPanel tl={tl} startedAt={w.startedAt} />
 
         {w.exercises.map((ex) => (
           <ExerciseCard key={ex.key} ex={ex} e={find(ex.exId)} unit={w.unit} workouts={workouts} startedAt={w.startedAt}
@@ -228,7 +229,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
       )}
       {toast && !dimmed && !hidden && <div className="toast" role="status"><IconTimer size={22} /><div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
-      {dimmed && !hidden && <DimOverlay startedAt={w.startedAt} rest={rest} current={current} filming={tl.on} frames={tl.frames} onWake={() => { haptic(); setDimmed(false); }} />}
+      {dimmed && !hidden && <DimOverlay startedAt={w.startedAt} rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
 
       {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
       {howTo && <HowToSheet e={find(howTo)} onClose={() => setHowTo(null)} />}
@@ -316,7 +317,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
               </select>
             </label>
           </div>
-          <p className="muted small">The screen stays on during a workout so the camera keeps filming. When it dims, it goes black to save battery; tap once to bring it back.</p>
+          <p className="muted small">The screen stays on during a workout so the timelapse keeps going. When it dims, it goes black to save battery; tap once to bring it back.</p>
         </Sheet>
       )}
 
@@ -330,44 +331,46 @@ function Clock({ since }) {
   return <>{fmtClock(now - since)}</>;
 }
 
-function CameraPanel({ tl, mode, startedAt }) {
+function CameraPanel({ tl, startedAt }) {
   const [open, setOpen] = useState(true);
+  // Show the picture for a few seconds after record so you can check the angle, then hide it.
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (!tl.on) { setPeek(false); return; }
+    setPeek(true);
+    const t = setTimeout(() => setPeek(false), 5000);
+    return () => clearTimeout(t);
+  }, [tl.on]);
   const now = useNow(1000);
   const date = new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-  const paceText = tl.pace < 1 ? `${Math.round(1 / tl.pace)} photos a second` : `1 photo every ${tl.pace} s`;
   if (!open && !tl.on) {
     return (
       <button className="cam-collapsed" onClick={() => setOpen(true)}>
-        <IconCamera size={20} /> {tl.frames ? `Timelapse paused, ${tl.frames} photos` : "Film a timelapse"}<span className="accent-text">Show camera</span>
+        <IconCamera size={20} /> {tl.frames ? "Timelapse paused" : "Film a timelapse"}<span className="accent-text">Show camera</span>
       </button>
     );
   }
   return (
-    <div className={"cam" + (tl.on ? " on" : "")}>
-      <video ref={tl.videoRef} className={tl.facing === "user" ? "mirror" : ""} playsInline muted />
+    <div className={"cam" + (tl.on ? " on" : "") + (peek ? " peek" : "")}>
+      {/* While filming, the camera keeps running but its picture is hidden off the page.
+          The video element can't be removed (pictures are copied from it), so it shrinks to an invisible
+          corner instead. It stays "visible" to the browser so the phone keeps feeding it frames. */}
+      <video ref={tl.videoRef} className={(tl.facing === "user" ? "mirror" : "") + (tl.on && !peek ? " bg" : "")} playsInline muted />
       <div className="cam-top">
         <span className="cam-date">{date}</span>
         <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
-        {tl.on && <span className="cam-note">{paceText}{mode === "auto" ? ", slows down as you go" : ""}</span>}
       </div>
-      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? `${tl.frames} photos so far. Tap record to keep filming.` : "Prop your phone up where it can see you, then tap record.")}</p>}
+      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? "Tap record to keep going." : "Prop your phone up where it can see you, then tap record. You'll see the picture for 5 seconds to check your angle, then it hides.")}</p>}
       {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
       <div className="cam-bottom">
-        <div className="seg" role="radiogroup" aria-label="Photo pace">
-          {MODES.map((m) => (
-            <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? "on" : ""} onClick={() => { haptic(); updateProfile({ tlMode: m }); }}>{m === "auto" ? "Auto" : `${m}s`}</button>
-          ))}
-        </div>
         <div className="cam-controls">
-          {tl.on
-            ? <span className="cam-rec"><i aria-hidden="true" />{tl.frames} {tl.frames === 1 ? "photo" : "photos"}</span>
-            : <button className="cam-hide" onClick={() => setOpen(false)}>Hide camera</button>}
+          {tl.on ? <span /> : <button className="cam-hide" onClick={() => setOpen(false)}>Hide camera</button>}
           <button className={"shutter" + (tl.on ? " live" : "")} onClick={() => { haptic(tl.on ? "tap" : "success"); tl.on ? tl.stop() : tl.start(); }}
             aria-label={tl.on ? "Stop filming" : tl.frames ? "Keep filming" : "Start filming"}>
             <span className="ticks" aria-hidden="true" />
             <span className="knob" aria-hidden="true" />
           </button>
-          <button className="round-btn glass" onClick={() => { haptic(); tl.flip(); }} aria-label="Flip camera"><IconFlip size={22} /></button>
+          {tl.on ? <span /> : <button className="round-btn glass" onClick={() => { haptic(); tl.flip(); }} aria-label="Flip camera"><IconFlip size={22} /></button>}
         </div>
       </div>
     </div>
@@ -450,7 +453,7 @@ function RestBar({ rest, onChange, onSkip }) {
 }
 
 // Black screen while the phone sits on the floor. The camera keeps filming underneath.
-function DimOverlay({ startedAt, rest, current, filming, frames, onWake }) {
+function DimOverlay({ startedAt, rest, current, onWake }) {
   const now = useNow(1000);
   return (
     <div className="dim" onClick={onWake} role="button" tabIndex={0} aria-label="Screen dimmed. Tap to wake" onKeyDown={onWake}>
@@ -459,7 +462,6 @@ function DimOverlay({ startedAt, rest, current, filming, frames, onWake }) {
         <span className="dim-rest">{fmtClock(Math.max(0, rest.endsAt - now))}</span>
       </> : <span className="dim-clock">{fmtClock(now - startedAt)}</span>}
       {current && <span className="dim-label">{current}</span>}
-      {filming && <span className="dim-rec"><i />Filming, {frames} photos</span>}
       <span className="dim-tap">Tap to wake</span>
     </div>
   );
@@ -492,7 +494,7 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
         <div><dt>Duration</dt><dd>{fmtDuration(Date.now() - w.startedAt)}</dd></div>
         <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>
         <div><dt>Sets</dt><dd>{sets}</dd></div>
-        <div><dt>Timelapse</dt><dd>{tlFrames ? `${tlFrames} photos` : "None"}</dd></div>
+        <div><dt>Timelapse</dt><dd>{tlFrames ? "Ready" : "None"}</dd></div>
       </dl>
       {prs.length > 0 && (
         <ul className="prs">

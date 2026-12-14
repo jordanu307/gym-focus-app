@@ -32,7 +32,7 @@ export default function WorkoutDetail({ id, onBack, nav }) {
 
   const remove = async () => {
     if (!confirm("Delete this workout and its timelapse? This can't be undone.")) return;
-    if (w.timelapse?.chunks) await deleteTimelapse(w.id, w.timelapse.chunks).catch(() => {});
+    if (w.timelapse) await deleteTimelapse(w.id, w.timelapse.chunks || 0).catch(() => {});
     deleteWorkout(w.id);
     onBack();
   };
@@ -55,7 +55,7 @@ export default function WorkoutDetail({ id, onBack, nav }) {
         {prs.length > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={18} /> {prs.length}</dd></div>}
       </dl>
 
-      {w.timelapse?.frames > 0 && <TimelapsePlayer workoutId={w.id} chunks={w.timelapse.chunks} title={w.title} />}
+      {w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
 
       <div className="card"><Grade g={g} full find={find} /></div>
 

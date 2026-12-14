@@ -11,7 +11,7 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 ## Stack
 
 - React 19 + Vite, plain JavaScript (no TypeScript)
-- Saved on the phone for now: workouts, routines, custom exercises and settings in localStorage (`src/lib/store.js`); timelapse photos in IndexedDB (`src/lib/frames.js`)
+- Saved on the phone for now: workouts, routines, custom exercises and settings in localStorage (`src/lib/store.js`); timelapses in IndexedDB (`src/lib/frames.js`): photos while filming, then one short video plus a cover picture once the workout is saved
 - Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`
 - Installable to the home screen as a web app (`public/manifest.webmanifest`)
 - Only three runtime packages: react, react-dom and the Archivo font (Fontsource, SIL Open Font License, bundled into the app). The app makes no requests to other servers.
@@ -45,7 +45,8 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
 - `src/lib/grade.js`: the workout grade, tips worth the most points, and next-time targets (double progression); the research is in the comments
 - `src/lib/rest.js`: suggested rest per exercise (heaviest lifts 3:00, heavy compounds 2:30, other compounds 2:00, isolation 1:30, small muscles 1:15, holds 1:00, abs 0:45) and `restFor`, which uses the user's own pick first
-- `src/lib/timelapse.js`: `useTimelapse` (iPhone-style pacing and the 720-photo limit), `makeVideo`, `shareOrDownload`
+- `src/lib/timelapse.js`: `useTimelapse` (always automatic, iPhone-style pacing, 450-photo limit = 15 s at 30 fps), `makeVideo`, `shareOrDownload`. The camera picture shows for 5 seconds after record, then hides while photos keep being taken; the page never mentions photos.
+- `src/lib/videos.js`: after a workout is saved, turns its photos into one video (about 5 MB), checks it plays, then deletes the photos. Retries when the app opens or comes back to the screen.
 - `src/lib/haptics.js`: tap feedback and the rest chime; `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
 
 ## Design
@@ -58,7 +59,7 @@ Graphite and chalk with one violet signal color (`--accent`); amber for records,
 workout = { id, title, startedAt, endedAt, unit: "lb" | "kg", notes, routineId, plannedSets,
   exercises: [{ key, exId, notes, restSec,
     sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, done, doneAt }] }],
-  timelapse: { chunks, frames, bytes, step } | null }
+  timelapse: { chunks, frames, bytes, step, video?, type?, seconds? } | null }
 routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ```
 
@@ -76,7 +77,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 
 ## Roadmap
 
-1. Workout tracker with timelapses (now, v0.7)
+1. Workout tracker with timelapses (now, v0.8)
 2. Accounts with Supabase Auth and "Sign in with Google" (no passwords stored by us), then friends: profiles, workouts in the database, follow friends, their workouts and timelapses in the feed, real leaderboard, kudos
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
