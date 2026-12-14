@@ -14,7 +14,8 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 - Saved on the phone for now: workouts, routines, custom exercises and settings in localStorage (`src/lib/store.js`); timelapses in IndexedDB (`src/lib/frames.js`): photos while filming, then one short video plus a cover picture once the workout is saved
 - Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`
 - Installable to the home screen as a web app (`public/manifest.webmanifest`)
-- Only three runtime packages: react, react-dom and the Archivo font (Fontsource, SIL Open Font License, bundled into the app). The app makes no requests to other servers.
+- Runtime packages: react, react-dom, the Archivo font (Fontsource, SIL Open Font License, bundled into the app) and @supabase/supabase-js (Supabase's official library, MIT; all its dependencies are Supabase's own). The only server the app talks to is Spotter's Supabase project, and only after you sign in.
+- Accounts: Supabase Auth with Sign in with Google (Google Cloud project "Spotter", client "Spotter web"). Database tables and their rules (row level security) are in `supabase/migrations/`. Free plan, no card on file, so it can never bill: at its limits it restricts instead.
 
 ## Commands
 
@@ -48,6 +49,8 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - `src/lib/timelapse.js`: `useTimelapse` (always automatic, iPhone-style pacing, 450-photo limit = 15 s at 30 fps), `makeVideo`, `shareOrDownload`. The camera picture shows for 5 seconds after record, then hides while photos keep being taken; the page never mentions photos.
 - `src/lib/videos.js`: after a workout is saved, turns its photos into one video (about 5 MB), checks it plays, then deletes the photos. Retries when the app opens or comes back to the screen.
 - `src/lib/haptics.js`: tap feedback and the rest chime; `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
+- `src/lib/supabase.js`: the Supabase connection (the publishable key is meant to be public). `src/lib/account.js`: sign in and out, delete account, profile saved online (a taken username gets a clear message), and workout syncing: deletions go first, then workouts from your other phones come down, then new or changed ones go up (fingerprints in localStorage `spotter.sync.v1` avoid resending). `src/components/Account.jsx`: the sign-in card and the Account part of Settings.
+- `public/privacy.html`: the privacy page (also needed for Google sign-in to open to everyone)
 
 ## Design
 
@@ -77,8 +80,8 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 
 ## Roadmap
 
-1. Workout tracker with timelapses (now, v0.8)
-2. Accounts with Supabase Auth and "Sign in with Google" (no passwords stored by us), then friends: profiles, workouts in the database, follow friends, their workouts and timelapses in the feed, real leaderboard, kudos
+1. Workout tracker with timelapses (v0.8)
+2. Accounts with Supabase Auth and "Sign in with Google" (no passwords stored by us; done in v0.9), then friends: profiles, workouts in the database, follow friends, their workouts and timelapses in the feed, real leaderboard, kudos
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)

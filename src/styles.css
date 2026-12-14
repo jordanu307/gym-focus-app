@@ -683,3 +683,11 @@ button:not(:disabled):active { transform: scale(.96); filter: brightness(1.15); 
 .ex-tags .tag svg { color: var(--accent); }
 .thumb-stack .thumb-wrap .thumb { box-shadow: 0 0 0 2.5px var(--panel); }
 .thumb-stack .thumb-wrap + .thumb-wrap { margin-left: -9px; }
+
+/* Accounts */
+.signin-card { margin-top: 14px; padding: 16px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 8px; }
+.signin-card b { font: 750 17px/1.25 var(--font); }
+.btn.google { background: var(--text); color: #0b0c0f; }
+.err-text { color: var(--red); }
+.about a { color: var(--accent); }
+.account-note { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 93, 85, .1); color: #ffb3ae; }

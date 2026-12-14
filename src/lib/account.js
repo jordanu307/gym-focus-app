@@ -1,0 +1,221 @@
+// Accounts: "Sign in with Google" through Supabase, your profile, and saving your workouts online.
+//
+// The app still works the same without signing in: everything is kept on the phone first. Signing in
+// adds a copy in your account, so workouts survive a new phone and (with friends) others can see them.
+// Who can see what is decided by the database rules in supabase/migrations, not by this file.
+import { useSyncExternalStore } from "react";
+import { supabase } from "./supabase.js";
+import { getState, subscribe, updateProfile, mergeWorkouts, IS_DEMO } from "./store.js";
+import { gradeWorkout } from "./grade.js";
+import { workoutVolume } from "./stats.js";
+import { findExercise } from "../data/exercises.js";
+
+const AUTO_USERNAME = /^user[0-9a-f]{10}$/; // the temporary username a new account starts with
+const USERNAME = /^[a-z0-9._]{3,20}$/;
+
+let acct = { ready: IS_DEMO, user: null, profile: null, syncing: false, note: "" };
+const listeners = new Set();
+const set = (patch) => { acct = { ...acct, ...patch }; listeners.forEach((l) => l()); };
+
+export function useAccount() {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => acct);
+}
+export const getAccount = () => acct;
+
+// ---------- Signing in and out ----------
+export async function signInWithGoogle() {
+  // Come back to the page you're on (the Spotter site, or the test copy on a laptop).
+  const back = location.origin + location.pathname;
+  const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } });
+  if (error) set({ note: "Couldn't open Google sign-in. Check your connection and try again." });
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+  set({ user: null, profile: null, note: "" });
+}
+
+// Deletes your account and everything saved in it. Workouts on this phone stay on this phone.
+export async function deleteAccount() {
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return error.message;
+  await supabase.auth.signOut();
+  localStorage.removeItem(SYNC_KEY);
+  set({ user: null, profile: null, note: "" });
+  return null;
+}
+
+if (!IS_DEMO) {
+  supabase.auth.onAuthStateChange((event, session) => {
+    const user = session?.user || null;
+    set({ ready: true, user });
+    // Supabase asks that nothing else is awaited inside this callback, so the work starts right after.
+    if (user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) setTimeout(() => afterSignIn(user), 0);
+    if (!user) set({ profile: null });
+  });
+}
+
+async function afterSignIn(user) {
+  // Tidy the address bar after coming back from Google.
+  if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
+  await loadProfile(user);
+  await syncNow();
+}
+
+// ---------- Profile ----------
+async function loadProfile(user) {
+  const { data: server, error } = await supabase.from("profiles").select("id, username, name, avatar").eq("id", user.id).single();
+  if (error || !server) return;
+  const local = getState().profile;
+  if (AUTO_USERNAME.test(server.username) && USERNAME.test(local.username || "")) {
+    // A new account: bring over the profile you already set up on this phone.
+    const res = await saveProfileOnline({ username: local.username, name: local.name, photo: local.photo }, user.id);
+    const note = res.taken ? `Someone already has @${local.username}. Pick a new username in Edit profile so friends can find you.` : res.error || "";
+    set({ profile: res.profile || server, note });
+    return;
+  }
+  // An account that already has a profile: show it on this phone too.
+  updateProfile({
+    username: AUTO_USERNAME.test(server.username) ? local.username : server.username,
+    name: server.name || local.name,
+    photo: server.avatar || local.photo,
+  });
+  set({ profile: server });
+}
+
+// Saves your name, username and photo on this phone and, if you're signed in, to your account.
+// Returns an error message to show, or null.
+export async function saveProfile({ name, username, photo }) {
+  updateProfile({ name, username, photo });
+  if (!acct.user) return null;
+  const res = await saveProfileOnline({ name, username, photo }, acct.user.id);
+  if (res.profile) set({ profile: res.profile, note: acct.note.startsWith("Someone already has") ? "" : acct.note });
+  return res.error;
+}
+
+async function saveProfileOnline({ name, username, photo }, id) {
+  const row = { name: (name || "").slice(0, 40), avatar: photo ? await smallAvatar(photo) : null, updated_at: new Date().toISOString() };
+  if (USERNAME.test(username || "")) row.username = username;
+  const { data, error } = await supabase.from("profiles").update(row).eq("id", id).select("id, username, name, avatar").single();
+  if (error?.code === "23505") return { error: "That username is taken. Try another one.", taken: true };
+  if (error) return { error: "Your profile couldn't be saved online. It's still saved on this phone." };
+  return { profile: data, error: null };
+}
+
+// The profile photo goes online as a small picture (about 10 KB).
+async function smallAvatar(dataUrl) {
+  try {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = c.height = 160;
+    c.getContext("2d").drawImage(img, 0, 0, 160, 160);
+    return c.toDataURL("image/jpeg", 0.8);
+  } catch {
+    return null;
+  }
+}
+
+// ---------- Workouts ----------
+// Remembers which version of each workout was already saved online, so only changes are sent.
+const SYNC_KEY = "spotter.sync.v1";
+const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch { return null; } };
+const writeSync = (v) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(v)); } catch { /* full */ } };
+
+// A short fingerprint of a workout, to notice when it changed.
+function fingerprint(row) {
+  const str = JSON.stringify(row);
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function toRow(w, all, find) {
+  const g = gradeWorkout(w, all.filter((x) => x.id !== w.id), find);
+  // The photos and videos stay on the phone; only whether there is one goes online.
+  const data = { ...w, timelapse: w.timelapse ? { video: !!w.timelapse.video, seconds: w.timelapse.seconds ?? null } : null };
+  return {
+    id: w.id,
+    title: (w.title || "").slice(0, 80),
+    started_at: new Date(w.startedAt).toISOString(),
+    ended_at: w.endedAt ? new Date(w.endedAt).toISOString() : null,
+    grade: g?.score ?? null,
+    volume: Math.round(workoutVolume(w)),
+    visibility: w.visibility === "private" ? "private" : "friends",
+    data,
+  };
+}
+
+let syncing = null;
+let again = false;
+export function syncNow() {
+  if (!acct.user) return Promise.resolve();
+  if (syncing) { again = true; return syncing; }
+  syncing = (async () => {
+    set({ syncing: true });
+    try {
+      const me = acct.user.id;
+      let saved = readSync();
+      if (saved?.user !== me) saved = { user: me, done: {} };
+
+      // 1. Workouts you deleted on this phone are deleted from your account first, so they don't come back.
+      const localIds = new Set(getState().workouts.map((w) => w.id));
+      const gone = Object.keys(saved.done).filter((id) => !localIds.has(id));
+      if (gone.length) {
+        const { error } = await supabase.from("workouts").delete().eq("user_id", me).in("id", gone);
+        if (error) throw error;
+        gone.forEach((id) => delete saved.done[id]);
+        writeSync(saved);
+      }
+
+      // 2. Workouts in your account that aren't on this phone yet (saved from another phone).
+      const { data: mine, error: pullError } = await supabase.from("workouts").select("id, data").eq("user_id", me);
+      if (pullError) throw pullError;
+      const have = new Set(getState().workouts.map((w) => w.id));
+      const missing = (mine || []).filter((r) => !have.has(r.id)).map((r) => ({ ...r.data, id: r.id, timelapse: null }));
+      if (missing.length) mergeWorkouts(missing);
+      // Anything in your account counts as saved, so deleting it on this phone deletes it online too.
+      for (const r of mine || []) if (!saved.done[r.id]) saved.done[r.id] = "remote";
+
+      // 3. New or changed workouts on this phone go up.
+      const st = getState();
+      const find = (id) => findExercise(id, st.customExercises);
+      const rows = [];
+      for (const w of st.workouts) {
+        const row = toRow(w, st.workouts, find);
+        const fp = fingerprint(row);
+        if (saved.done[w.id] !== fp && !missing.some((m) => m.id === w.id)) rows.push([row, fp]);
+      }
+      for (let i = 0; i < rows.length; i += 50) {
+        const part = rows.slice(i, i + 50);
+        const { error } = await supabase.from("workouts").upsert(part.map(([r]) => ({ ...r, user_id: me })), { onConflict: "user_id,id" });
+        if (error) throw error;
+        part.forEach(([r, fp]) => { saved.done[r.id] = fp; });
+      }
+      writeSync(saved);
+      set({ note: acct.note.startsWith("Couldn't save") ? "" : acct.note });
+    } catch {
+      set({ note: "Couldn't save your workouts online right now. They're safe on this phone and will save later." });
+    } finally {
+      set({ syncing: false });
+      syncing = null;
+      if (again) { again = false; setTimeout(syncNow, 1000); }
+    }
+  })();
+  return syncing;
+}
+
+// Save a couple of seconds after anything changes (a finished workout, an edit, a delete).
+if (!IS_DEMO) {
+  let timer = null;
+  let last = getState().workouts;
+  subscribe(() => {
+    const w = getState().workouts;
+    if (w === last) return;
+    last = w;
+    clearTimeout(timer);
+    timer = setTimeout(syncNow, 2500);
+  });
+  if (typeof window !== "undefined") window.addEventListener("online", () => syncNow());
+}

@@ -1,5 +1,5 @@
-// Everything the app saves, kept on this phone (localStorage). Accounts and friends come later with
-// Supabase; every screen goes through these functions, so that swap stays in one file.
+// Everything the app saves, kept on this phone (localStorage). When you sign in, account.js also saves
+// your profile and workouts to your Supabase account, so they're backed up and friends can see them.
 import { useSyncExternalStore } from "react";
 import { findExercise } from "../data/exercises.js";
 import { restFor } from "./rest.js";
@@ -38,6 +38,7 @@ function write(next) {
 }
 
 export const getState = () => state;
+export const subscribe = (l) => (listeners.add(l), () => listeners.delete(l));
 export function useStore(select = (s) => s) {
   return select(useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => state));
 }
@@ -99,6 +100,14 @@ export const discardActive = () => write({ ...state, active: null });
 export const setTimelapse = (id, timelapse) =>
   write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, timelapse: { ...w.timelapse, ...timelapse } } : w)) });
 export const deleteWorkout = (id) => write({ ...state, workouts: state.workouts.filter((w) => w.id !== id) });
+
+// Adds workouts that are saved to your account but not on this phone (from another phone, say).
+export function mergeWorkouts(list) {
+  const have = new Set(state.workouts.map((w) => w.id));
+  const add = list.filter((w) => w?.id && !have.has(w.id));
+  if (add.length) write({ ...state, workouts: [...state.workouts, ...add].sort((x, y) => y.startedAt - x.startedAt) });
+  return add.length;
+}
 
 // ---------- Routines ----------
 export function saveRoutine(r) {

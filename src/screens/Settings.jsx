@@ -5,6 +5,7 @@ import { keepCoverOnly } from "../lib/frames.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { IconCheck } from "../components/icons.jsx";
+import { AccountSettings } from "../components/Account.jsx";
 
 const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0, Math.round(b / 1e6))} MB`);
 const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
@@ -46,6 +47,9 @@ export default function Settings({ onBack }) {
 
   return (
     <Screen title="Settings" onBack={onBack}>
+      <h2 className="list-title">Account</h2>
+      <AccountSettings />
+
       <h2 className="list-title">Workouts</h2>
       <div className="set-group">
         <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
@@ -87,10 +91,10 @@ export default function Settings({ onBack }) {
       <h2 className="list-title">Your data</h2>
       <div className="set-group pad-in">
         <button className="btn panel wide" onClick={exportData}>Export my workouts</button>
-        <p className="muted small">Everything is saved on this phone until accounts are added. Export now and then as a backup.</p>
+        <p className="muted small">Everything is saved on this phone first. Signing in also saves your workouts to your account. Export a copy any time.</p>
       </div>
 
-      <p className="muted small about">Spotter 0.8. Exercise list adapted from free-exercise-db (public domain). No ads, no tracking.</p>
+      <p className="muted small about">Spotter 0.9. Exercise list adapted from free-exercise-db (public domain). No ads, no tracking. <a href="privacy.html">Privacy</a></p>
     </Screen>
   );
 }

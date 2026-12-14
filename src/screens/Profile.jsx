@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { useStore, updateProfile } from "../lib/store.js";
+import { useStore, IS_DEMO } from "../lib/store.js";
+import { useAccount, saveProfile } from "../lib/account.js";
+import { SignInCard, GoogleButton } from "../components/Account.jsx";
 import { findExercise, MUSCLES } from "../data/exercises.js";
 import { weeks, weekStreak, weekStart, weekSummary, muscleSplit, longestWorkout, totalTime, thisWeekCount, isWork, workoutMs, fmtDuration, fmtNum, fmtClock } from "../lib/stats.js";
 import { DayStack, WeekBars } from "../components/Charts.jsx";
@@ -61,6 +63,7 @@ export default function Profile({ nav }) {
         <button className="btn panel" onClick={() => setSheet("edit")}>Edit profile</button>
         <button className="btn accent" onClick={() => setSheet("friends")}>Add friends</button>
       </div>
+      <SignInCard />
 
       <div className="icon-tabs" role="tablist">
         <button role="tab" aria-selected={view === "stats"} aria-label="Stats" className={view === "stats" ? "on" : ""} onClick={() => setView("stats")}><IconTrend size={24} /></button>
@@ -193,6 +196,7 @@ function Muscles({ workouts, find, onClose }) {
 }
 
 function Friends({ onClose }) {
+  const { user } = useAccount();
   const [note, setNote] = useState("");
   const url = location.origin + location.pathname;
   const share = async () => {
@@ -204,7 +208,9 @@ function Friends({ onClose }) {
   return (
     <Sheet title="Friends are coming" onClose={onClose}
       foot={<button className="btn accent wide" onClick={share}><IconShare size={20} /> Share Spotter</button>}>
-      <p className="muted">Accounts come next. Then you'll add friends, see their workouts and timelapses in your feed, and give kudos. For now, send them the app so they can start logging.</p>
+      {!user && !IS_DEMO
+        ? <><p className="muted">Sign in first, so friends can find you by your username.</p><GoogleButton /></>
+        : <p className="muted">Friends are almost here: you'll search by username, add each other, and see each other's workouts. For now, send them the app so they can start logging.</p>}
       {note && <p className="small pr-text">{note}</p>}
     </Sheet>
   );
@@ -217,7 +223,16 @@ function EditProfile({ onClose }) {
   const [username, setUsername] = useState(profile.username || "");
   const [photo, setPhoto] = useState(profile.photo || "");
   const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
   const okName = /^[a-z0-9._]{3,20}$/.test(username) || username === "";
+  const save = async () => {
+    setSaving(true);
+    const problem = await saveProfile({ name: name.trim(), username, photo });
+    setSaving(false);
+    if (problem) { setErr(problem); return; }
+    haptic("success");
+    onClose();
+  };
 
   const pick = async (file) => {
     if (!file) return;
@@ -235,7 +250,7 @@ function EditProfile({ onClose }) {
 
   return (
     <Sheet title="Edit profile" onClose={onClose} tall
-      foot={<button className="btn accent wide" disabled={!okName || !name.trim()} onClick={() => { haptic("success"); updateProfile({ name: name.trim(), username, photo }); onClose(); }}>Save profile</button>}>
+      foot={<button className="btn accent wide" disabled={!okName || !name.trim() || saving} onClick={save}>{saving ? "Saving…" : "Save profile"}</button>}>
       <div className="edit-photo">
         <Avatar name={name || "?"} photo={photo} size={96} />
         <label className="btn panel small"><IconImage size={18} /> {photo ? "Change photo" : "Add photo"}
@@ -249,7 +264,7 @@ function EditProfile({ onClose }) {
         <label>Username
           <input value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, "").slice(0, 20))} placeholder="e.g. jordan.lifts" autoCapitalize="none" autoCorrect="off" />
           <small className={okName ? "muted" : ""} style={okName ? {} : { color: "var(--red)" }}>
-            {okName ? "Friends will find you by this once accounts launch." : "3 to 20 characters: letters, numbers, dots or underscores."}
+            {okName ? "Friends find you by this." : "3 to 20 characters: letters, numbers, dots or underscores."}
           </small>
         </label>
       </div>
