@@ -4,9 +4,9 @@ import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { Avatar } from "../components/Cover.jsx";
 import Grade from "../components/Grade.jsx";
-import { gradeWorkout } from "../lib/grade.js";
+import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { useStore, deleteWorkout, saveRoutine, routineFromWorkout } from "../lib/store.js";
+import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setVisibility } from "../lib/store.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { doneSets, findPRs, fmtDuration, fmtNum, fmtWeight, fmtClock, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
 import { IconDots, IconNext, IconTrophyFill } from "../components/icons.jsx";
@@ -19,15 +19,21 @@ export function setText(s, kind, unit) {
   return `${fmtWeight(s.weight || 0)} ${unit} × ${s.reps}`;
 }
 
-export default function WorkoutDetail({ id, onBack, nav }) {
-  const { workouts, customExercises, profile } = useStore();
-  const w = workouts.find((x) => x.id === id);
+// Your own workout, or a friend's (remote = { w, history, owner }): a friend's is read-only.
+export default function WorkoutDetail({ id, remote, onBack, nav }) {
+  const { workouts: mineAll, customExercises, profile } = useStore();
+  const mine = !remote;
+  const workouts = remote ? remote.history : mineAll;
+  const w = remote ? remote.w : mineAll.find((x) => x.id === id);
+  const who = remote ? remote.owner : { name: profile.name || "You", photo: profile.photo };
   const [menu, setMenu] = useState(false);
   const [saved, setSaved] = useState(false);
-  if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">This workout was deleted.</p></Screen>;
+  if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
   const prs = findPRs(w, workouts);
-  const g = gradeWorkout(w, workouts, find);
+  // A friend's grade is the one their own phone worked out (with their full history).
+  const computed = gradeWorkout(w, workouts, find);
+  const g = !mine && w.grade != null ? { ...computed, score: w.grade, letter: letterFor(w.grade) } : computed;
   const prKeys = new Set(prs.map((p) => p.exId));
 
   const remove = async () => {
@@ -39,11 +45,11 @@ export default function WorkoutDetail({ id, onBack, nav }) {
 
   return (
     <Screen title="" label={w.title} onBack={onBack}
-      right={<button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
+      right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
       <div className="detail-who">
-        <Avatar name={profile.name} photo={profile.photo} size={44} />
+        <Avatar name={who.name || who.username} photo={who.photo || who.avatar} size={44} />
         <div>
-          <b>{profile.name || "You"}</b>
+          <b>{who.name || who.username}</b>
           <span className="muted small">{new Date(w.startedAt).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
         </div>
       </div>
@@ -55,9 +61,10 @@ export default function WorkoutDetail({ id, onBack, nav }) {
         {prs.length > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={18} /> {prs.length}</dd></div>}
       </dl>
 
-      {w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
+      {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
+      {mine && w.visibility === "private" && <p className="muted small private-note">Only you can see this workout.</p>}
 
-      <div className="card"><Grade g={g} full find={find} /></div>
+      <div className="card"><Grade g={g} full={mine} find={find} brief={!mine} /></div>
 
       {prs.length > 0 && (
         <div className="card records-card">
@@ -103,6 +110,8 @@ export default function WorkoutDetail({ id, onBack, nav }) {
         <Sheet title={w.title} onClose={() => setMenu(false)}>
           <ul className="menu">
             <li><button disabled={saved} onClick={() => { saveRoutine(routineFromWorkout(w)); setSaved(true); setMenu(false); }}>{saved ? "Saved as routine" : "Save as routine"}</button></li>
+            <li><button onClick={() => { setVisibility(w.id, w.visibility === "private" ? "friends" : "private"); setMenu(false); }}>
+              {w.visibility === "private" ? "Share with friends" : "Make private (only me)"}</button></li>
             <li><button className="danger" onClick={() => { setMenu(false); remove(); }}>Delete workout</button></li>
           </ul>
         </Sheet>

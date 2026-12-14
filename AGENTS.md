@@ -51,6 +51,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - `src/lib/haptics.js`: tap feedback and the rest chime; `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
 - `src/lib/supabase.js`: the Supabase connection (the publishable key is meant to be public). `src/lib/account.js`: sign in and out, delete account, profile saved online (a taken username gets a clear message), and workout syncing: deletions go first, then workouts from your other phones come down, then new or changed ones go up (fingerprints in localStorage `spotter.sync.v1` avoid resending). `src/components/Account.jsx`: the sign-in card and the Account part of Settings.
 - `public/privacy.html`: the privacy page (also needed for Google sign-in to open to everyone)
+- `src/lib/social.js`: friends (requests, accept, remove), username search, and friends' last 30 days of workouts for the feed and leaderboard. `src/screens/Friends.jsx`: the Friends screen, someone's profile, and a friend's workout (read-only, shown with their own grade). Each workout can be shared with friends (default) or kept private (finish screen switch, or the workout's menu).
 
 ## Design
 
@@ -62,7 +63,8 @@ Graphite and chalk with one violet signal color (`--accent`); amber for records,
 workout = { id, title, startedAt, endedAt, unit: "lb" | "kg", notes, routineId, plannedSets,
   exercises: [{ key, exId, notes, restSec,
     sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, done, doneAt }] }],
-  timelapse: { chunks, frames, bytes, step, video?, type?, seconds? } | null }
+  timelapse: { chunks, frames, bytes, step, video?, type?, seconds? } | null,
+  visibility: "friends" | "private" }
 routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ```
 
@@ -81,7 +83,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ## Roadmap
 
 1. Workout tracker with timelapses (v0.8)
-2. Accounts with Supabase Auth and "Sign in with Google" (no passwords stored by us; done in v0.9), then friends: profiles, workouts in the database, follow friends, their workouts and timelapses in the feed, real leaderboard, kudos
+2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10). Next: shared timelapse clips through Supabase Storage, then kudos
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)

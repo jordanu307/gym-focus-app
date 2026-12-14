@@ -1,15 +1,24 @@
 import { useMemo, useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import { Avatar } from "../components/Cover.jsx";
-import { useStore } from "../lib/store.js";
+import { useStore, IS_DEMO } from "../lib/store.js";
+import { useSocial, fromRow } from "../lib/social.js";
+import { useAccount } from "../lib/account.js";
 import { findExercise } from "../data/exercises.js";
-import { METRICS, board, hasFriends, myWeek } from "../lib/friends.js";
+import { METRICS, board, myWeek, friendWeek } from "../lib/friends.js";
 import { haptic } from "../lib/haptics.js";
 
 export function useBoard(metric) {
   const { workouts, profile, customExercises } = useStore();
-  const week = useMemo(() => myWeek(workouts, (id) => findExercise(id, customExercises), profile.unit), [workouts, profile.unit, customExercises]);
-  return { rows: board(metric, { ...profile, week }), unit: profile.unit };
+  const social = useSocial();
+  const find = (id) => findExercise(id, customExercises);
+  const week = useMemo(() => myWeek(workouts, find, profile.unit), [workouts, profile.unit, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each friend's week, worked out from the workouts they share with you.
+  const friends = useMemo(() => social.friends.map((f) => ({
+    id: f.id, name: f.name || f.username, username: f.username, photo: f.avatar,
+    week: friendWeek(social.workouts.filter((r) => r.user_id === f.id).map(fromRow), find, profile.unit),
+  })), [social.friends, social.workouts, profile.unit, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { rows: board(metric, { ...profile, week }, friends), unit: profile.unit, friendCount: friends.length };
 }
 
 export function BoardRows({ rows, metric, unit, limit = rows.length }) {
@@ -31,9 +40,10 @@ export function BoardRows({ rows, metric, unit, limit = rows.length }) {
 }
 
 // This week's leaderboard among friends, by grade (efficiency), volume, workouts or focus.
-export default function Leaderboard({ onBack }) {
+export default function Leaderboard({ onBack, nav }) {
   const [metric, setMetric] = useState("grade");
-  const { rows, unit } = useBoard(metric);
+  const { rows, unit, friendCount } = useBoard(metric);
+  const { user } = useAccount();
   const m = METRICS.find((x) => x.id === metric);
   const top = rows.slice(0, 3);
   return (
@@ -55,9 +65,14 @@ export default function Leaderboard({ onBack }) {
         </div>
       )}
       <div className="lb-card"><BoardRows rows={rows} metric={metric} unit={unit} /></div>
-      {hasFriends()
-        ? <p className="demo-note">These friends are samples so you can try the leaderboard. Real friends join when accounts are added.</p>
-        : <p className="demo-note">Friends join the board when accounts are added. For now it's you against your own week.</p>}
+      {IS_DEMO
+        ? <p className="demo-note">These friends are samples so you can try the leaderboard.</p>
+        : !friendCount && (
+          <div className="demo-note">
+            <p>{user ? "Add friends and they show up here with their week." : "Sign in and add friends to see how your week stacks up."}</p>
+            {nav?.friends && <button className="btn accent small" onClick={nav.friends}>{user ? "Add friends" : "Sign in"}</button>}
+          </div>
+        )}
     </Screen>
   );
 }

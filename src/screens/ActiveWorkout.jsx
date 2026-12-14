@@ -7,6 +7,7 @@ import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
+import { useAccount } from "../lib/account.js";
 import { haptic, chime } from "../lib/haptics.js";
 import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
@@ -152,9 +153,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
   const sets = doneSets(w);
   const muscles = [...new Set(w.exercises.filter((e) => e.sets.some((x) => x.done)).map((e) => find(e.exId).muscle))];
 
-  const finish = async () => {
+  const finish = async (visibility = "friends") => {
     await tl.stop();
-    const saved = finishActive({ title: w.title });
+    const saved = finishActive({ title: w.title, visibility });
     haptic("success");
     onFinished(saved.id);
     // Turn the photos into a short video in the background.
@@ -469,6 +470,8 @@ function DimOverlay({ startedAt, rest, current, onWake }) {
 
 function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }) {
   const [saving, setSaving] = useState(false);
+  const { user } = useAccount();
+  const [share, setShare] = useState(true);
   const sets = doneSets(w);
   const preview = useMemo(() => ({
     ...w, endedAt: Date.now(),
@@ -488,7 +491,7 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
   return (
     <Sheet title="Finish workout" onClose={onClose} tall
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
-        <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
+        <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private"); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
       <Grade g={g} find={find} />
       <dl className="facts">
         <div><dt>Duration</dt><dd>{fmtDuration(Date.now() - w.startedAt)}</dd></div>
@@ -496,6 +499,12 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
         <div><dt>Sets</dt><dd>{sets}</dd></div>
         <div><dt>Timelapse</dt><dd>{tlFrames ? "Ready" : "None"}</dd></div>
       </dl>
+      {user && (
+        <button className="set-row share-row" role="switch" aria-checked={share} onClick={() => { haptic(); setShare((x) => !x); }}>
+          <span>Share with friends<small>{share ? "Your friends can see this workout." : "Only you can see this workout."}</small></span>
+          <span className={"switch" + (share ? " on" : "")} aria-hidden="true"><i /></span>
+        </button>
+      )}
       {prs.length > 0 && (
         <ul className="prs">
           {prs.slice(0, 6).map((p, i) => (

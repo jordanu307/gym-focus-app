@@ -81,7 +81,7 @@ export function updateActive(fn) {
 }
 
 // Keeps only completed sets (and exercises that have some), like Hevy does.
-export function finishActive({ title, notes }) {
+export function finishActive({ title, notes, visibility = "friends" }) {
   const a = state.active;
   if (!a) return null;
   // Remember how many sets were planned, so the grade can tell finished from skipped.
@@ -89,7 +89,7 @@ export function finishActive({ title, notes }) {
   const exercises = a.exercises
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
     .filter((e) => e.sets.length);
-  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets };
+  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility };
   write({ ...state, active: null, workouts: [done, ...state.workouts].sort((x, y) => y.startedAt - x.startedAt) });
   return done;
 }
@@ -100,6 +100,10 @@ export const discardActive = () => write({ ...state, active: null });
 export const setTimelapse = (id, timelapse) =>
   write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, timelapse: { ...w.timelapse, ...timelapse } } : w)) });
 export const deleteWorkout = (id) => write({ ...state, workouts: state.workouts.filter((w) => w.id !== id) });
+
+// Who can see a workout once you're signed in: "friends" (default) or "private" (only you).
+export const setVisibility = (id, visibility) =>
+  write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, visibility } : w)) });
 
 // Adds workouts that are saved to your account but not on this phone (from another phone, say).
 export function mergeWorkouts(list) {

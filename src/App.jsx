@@ -10,6 +10,7 @@ import ExerciseDetail from "./screens/ExerciseDetail.jsx";
 import Leaderboard from "./screens/Leaderboard.jsx";
 import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
+import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
 import { useStore } from "./lib/store.js";
@@ -39,6 +40,9 @@ export default function App() {
     exercises: () => push("exercises"),
     leaderboard: () => push("leaderboard"),
     settings: () => push("settings"),
+    friends: () => push("friends"),
+    person: (id) => push("person", id),
+    friendWorkout: (owner, id) => push("fworkout", `${owner}/${id}`),
   };
 
   // Finish any timelapse videos that weren't made yet (for example if the app was closed early).
@@ -64,8 +68,11 @@ export default function App() {
         if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
         if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
         if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
-        if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} />;
+        if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} nav={nav} />;
         if (s.type === "settings") return <Settings key={key} onBack={pop} />;
+        if (s.type === "friends") return <FriendsScreen key={key} onBack={pop} nav={nav} />;
+        if (s.type === "person") return <PersonScreen key={key} id={s.id} onBack={pop} nav={nav} />;
+        if (s.type === "fworkout") { const [owner, id] = s.id.split("/"); return <FriendWorkoutScreen key={key} owner={owner} id={id} onBack={pop} nav={nav} />; }
         return null;
       })}
 

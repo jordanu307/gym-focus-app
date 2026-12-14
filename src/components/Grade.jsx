@@ -16,14 +16,15 @@ export function GradeRing({ g, size = 96 }) {
   );
 }
 
-export default function Grade({ g, full = false, find }) {
+// brief: just the ring and summary (for a friend's workout, whose tips are theirs, not yours).
+export default function Grade({ g, full = false, find, brief = false }) {
   return (
     <div className="grade-card">
       <div className="grade">
         <GradeRing g={g} />
         <div className="grade-text">
           <b>{summaryFor(g.score)}</b>
-          <p>{g.score} out of 100. Harder sets, good rest and beating last time raise it.</p>
+          <p>{g.score} out of 100.{brief ? "" : " Harder sets, good rest and beating last time raise it."}</p>
         </div>
       </div>
       {full && (
@@ -37,11 +38,11 @@ export default function Grade({ g, full = false, find }) {
           ))}
         </ul>
       )}
-      {g.tips.length > 0 && <>
+      {!brief && g.tips.length > 0 && <>
         <h3 className="grade-sub">To raise your grade</h3>
         <ul className="tips">{g.tips.map((t) => <li key={t.text}><span>{t.text}</span><b className="gain">+{t.gain}</b></li>)}</ul>
       </>}
-      {find && g.next?.length > 0 && <>
+      {!brief && find && g.next?.length > 0 && <>
         <h3 className="grade-sub">Next time</h3>
         <ul className="next-list">
           {g.next.map((n) => <li key={n.exId}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>)}

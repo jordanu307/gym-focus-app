@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { useStore, IS_DEMO } from "../lib/store.js";
-import { useAccount, saveProfile } from "../lib/account.js";
-import { SignInCard, GoogleButton } from "../components/Account.jsx";
+import { useStore } from "../lib/store.js";
+import { saveProfile } from "../lib/account.js";
+import { useSocial } from "../lib/social.js";
+import { SignInCard } from "../components/Account.jsx";
 import { findExercise, MUSCLES } from "../data/exercises.js";
 import { weeks, weekStreak, weekStart, weekSummary, muscleSplit, longestWorkout, totalTime, thisWeekCount, isWork, workoutMs, fmtDuration, fmtNum, fmtClock } from "../lib/stats.js";
 import { DayStack, WeekBars } from "../components/Charts.jsx";
@@ -21,7 +22,10 @@ export default function Profile({ nav }) {
   const find = (id) => findExercise(id, customExercises);
   const [view, setView] = useState("stats");
   const [muscle, setMuscle] = useState("all");
-  const [sheet, setSheet] = useState(null); // "edit" | "friends" | "muscles"
+  const [sheet, setSheet] = useState(null); // "edit" | "muscles"
+  const social = useSocial();
+  const friendCount = social.friends.length;
+  const requests = social.incoming.length;
 
   // With a muscle group picked, each workout shrinks to that group's exercises and its share of the time.
   const shown = useMemo(() => muscle === "all" ? workouts : workouts.map((w) => {
@@ -61,9 +65,10 @@ export default function Profile({ nav }) {
       </div>
       <div className="two-btns">
         <button className="btn panel" onClick={() => setSheet("edit")}>Edit profile</button>
-        <button className="btn accent" onClick={() => setSheet("friends")}>Add friends</button>
+        <button className="btn accent" onClick={nav.friends}>{friendCount ? `Friends (${friendCount})` : "Add friends"}</button>
       </div>
       <SignInCard />
+      {requests > 0 && <button className="request-banner" onClick={nav.friends}><b>{requests} friend request{requests === 1 ? "" : "s"}</b><span>See</span></button>}
 
       <div className="icon-tabs" role="tablist">
         <button role="tab" aria-selected={view === "stats"} aria-label="Stats" className={view === "stats" ? "on" : ""} onClick={() => setView("stats")}><IconTrend size={24} /></button>
@@ -96,7 +101,6 @@ export default function Profile({ nav }) {
       )}
 
       {sheet === "edit" && <EditProfile onClose={() => setSheet(null)} />}
-      {sheet === "friends" && <Friends onClose={() => setSheet(null)} />}
       {sheet === "muscles" && <Muscles workouts={workouts} find={find} onClose={() => setSheet(null)} />}
     </section>
   );
@@ -191,27 +195,6 @@ function Muscles({ workouts, find, onClose }) {
           </li>
         ))}
       </ul>
-    </Sheet>
-  );
-}
-
-function Friends({ onClose }) {
-  const { user } = useAccount();
-  const [note, setNote] = useState("");
-  const url = location.origin + location.pathname;
-  const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: "Spotter", text: "Track your lifts and film a timelapse of every workout.", url });
-      else { await navigator.clipboard.writeText(url); setNote("Link copied."); }
-    } catch { /* closed the share sheet */ }
-  };
-  return (
-    <Sheet title="Friends are coming" onClose={onClose}
-      foot={<button className="btn accent wide" onClick={share}><IconShare size={20} /> Share Spotter</button>}>
-      {!user && !IS_DEMO
-        ? <><p className="muted">Sign in first, so friends can find you by your username.</p><GoogleButton /></>
-        : <p className="muted">Friends are almost here: you'll search by username, add each other, and see each other's workouts. For now, send them the app so they can start logging.</p>}
-      {note && <p className="small pr-text">{note}</p>}
     </Sheet>
   );
 }

@@ -1,5 +1,5 @@
-// The weekly leaderboard. Your row comes from your own workouts. Friends come from accounts later
-// (Supabase); until then the demo (?demo) shows sample friends so the board can be tried.
+// The weekly leaderboard. Your row comes from your own workouts; each friend's row from the workouts
+// they share with you (social.js). The demo (?demo) shows sample friends instead.
 import { gradeWorkout, letterFor } from "./grade.js";
 import { weekStart, workoutVolume } from "./stats.js";
 import { IS_DEMO } from "./store.js";
@@ -34,9 +34,17 @@ export function myWeek(workouts, find, unit) {
   };
 }
 
-export function board(metric, me) {
-  const rows = [{ id: "me", me: true, name: me.name || "You", username: me.username, photo: me.photo, week: me.week }, ...(IS_DEMO ? SAMPLE : [])];
+export function board(metric, me, friends = []) {
+  const rows = [{ id: "me", me: true, name: me.name || "You", username: me.username, photo: me.photo, week: me.week }, ...(IS_DEMO ? SAMPLE : friends)];
   return rows.sort((a, b) => (b.week[metric] || 0) - (a.week[metric] || 0));
 }
 
-export const hasFriends = () => IS_DEMO;
+// A friend's week. Their grades come from their own phone (which knows their whole history), so the
+// average uses those; the other numbers are worked out here.
+export function friendWeek(workouts, find, unit) {
+  const week = myWeek(workouts, find, unit);
+  const start = weekStart(Date.now());
+  const grades = workouts.filter((w) => w.startedAt >= start && w.grade != null).map((w) => w.grade);
+  if (grades.length) week.grade = Math.round(grades.reduce((n, x) => n + x, 0) / grades.length);
+  return week;
+}

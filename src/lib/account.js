@@ -32,6 +32,7 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   await supabase.auth.signOut();
+  import("./social.js").then((m) => m.clearSocial());
   set({ user: null, profile: null, note: "" });
 }
 
@@ -40,6 +41,7 @@ export async function deleteAccount() {
   const { error } = await supabase.rpc("delete_my_account");
   if (error) return error.message;
   await supabase.auth.signOut();
+  import("./social.js").then((m) => m.clearSocial());
   localStorage.removeItem(SYNC_KEY);
   set({ user: null, profile: null, note: "" });
   return null;
@@ -60,6 +62,7 @@ async function afterSignIn(user) {
   if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
   await loadProfile(user);
   await syncNow();
+  import("./social.js").then((m) => m.refreshSocial());
 }
 
 // ---------- Profile ----------
