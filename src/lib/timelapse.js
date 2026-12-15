@@ -194,32 +194,52 @@ export const canMakeVideo = () => typeof MediaRecorder !== "undefined" && TYPES.
 // stop() is checked between photos: if it returns true the video is abandoned (for example when the
 // app goes to the background, where browsers slow timers down and the video would stutter).
 export async function makeVideo(blobs, { fps = VIDEO_FPS, bitrate = 8_000_000, onProgress, stop } = {}) {
+  const [video] = await record(blobs, [{ bitrate }], { fps, onProgress, stop });
+  return video;
+}
+
+// Makes several sizes in the same pass, for example the full video and a small one to share.
+// sizes: [{ bitrate, longSide? }]; a size without longSide keeps the photos' own size.
+export async function makeVideos(blobs, sizes, opts = {}) {
+  return record(blobs, sizes, { fps: VIDEO_FPS, ...opts });
+}
+
+async function record(blobs, sizes, { fps, onProgress, stop }) {
   const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
   const first = await createImageBitmap(blobs[0]);
-  const c = document.createElement("canvas");
-  c.width = first.width; c.height = first.height;
-  const g = c.getContext("2d");
-  g.drawImage(first, 0, 0);
-  const stream = c.captureStream(fps);
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate });
-  const parts = [];
-  rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
-  const done = new Promise((r) => (rec.onstop = r));
-  rec.start();
+  const outs = sizes.map(({ bitrate, longSide }) => {
+    const scale = longSide ? Math.min(1, longSide / Math.max(first.width, first.height)) : 1;
+    const c = document.createElement("canvas");
+    // Even sizes keep video encoders happy.
+    c.width = Math.round((first.width * scale) / 2) * 2;
+    c.height = Math.round((first.height * scale) / 2) * 2;
+    const g = c.getContext("2d");
+    g.drawImage(first, 0, 0, c.width, c.height);
+    const stream = c.captureStream(fps);
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate });
+    const parts = [];
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    const done = new Promise((r) => (rec.onstop = r));
+    return { c, g, stream, rec, parts, done };
+  });
+  const finish = async () => {
+    outs.forEach((o) => o.rec.stop());
+    await Promise.all(outs.map((o) => o.done));
+    outs.forEach((o) => o.stream.getTracks().forEach((t) => t.stop()));
+  };
+  outs.forEach((o) => o.rec.start());
   for (let i = 0; i < blobs.length; i++) {
-    if (stop?.()) { rec.stop(); await done; stream.getTracks().forEach((t) => t.stop()); throw new Error("stopped"); }
+    if (stop?.()) { await finish(); throw new Error("stopped"); }
     const bmp = i === 0 ? first : await createImageBitmap(blobs[i]);
-    g.drawImage(bmp, 0, 0, c.width, c.height);
+    for (const o of outs) o.g.drawImage(bmp, 0, 0, o.c.width, o.c.height);
     bmp.close?.();
     onProgress?.((i + 1) / blobs.length);
     await new Promise((r) => setTimeout(r, 1000 / fps));
   }
-  // Hold the last photo for a moment so the recorder catches it.
+  // Hold the last photo for a moment so the recorders catch it.
   await new Promise((r) => setTimeout(r, 1000 / fps));
-  rec.stop();
-  await done;
-  stream.getTracks().forEach((t) => t.stop());
-  return new Blob(parts, { type: type.split(";")[0] });
+  await finish();
+  return outs.map((o) => new Blob(o.parts, { type: type.split(";")[0] }));
 }
 
 export async function shareOrDownload(blob, name) {

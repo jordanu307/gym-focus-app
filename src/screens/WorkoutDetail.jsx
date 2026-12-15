@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
+import RemoteClip from "../components/RemoteClip.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { Avatar } from "../components/Cover.jsx";
 import Grade from "../components/Grade.jsx";
@@ -62,7 +63,11 @@ export default function WorkoutDetail({ id, remote, onBack, nav }) {
       </dl>
 
       {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
+      {!mine && w.video && <RemoteClip path={w.video} className="big" />}
       {mine && w.visibility === "private" && <p className="muted small private-note">Only you can see this workout.</p>}
+      {mine && w.visibility !== "private" && w.timelapse?.clip === "shared" && w.timelapse.clipUntil && (
+        <p className="muted small private-note">Friends can watch this timelapse until {new Date(w.timelapse.clipUntil).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.</p>
+      )}
 
       <div className="card"><Grade g={g} full={mine} find={find} brief={!mine} /></div>
 

@@ -94,7 +94,7 @@ export default function Settings({ onBack }) {
         <p className="muted small">Everything is saved on this phone first. Signing in also saves your workouts to your account. Export a copy any time.</p>
       </div>
 
-      <p className="muted small about">Spotter 0.10. Exercise list adapted from free-exercise-db (public domain). No ads, no tracking. <a href="privacy.html">Privacy</a></p>
+      <p className="muted small about">Spotter 0.11. Exercise list adapted from free-exercise-db (public domain). No ads, no tracking. <a href="privacy.html">Privacy</a></p>
     </Screen>
   );
 }

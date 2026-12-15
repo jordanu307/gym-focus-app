@@ -32,6 +32,11 @@ const coverKey = (workoutId) => `${workoutId}:cover`;
 export const saveVideo = (workoutId, blob) => tx("readwrite", (s) => s.put(blob, videoKey(workoutId)));
 export const loadVideo = (workoutId) => tx("readonly", (s) => s.get(videoKey(workoutId))).catch(() => null);
 export const saveCover = (workoutId, blob) => tx("readwrite", (s) => s.put(blob, coverKey(workoutId)));
+// The small copy for sharing with friends (about 1 MB), kept until it's uploaded.
+const clipKey = (workoutId) => `${workoutId}:clip`;
+export const saveClip = (workoutId, blob) => tx("readwrite", (s) => s.put(blob, clipKey(workoutId)));
+export const loadClip = (workoutId) => tx("readonly", (s) => s.get(clipKey(workoutId))).catch(() => null);
+export const deleteClip = (workoutId) => tx("readwrite", (s) => s.delete(clipKey(workoutId)));
 export const deleteChunks = (workoutId, chunks) =>
   tx("readwrite", (s) => { for (let i = 0; i < chunks; i++) s.delete(key(workoutId, i)); });
 
@@ -83,4 +88,5 @@ export const deleteTimelapse = (workoutId, chunks = 0) =>
     for (let i = 0; i < chunks; i++) s.delete(key(workoutId, i));
     s.delete(videoKey(workoutId));
     s.delete(coverKey(workoutId));
+    s.delete(`${workoutId}:clip`);
   });

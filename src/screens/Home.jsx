@@ -6,6 +6,7 @@ import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
 import AutoPlayer from "../components/AutoPlayer.jsx";
+import RemoteClip from "../components/RemoteClip.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { BoardRows, useBoard } from "./Leaderboard.jsx";
 import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, Logo } from "../components/icons.jsx";
@@ -141,6 +142,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
           <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, unit))} {unit}</dd></div>
         </dl>
       </button>
+      {w.video && <RemoteClip path={w.video} />}
       <ul className="post-ex">
         {w.exercises.slice(0, 3).map((ex) => (
           <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></button></li>

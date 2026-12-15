@@ -7,11 +7,14 @@
 // screen, so a video that couldn't finish (the app was closed, or went to the background) gets
 // another try. Making a video plays the photos in real time, so 15 seconds of video take 15 seconds.
 import { useSyncExternalStore } from "react";
-import { deleteChunks, loadFrames, saveCover, saveVideo } from "./frames.js";
-import { canMakeVideo, makeVideo, VIDEO_FPS } from "./timelapse.js";
+import { deleteChunks, loadFrames, saveClip, saveCover, saveVideo } from "./frames.js";
+import { canMakeVideo, makeVideos, VIDEO_FPS } from "./timelapse.js";
 import { getState, IS_DEMO, setTimelapse } from "./store.js";
+import { uploadPendingClips } from "./clips.js";
 
 const BITRATE = 3_500_000; // about 6.5 MB for 15 seconds at 1080p
+// The small copy friends can watch: 540 pixels on the long side, about 1.3 MB for 15 seconds.
+const CLIP = { longSide: 540, bitrate: 650_000 };
 const making = new Set();
 const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());
@@ -44,7 +47,7 @@ async function makeOne(w) {
     const t = w.timelapse;
     const blobs = await loadFrames(w.id, t.chunks);
     if (blobs.length < 2) throw new Error(`only ${blobs.length} photos found`);
-    const video = await makeVideo(blobs, { bitrate: BITRATE, stop: () => document.hidden });
+    const [video, clip] = await makeVideos(blobs, [{ bitrate: BITRATE }, CLIP], { stop: () => document.hidden });
     if (!video.size) throw new Error("the recorder returned an empty video");
     // Only delete the photos once the new video opens and has a picture.
     if (!(await playable(video, blobs.length / VIDEO_FPS))) throw new Error("the new video didn't open");
@@ -52,11 +55,14 @@ async function makeOne(w) {
     // Save the new files before deleting the photos, so nothing is lost if this stops halfway.
     await saveVideo(w.id, video);
     await saveCover(w.id, cover);
+    const hasClip = clip.size > 0 && clip.size < 3_000_000;
+    if (hasClip) await saveClip(w.id, clip);
     setTimelapse(w.id, {
-      video: true, type: video.type, chunks: 0, frames: blobs.length,
+      video: true, type: video.type, chunks: 0, frames: blobs.length, clip: hasClip ? "ready" : null,
       seconds: Math.round((blobs.length / VIDEO_FPS) * 10) / 10, bytes: video.size + cover.size,
     });
     await deleteChunks(w.id, t.chunks);
+    if (hasClip) uploadPendingClips();
   } finally {
     making.delete(w.id); emit();
   }

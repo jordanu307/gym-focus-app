@@ -9,6 +9,8 @@ import { getState, subscribe, updateProfile, mergeWorkouts, IS_DEMO } from "./st
 import { gradeWorkout } from "./grade.js";
 import { workoutVolume } from "./stats.js";
 import { findExercise } from "../data/exercises.js";
+import { removeAllClips, uploadPendingClips } from "./clips.js";
+import { clearSocial, refreshSocial } from "./social.js";
 
 const AUTO_USERNAME = /^user[0-9a-f]{10}$/; // the temporary username a new account starts with
 const USERNAME = /^[a-z0-9._]{3,20}$/;
@@ -32,16 +34,18 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   await supabase.auth.signOut();
-  import("./social.js").then((m) => m.clearSocial());
+  clearSocial();
   set({ user: null, profile: null, note: "" });
 }
 
 // Deletes your account and everything saved in it. Workouts on this phone stay on this phone.
 export async function deleteAccount() {
+  // Shared clips first (they're files, not database rows), then the account and everything in it.
+  await removeAllClips().catch(() => {});
   const { error } = await supabase.rpc("delete_my_account");
   if (error) return error.message;
   await supabase.auth.signOut();
-  import("./social.js").then((m) => m.clearSocial());
+  clearSocial();
   localStorage.removeItem(SYNC_KEY);
   set({ user: null, profile: null, note: "" });
   return null;
@@ -62,7 +66,7 @@ async function afterSignIn(user) {
   if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
   await loadProfile(user);
   await syncNow();
-  import("./social.js").then((m) => m.refreshSocial());
+  refreshSocial();
 }
 
 // ---------- Profile ----------
@@ -198,6 +202,8 @@ export function syncNow() {
       }
       writeSync(saved);
       set({ note: acct.note.startsWith("Couldn't save") ? "" : acct.note });
+      // Now that the workouts are online, share any clips that are waiting.
+      uploadPendingClips();
     } catch {
       set({ note: "Couldn't save your workouts online right now. They're safe on this phone and will save later." });
     } finally {

@@ -715,3 +715,5 @@ button:not(:disabled):active { transform: scale(.96); filter: brightness(1.15); 
 .private-note { margin: -4px 0 12px; }
 .demo-note .btn { margin-top: 10px; }
 .share-row { margin: 4px 0 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.cover.auto.clip { cursor: pointer; }
+.cover.auto.clip.big { margin: 4px 0 14px; }
