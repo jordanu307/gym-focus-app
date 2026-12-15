@@ -231,3 +231,60 @@ export function fmtClock(ms) {
 
 export const fmtNum = (n) => Math.round(n).toLocaleString();
 export const fmtWeight = (w) => (w == null ? "" : Number.isInteger(w) ? String(w) : w.toFixed(1).replace(/\.0$/, ""));
+
+// Saved sessions only. A workout belongs to the local day it started.
+export function weeklyPace(workouts, profile, now = Date.now()) {
+  const start = weekStart(now);
+  const week = workouts.filter(w => w.startedAt >= start && w.endedAt <= now && w.endedAt > w.startedAt);
+  const minutes = Math.floor(week.reduce((sum, w) => sum + workoutMs(w), 0) / 60000);
+  const elapsed = new Date(now).getDay(); // Full days since Sunday. Today is still available.
+  const status = (done, goal, slots) => {
+    if (done >= goal) return "Goal met";
+    if (!done && !elapsed) return "New week";
+    const due = Math.round(slots * elapsed / 7);
+    return done * slots >= due * goal ? "On track" : "Behind pace";
+  };
+  const { weekGoal, weekMinutes, sessionMinutes = 45 } = profile;
+  return {
+    count: week.length, minutes, daysLeft: 7 - elapsed,
+    workoutsStatus: status(week.length, weekGoal, weekGoal),
+    minutesStatus: weekMinutes ? status(minutes, weekMinutes, Math.ceil(weekMinutes / sessionMinutes)) : null,
+  };
+}
+
+// A scheduling suggestion based on the user's time budget, not a fitness prescription.
+export function weeklySchedule(minutes, perSession, days) {
+  const sessions = Math.min(days, Math.ceil(minutes / perSession));
+  const planned = Math.min(minutes, sessions * perSession);
+  return { sessions, planned, shortfall: minutes - planned };
+}
+
+// Only count primary targets for completed work sets in the last 72 hours.
+export function recentAreas(workouts, find, areas, now = Date.now()) {
+  const history = new Map();
+  for (const w of workouts) {
+    if (!(w.endedAt >= now - 72 * 3600000 && w.endedAt <= now)) continue;
+    for (const ex of w.exercises) {
+      const sets = ex.sets.filter(isWork).length;
+      const { target, name } = find(ex.exId);
+      if (!target || !sets) continue;
+      const entry = history.get(target) || { sets: 0, names: new Set() };
+      entry.sets += sets;
+      entry.names.add(name);
+      history.set(target, entry);
+    }
+  }
+  const result = {};
+  for (const [id, area] of Object.entries(areas)) {
+    const matches = area.targets.map(t => history.get(t)).filter(Boolean);
+    if (matches.length) result[id] = {
+      count: matches.reduce((n, m) => n + m.sets, 0),
+      exercise: [...matches[0].names][0],
+    };
+  }
+  return result;
+}
+
+export function recoveryOrder(ids, history) {
+  return [...ids].sort((a, b) => (history[b]?.count || 0) - (history[a]?.count || 0));
+}
