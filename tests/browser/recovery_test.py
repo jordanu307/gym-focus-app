@@ -56,6 +56,10 @@ def check(page, width, demo):
     button("Skip hold").click()
     button("Done").click()
     button("Recovery").click()
+    # Finishing stretches does not mean soreness is gone. Keep both picks for today's plan.
+    expect(button("Remove Chest")).to_be_visible()
+    expect(button("Remove Calves")).to_be_visible()
+    button("Clear").click()
     expect(button("Select a sore area")).to_be_disabled()
     print("Passed", width, "demo" if demo else "empty history")
 
