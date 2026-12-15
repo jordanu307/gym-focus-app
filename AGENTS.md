@@ -70,6 +70,13 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - Home → Plan (`components/WeeklyPace.jsx`) shows count and optional time pace for Sunday through Saturday. `weeklyPace` in `src/lib/stats.js` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. Saving updates the local profile's `weekGoal`, optional `weekMinutes`, `availableDays` and `sessionMinutes`. No database migration.
 - Run `python tests/browser/recovery_test.py` against a fresh production preview to check both features.
 
+## Daily workout suggestions
+
+- Home → Today’s workout opens `components/DailyCoach.jsx`. Optional setup saves goal, equipment, experience and push-up comfort to local `profile.coach`. The planner uses the same weekly settings as Home → Plan. Clear preferences via Edit.
+- `components/CheckIn.jsx` shares soreness with Recovery and holds sleep, resting pulse comparisons and pain in memory until reload or local date change. Never sync these answers, include them in workout names or persist them.
+- `dailyPlan` in stats.js ranks a small movement list by goal and completed sets in the past 72 hours. Exclude sore areas and yesterday’s primary targets including when they assist a proposed move. Offer rest after training today, at the weekly count, with pain or when nothing fits. These are planning rules, not clinical thresholds. No load prescription. Start through the existing routine logger.
+- Run `python tests/browser/coach_test.py` against the production preview.
+
 ## Design
 
 Graphite and chalk with one violet signal color (`--accent`); amber for records, green for finished sets, red only for the record button. Archivo for everything: stretched wide and heavy (`font-stretch: 125%`) for titles and big numbers, normal width for the rest. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
@@ -116,6 +123,8 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
 
 ## Recent changes
+
+- ChatGPT added opt-in training setup and daily workout suggestions using recent sets and a private check-in shared with Recovery.
 
 - ChatGPT added a front/back Recovery map, guided stretches, weekly pace and a time-based schedule planner.
 

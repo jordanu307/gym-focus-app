@@ -288,3 +288,71 @@ export function recentAreas(workouts, find, areas, now = Date.now()) {
 export function recoveryOrder(ids, history) {
   return [...ids].sort((a, b) => (history[b]?.count || 0) - (history[a]?.count || 0));
 }
+
+// Movement choices include assisting areas so a sore triceps also rules out presses.
+// Each family contributes at most one exercise. Prefer equipment the user has.
+const movements = [
+  ["squat", "quads glutes inner hamstrings lower sides", "leg-press", "goblet-squat", "fx-bodyweight_squat"],
+  ["row", "upper biceps forearms shoulders lower sides", "cable-row", "row-db"],
+  ["press", "chest shoulders triceps forearms", "chest-press-m", "bench-db"],
+  ["press", "chest shoulders triceps forearms sides lower quads glutes", "push-up"],
+  ["bridge", "glutes hamstrings lower sides quads", "fx-butt_lift_bridge"],
+  ["curl", "biceps forearms", "cable-curl", "curl-db"],
+  ["legs", "hamstrings calves", "leg-curl"],
+  ["shoulders", "shoulders upper forearms", "lateral-raise-db"],
+  ["calves", "calves", "calf-raise"],
+  ["core", "sides lower", "crunch"],
+  ["hold", "sides lower shoulders chest triceps forearms glutes quads", "plank"],
+];
+const priority = {
+  strength: ["squat", "row", "press", "bridge", "hold"],
+  muscle: ["row", "press", "squat", "legs", "shoulders", "curl", "calves"],
+  habit: ["bridge", "press", "core", "row", "squat"],
+};
+
+export function dailyPlan(workouts, profile, check, find, areas, now = Date.now()) {
+  const { goal, equipment, experience, pushups } = profile.coach;
+  const { sore, sleep, pulse, pain } = check;
+  const rest = reason => ({ name: "Rest day", reasons: [reason], exercises: [] });
+  if (pain) return rest("Skip training with pain or injury. Ask a healthcare professional for guidance.");
+  const today = dayStart(now);
+  const saved = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt);
+  if (saved.some(w => w.endedAt >= today)) return rest("You already logged a workout today.");
+  if (weeklyPace(saved, profile, now).count >= profile.weekGoal) return rest("You reached your workout goal for this week.");
+  const yesterday = dayStart(today - 1);
+  const history = recentAreas(saved, find, areas, now);
+  const last = recentAreas(saved.filter(w => w.endedAt >= yesterday), find, areas, now);
+  const blocked = new Set([...sore, ...Object.keys(last)]);
+  const reasons = [];
+  const names = ids => ids.map(id => areas[id].label.toLowerCase()).join(", ");
+  if (sore.length) reasons.push("Working around sore areas — " + names(sore) + ".");
+  if (Object.keys(last).length) reasons.push("Resting yesterday’s targets — " + names(Object.keys(last)) + ".");
+  if (Object.keys(history).length) reasons.push("Muscles with fewer sets in the last 72 hours come first.");
+  const easy = sleep === "less" || pulse === "higher";
+  if (easy) reasons.push("One easy set per move because you reported " +
+    [sleep === "less" && "less sleep", pulse === "higher" && "a higher resting pulse"].filter(Boolean).join(" and ") + ".");
+  const allowed = ["Bodyweight"];
+  if (equipment !== "home") allowed.push("Dumbbell");
+  if (equipment === "gym") allowed.push("Machine", "Cable");
+  const choices = new Map();
+  for (const [family, muscles, ...options] of movements) {
+    if (choices.has(family)) continue;
+    const ids = muscles.split(" ");
+    if (ids.some(id => blocked.has(id))) continue;
+    const exId = options.find(id => allowed.includes(find(id).equipment) &&
+      (id !== "push-up" || pushups));
+    if (!exId) continue;
+    const load = ids.reduce((n, id) => n + (history[id]?.count || 0), 0);
+    const rank = priority[goal].indexOf(family);
+    choices.set(family, { exId, score: load * 20 + (rank < 0 ? 10 : rank) });
+  }
+  if (!choices.size) return rest("No suitable moves left after checking your equipment, soreness and recent training. Take today off.");
+  const minutes = profile.sessionMinutes ?? 45;
+  const sets = easy || experience === "new" || minutes <= 15 ? 1 : 2;
+  const limit = Math.min(easy ? 2 : goal === "habit" ? 3 : 5, Math.max(1, Math.floor((minutes - 5) / (sets * 4))));
+  const exercises = [...choices.values()].sort((a,b) => a.score - b.score).slice(0, limit)
+    .map(({ exId }) => ({ exId, sets: Array.from({ length: sets }, () => ({ type: "normal" })) }));
+  const targets = [...new Set(exercises.map(e => find(e.exId).target))];
+  const name = targets.slice(0, 2).join(" + ") + (targets.length > 2 ? " + more" : "");
+  return { name, reasons, exercises };
+}
