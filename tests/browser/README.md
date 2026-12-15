@@ -1,0 +1,65 @@
+# Spotter browser tests
+
+These six Python scripts open Spotter in a temporary browser and print what they find. They use a fake camera or demo data where needed. The account, friends and clips scripts intercept Supabase requests in the browser and answer them with fake data. Use a local server. You don't need a Google login or database access.
+
+## Set up once
+
+Start in the repo root on your Mac with Node.js and Python 3 installed. If you already installed the app dependencies, skip the first line.
+
+```sh
+npm install
+python3 -m venv ../spotter-browser-venv
+source ../spotter-browser-venv/bin/activate
+python -m pip install playwright
+python -m playwright install chromium
+```
+
+The virtual environment keeps Microsoft's Playwright for Python (Apache 2.0) outside the app. It only runs tests. In a new test terminal, run the `source` line again.
+
+## Run against the development server
+
+In one terminal, run `npm run dev` and leave it running. In your Python terminal, from the repo root, run the following scripts. They use `window.__spotterSupabase`, which exists only in development.
+
+```sh
+python tests/browser/account_test.py
+python tests/browser/friends_test.py
+python tests/browser/clips_test.py
+```
+
+- **account_test** checks sign-in and sign-out, profile names, a taken username, workout syncing in both directions, deletion and what stays on the phone.
+- **friends_test** checks the feed and leaderboard, accepting a request, username search, sending a request, viewing a friend's profile and read-only workout, and removing a friend.
+- **clips_test** plays Maya's sample video from `maya-clip.mp4`, checks sharing a new clip and its expiration date, then checks removal when the workout goes private.
+
+## Run against the production preview
+
+Stop the dev server with Control-C. In that terminal, run both commands to build the app and serve the result locally.
+
+```sh
+npm run build
+npx vite preview
+```
+
+In the Python terminal, run these scripts.
+
+```sh
+python tests/browser/hide_test.py
+python tests/browser/video_test.py
+python tests/browser/run7.py
+```
+
+- **hide_test** checks the five-second camera preview, hidden recording, continued recording while minimized and saved photo chunks.
+- **video_test** checks how a saved workout becomes a video, what stays in browser storage, playback in workout details, feed autoplay and camera settings.
+- **run7** opens `?demo` and takes screenshots of the feed, leaderboard, routine, filming, rest timer, dimming, exercise picker, finish screen, profile, settings and exercise search.
+
+## Read the results
+
+Read the printed answers and look for `errors: []`. A finished script can still report a failed or skipped check. For example, the preview should show at first, while “mentions photos while filming” should be false. Review the screenshots in `tests/browser/v7/`. Later runs overwrite them. Git ignores this folder.
+
+## Optional settings
+
+The scripts use Playwright's Chromium by default. To use an installed Chrome instead, set `CHROME_PATH` to its executable. Set `BASE_URL` to the local address Vite prints if it differs from `http://localhost:5173/` (dev) or `http://localhost:4173/` (preview). Leave off `?demo` because run7 adds it. These examples apply to one run each.
+
+```sh
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" python tests/browser/clips_test.py
+BASE_URL=http://localhost:4174/ python tests/browser/run7.py
+```
