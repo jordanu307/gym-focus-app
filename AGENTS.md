@@ -18,11 +18,19 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 - Accounts: Supabase Auth with Sign in with Google (Google Cloud project "Spotter", client "Spotter web"). Database tables and their rules (row level security) are in `supabase/migrations/`. Free plan, no card on file, so it can never bill: at its limits it restricts instead.
 - Shared clips: Supabase Storage bucket `clips` (private, 3 MB per file, mp4/webm only). Each file lives at `<user id>/<workout id>.mp4`. Friends can watch it for 7 days after the workout; after that, or when the workout is made private or deleted, the app removes it. You keep at most 10 online, and the Storage rules allow at most 12.
 
+## Accounts and services
+
+- Supabase project `spotter` (ref `lznnwetlyyshqgngfgef`, region `us-east-1`) runs on the free plan with no card. Hitting a limit restricts usage. The publishable key in `src/lib/supabase.js` is public by design.
+- The three existing migrations for accounts, account deletion and shared clips are already live. Different timestamps in Supabase history are expected. Never edit or rerun them. Put database changes in a new migration under `supabase/migrations/`. Jordan and Claude apply it together. ChatGPT needs no database access.
+- Google is the only sign-in method. Supabase email sign-in is off. Google Cloud project “Spotter” uses OAuth client “Spotter web” and is published as “In production”. Keep secrets in the Google and Supabase dashboards. Never ask for passwords or secrets or commit them.
+- Use the private Supabase Storage bucket `clips` described above. Cloudflare R2 was dropped because it requires a card.
+
 ## Commands
 
 - `npm install`: first time only
 - `npm run dev`: run locally. Add `?demo` for sample workouts, sample friends and a fake camera (kept separate from real data). `/dev/patterns.html` shows every exercise animation.
 - `npm test`: tests for the workout math and the grade (`tests/`)
+- [Browser tests](tests/browser/README.md): run the Python Playwright scripts against `npm run dev` for accounts, friends and clips, or a fresh build with `npx vite preview` for camera, video and demo checks.
 - `npm run build`: production build into `dist/`
 - `npm run import-exercises`: rebuild `src/data/library.js` from free-exercise-db
 
@@ -83,10 +91,23 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 - Explain the plan before editing, and keep changes small.
 - I'm a high school student learning as I build. Explain anything new in plain words.
 
+## Working with two AIs
+
+- Jordan assigns each area. Only one of Claude and ChatGPT works on a given screen or file at a time.
+- Start each branch from the latest GitHub `main`. The other AI may have merged changes. Never push directly to `main` because it deploys the live site. Run the checks above, push the branch and open a pull request for Jordan to review and merge.
+- Explain any new package and why it is needed before adding it. Keep everything free with no card on file.
+- For important changes, update this file in the same pull request. Add one line under Recent changes with what changed and who did it (ChatGPT or Claude).
+
 ## Roadmap
 
 1. Workout tracker with timelapses (v0.8)
-2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Next: kudos
+2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Next: props. Friends can tap to say “nice workout” (“Maya gave you props”, “12 props”).
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
+
+The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
+
+## Recent changes
+
+- ChatGPT added Claude’s six browser tests and setup guide, documented services and collaboration rules, and named the next social feature props.
