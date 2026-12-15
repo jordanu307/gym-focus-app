@@ -1,6 +1,6 @@
 # Spotter browser tests
 
-These six Python scripts open Spotter in a temporary browser and print what they find. They use a fake camera or demo data where needed. The account, friends and clips scripts intercept Supabase requests in the browser and answer them with fake data. Use a local server. You don't need a Google login or database access.
+These Python scripts open Spotter in a temporary browser and print what they find. They use a fake camera or demo data where needed. The account, friends and clips scripts intercept Supabase requests in the browser and answer them with fake data. Use a local server. You don't need a Google login or database access.
 
 ## Set up once
 
@@ -45,11 +45,14 @@ In the Python terminal, run these scripts.
 python tests/browser/hide_test.py
 python tests/browser/video_test.py
 python tests/browser/run7.py
+python tests/browser/recovery_test.py
 ```
 
 - **hide_test** checks the five-second camera preview, hidden recording, continued recording while minimized and saved photo chunks.
 - **video_test** checks how a saved workout becomes a video, what stays in browser storage, playback in workout details, feed autoplay and camera settings.
 - **run7** opens `?demo` and takes screenshots of the feed, leaderboard, routine, filming, rest timer, dimming, exercise picker, finish screen, profile, settings and exercise search.
+
+- **recovery_test** checks saving a weekly plan, tapping front and back muscles, starting and pausing stretches, and clearing soreness choices. It uses demo and empty histories at phone and desktop widths.
 
 ## Read the results
 
@@ -62,4 +65,5 @@ The scripts use Playwright's Chromium by default. To use an installed Chrome ins
 ```sh
 CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" python tests/browser/clips_test.py
 BASE_URL=http://localhost:4174/ python tests/browser/run7.py
+python tests/browser/recovery_test.py
 ```

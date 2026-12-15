@@ -63,6 +63,13 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - `src/lib/social.js`: friends (requests, accept, remove), username search, and friends' last 30 days of workouts for the feed and leaderboard. `src/screens/Friends.jsx`: the Friends screen, someone's profile, and a friend's workout (read-only, shown with their own grade). Each workout can be shared with friends (default) or kept private (finish screen switch, or the workout's menu).
 - `src/lib/clips.js`: uploads the small clip of each shared workout once the workout itself is online, takes it down when the workout goes private, gets too old (7 days) or is deleted, and tidies leftovers. `clipUrl` gives a link that works for one hour. `src/components/RemoteClip.jsx`: plays a friend's clip in the feed and on their workout, loading it only when it scrolls into view.
 
+## Recovery and weekly planning
+
+- Workout → Recovery opens `screens/Recovery.jsx`. The front and back paths in `components/BodyMap.jsx` have equivalent text controls. Keep muscle selections in memory only. Use the last 72 hours of saved primary-target work sets to highlight areas and order only the user's picks. This is training history, not an injury or readiness score.
+- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each hold starts manually. No account or network is needed.
+- Home → Plan (`components/WeeklyPace.jsx`) shows count and optional time pace for Sunday through Saturday. `weeklyPace` in `src/lib/stats.js` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. Saving updates the local profile's `weekGoal`, optional `weekMinutes`, `availableDays` and `sessionMinutes`. No database migration.
+- Run `python tests/browser/recovery_test.py` against a fresh production preview to check both features.
+
 ## Design
 
 Graphite and chalk with one violet signal color (`--accent`); amber for records, green for finished sets, red only for the record button. Archivo for everything: stretched wide and heavy (`font-stretch: 125%`) for titles and big numbers, normal width for the rest. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
@@ -109,5 +116,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
 
 ## Recent changes
+
+- ChatGPT added a front/back Recovery map, guided stretches, weekly pace and a time-based schedule planner.
 
 - ChatGPT added Claude’s six browser tests and setup guide, documented services and collaboration rules, and named the next social feature props.

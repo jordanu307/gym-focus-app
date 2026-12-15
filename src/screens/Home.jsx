@@ -7,6 +7,7 @@ import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
 import AutoPlayer from "../components/AutoPlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
+import WeeklyPace from "../components/WeeklyPace.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { BoardRows, useBoard } from "./Leaderboard.jsx";
 import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, Logo } from "../components/icons.jsx";
@@ -57,6 +58,7 @@ export default function Home({ nav, onStart }) {
             </li>
           ))}
         </ol>
+        <WeeklyPace profile={profile} workouts={workouts} />
       </div>
 
       {(workouts.length > 0 || social.friends.length > 0) && (
