@@ -14,3 +14,12 @@
 .coach-move { padding:12px 0; border-bottom:1px solid var(--line-2); font-weight:600; }
 .coach-move small { margin-left:auto; white-space:nowrap; }
 .coach-move .thumb-wrap { flex:none; }
+.coach .metric-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.coach .form label { display:grid; gap:6px; font-size:14px; min-width:0; align-content:start; }
+.coach .form input { min-width:0; }
+.coach .form small { color:var(--accent); }
+.coach .plan-mode { margin:20px 0; }
+.coach details { margin:12px 0; padding:0 14px; border-radius:14px; background:var(--panel); }
+.coach summary { padding:16px 0; cursor:pointer; font-size:15px; font-weight:650; }
+.coach details[open] { padding-bottom:8px; }
+.coach .metric-fields label:last-child:nth-child(3) { grid-column:1 / -1; }
