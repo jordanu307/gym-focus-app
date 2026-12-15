@@ -1,7 +1,8 @@
+import Metrics from "./Metrics.jsx";
 import { Plan } from "./WeeklyPace.jsx";
 import { useState } from "react";
 import { useStore, updateProfile, getState, startWorkout } from "../lib/store.js";
-import { dailyPlan, recentAreas } from "../lib/stats.js";
+import { dailyPlan, recentAreas, parseMetrics } from "../lib/stats.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
 import { haptic } from "../lib/haptics.js";
@@ -29,14 +30,25 @@ function Choices({ label, options, value, change }) {
 
 function Setup({ profile, close, review }) {
   const [draft, set] = useState(profile.coach || { experience: "new", equipment: "home", pushups: false });
+  const [fields, change] = useState(draft.metrics ?? { units: profile.unit === "lb" ? "us" : "metric" });
+  const { errors } = parseMetrics(fields);
   const [planning, editPlan] = useState(false);
   const [step, next] = useState(1);
-  const choose = key => value => set({ ...draft, [key]: value });
-  const save = () => { updateProfile({ coach: draft }); haptic("success"); review(); };
-  return <Screen key={step} title={"Your training · " + step + " of 2"} className="coach"
-    onBack={step === 1 ? close : () => next(1)}
-    foot={<button className="btn wide accent" disabled={!draft.goal} onClick={step === 1 ? () => next(2) : save}>
-      {step === 1 ? "Continue" : "See today’s plan"} <IconNext size={18} /></button>}>
+  const choose = key => value => {
+    if (key === "equipment" && value !== "gym") change({ ...fields, capacity: "" });
+    set({ ...draft, [key]: value });
+  };
+  const save = () => {
+    const metrics = { ...fields };
+    if (draft.equipment !== "gym") delete metrics.capacity;
+    updateProfile({ coach: { ...draft, metrics } });
+    haptic("success");
+    review();
+  };
+  return <Screen key={step} title={"Your training · " + step + " of 3"} className="coach"
+    onBack={step === 1 ? close : () => next(step - 1)}
+    foot={<button className="btn wide accent" disabled={!draft.goal || (step === 3 && !!Object.keys(errors).length)} onClick={step < 3 ? () => next(step + 1) : save}>
+      {step < 3 ? "Continue" : "See today’s plan"} <IconNext size={18} /></button>}>
     {step === 1 ? <>
       <h2 className="display-md">What brings you here?</h2>
       <Choices label="Main goal" options={goals} value={draft.goal} change={choose("goal")} />
@@ -48,7 +60,7 @@ function Setup({ profile, close, review }) {
       <Choices label="Experience" options={levels} value={draft.experience} change={choose("experience")} />
       <p className="muted small">Starting out gives you one set per move. Regular training allows up to two.</p>
       {profile.coach && <button className="text-btn" onClick={() => { updateProfile({ coach: null }); close(); }}>Clear training preferences</button>}
-    </> : <>
+    </> : step === 2 ? <>
       <h2 className="display-md">Where do you train?</h2>
       <Choices label="Equipment available" options={locations} value={draft.equipment} change={choose("equipment")} />
       <Choices label="Are floor push-ups comfortable?" options={{ no: "No or unsure", yes: "Yes" }}
@@ -58,7 +70,7 @@ function Setup({ profile, close, review }) {
         <button className="text-btn" onClick={() => editPlan(true)}>Adjust weekly plan</button></div>
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
       <p className="muted small">Preferences stay on this device. You can check in about sleep, pulse and soreness next.</p>
-    </>}
+    </> : <Metrics fields={fields} errors={errors} change={change} gym={draft.equipment === "gym"} />}
   </Screen>;
 }
 

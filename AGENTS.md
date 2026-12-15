@@ -72,6 +72,8 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Daily workout suggestions
 
+- Optional step 3 (`components/Metrics.jsx`) saves age in years, height, weight and optional space and user limits in `profile.coach.metrics` in the selected units. Keep them local and omit coach from exports. No birth date, BMI or load estimates. Age is entered manually. Under 18, cap suggestions at one set and three moves with supervision. Compare height with available floor length and weight with the entered machine user limit. Missing measurements never block setup.
+
 - Home → Today’s workout opens `components/DailyCoach.jsx`. Optional setup saves goal, equipment, experience and push-up comfort to local `profile.coach`. The planner uses the same weekly settings as Home → Plan. Clear preferences via Edit.
 - `components/CheckIn.jsx` shares soreness with Recovery and holds sleep, resting pulse comparisons and pain in memory until reload or local date change. Never sync these answers, include them in workout names or persist them.
 - `dailyPlan` in stats.js ranks a small movement list by goal and completed sets in the past 72 hours. Exclude sore areas and yesterday’s primary targets including when they assist a proposed move. Offer rest after training today, at the weekly count, with pain or when nothing fits. These are planning rules, not clinical thresholds. No load prescription. Start through the existing routine logger.
@@ -123,6 +125,8 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
 
 ## Recent changes
+
+- ChatGPT added optional age, height and weight, unit conversion, shorter youth plans and space and machine checks.
 
 - ChatGPT added opt-in training setup and daily workout suggestions using recent sets and a private check-in shared with Recovery.
 

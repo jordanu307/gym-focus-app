@@ -101,7 +101,7 @@ export default function Settings({ onBack }) {
 
 function exportData() {
   const { workouts, routines, customExercises, profile } = getState();
-  const { photo, ...rest } = profile;
+  const { photo, coach, ...rest } = profile; // Keep private training answers out of exports.
   const blob = new Blob([JSON.stringify({ app: "spotter", exportedAt: new Date().toISOString(), profile: rest, workouts, routines, customExercises }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyPlan } from "../src/lib/stats.js";
+import { dailyPlan, parseMetrics, switchUnits } from "../src/lib/stats.js";
 import { findExercise } from "../src/data/exercises.js";
 import { stretches } from "../src/data/stretches.js";
 
@@ -42,4 +42,37 @@ test("sleep and pulse independently reduce volume", () => {
     assert.equal(p.exercises.length, 2);
     assert.ok(p.exercises.every(e => e.sets.length === 1));
   }
+});
+
+test("optional measurements validate independently and convert in both directions", () => {
+  assert.deepEqual(parseMetrics({}).errors, {});
+  const fields = { units:"us", feet:"5", inches:"10", weight:"150", age:"17", space:"68", capacity:"145" };
+  const metric = switchUnits(fields,"metric");
+  assert.equal(metric.height, "177.8");
+  assert.equal(metric.weight, "68.04");
+  assert.equal(metric.space, "172.72");
+  assert.equal(parseMetrics(switchUnits(metric,"us")).height, 70);
+  assert.equal(parseMetrics({weight:"60,5"}).weight, 60.5);
+  assert.ok(parseMetrics({...fields, inches:"12"}).errors.inches);
+  assert.ok(parseMetrics({...fields, age:"16.5"}).errors.age);
+  assert.ok(parseMetrics({weight:"-10"}).errors.weight);
+});
+test("age limits volume without overriding rest days or an easier check-in", () => {
+  const teen = {metrics:{age:"17"}};
+  const youth = plan({}, [], teen);
+  assert.equal(youth.exercises.length, 3);
+  assert.ok(youth.exercises.every(e => e.sets.length === 1));
+  assert.equal(plan({}, [], {metrics:{age:"18"}}).exercises[0].sets.length, 2);
+  assert.equal(plan({sleep:"less"}, [], teen).exercises.length, 2);
+  assert.deepEqual(ids(plan({pain:true}, [], teen)), []);
+});
+test("height and weight apply to space and user limits, never to lifting loads", () => {
+  const metrics = {units:"metric", height:"180", weight:"75"};
+  assert.deepEqual(ids(plan({}, [], {metrics})), ids(plan()));
+  const small = plan({}, [], {equipment:"home", pushups:true, metrics:{...metrics, space:"160"}});
+  assert.deepEqual(ids(small), ["fx-bodyweight_squat"]);
+  const restricted = plan({}, [], {metrics:{...metrics, capacity:"70"}});
+  assert.ok(ids(restricted).includes("goblet-squat"));
+  assert.ok(ids(restricted).every(id => !["Machine","Cable"].includes(findExercise(id).equipment)));
+  assert.ok(ids(plan({}, [], {metrics:{...metrics, capacity:"75"}})).includes("leg-press"));
 });

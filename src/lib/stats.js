@@ -331,28 +331,77 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   const easy = sleep === "less" || pulse === "higher";
   if (easy) reasons.push("One easy set per move because you reported " +
     [sleep === "less" && "less sleep", pulse === "higher" && "a higher resting pulse"].filter(Boolean).join(" and ") + ".");
+  const { age, height, weight, space, capacity } = parseMetrics(profile.coach.metrics ?? {});
+  const youth = age !== null && age < 18;
+  const limitedSpace = height && space && height > space;
+  const skipMachines = equipment === "gym" && weight && capacity && weight > capacity;
+  if (youth) reasons.push("Under 18 · One set per move, up to three moves. Practice form with a qualified coach supervising.");
+  if (limitedSpace) reasons.push("Skipping floor moves because your clear space is shorter than your height.");
+  else if (height && !space) reasons.push("For floor moves, allow at least " + height + (profile.coach.metrics.units === "us" ? " in" : " cm") + " of clear length plus room to move.");
+  if (skipMachines) reasons.push("Skipping machines and cables because your weight exceeds the equipment limit you entered. Check any bench separately.");
+  else if (equipment === "gym" && weight && !capacity) reasons.push("Check the user-weight limit and seat fit on each machine before training.");
   const allowed = ["Bodyweight"];
   if (equipment !== "home") allowed.push("Dumbbell");
-  if (equipment === "gym") allowed.push("Machine", "Cable");
+  if (equipment === "gym" && !skipMachines) allowed.push("Machine", "Cable");
   const choices = new Map();
   for (const [family, muscles, ...options] of movements) {
     if (choices.has(family)) continue;
+    if (limitedSpace && ["bridge", "hold", "core"].includes(family)) continue;
     const ids = muscles.split(" ");
     if (ids.some(id => blocked.has(id))) continue;
     const exId = options.find(id => allowed.includes(find(id).equipment) &&
+      (!limitedSpace || id !== "push-up") &&
       (id !== "push-up" || pushups));
     if (!exId) continue;
     const load = ids.reduce((n, id) => n + (history[id]?.count || 0), 0);
     const rank = priority[goal].indexOf(family);
     choices.set(family, { exId, score: load * 20 + (rank < 0 ? 10 : rank) });
   }
-  if (!choices.size) return rest("No suitable moves left after checking your equipment, soreness and recent training. Take today off.");
+  if (!choices.size) return { ...rest("Rest today"), reasons: ["No suitable moves fit today’s constraints. Take today off.", ...reasons] };
   const minutes = profile.sessionMinutes ?? 45;
-  const sets = easy || experience === "new" || minutes <= 15 ? 1 : 2;
-  const limit = Math.min(easy ? 2 : goal === "habit" ? 3 : 5, Math.max(1, Math.floor((minutes - 5) / (sets * 4))));
+  const sets = youth || easy || experience === "new" || minutes <= 15 ? 1 : 2;
+  const limit = Math.min(easy ? 2 : youth || goal === "habit" ? 3 : 5, Math.max(1, Math.floor((minutes - 5) / (sets * 4))));
   const exercises = [...choices.values()].sort((a,b) => a.score - b.score).slice(0, limit)
     .map(({ exId }) => ({ exId, sets: Array.from({ length: sets }, () => ({ type: "normal" })) }));
   const targets = [...new Set(exercises.map(e => find(e.exId).target))];
   const name = targets.slice(0, 2).join(" + ") + (targets.length > 2 ? " + more" : "");
   return { name, reasons, exercises };
+}
+
+// Keep the user's original units on edit. Conversions are only for comparing fit.
+export function parseMetrics(fields) {
+  const us = fields.units === "us";
+  const errors = {};
+  const read = (key, min, max, whole = false) => {
+    const raw = String(fields[key] ?? "").trim();
+    if (!raw) return null;
+    const n = Number(raw.replace(",", "."));
+    if (!/^\d+([.,]\d+)?$/.test(raw) || n < min || n > max || (whole && !Number.isInteger(n))) {
+      errors[key] = "Enter " + (whole ? "a whole number " : "") + "from " + min + " to " + max + ".";
+      return null;
+    }
+    return n;
+  };
+  const age = read("age", 1, 120, true);
+  const feet = us ? read("feet", 1, 9, true) : null;
+  const inches = us ? read("inches", 0, 11.9999) : null;
+  if (inches !== null && !feet) errors.feet = "Add feet or clear inches.";
+  const height = us ? (feet ? feet * 12 + (inches ?? 0) : null) : read("height", 30, 300);
+  const weight = read("weight", 1, us ? 1600 : 725);
+  const space = read("space", 1, us ? 400 : 1000);
+  const capacity = read("capacity", 1, us ? 3000 : 1400);
+  return { age, height, weight, space, capacity, errors };
+}
+
+export function switchUnits(fields, units) {
+  if (fields.units === units) return fields;
+  const { height, weight, space, capacity } = parseMetrics(fields);
+  const us = units === "us";
+  const format = n => n == null ? "" : String(+n.toFixed(2));
+  const length = n => n == null ? null : n * (us ? 1 / 2.54 : 2.54);
+  const mass = n => n == null ? "" : format(n * (us ? LB_PER_KG : 1 / LB_PER_KG));
+  const total = Number(format(length(height)));
+  return { units, age: fields.age, weight: mass(weight), capacity: mass(capacity), space: format(length(space)),
+    ...(us ? { feet: total ? String(Math.floor(total / 12)) : "", inches: total ? format(total % 12) : "" }
+      : { height: format(length(height)) }) };
 }
