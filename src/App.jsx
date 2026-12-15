@@ -1,3 +1,4 @@
+import { CheckProvider } from "./components/CheckIn.jsx";
 import { useEffect, useState } from "react";
 import Home from "./screens/Home.jsx";
 import WorkoutTab from "./screens/WorkoutTab.jsx";
@@ -57,8 +58,10 @@ export default function App() {
 
   return (
     <div className="app">
-      {tab === "home" && <Home nav={nav} onStart={() => setTab("workout")} />}
-      {tab === "workout" && <WorkoutTab onOpenActive={() => setOpen("active")} />}
+      <CheckProvider>
+        {tab === "home" && <Home nav={nav} onOpenActive={() => setOpen("active")} onStart={() => setTab("workout")} />}
+        {tab === "workout" && <WorkoutTab onOpenActive={() => setOpen("active")} />}
+      </CheckProvider>
       {tab === "profile" && <Profile nav={nav} />}
 
       {stack.map((s, i) => {

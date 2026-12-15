@@ -26,7 +26,7 @@ export default function WeeklyPace({ profile, workouts }) {
   </>;
 }
 
-function Plan({ profile, onClose }) {
+export function Plan({ profile, onClose }) {
   const [goal, setGoal] = useState(profile.weekGoal);
   const [available, setAvailable] = useState(profile.availableDays ?? profile.weekGoal);
   const [session, setSession] = useState(profile.sessionMinutes ?? 45);

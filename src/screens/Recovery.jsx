@@ -1,3 +1,4 @@
+import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import BodyMap from "../components/BodyMap.jsx";
@@ -11,16 +12,18 @@ import "./recovery.css";
 
 export function RecoveryButton() {
   const [open, setOpen] = useState(false);
+  const { day } = useCheck();
   return <>
     <button className="chip recovery-launch" onClick={() => { haptic(); setOpen(true); }}><IconBody size={19} /> Recovery</button>
-    {open && <Recovery onBack={() => setOpen(false)} />}
+    {open && <Recovery key={day} onBack={() => setOpen(false)} />}
   </>;
 }
 
 function Recovery({ onBack }) {
   const { workouts, customExercises } = useStore();
   const [rear, setRear] = useState(false);
-  const [selected, setSelected] = useState([]);
+  const { check: { sore: selected }, update } = useCheck();
+  const setSelected = sore => update({ sore });
   const [review, setReview] = useState(false);
   const [step, setStep] = useState(null);
   const history = useMemo(() =>
@@ -30,7 +33,7 @@ function Recovery({ onBack }) {
   const ordered = recoveryOrder(selected, history);
   const toggle = id => {
     haptic();
-    setSelected(list => list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
+    setSelected(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id]);
   };
   const routine = buildRoutine(ordered);
   const duration = fmtClock(routine.reduce((sum, move) => sum + move.seconds, 0) * 1000);
@@ -78,7 +81,7 @@ function Recovery({ onBack }) {
         </button>
       </>}>
       <h2 className="display-md">Where are you sore?</h2>
-      <p className="small muted">Tap a muscle or its name. Choose as many as you like.</p>
+      <p className="small muted">Tap a muscle or its name. Picks also update today’s workout until reload or midnight.</p>
       <div className="rec-switch">{["Front", "Back"].map((label, i) =>
         <button key={label} aria-label={label + " view"} aria-pressed={rear === !!i} onClick={() => { haptic(); setRear(!!i); }}>{label}</button>)}</div>
       <BodyMap {...{ rear, selected, history, toggle }} />

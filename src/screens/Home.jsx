@@ -1,3 +1,4 @@
+import DailyCoach from "../components/DailyCoach.jsx";
 import { useEffect, useMemo } from "react";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
@@ -15,7 +16,7 @@ import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 // Your week, the leaderboard, and a feed of your workouts and your friends' workouts, newest first.
-export default function Home({ nav, onStart }) {
+export default function Home({ nav, onStart, onOpenActive }) {
   const { workouts, profile } = useStore();
   const social = useSocial();
   useEffect(() => { refreshSocial(60e3); }, []);
@@ -60,6 +61,8 @@ export default function Home({ nav, onStart }) {
         </ol>
         <WeeklyPace profile={profile} workouts={workouts} />
       </div>
+
+      <DailyCoach onOpenActive={onOpenActive} />
 
       {(workouts.length > 0 || social.friends.length > 0) && (
         <button className="lb-card" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={nav.leaderboard}>

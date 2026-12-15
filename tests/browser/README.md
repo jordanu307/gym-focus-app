@@ -67,3 +67,5 @@ CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pytho
 BASE_URL=http://localhost:4174/ python tests/browser/run7.py
 python tests/browser/recovery_test.py
 ```
+
+Run `python tests/browser/coach_test.py` against the production preview. It checks the training setup, weekly planner, shorter sessions after less sleep, soreness shared with Recovery, a rest day for pain, and starting a workout. Reloading keeps preferences and clears daily answers. It uses a temporary browser with empty and demo history.
