@@ -68,7 +68,7 @@ export default function Settings({ onBack }) {
 
       <h2 className="list-title">Camera and screen</h2>
       <div className="set-group">
-        <Choice label="Dim the screen after" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
+        <Choice label="Dim during recorded rests after" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.haptics !== false} onClick={() => { updateProfile({ haptics: profile.haptics === false }); haptic(); }}>
           <span>Haptics and sounds<small>Taps you can feel, and a chime when rest is over.</small></span>
           <span className={"switch" + (profile.haptics !== false ? " on" : "")} aria-hidden="true"><i /></span>

@@ -1,5 +1,6 @@
 import DailyCoach from "../components/DailyCoach.jsx";
 import { useEffect, useMemo } from "react";
+import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
@@ -13,7 +14,27 @@ import Thumb from "../components/Thumb.jsx";
 import { BoardRows, useBoard } from "./Leaderboard.jsx";
 import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, Logo } from "../components/icons.jsx";
 
-const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function WeekTrack({ count, goal }) {
+  const progress = Math.min(1, count / goal);
+  // A lap starts at the top of the straight. Each lane fills with the weekly goal.
+  return (
+    <svg className="week-track" viewBox="0 0 168 128" aria-hidden="true">
+      <g transform="rotate(-24 84 64)" fill="none">
+        {[31, 37, 43, 49].map((r) => {
+          const lane = `M84 ${64-r} h28 a${r} ${r} 0 0 1 0 ${2*r} h-56 a${r} ${r} 0 0 1 0 ${-2*r} Z`;
+          return <g key={r} strokeWidth="4.5">
+            <path d={lane} stroke="currentColor" opacity=".14" />
+            <path d={lane} stroke="currentColor" pathLength="1" strokeDasharray={`${progress} 1`} />
+          </g>;
+        })}
+        <path d="M84 11v24" stroke="currentColor" strokeWidth="2" />
+      </g>
+      <text x="84" y="71" textAnchor="middle" fill="currentColor">{Math.round(progress * 100)}%</text>
+    </svg>
+  );
+}
 
 // Your week, the leaderboard, and a feed of your workouts and your friends' workouts, newest first.
 export default function Home({ nav, onStart, onOpenActive }) {
@@ -29,12 +50,14 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const start = weekStart(Date.now());
   const trained = new Set(workouts.filter((w) => w.startedAt >= start).map((w) => new Date(w.startedAt).getDay()));
   const today = new Date().getDay();
-  const weekCount = workouts.filter((w) => w.startedAt >= start).length;
+  const week = workouts.filter((w) => w.startedAt >= start);
+  const weekCount = week.length;
+  const duration = week.reduce((sum, w) => sum + workoutMs(w), 0);
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
   const { rows, unit } = useBoard("grade");
 
   return (
-    <section className="page">
+    <section className="page home">
       <header className="top">
         <Logo />
         <div className="pill-group">
@@ -46,18 +69,26 @@ export default function Home({ nav, onStart, onOpenActive }) {
         </div>
       </header>
 
-      <div className="week-strip" aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts`}>
-        <div className="week-strip-head">
-          <b>This week</b>
-          <span className={weekCount >= profile.weekGoal ? "goal met" : "goal"}>{weekCount} of {profile.weekGoal} workouts</span>
-        </div>
+      <div className="week-strip">
+        <button className="week-summary" onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. Open calendar`}>
+          <span>
+            <span className="week-label">This week <IconNext size={15} /></span>
+            <span className="week-count">{weekCount}<small> / {profile.weekGoal}</small></span>
+            <span className="week-caption">{weekCount >= profile.weekGoal ? "Goal reached" : "Workouts"}{duration > 0 && ` · ${fmtDuration(duration)}`}</span>
+          </span>
+          <WeekTrack count={weekCount} goal={profile.weekGoal} />
+        </button>
         <ol>
-          {LETTERS.map((l, i) => (
-            <li key={i} className={(trained.has(i) ? "hit" : "") + (i === today ? " today" : "") + (i > today ? " later" : "")}>
-              <span>{l}</span>
-              <i>{trained.has(i) && <IconCheck size={14} />}</i>
-            </li>
-          ))}
+          {DAYS.map((day, i) => {
+            const date = new Date(start);
+            date.setDate(date.getDate() + i);
+            return (
+              <li key={day} aria-current={i === today ? "date" : undefined}>
+                <span>{day}</span>
+                {trained.has(i) ? <b aria-label="Workout logged"><IconCheck size={16} /></b> : <i>{date.getDate()}</i>}
+              </li>
+            );
+          })}
         </ol>
         <WeeklyPace profile={profile} workouts={workouts} />
       </div>
@@ -74,11 +105,11 @@ export default function Home({ nav, onStart, onOpenActive }) {
       {!feed.length ? (
         <div className="empty-hero">
           <h2 className="display-md">No workouts yet</h2>
-          <p className="muted">Log your sets, prop your phone up, and your workout shows up here with a timelapse and a grade.</p>
-          <button className="btn accent" onClick={onStart}><IconPlus size={20} /> Start a workout</button>
+          <p className="muted">Log your first set to get started. You can film a timelapse as you go.</p>
+          <button className="btn accent" onClick={() => { haptic(); onStart(); }}><IconPlus size={20} /> Start a workout</button>
         </div>
       ) : (
-        <div className="rule-label"><span>{social.friends.length ? "Feed" : "Your workouts"}</span></div>
+        <h2 className="section-title">{social.friends.length ? "Recent activity" : "Your workouts"}</h2>
       )}
 
       <div className="feed">

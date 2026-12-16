@@ -36,9 +36,15 @@ async def main():
         await pg.evaluate("document.querySelector('.active-body').scrollTo(0, 560)"); await shot(pg,"08-sets-rest")
         await pg.click("text=Workout settings"); await pg.wait_for_timeout(400)
         await pg.select_option(".sheet select >> nth=0", "10"); await pg.wait_for_timeout(200)
-        await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(7600); await shot(pg,"09-dim-warning")
-        await pg.wait_for_timeout(3000); await shot(pg,"10-dimmed")
-        await pg.click(".dim"); await pg.wait_for_timeout(400)
+        await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(7600)
+        assert not await pg.locator(".dim").count(), "Dimmed before the idle delay"
+        await shot(pg,"09-rest")
+        await pg.wait_for_selector(".dim[open]", timeout=5000)
+        await pg.wait_for_timeout(3100); await shot(pg,"10-dimmed")
+        await pg.click(".dim button")
+        await pg.wait_for_selector(".dim", state="detached")
+        assert await pg.locator(".rest-bar").is_visible(), "Wake tap skipped rest"
+        assert await pg.get_by_role("button", name="Stop filming").is_visible(), "Recording stopped during rest"
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(900); await shot(pg,"11-picker")
         await pg.evaluate("document.querySelector('.screen-body').scrollTo(0, 1400)"); await shot(pg,"11b-picker-groups")
         await pg.click(".screen button[aria-label='Back']"); await pg.wait_for_timeout(300)

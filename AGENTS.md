@@ -45,7 +45,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `Activity.jsx`: your records and streak
   - `Calendar.jsx`: month view of the days you trained
   - `WorkoutTab.jsx`: start a workout, routines, routine editor
-  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, screen dimming after 10 seconds, finish with grade and next-time targets
+  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
   - `ExerciseDetail.jsx`: animation, how-to cues, records, progress chart, history
   - `Profile.jsx`: you, this-week card, 12-week chart, timelapse grid, Edit profile (name, username, photo)
@@ -86,7 +86,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Design
 
-Graphite and chalk with one violet signal color (`--accent`); amber for records, green for finished sets, red only for the record button. Archivo for everything: stretched wide and heavy (`font-stretch: 125%`) for titles and big numbers, normal width for the rest. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
+Dark teal with mint actions (`--accent`), warm white text, amber records, green completed sets and a red recording indicator. Use normal-width Archivo and tabular numbers for timers. The weekly track fills one lap per goal. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
 
 ## Data model
 
@@ -127,7 +127,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
-The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
+Give Spotter its own look and names. Avoid copying Latent or Hevy. Jordan is considering a stretching section, personalized workout suggestions and wearable connections. These are ideas for separate changes.
 
 ## Recent changes
 
@@ -140,3 +140,4 @@ The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give S
 - ChatGPT added a front/back Recovery map, guided stretches, weekly pace and a time-based schedule planner.
 
 - ChatGPT added Claude’s six browser tests and setup guide, documented services and collaboration rules, and named the next social feature props.
+- ChatGPT redesigned Home, Workout and Profile, updated press feedback and limited gradual dimming to idle rests while recording.
