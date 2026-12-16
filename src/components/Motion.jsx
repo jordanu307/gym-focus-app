@@ -3,6 +3,7 @@
 // machine with its weight stack, Smith rails, band), and the working body part is drawn in the
 // muscle group's color. Standing still, the same figure is the round picture in lists.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { reach } from "../data/stretchPoses.js";
 import { useStore } from "../lib/store.js";
 import { PATTERNS, HIGHLIGHT, patternFor } from "../data/patterns.js";
 
@@ -90,6 +91,80 @@ function sideSkeleton(p, pat) {
     if (pat === PATTERNS.floorbridge) pair([77,131],[99,131]);
     else pair([74,floor ? 113-9*k : 89+10*(1-k)],add(pts.H,[0,-9]));
   }
+  if (pat.anchor === "feet" && !p.jump) {
+    pts.T = add(pts.A,[11,0]);
+    pts.T2 = add(pts.A2,[11,0]);
+  }
+  if ([PATTERNS.crunch,PATTERNS.situp].includes(pat)) {
+    pts.T = pts.T2 = add(pts.A,[11,0]);
+    // Keep hands at the chest as the spine changes angle.
+    pair(add(pts.S,dir(p.t+135,22)),add(pts.S,dir(p.t+90,8)));
+  }
+  if (pat === PATTERNS.lunge) {
+    // A split stance keeps the front sole and rear toes planted.
+    pts.H = [88-3*k,70+20*k];
+    pts.S = add(pts.H,dir(5+5*k,44));
+    pts.head = add(pts.S,dir(5,15));
+    pts.A = [120,131]; pts.T = [131,131];
+    pts.A2 = [51,121]; pts.T2 = [55,131];
+    pts.K = reach(pts.H,pts.A,-1,38,36)[1];
+    pts.K2 = reach(pts.H,pts.A2,-1,38,36)[1];
+    pair(add(pts.S,[0,26]),add(pts.S,[1,50]));
+  }
+  if (pat === PATTERNS.legcurl) {
+    pair(add(pts.S,[-16,16]),add(pts.S,[-26,5]));
+  }
+  if (pat === PATTERNS.facepull) {
+    const w = add(pts.S,[48-37*k,-6-6*k]);
+    pair(add(pts.S,[24-35*k,4-10*k]),w);
+  }
+  if (pat === PATTERNS.overheadext) {
+    const elbow = add(pts.S,[6,-25]);
+    pair(elbow,add(elbow,dir(210+150*k,24)));
+  }
+  if (pat === PATTERNS.rollout) {
+    pts.H = add(pts.K,dir(15+41*k,38));
+    pts.S = add(pts.H,dir(87+8*k,44));
+    pts.head = add(pts.S,dir(94+5*k,15));
+    const x = Math.sqrt(Math.max(0,50**2-(127-pts.S[1])**2));
+    pair(add(pts.S,[x*.52,(127-pts.S[1])*.52]),[pts.S[0]+x,127]);
+  }
+  if (pat === PATTERNS.seatedcalf) {
+    pts.H = [100,94]; pts.S = [99,50]; pts.head = [99,35];
+    pts.K = pts.K2 = [138,94-7*k];
+    pts.A = pts.A2 = [138,130-7*k]; pts.T = pts.T2 = [149,130];
+    pair([112,72],[131,86-7*k]);
+  }
+  if (pat === PATTERNS.carry || pat === PATTERNS.run) {
+    const run = pat === PATTERNS.run;
+    const phase = k * Math.PI * 2;
+    const height = run ? 65 : 62;
+    pts.H = [100,height-3*Math.sin(phase)**2];
+    pts.S = add(pts.H,dir(run ? 10 : 0,44));
+    pts.head = add(pts.S,dir(4,15));
+    for (const suffix of ["","2"]) {
+      const a = phase + (suffix ? Math.PI : 0);
+      const lift = Math.max(0,Math.sin(a));
+      const ankle = [100-(run ? 26 : 19)*Math.cos(a),(run ? 127 : 131)-(run ? 25 : 9)*lift];
+      pts["K"+suffix] = reach(pts.H,ankle,-1,38,36)[1];
+      pts["A"+suffix] = ankle;
+      pts["T"+suffix] = add(ankle,[11,6*lift]);
+      const swing = (run ? 31 : 4)*Math.cos(a);
+      pts["E"+suffix] = add(pts.S,dir(180-swing,26));
+      pts["W"+suffix] = add(pts["E"+suffix],dir(run ? 96-swing : 180-swing,24));
+    }
+  }
+  if (pat === PATTERNS.bike) {
+    pts.H = [82,62]; pts.S = [106,25]; pts.head = [116,14];
+    pair([128,39],[151,38]);
+    for (const suffix of ["","2"]) {
+      const angle = k*360 + (suffix ? 180 : 0);
+      const ankle = add([105,109],dir(angle,17));
+      pts["K"+suffix] = reach(pts.H,ankle,-1,38,36)[1];
+      pts["A"+suffix] = ankle;
+      pts["T"+suffix] = add(ankle,[11,0]);
+    }
+  }
   if (pat === PATTERNS.dbrow) {
     pts.W2 = [pts.S[0]+14,101];
     pts.E2 = [(pts.S[0]+pts.W2[0])/2,(pts.S[1]+101)/2];
@@ -117,6 +192,12 @@ function frontSkeleton(p, pat) {
       E[0] = cx + (E[0] - cx) * (1 - 0.7 * sq);
       W[0] = cx + (W[0] - cx) * (1 - 0.86 * sq);
     }
+    if (pat === PATTERNS.pullup || pat === PATTERNS.pulldown) {
+      // Grip width stays fixed. In front view the elbows travel outward.
+      const y = S[1]-45+42*p.phase;
+      W = [cx+s*36,y];
+      E = reach(S,W,s)[1];
+    }
     const Hp = [cx + s * hw, 0];
     let K, A;
     if (pat.seated) {
@@ -131,7 +212,7 @@ function frontSkeleton(p, pat) {
   const anchor = pat.anchor || "feet";
   let off;
   if (anchor === "feet") off = [0, GROUND - 3 - Math.max(pts.Al[1], pts.Ar[1])];
-  else if (anchor === "hands") off = [0, (pat.at?.[1] ?? 26) - Math.min(pts.Wl[1], pts.Wr[1])];
+  else if (anchor === "hands") off = [0, (pat.at?.[1] ?? 12) - Math.min(pts.Wl[1], pts.Wr[1])];
   else off = [0, (pat.at?.[1] ?? (pat.top ? 100 : 88)) - 0];
   for (const k in pts) pts[k] = add(pts[k], off);
   return pts;
@@ -242,7 +323,7 @@ function Implement({ eq, pat, s, front }) {
   if (eq === "kettlebell") return <Kettlebell at={s.W} />;
   if (eq === "ball") return <circle cx={s.W[0]} cy={s.W[1] + 2} r="10" className="fig-ball" />;
   if (eq === "band") return <Band from={s.W} to={[s.A[0] + 4, GROUND - 1]} />;
-  if (eq === "cable") return <CableTower from={pat.from || [190, Math.max(20, s.W[1])]} to={[s.W]} />;
+  if (eq === "cable") return <CableTower from={pat.from || [190, 72]} to={[s.W]} />;
   return null;
 }
 
@@ -287,15 +368,26 @@ function Surroundings({ pat, s, front, eq }) {
   if (p("box")) out.push(<rect key="box" x={A[0] - 16} y={A[1] + 3} width="38" height={GROUND - A[1] - 3} rx="2" className="fig-equip-fill" />);
   if (p("step")) out.push(<rect key="step" x={T[0] - 16} y={GROUND - 8} width="22" height="8" rx="2" className="fig-equip-fill" />);
   if (p("hyperpad")) out.push(<g key="hp"><rect x={H[0] - 4} y={H[1] + 4} width="14" height="9" rx="3" className="fig-pad" />{line([H[0] + 3, H[1] + 13], [H[0] - 18, GROUND], 3, "fig-equip")}{line([s.A[0] - 6, s.A[1] + 4], [s.A[0] + 8, s.A[1] + 4], 4, "fig-equip")}</g>);
-  if (p("wheel")) out.push(<circle key="wh" cx={W[0]} cy={W[1] + 3} r="7" className="fig-db" />);
+  if (p("wheel")) out.push(<circle key="wh" cx={W[0]} cy={W[1]} r="8" fill="#272d42" />);
   if (p("tread")) out.push(<g key="tr"><rect x="40" y={GROUND - 4} width="130" height="6" rx="3" className="fig-equip-fill" />{line([166, GROUND - 2], [176, 60], 3, "fig-equip")}</g>);
-  if (p("bike")) out.push(<g key="bk"><circle cx={H[0] + 30} cy={GROUND - 22} r="14" className="fig-equip" fill="none" strokeWidth="3" />{line([H[0], H[1] + 6], [H[0] + 30, GROUND - 22], 3, "fig-equip")}{line([H[0] + 30, GROUND - 22], [H[0] + 46, H[1] - 6], 3, "fig-equip")}</g>);
-  if (p("rail")) out.push(<g key="rl">{line([20, GROUND - 6], [176, GROUND - 6], 3, "fig-equip")}<circle cx="182" cy={GROUND - 16} r="11" className="fig-equip-fill" /></g>);
+  if (p("bike")) out.push(<g key="cycle">
+    {line([66,70],[94,70],6,"fig-equip")}
+    {line([81,70],[90,130],4,"fig-equip")}
+    {line([65,131],[158,131],5,"fig-equip")}
+    {line([151,39],[137,129],4,"fig-equip")}
+    {line([145,39],[159,39],5,"fig-equip")}
+    {line([90,110],[141,110],4,"fig-equip")}
+    <circle cx="111" cy="112" r="17" stroke="#8892ad" fill="none" strokeWidth="2" />
+    {line(add(s.A,[6,3]),add(s.A2,[6,3]),3,"fig-lever")}
+  </g>);
+  if (p("rail")) out.push(<g key="rl">
+    {line([182,118],W,1.8,"fig-cable")}
+    {line(add(H,[-10,8]),add(H,[10,8]),6,"fig-equip")}{line([20, GROUND - 6], [176, GROUND - 6], 3, "fig-equip")}<circle cx="182" cy={GROUND - 16} r="11" className="fig-equip-fill" /></g>);
   // Machines: a weight stack behind, and a lever to the hands or feet.
-  if (eq === "machine" && pat.machineAt !== "none") {
+  if (eq === "machine" && pat.machineAt !== "none" && !p("tread") && !p("rail") && !p("bike")) {
     const to = pat.machineAt === "feet" ? s.A : pat.machineAt === "knees" ? s.K : pat.machineAt === "shoulders" ? s.S : W;
     out.unshift(<Stack key="stack" x={pat.machineAt === "feet" ? 182 : 20} />);
-    out.push(<Lever key="lever" to={to} pivot={pat.machineAt === "feet" ? s.K : [s.H[0]-20,24]} />);
+    out.push(<Lever key="lever" to={to} pivot={pat.machineAt === "feet" ? s.K : [s.H[0]+52,GROUND-7]} />);
   }
   return out;
 }
@@ -315,7 +407,10 @@ function Limb({ a,b,kind }) {
     <path fill={skin ? "#edb590" : "#48526b"} d={`M0 ${1-start} Q${d*.4} ${1-belly} ${d-1} ${1-end} Q${d*.5} 1 0 1Z`} />
     {kind === "thigh" && <path d={`M-2 -7 L${d*.68} -6 L${d*.65} 7 L-2 8 Q-12 0 -2 -7`} fill="#191f34" />}
     {kind === "arm" && <path d="M-2 -5 Q-9 0 -2 6 L9 5 L10 -5Z" fill="var(--mc)" />}
-    {kind === "forearm" && <ellipse cx={d+1} rx="4.3" ry="3.2" fill="#cc8863" />}
+    {kind === "forearm" && <g transform={`translate(${d} 0)`}>
+      <path d="M-2 -2L1 -3Q5 -4 5 0T1 3L-2 2Z" fill="#da9069"/>
+      <path d="M0 -2L2 0M3 -2V1" stroke="#a96043" strokeWidth=".6" strokeLinecap="round" />
+    </g>}
   </g>;
 }
 export function Leg({ hip,knee,ankle,toe }) {
@@ -332,21 +427,26 @@ export function Leg({ hip,knee,ankle,toe }) {
 export function Arm({ shoulder,elbow,wrist }) {
   return <><Limb a={shoulder} b={elbow} kind="arm" /><Limb a={elbow} b={wrist} kind="forearm" /></>;
 }
-export function Athlete({ hip, shoulder, head, front }) {
+export function Athlete({ hip, shoulder, head, front, curve = 0, prone = false }) {
   const female = useStore(s => s.profile.coach?.metrics?.gender === "female");
   const w = front ? (female ? 15 : 17) : 9;
   return <>
     {line(shoulder,head,7,"athlete-neck")}
-    {front && <rect x={shoulder[0]-20} y={shoulder[1]-4} width="40" height="11" rx="5.5" fill="var(--mc)" />}
     <g transform={axis(hip,shoulder)}>
-      <path fill="var(--mc)" d={`M-1 ${-w*.79} Q15 ${-w*.62} 33 ${-w} Q49 ${-w*1.12} 48 0 Q49 ${w*1.12} 33 ${w} Q16 ${w*.62} -1 ${w*.8}Z`} />
-      <path fill="#171936" opacity=".25" d={`M0 ${-w*.8} L42 ${-w} Q27 ${-w*.25} 0 0Z`} />
-      <path d={`M5 ${-w*.7} L5 ${w*.8}`} stroke="#fff" opacity=".6" strokeWidth="1.3" />
+      <ellipse rx="8.2" ry={front ? 15 : 9} fill="#191f34"/>
+      {front && <rect x="37" y="-20" width="11" height="40" rx="5.5" fill="var(--mc)" />}
+      <path fill="var(--mc)" d={`M0 ${-w*.84} Q16 ${-w*.62+curve} 33 ${-w} Q49 ${-w*1.12} 48 0 Q49 ${w*1.12} 33 ${w} Q16 ${w*.62+curve*1.8} 0 ${w*.84}Z`} />
+      <path fill="#171936" opacity=".22" d={`M0 ${-w*.84} Q16 ${-w*.62+curve} 33 ${-w} L42 ${-w*.88} Q26 ${-w*.33+curve} 0 ${-w*.42}Z`} />
+      <path d={`M2 ${-w*.8} Q4 0 2 ${w*.8}`} stroke="#191f34" opacity=".38" strokeWidth="1.4" />
+      <path d="M46 -5 Q40 0 46 5" fill="#b36f55" stroke="#171936" strokeOpacity=".25" strokeWidth="1.1"/>
     </g>
-    <g transform={axis(head,add(head,[shoulder[1]-head[1],head[0]-shoulder[0]]))}>
+    <g transform={axis(head,add(head,[shoulder[1]-head[1],head[0]-shoulder[0]])) + (prone ? " scale(-1 1)" : "")}>
       {female && <g fill="#282336"><circle cx={front ? 0 : -8} cy="-9" r="5.8"/><path d="M-8 -4Q-13 7 -6 10L-5 -3Z"/></g>}
-      <path fill="#dd9872" d="M-8 -1 Q-8 -10 0 -9 Q8 -9 8 -2 L9 2 L7.5 3 Q7 10 2 9 Q-7 8 -8 -1" />
+      <path fill="#e8a47f" d="M-8 -1 Q-8 -10 0 -9 Q8 -9 8 -2 L9 2 L7.5 3 Q7 10 2 9 Q-7 8 -8 -1" />
+      <path d="M-6 4 Q-1 7 6 4 Q1 13 -6 4" opacity=".18" fill="#853b29" />
       <path fill="#282336" d={front ? "M-8 1 Q-11 -10 -3 -10 Q9 -13 8 1 L5 -5 Q0 -3 -6 -5Z" : "M-6 6 Q-14 -6 -6 -10 Q-1 -13 5 -10 L10 -9 Q10 -5 6 -5 L1 -5 L0 1 L-3 1Z"} />
+      <path d={front ? "M-5 -2L-2 -2M2 -2L5 -2" : "M3 -2L6 -2"} stroke="#4a2b25" strokeWidth=".85"/>
+      <path d={front ? "M-2 5Q0 6 2 5" : "M4 5L7 5"} stroke="#834635" fill="none" strokeWidth=".7"/>
       <circle cx={front ? 3 : 5} cy="0" r=".9" fill="#382735" />
       {front ? <circle cx="-3" r=".9" fill="#382735" /> : <ellipse cx="-1.5" cy="2" rx="1.8" ry="2.4" fill="#efb18c" />}
     </g>
@@ -367,12 +467,12 @@ function Figure({ pat, pose, eq }) {
   const s = sideSkeleton(pose,pat);
   return <>
     <Surroundings pat={pat} s={s} eq={eq} />
-    <g transform="translate(4 -2)" className="far-side">
+    <g transform={pat === PATTERNS.lunge ? undefined : "translate(4 -2)"} className="far-side">
       <Leg hip={s.H} knee={s.K2} ankle={s.A2} toe={s.T2} />
       <Arm shoulder={s.S} elbow={s.E2} wrist={s.W2} />
     </g>
     <Leg hip={s.H} knee={s.K} ankle={s.A} toe={s.T} />
-    <Athlete hip={s.H} shoulder={s.S} head={s.head} />
+    <Athlete hip={s.H} shoulder={s.S} head={s.head} prone={pat === PATTERNS.legcurl} />
     <Arm shoulder={s.S} elbow={s.E} wrist={s.W} />
     <Implement eq={eq} pat={pat} s={s} />
   </>;
@@ -380,11 +480,15 @@ function Figure({ pat, pose, eq }) {
 
 function frameBox(pat, pad = 22) {
   const xs = [], ys = [];
-  for (const k of [0, 0.5, 1]) {
+  for (const k of [0, .25, .5, .75, 1]) {
     const s = pat.view === "front" ? frontSkeleton(blend(pat.a, pat.b, k), pat) : sideSkeleton(blend(pat.a, pat.b, k), pat);
     for (const p of Object.values(s)) { xs.push(p[0]); ys.push(p[1]); }
   }
   if (pat === PATTERNS.bridge) { xs.push(25,151); ys.push(60,136); }
+  if (pat === PATTERNS.bike) { xs.push(60,165); ys.push(0,135); }
+  if (pat === PATTERNS.rower) xs.push(20,194);
+  if (pat === PATTERNS.run) xs.push(40,176);
+  if (pat === PATTERNS.pullup) xs.push(28,172);
   if (pat.from) { xs.push(pat.from[0]); ys.push(4); }
   if (pat.props?.includes("widebar")) { ys.push(-8); xs.push(170); }
   if (pat.machineAt || pat === PATTERNS.chestpress || pat === PATTERNS.dbpress) { xs.push(9,197); ys.push(8); }
@@ -415,21 +519,25 @@ export function Pose({ e, k = 0.65, wide = false }) {
 export default function Motion({ e, label }) {
   const { pat, box, hi, eq } = useMotionPattern(e);
   const [paused, pause] = useState(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  const phase = useRef(0);
+  const phase = useRef(0.25);
   const ref = useRef(null);
   const [k, setK] = useState(0.5);
   useEffect(() => {
     if (paused) return;
+    const cycle = pat === PATTERNS.bike || pat === PATTERNS.run || pat === PATTERNS.carry;
+    const duration = pat === PATTERNS.run ? 1200 : cycle ? 1800 : 4200;
     let raf, visible = true;
-    const t0 = performance.now() - phase.current*3500;
+    let last = performance.now();
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; });
     if (ref.current) io.observe(ref.current);
     const tick = (t) => {
+      const dt = Math.max(0,Math.min(t-last,64));
+      last = t;
       if (visible) {
-        const ph = ((t - t0) / 3500) % 1;
+        const ph = (phase.current + dt / duration) % 1;
         phase.current = ph;
-        const x = ph < 0.5 ? Math.min(1, Math.max(0, (ph - 0.06) / 0.38)) : Math.min(1, Math.max(0, (1 - ph - 0.06) / 0.38));
-        setK(ease(x));
+        const x = ph < .5 ? Math.min(1, Math.max(0, (ph-.04)/.42)) : Math.min(1, Math.max(0, (.96-ph)/.42));
+        setK(cycle ? ph : ease(x));
       }
       raf = requestAnimationFrame(tick);
     };

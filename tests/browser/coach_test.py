@@ -57,7 +57,6 @@ def check(page, width, demo):
     tap("Recovery")
     expect(page.get_by_role("button", name="Quads", exact=True)).to_have_attribute("aria-pressed", "true")
     tap("Biceps")
-    tap("Back")
     tap("Home")
     card.click()
     expect(page.locator(".screen-body")).to_contain_text("biceps")

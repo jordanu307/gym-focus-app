@@ -21,7 +21,7 @@
 .map-label { position: absolute; width: 25%; min-height: 44px; transform: translateY(-50%); font: 650 clamp(11.5px,3.4vw,14px)/1.15 var(--font); color: var(--region, var(--text)); }
 .map-label::before { content: ""; position: absolute; inset: 6px 0; border-radius: 10px; background: currentColor; opacity: .055; }
 .map-label.chosen::before { opacity: .16; }
-.map-label.chosen::after { content: "✓"; position: absolute; top: 0; right: -3px; border-radius: 50%; width: 15px; line-height: 15px; background: var(--mint); color: var(--bg); }
+.map-label.chosen::after { content: "✓"; position: absolute; top: 0; right: 1px; border-radius: 50%; width: 15px; line-height: 15px; background: var(--mint); color: var(--bg); }
 .rec-legend { display: flex; justify-content: center; gap: 22px; color: var(--mute); font-size: 13px; }
 .rec-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--region); }
 .rec-picks { display: flex; gap: 8px; overflow-x: auto; margin: -5px 0 8px; }
@@ -38,3 +38,23 @@
 .rec-clock { margin: 24px auto; width: min(55vw, 26vh, 220px); aspect-ratio: 1; border-radius: 50%; padding: 7px; background: conic-gradient(var(--mint) var(--progress),var(--panel-2) 0); }
 .rec-clock b { border-radius: 50%; display: grid; place-items: center; background: var(--bg); height: 100%; font-size: min(13vw,6vh,56px); font-variant-numeric: tabular-nums; }
 .rec-skip { margin-top: 6px; width: 100%; min-height: 44px; color: var(--mute); }
+
+/* Keep the map and its action above the main navigation. */
+.rec-tab.page { height:100dvh; display:flex; flex-direction:column; padding-bottom:calc(74px + var(--safe-b)); }
+.rec-tab.page.has-session { padding-bottom:calc(165px + var(--safe-b)); }
+.rec-tab .screen-body { padding:0 0 18px; }
+.rec-tab .top { flex:none; margin-bottom:4px; }
+.rec-actions { order:2; padding:10px 0; border-top:1px solid var(--line); }
+.rec-tab .rec-picks { display:flex; flex-wrap:nowrap; overflow-x:auto; }
+.rec-tab .rec-picks button { flex:none; }
+.rec-move .stretch-demo { margin:14px 0; }
+.rec-move .rec-cue { margin-bottom:14px; line-height:1.5; }
+.rec-option { display:flex; align-items:center; border-top:1px solid var(--line); }
+.rec-option button:first-child { text-align:left; flex:1; padding:12px 4px; font-size:15px; }
+.rec-option button[aria-pressed=true] b { color:var(--accent); }
+.rec-option small { display:block; margin-top:4px; color:var(--mute); }
+.rec-option [role=checkbox] { padding:12px; }
+.rec-option [role=checkbox] span { border:1.5px solid var(--mute); width:23px; height:23px; border-radius:7px; display:grid; place-items:center; }
+.rec-option [aria-checked=true] span { background:var(--mint); color:white; border-color:var(--mint); }
+.rec-only { min-height:44px; font-size:14px; }
+@media (min-width:768px) { .rec-tab.page { padding-bottom:100px; } }
