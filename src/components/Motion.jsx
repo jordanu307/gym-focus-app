@@ -1,8 +1,5 @@
-// An animated figure doing the exercise: two poses from patterns.js, eased back and forth. The
-// weight is drawn from the exercise's real equipment (barbell, dumbbells, kettlebell, cable tower,
-// machine with its weight stack, Smith rails, band), and the working body part is drawn in the
-// muscle group's color. Standing still, the same figure is the round picture in lists.
-import { useEffect, useMemo, useRef, useState } from "react";
+// Static exercise thumbnails, equipment icons and stretch position guides.
+import { useMemo } from "react";
 import { reach } from "../data/stretchPoses.js";
 import { useStore } from "../lib/store.js";
 import { PATTERNS, HIGHLIGHT, patternFor } from "../data/patterns.js";
@@ -513,44 +510,6 @@ export function Pose({ e, k = 0.65, wide = false }) {
     <svg viewBox={wide ? box : thumbBox} className="motion still" aria-hidden="true">
       <Figure pat={pat} pose={blend(pat.a, pat.b, ease(k))} hi={hi} eq={eq} />
     </svg>
-  );
-}
-
-export default function Motion({ e, label }) {
-  const { pat, box, hi, eq } = useMotionPattern(e);
-  const [paused, pause] = useState(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  const phase = useRef(0.25);
-  const ref = useRef(null);
-  const [k, setK] = useState(0.5);
-  useEffect(() => {
-    if (paused) return;
-    const cycle = pat === PATTERNS.bike || pat === PATTERNS.run || pat === PATTERNS.carry;
-    const duration = pat === PATTERNS.run ? 1200 : cycle ? 1800 : 4200;
-    let raf, visible = true;
-    let last = performance.now();
-    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; });
-    if (ref.current) io.observe(ref.current);
-    const tick = (t) => {
-      const dt = Math.max(0,Math.min(t-last,64));
-      last = t;
-      if (visible) {
-        const ph = (phase.current + dt / duration) % 1;
-        phase.current = ph;
-        const x = ph < .5 ? Math.min(1, Math.max(0, (ph-.04)/.42)) : Math.min(1, Math.max(0, (.96-ph)/.42));
-        setK(cycle ? ph : ease(x));
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
-  }, [pat, paused]);
-  return (
-    <>
-    <svg ref={ref} viewBox={box} className="motion" role="img" aria-label={label || `How to do ${e.name}`}>
-      <Figure pat={pat} pose={blend(pat.a, pat.b, k)} hi={hi} eq={eq} />
-    </svg>
-    <button className="motion-toggle" aria-pressed={paused} onClick={() => pause(!paused)}>{paused ? "Play" : "Pause"}</button>
-    </>
   );
 }
 

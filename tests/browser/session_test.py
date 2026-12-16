@@ -27,7 +27,9 @@ with sync_playwright() as p:
     page.locator(".browser .search input").fill("hip thrust barbell")
     page.locator(".browser .ex-row").first.click()
     expect(page.locator(".target-body")).to_have_count(2)
-    bench = page.locator(".how rect[width='34']").first
+    bench = page.locator(".form-demo video")
+    expect(bench).to_have_attribute("src", "./forms/246.mp4")
+    expect(bench).to_have_js_property("videoWidth", 1280)
     before = bench.bounding_box()
     shot("hips")
     page.wait_for_timeout(800)

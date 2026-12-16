@@ -1,5 +1,5 @@
 // Match stable exercise IDs and equipment explicitly. Never guess from muscle or name.
-// wger clip numbers, sources and redistribution terms are in public/forms/credits.txt.
+// Clip IDs, sources and redistribution terms are in public/forms/credits.txt.
 export const films = [
   [199, "Barbell", ["bench-bb", "fx-barbell_bench_press_-_medium_grip"]],
   [193, "Barbell", ["incline-bench-bb", "fx-barbell_incline_bench_press_-_medium_grip"]],
@@ -25,7 +25,6 @@ export const films = [
   [117, "Barbell", ["ohp-bb"]],
   [111, "Dumbbell", ["shoulder-press-db"]],
   [115, "Machine", ["shoulder-press-m"]],
-  [184, "Dumbbell", ["lateral-raise-db", "fx-side_lateral_raise"]],
   [183, "Cable", ["lateral-raise-cable", "fx-standing_low-pulley_deltoid_raise"]],
   [178, "Dumbbell", ["rear-delt-fly", "fx-seated_bent-over_rear_delt_raise"]],
   [124, "Machine", ["fx-reverse_machine_flyes"]],
@@ -33,7 +32,6 @@ export const films = [
   [130, "Barbell", ["curl-bb", "fx-barbell_curl"]],
   [224, "Dumbbell", ["curl-db"]],
   [172, "Dumbbell", ["fx-dumbbell_alternate_bicep_curl"]],
-  [227, "Dumbbell", ["hammer-curl", "fx-hammer_curls"]],
   [173, "Dumbbell", ["fx-one_arm_dumbbell_preacher_curl"]],
   [133, "Cable", ["cable-curl"]],
   [134, "Cable", ["fx-cable_hammer_curls_-_rope_attachment"]],
@@ -63,11 +61,36 @@ export const films = [
   [190, "Machine", ["fx-seated_calf_raise"]],
   [158, "Machine", ["fx-thigh_abductor"]],
   [247, "Machine", ["fx-thigh_adductor"]],
+  [246, "Barbell", ["hip-thrust"]],
+  [86, "Cable", ["fx-incline_cable_flye"]],
+  [230, "Cable", ["fx-cable_preacher_curl"]],
+  [244, "Other", ["fx-weighted_pull_ups"]],
+  [107, "Cable", ["fx-straight-arm_pulldown"]],
+  ["ym3", "Dumbbell", ["lateral-raise-db", "fx-side_lateral_raise"]],
+  ["ym4", "Dumbbell", ["hammer-curl", "fx-hammer_curls"]],
+  ["ym6", "Dumbbell", ["goblet-squat"]],
+  ["ym7", "Kettlebell", ["kb-swing"]],
+  ["ym10", "Kettlebell", ["fx-goblet_squat"]],
+  ["ym13", "Cable", ["fx-standing_cable_wood_chop"]],
+  ["ym22", "Machine", ["leg-ext", "fx-leg_extensions"]],
+  ["d548443", "Bodyweight", ["fx-bodyweight_squat"]],
+  ["d825280", "Bodyweight", ["plank"]],
+  ["d877400", "Bodyweight", ["pull-up"]],
+  ["d590723", "Bodyweight", ["push-up", "fx-pushups"]],
+  ["d639889", "Bodyweight", ["crunch", "fx-crunches"]],
 ];
+
+export const stretchFilms = {
+  triceps: "d754443",
+  forearms: "d753725",
+  lower: "d754447",
+  inner: "d636499",
+  hamstrings: "d636496",
+};
 
 const byExercise = new Map();
 for (const [id, equipment, exercises] of films) {
-  for (const key of exercises) byExercise.set(key, { id, equipment, author: "Goulart" });
+  for (const key of exercises) byExercise.set(key, { id, equipment });
 }
 
 export function filmFor(e) {

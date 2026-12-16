@@ -1,7 +1,9 @@
+import { library } from "../src/data/stretches.js";
+import { movements } from "../src/lib/stats.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { filmFor, films } from "../src/data/films.js";
+import { filmFor, films, stretchFilms } from "../src/data/films.js";
 import { findExercise } from "../src/data/exercises.js";
 
 test("every local demo has a source, matching equipment and unique exercises", () => {
@@ -28,4 +30,23 @@ test("similar names, custom lifts and different equipment cannot inherit a film"
   assert.notEqual(filmFor(bench).id, filmFor(findExercise("bench-db")).id);
   for (const change of [{ id: "other" }, { custom: true }, { equipment: "Machine" }])
     assert.equal(filmFor({ ...bench, ...change }), undefined);
+});
+
+test("daily suggestions keep their filmed demonstrations", () => {
+  const options = movements.flatMap(row => row.slice(2));
+  const missing = options.filter(id => !filmFor(findExercise(id)));
+  // Reviewed footage for this one switches to a different exercise.
+  assert.deepEqual(missing.filter(id => id !== "fx-butt_lift_bridge"), []);
+});
+
+test("each stretch video has a matching guide, still and source", () => {
+  const dir = new URL("../public/forms/stretch/", import.meta.url);
+  const credits = readFileSync(new URL("../credits.txt", dir), "utf8");
+  assert.equal(readdirSync(dir).filter(f => f.endsWith(".mp4")).length, Object.keys(stretchFilms).length);
+  for (const [key, id] of Object.entries(stretchFilms)) {
+    assert.ok(library[key]);
+    assert.ok(credits.includes(`\n${id}.mp4  ${key}\n`));
+    assert.ok(readFileSync(new URL(id + ".jpg", dir)).length > 0);
+    assert.equal(readFileSync(new URL(id + ".mp4", dir)).toString("ascii", 4, 8), "ftyp");
+  }
 });

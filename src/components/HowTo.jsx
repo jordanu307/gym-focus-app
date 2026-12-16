@@ -79,6 +79,22 @@ const CUES = {
 
 // Match the setup shown in the film when a generic movement cue would be misleading.
 const filmCues = {
+  86: ["Rest your back on the incline bench.", "Bring the handles together over your chest.", "Open slowly with a soft bend in your elbows."],
+  107: ["Hinge slightly at the hips.", "Sweep the handle toward your thighs with soft elbows.", "Let it rise slowly."],
+  230: ["Rest your upper arms on the pad.", "Curl the cable handle without lifting your elbows.", "Lower slowly."],
+  244: CUES.pullup,
+  246: CUES.bridge,
+  ym3: CUES.lateral,
+  ym6: CUES.goblet,
+  ym7: CUES.swing,
+  ym10: CUES.goblet,
+  ym13: ["Stand sideways to a high pulley.", "Guide the handle across your body toward the opposite hip.", "Return slowly and repeat on both sides."],
+  ym22: CUES.legext,
+  d548443: ["Stand with both feet planted.", "Bend your hips and knees, reaching forward for balance.", "Push through both feet to stand."],
+  d825280: CUES.plank,
+  d877400: CUES.pullup,
+  d590723: CUES.pushup,
+  d639889: CUES.crunch,
   96: ["Brace your free hand on a stable support.", "Row toward your hip without rotating.", "Lower the dumbbell slowly."],
   100: ["Keep your chest against the pad.", "Draw your elbows back.", "Return the handles under control."],
   110: ["Take a wide stance with hands inside your knees.", "Brace and keep the bar close.", "Stand tall, then lower under control."],
@@ -97,7 +113,7 @@ const filmCues = {
   209: ["Step forward with the weights at your sides.", "Lower with your front foot planted.", "Stand and step through with the other leg."],
   210: ["Balance the bar across your upper back.", "Step forward and lower under control.", "Stand and step through with the other leg."],
   220: ["Plant both feet on the platform.", "Lower only as far as your hips stay against the pad.", "Press smoothly without snapping your knees straight."],
-  227: ["Keep your palms facing each other.", "Curl without swinging your upper arms.", "Lower slowly."],
+  ym4: ["Keep your palms facing each other.", "Curl without swinging your upper arms.", "Lower slowly."],
   242: ["Hold the bar in front of your thighs.", "Lift your shoulders straight up.", "Pause and lower slowly."],
   243: ["Set the assistance before stepping onto the machine.", "Pull your elbows down toward your sides.", "Lower slowly with the support."],
 };

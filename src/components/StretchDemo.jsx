@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Player } from "./FormDemo.jsx";
+import { stretchFilms } from "../data/films.js";
 import { Arm, Leg, Athlete } from "./Motion.jsx";
 import { library } from "../data/stretches.js";
 import { stretchPose } from "../data/stretchPoses.js";
@@ -26,37 +27,19 @@ function StretchPose({ id, t }) {
   </>;
 }
 
-// Show the full position initially. Ease into and out of the stretch,
-// with a long still hold. Stop the frame loop entirely when offscreen.
 export default function StretchDemo({ id, side, holding }) {
-  const [t, set] = useState(1);
-  const [paused, pause] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const ref = useRef(null);
-  const elapsed = useRef(0);
-  useEffect(() => {
-    if (paused || holding) return;
-    let frame, last;
-    const tick = now => {
-      elapsed.current += last ? Math.min(64, now-last) : 0;
-      last = now;
-      const x = elapsed.current % 8000;
-      const u = Math.min(1, Math.max(0, (Math.abs(x-4000)-700)/2200));
-      set((1-Math.cos(Math.PI*u))/2);
-      frame = requestAnimationFrame(tick);
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      last = null;
-      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
-    });
-    observer.observe(ref.current);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [paused,holding]);
+  const clip = stretchFilms[id];
+  const name = library[id].name;
+  if (clip) return <div className="stretch-demo filmed">
+    {holding ? <img src={`./forms/stretch/${clip}.jpg`} alt={name} />
+      : <Player key={clip} name={name} id={clip} stretch />}
+    {side && !library[id].both && <small>Follow the side shown on your timer.</small>}
+  </div>;
   const mirror = (side === "Right") !== ["shoulders","triceps","biceps","sides","chairsides","crescent","shift"].includes(id);
-  return <div className="stretch-demo" ref={ref}>
+  return <div className="stretch-demo">
     <svg className="motion" viewBox="0 -24 220 198" role="img" aria-label={library[id].name}>
-      <g transform={mirror ? "translate(220 0) scale(-1 1)" : undefined}><StretchPose id={id} t={holding ? 1 : t} /></g>
+      <g transform={mirror ? "translate(220 0) scale(-1 1)" : undefined}><StretchPose id={id} t={1} /></g>
     </svg>
-    {!holding && <button onClick={() => pause(!paused)}>{paused ? "Play" : "Pause"}</button>}
+    <small>Position guide</small>
   </div>;
 }
