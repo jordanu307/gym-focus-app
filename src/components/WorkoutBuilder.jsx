@@ -45,7 +45,7 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
       }}>Refresh workout</button>
     </div>
     <p className="small muted" aria-live="polite">{phase === "cut" ? "Cut · " : phase === "bulk" ? "Bulk · " : ""}
-      About {estimate} min including a 5 min warm-up, setup and rest. Take more time if needed.</p>
+      ≈ {estimate} min with warm-up and rests</p>
     {exercises.map(({ exId, sets, target, alternatives }) => <div className="coach-move" key={exId}>
       <div className="move-line">
         <Thumb e={find(exId)} />
@@ -55,8 +55,14 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
         {!!alternatives.length && <button className="text-btn" aria-label={"Swap " + fullName(find(exId))}
           onClick={() => setSwap(exId)}>Swap</button>}
       </div>
-      <p className={target.increase ? "ready" : "muted"}>{target.why}</p>
+      {target.increase && <p className="ready">{target.why}</p>}
     </div>)}
+    <details>
+      <summary>How to progress</summary>
+      {exercises.map(({ exId, target }) => <p className="small" key={exId}>
+        <b>{find(exId).name}</b> · {target.why}
+      </p>)}
+    </details>
     {selected && <Sheet title="Swap exercise" onClose={() => setSwap(null)}>
       <p className="small muted">Replacing {fullName(find(swap))}. Your time, equipment and recovery checks still apply.</p>
       {selected.alternatives.map(id => <button key={id} className="row-btn" onClick={() => replace(id)}>

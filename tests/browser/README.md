@@ -71,3 +71,5 @@ python tests/browser/recovery_test.py
 Run `python tests/browser/coach_test.py` against the production preview. It checks the training setup, weekly planner, shorter sessions after less sleep, soreness shared with Recovery, a rest day for pain, and starting a workout. Reloading keeps preferences and clears daily answers. It uses a temporary browser with empty and demo history.
 
 Run `python tests/browser/builder_test.py` against preview to check gym equipment, time changes, swaps and next weights with synthetic history.
+
+Run `python tests/browser/paper_test.py` on preview to check the feed, illustrated clips, comments, grade breakdown, settings and exercise playback. The friends test also checks adding and deleting props and comments using its fake Supabase server.

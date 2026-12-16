@@ -39,14 +39,14 @@ export default function WorkoutTab({ onOpenActive }) {
 
       <div className="film-tip">
         <IconCamera size={20} />
-        <p>Tap record during a workout to film a timelapse. The preview hides after five seconds.</p>
+        <p>Record a timelapse in any workout.</p>
       </div>
 
       <div className="routine-heading">
         <h2>Routines</h2>
         <button className="chip" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><IconClipboard size={18} /> New routine</button>
       </div>
-      {!routines.length && <p className="muted small pad">Save the workouts you repeat, like push day or leg day, then start them in one tap. Your last numbers show up next to every set.</p>}
+      {!routines.length && <p className="muted small pad">Save a routine to repeat it in one tap.</p>}
 
 
       <div className="routines">

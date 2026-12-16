@@ -58,13 +58,17 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     const t1 = setTimeout(() => setDimmed(false), Math.max(0, left - 5000));
     const t2 = setTimeout(() => {
       chime();
+      if (profile.restAlerts && window.Notification?.permission === "granted") {
+        try { new Notification("Spotter", { body: "Rest complete", tag: "spotter-rest" }); }
+        catch { /* Some mobile browsers support only in-app alerts. */ }
+      }
       haptic("alert");
       setFlash(Date.now());
       setRest(null);
       setToast({ title: "Rest is over", body: "Time for your next set." });
     }, Math.max(0, left));
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [rest]);
+  }, [rest, profile.restAlerts]);
 
   // ---------- Timelapse ----------
   const wRef = useRef(w);
@@ -369,7 +373,7 @@ function CameraPanel({ tl, startedAt }) {
         <span className="cam-date">{tl.on ? "● Recording" : date}</span>
         <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
       </div>
-      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? "Tap record to keep going." : "Tap record to check your angle. The preview hides after five seconds and recording continues.")}</p>}
+      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? "Tap record to keep going." : "Recording continues after the preview hides at 5s.")}</p>}
       {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
       <div className="cam-bottom">
         <div className="cam-controls">

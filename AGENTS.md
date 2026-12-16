@@ -86,7 +86,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Design
 
-Dark teal with mint actions (`--accent`), warm white text, amber records, green completed sets and a red recording indicator. Use normal-width Archivo and tabular numbers for timers. The weekly track fills one lap per goal. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
+White surfaces, ink type, indigo actions, coral for the second ring and a red recording indicator. See `src/paper.css`. Use normal-width Archivo and tabular numbers for timers. The weekly rings show session count and minutes or active days. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
 
 ## Data model
 
@@ -122,14 +122,22 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ## Roadmap
 
 1. Workout tracker with timelapses (v0.8)
-2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Next: props. Friends can tap to say “nice workout” (“Maya gave you props”, “12 props”).
+2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Props and comments are ready for database setup.
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
-Give Spotter its own look and names. Avoid copying Latent or Hevy. Jordan is considering a stretching section, personalized workout suggestions and wearable connections. These are ideas for separate changes.
+Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables remain a future project.
+
+## Feed, review and timelapses
+
+- `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses require the NEW migration `20261215220000_workout_responses.sql`. Jordan and Claude should apply it once before deploying, then verify access as owner, friend and outsider. Do not reapply earlier migrations.
+- Settings controls record badges and optional browser rest alerts while the page is running. Grade → Read more shows component scores and next targets. Motion uses a jointed SVG rig, plus equipment-specific constraints for common lifts. Sample clips render the corresponding exercise.
+- Use `playbackFps` for photo playback, export and duration metadata. Between 32 and 240 frames play for about 8 seconds. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
 
 ## Recent changes
+
+- ChatGPT rebuilt the interface in white, added compact grade reviews, exercise illustrations, longer short clips, notifications, props and comments.
 
 - ChatGPT added exercise targets, equipment selection, time-based routines, swaps and adult training phases.
 

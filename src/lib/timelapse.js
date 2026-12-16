@@ -11,8 +11,15 @@ const LONG_SIDE = 1080;     // pixels on the long side of each photo (1080 × 60
 const QUALITY = 0.78;       // JPEG quality
 const CHUNK = 20;           // photos per saved chunk
 export const MAX_FRAMES = 450;   // 450 photos = a 15 second video at 30 fps (about 30 MB while filming)
-export const VIDEO_FPS = 30;
+// Give short sequences up to eight seconds, with a floor of four distinct images per second.
+export const playbackFps = frames => Math.max(4, Math.min(30, frames / 8));
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
+
+// Slow down previously encoded short clips only during playback. Keep the original file.
+export function paceVideo(video) {
+  if (Number.isFinite(video.duration) && video.duration > 0)
+    video.playbackRate = Math.min(1, Math.max(.25, video.duration / 7.5));
+}
 
 // Seconds between photos: half a second, doubled once for every time the photos were thinned.
 export const paceFor = (step = 0) => 0.5 * 2 ** step;
@@ -193,7 +200,7 @@ export const canMakeVideo = () => typeof MediaRecorder !== "undefined" && TYPES.
 // Plays the photos into a recorder in real time (a 15 s video takes 15 s to make).
 // stop() is checked between photos: if it returns true the video is abandoned (for example when the
 // app goes to the background, where browsers slow timers down and the video would stutter).
-export async function makeVideo(blobs, { fps = VIDEO_FPS, bitrate = 8_000_000, onProgress, stop } = {}) {
+export async function makeVideo(blobs, { fps = playbackFps(blobs.length), bitrate = 8_000_000, onProgress, stop } = {}) {
   const [video] = await record(blobs, [{ bitrate }], { fps, onProgress, stop });
   return video;
 }
@@ -201,7 +208,7 @@ export async function makeVideo(blobs, { fps = VIDEO_FPS, bitrate = 8_000_000, o
 // Makes several sizes in the same pass, for example the full video and a small one to share.
 // sizes: [{ bitrate, longSide? }]; a size without longSide keeps the photos' own size.
 export async function makeVideos(blobs, sizes, opts = {}) {
-  return record(blobs, sizes, { fps: VIDEO_FPS, ...opts });
+  return record(blobs, sizes, { fps: playbackFps(blobs.length), ...opts });
 }
 
 async function record(blobs, sizes, { fps, onProgress, stop }) {
@@ -215,7 +222,7 @@ async function record(blobs, sizes, { fps, onProgress, stop }) {
     c.height = Math.round((first.height * scale) / 2) * 2;
     const g = c.getContext("2d");
     g.drawImage(first, 0, 0, c.width, c.height);
-    const stream = c.captureStream(fps);
+    const stream = c.captureStream(30);
     const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate });
     const parts = [];
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);

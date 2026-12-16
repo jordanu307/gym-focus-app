@@ -1,3 +1,5 @@
+import { useBoard } from "./Leaderboard.jsx";
+import Responses from "../components/Responses.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
 import { useEffect, useMemo } from "react";
 import { haptic } from "../lib/haptics.js";
@@ -11,29 +13,19 @@ import AutoPlayer from "../components/AutoPlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
 import WeeklyPace from "../components/WeeklyPace.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { BoardRows, useBoard } from "./Leaderboard.jsx";
+
 import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, Logo } from "../components/icons.jsx";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function WeekTrack({ count, goal }) {
-  const progress = Math.min(1, count / goal);
-  // A lap starts at the top of the straight. Each lane fills with the weekly goal.
-  return (
-    <svg className="week-track" viewBox="0 0 168 128" aria-hidden="true">
-      <g transform="rotate(-24 84 64)" fill="none">
-        {[31, 37, 43, 49].map((r) => {
-          const lane = `M84 ${64-r} h28 a${r} ${r} 0 0 1 0 ${2*r} h-56 a${r} ${r} 0 0 1 0 ${-2*r} Z`;
-          return <g key={r} strokeWidth="4.5">
-            <path d={lane} stroke="currentColor" opacity=".14" />
-            <path d={lane} stroke="currentColor" pathLength="1" strokeDasharray={`${progress} 1`} />
-          </g>;
-        })}
-        <path d="M84 11v24" stroke="currentColor" strokeWidth="2" />
-      </g>
-      <text x="84" y="71" textAnchor="middle" fill="currentColor">{Math.round(progress * 100)}%</text>
+function Metric({ label, value, caption, fraction, time }) {
+  return <span className={"metric" + (time ? " minutes" : "")}>
+    <svg viewBox="0 0 72 72" aria-hidden="true">
+      <circle cx="36" cy="36" r="31" />
+      <circle cx="36" cy="36" r="31" pathLength="100" strokeDasharray={Math.min(100, 100 * fraction) + " 100"} />
     </svg>
-  );
+    <b>{value}</b><strong>{label}</strong><small>{caption}</small>
+  </span>;
 }
 
 // Your week, the leaderboard, and a feed of your workouts and your friends' workouts, newest first.
@@ -54,7 +46,8 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const weekCount = week.length;
   const duration = week.reduce((sum, w) => sum + workoutMs(w), 0);
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
-  const { rows, unit } = useBoard("grade");
+  const minutes = Math.floor(duration / 60000);
+  const { rows } = useBoard("grade");
 
   return (
     <section className="page home">
@@ -64,19 +57,18 @@ export default function Home({ nav, onStart, onOpenActive }) {
           <button onClick={nav.calendar} aria-label="Calendar"><IconCalendar size={22} /></button>
           <span className="sep" aria-hidden="true" />
           <button onClick={nav.activity} aria-label={`Activity${newRecords ? `, ${newRecords} new records` : ""}`}>
-            <IconBell size={22} />{newRecords > 0 && <i className="badge-dot" aria-hidden="true" />}
+            <IconBell size={22} />{profile.recordAlerts !== false && newRecords > 0 && <i className="badge-dot" aria-hidden="true" />}
           </button>
         </div>
       </header>
 
       <div className="week-strip">
+        <h1>This week</h1>
         <button className="week-summary" onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. Open calendar`}>
-          <span>
-            <span className="week-label">This week <IconNext size={15} /></span>
-            <span className="week-count">{weekCount}<small> / {profile.weekGoal}</small></span>
-            <span className="week-caption">{weekCount >= profile.weekGoal ? "Goal reached" : "Workouts"}{duration > 0 && ` · ${fmtDuration(duration)}`}</span>
-          </span>
-          <WeekTrack count={weekCount} goal={profile.weekGoal} />
+          <Metric label="Workouts" value={weekCount} caption={`Goal · ${profile.weekGoal}`} fraction={weekCount / profile.weekGoal} />
+          <Metric time label={profile.weekMinutes ? "Minutes" : "Days active"} value={profile.weekMinutes ? minutes : trained.size}
+            caption={profile.weekMinutes ? `Goal · ${profile.weekMinutes}` : `${minutes} min trained`}
+            fraction={profile.weekMinutes ? minutes / profile.weekMinutes : trained.size / 7} />
         </button>
         <ol>
           {DAYS.map((day, i) => {
@@ -96,9 +88,11 @@ export default function Home({ nav, onStart, onOpenActive }) {
       <DailyCoach onOpenActive={onOpenActive} />
 
       {(workouts.length > 0 || social.friends.length > 0) && (
-        <button className="lb-card" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={nav.leaderboard}>
-          <div className="card-head"><b className="card-title">Leaderboard</b><span className="muted small">By grade <IconNext size={14} /></span></div>
-          <BoardRows rows={rows} metric="grade" unit={unit} limit={3} />
+        <button className="lb-card" onClick={nav.leaderboard}>
+          <div className="card-head"><b className="card-title"><IconTrophyFill size={17} /> Leaderboard</b><span className="muted small">By grade <IconNext size={14} /></span></div>
+          {rows.length > 1 && <div className="podium-line">{rows.slice(0,3).map((row,i) =>
+            <span key={row.id}>{i + 1} · {row.me ? "You" : row.name}</span>)}</div>}
+
         </button>
       )}
 
@@ -145,6 +139,7 @@ function Post({ w, profile, workouts, onOpen, onExercise }) {
         </dl>
       </button>
       {w.timelapse?.frames > 0 && <AutoPlayer w={w} />}
+      <Responses w={w} />
       <ul className="post-ex">
         {w.exercises.slice(0, 3).map((ex) => (
           <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></button></li>
@@ -179,6 +174,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
         </dl>
       </button>
       {w.video && <RemoteClip path={w.video} />}
+      <Responses w={w} />
       <ul className="post-ex">
         {w.exercises.slice(0, 3).map((ex) => (
           <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></button></li>
