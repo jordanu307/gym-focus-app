@@ -16,7 +16,7 @@ import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import Grade from "../components/Grade.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCamera, IconCheck, IconDim, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
+import { IconCamera, IconCheck, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
@@ -35,7 +35,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
   const [manualRest, setManualRest] = useState(false);
   const [settings, setSettings] = useState(false);
   const [dimmed, setDimmed] = useState(false);
-  const [dimSoon, setDimSoon] = useState(false);
   const [toast, setToast] = useState(null);
   const [flash, setFlash] = useState(0);
   const lastDoneRef = useRef(null);
@@ -50,22 +49,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     return () => { document.removeEventListener("visibilitychange", onVis); lock?.release?.(); };
   }, []);
 
-  // ---------- Dim when nobody touches the phone ----------
-  useEffect(() => {
-    const ms = (profile.dimSec ?? 10) * 1000;
-    if (hidden || !ms || dimmed) { setDimSoon(false); return; }
-    let t1, t2;
-    const arm = () => {
-      clearTimeout(t1); clearTimeout(t2); setDimSoon(false);
-      t1 = setTimeout(() => setDimSoon(true), Math.max(0, ms - 3000));
-      t2 = setTimeout(() => { setDimSoon(false); setDimmed(true); }, ms);
-    };
-    arm();
-    const evs = ["pointerdown", "keydown", "scroll", "input"];
-    evs.forEach((ev) => document.addEventListener(ev, arm, { capture: true, passive: true }));
-    return () => { clearTimeout(t1); clearTimeout(t2); evs.forEach((ev) => document.removeEventListener(ev, arm, { capture: true })); };
-  }, [hidden, profile.dimSec, dimmed]);
-
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); }, [toast]);
 
   // ---------- Rest timer: light up 5 seconds before the end, then sound and buzz ----------
@@ -75,13 +58,17 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     const t1 = setTimeout(() => setDimmed(false), Math.max(0, left - 5000));
     const t2 = setTimeout(() => {
       chime();
+      if (profile.restAlerts && window.Notification?.permission === "granted") {
+        try { new Notification("Spotter", { body: "Rest complete", tag: "spotter-rest" }); }
+        catch { /* Some mobile browsers support only in-app alerts. */ }
+      }
       haptic("alert");
       setFlash(Date.now());
       setRest(null);
       setToast({ title: "Rest is over", body: "Time for your next set." });
     }, Math.max(0, left));
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [rest]);
+  }, [rest, profile.restAlerts]);
 
   // ---------- Timelapse ----------
   const wRef = useRef(w);
@@ -105,6 +92,33 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     initial: w.timelapse,
     onSaved: (t) => updateActive((a) => ({ ...a, timelapse: t })),
   });
+
+  // Start fading after idle time only during a recorded rest. A tap on the
+  // overlay wakes it without activating a control behind it.
+  const busy = Boolean(picker || setMenu || exMenu || howTo || finishing || restFor || manualRest || settings);
+  const canDim = tl.on && !hidden && !busy && !tl.warning && !!rest;
+  useEffect(() => {
+    const delay = (profile.dimSec ?? 10) * 1000;
+    if (!canDim || !delay) { setDimmed(false); return; }
+    if (dimmed) return;
+    let timer;
+    const arm = () => {
+      clearTimeout(timer);
+      if (document.hidden || document.activeElement?.matches("input, textarea, select")) return;
+      // Leave room for the three-second fade and five bright seconds before the chime.
+      if (rest.endsAt - Date.now() <= delay + 8000) return;
+      timer = setTimeout(() => {
+        if (rest.endsAt - Date.now() > 8000) setDimmed(true);
+      }, delay);
+    };
+    arm();
+    const events = ["pointerdown", "pointerup", "keydown", "scroll", "focusin", "focusout", "visibilitychange"];
+    events.forEach((ev) => document.addEventListener(ev, arm, { capture: true, passive: true }));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => document.removeEventListener(ev, arm, true));
+    };
+  }, [canDim, profile.dimSec, dimmed, rest]);
 
   // ---------- Editing ----------
   const editEx = (exKey, fn) => updateActive((a) => ({ ...a, exercises: a.exercises.map((e) => (e.key === exKey ? fn(e) : e)) }));
@@ -226,12 +240,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
 
       {rest && <RestBar rest={rest} onChange={(d) => { haptic(); setRest((r) => (r ? { ...r, endsAt: r.endsAt + d * 1000, total: Math.max(1, r.total + d) } : r)); }} onSkip={() => { haptic(); setRest(null); }} />}
 
-      {dimSoon && !dimmed && !hidden && (
-        <div className="toast" role="status"><IconDim size={22} /><div><b>Dimming in 3 seconds</b><small>Tap anywhere to keep the screen on.</small></div></div>
-      )}
       {toast && !dimmed && !hidden && <div className="toast" role="status"><IconTimer size={22} /><div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
-      {dimmed && !hidden && <DimOverlay startedAt={w.startedAt} rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
+      {dimmed && canDim && <DimOverlay rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
 
       {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
       {howTo && <HowToSheet e={find(howTo)} onClose={() => setHowTo(null)} />}
@@ -313,13 +324,13 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
       {settings && (
         <Sheet title="Workout settings" onClose={() => setSettings(false)}>
           <div className="form">
-            <label>Dim the screen after
+            <label>Dim during recorded rests after
               <select value={profile.dimSec ?? 10} onChange={(e) => updateProfile({ dimSec: +e.target.value })}>
                 {[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
           </div>
-          <p className="muted small">The screen stays on during a workout so the timelapse keeps going. When it dims, it goes black to save battery; tap once to bring it back.</p>
+          <p className="muted small">While recording, the screen fades during rest. Tap to wake it, or it brightens five seconds before rest ends.</p>
         </Sheet>
       )}
 
@@ -359,14 +370,14 @@ function CameraPanel({ tl, startedAt }) {
           corner instead. It stays "visible" to the browser so the phone keeps feeding it frames. */}
       <video ref={tl.videoRef} className={(tl.facing === "user" ? "mirror" : "") + (tl.on && !peek ? " bg" : "")} playsInline muted />
       <div className="cam-top">
-        <span className="cam-date">{date}</span>
+        <span className="cam-date">{tl.on ? "● Recording" : date}</span>
         <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
       </div>
-      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? "Tap record to keep going." : "Prop your phone up where it can see you, then tap record. You'll see the picture for 5 seconds to check your angle, then it hides.")}</p>}
+      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? "Tap record to keep going." : "Recording continues after the preview hides at 5s.")}</p>}
       {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
       <div className="cam-bottom">
         <div className="cam-controls">
-          {tl.on ? <span /> : <button className="cam-hide" onClick={() => setOpen(false)}>Hide camera</button>}
+          {tl.on ? <span /> : <button className="cam-hide" onClick={() => setOpen(false)} aria-label="Hide camera">Hide</button>}
           <button className={"shutter" + (tl.on ? " live" : "")} onClick={() => { haptic(tl.on ? "tap" : "success"); tl.on ? tl.stop() : tl.start(); }}
             aria-label={tl.on ? "Stop filming" : tl.frames ? "Keep filming" : "Start filming"}>
             <span className="ticks" aria-hidden="true" />
@@ -473,18 +484,25 @@ function RestBar({ rest, onChange, onSkip }) {
   );
 }
 
-// Black screen while the phone sits on the floor. The camera keeps filming underneath.
-function DimOverlay({ startedAt, rest, current, onWake }) {
-  const now = useNow(1000);
+// A modal keeps taps and keyboard focus off the workout while it fades.
+function DimOverlay({ rest, current, onWake }) {
+  const now = useNow(250);
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   return (
-    <div className="dim" onClick={onWake} role="button" tabIndex={0} aria-label="Screen dimmed. Tap to wake" onKeyDown={onWake}>
-      {rest ? <>
+    <dialog className="dim" ref={ref} onCancel={onWake} aria-label="Rest timer">
+      <button onClick={onWake} aria-label="Screen dimmed. Tap to wake">
+        <span className="dim-recording">Recording</span>
         <span className="dim-label">Rest</span>
         <span className="dim-rest">{fmtClock(Math.max(0, rest.endsAt - now))}</span>
-      </> : <span className="dim-clock">{fmtClock(now - startedAt)}</span>}
-      {current && <span className="dim-label">{current}</span>}
-      <span className="dim-tap">Tap to wake</span>
-    </div>
+        {current && <span className="dim-label">{current}</span>}
+        <span className="dim-tap">Tap to wake</span>
+      </button>
+    </dialog>
   );
 }
 

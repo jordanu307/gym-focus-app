@@ -113,7 +113,7 @@ export default function DailyCoach({ onOpenActive }) {
   return <>
     <button className="coach-card" onClick={() => { haptic(); show(coach ? "plan" : "setup"); }}>
       <span><small>Today’s workout</small><b>{plan?.name || "Personalize your training"}</b>
-        <span>{summary || "Pick a goal and tell us how you train."}</span></span>
+        <span>{summary || "Set up your plan"}</span></span>
       <IconNext size={22} />
     </button>
     {screen === "setup" && <Setup profile={profile} close={close} review={review} />}
@@ -127,7 +127,7 @@ export default function DailyCoach({ onOpenActive }) {
       <Choices label="Any pain or injury?" options={{ no: "No", yes: "Yes" }}
         value={check.pain ? "yes" : "no"} change={key => update({ pain: key === "yes" })} />
       <h3>Where are you sore?</h3>
-      <p className="muted small">Tap sore areas. Amber shows recent training. Mint marks your picks across both views and Recovery.</p>
+      <p className="muted small">Tap sore areas. Amber shows recent training. Blue marks your picks across both views and Recovery.</p>
       <div className="rec-switch">{["Front", "Back"].map((label, i) =>
         <button key={label} aria-pressed={rear === !!i} onClick={() => flip(!!i)}>{label}</button>)}</div>
       <BodyMap rear={rear} selected={check.sore} toggle={toggle} history={recentAreas(workouts, find, stretches)} />
@@ -143,10 +143,11 @@ export default function DailyCoach({ onOpenActive }) {
         <span>Check in<small>Sleep, pulse and soreness</small></span><IconNext size={19} />
       </button>
       {!!plan.exercises.length && <WorkoutBuilder {...{ plan, profile, check, update, find }} />}
-      <h3>Why today?</h3>
+      <details open={!plan.exercises.length}><summary>Why today?</summary>
       {!!plan.exercises.length && <p>{focus} within your {check.minutes ?? profile.sessionMinutes ?? 45}-minute budget.</p>}
       {plan.reasons.map(reason => <p key={reason}>{reason}</p>)}
-      {!!plan.exercises.length && <p className="muted small">Warm up first. Choose comfortable loads, check any previous numbers before logging and skip anything that hurts. This is a planning suggestion, not a medical assessment.</p>}
+      </details>
+      {!!plan.exercises.length && <p className="muted small">Warm up first. Stop if anything hurts.</p>}
     </Screen>}
   </>;
 }

@@ -39,7 +39,7 @@ async def main():
         print("workout screen video:", v)
         await pg.screenshot(path=SHOTS / "v1-detail.png")
         await pg.click(".screen button[aria-label='Back']"); await pg.wait_for_timeout(500)
-        await pg.click(".tab >> nth=0"); await pg.wait_for_timeout(2500)
+        await pg.click(".tab >> nth=0"); await pg.locator(".cover.auto").first.scroll_into_view_if_needed(); await pg.wait_for_timeout(2500)
         fv = await pg.evaluate("(()=>{const v=document.querySelector('.cover.auto video');return v?{t:v.currentTime,paused:v.paused}:null})()")
         print("feed video autoplay:", fv)
         await pg.screenshot(path=SHOTS / "v2-feed.png")

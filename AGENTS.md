@@ -45,7 +45,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `Activity.jsx`: your records and streak
   - `Calendar.jsx`: month view of the days you trained
   - `WorkoutTab.jsx`: start a workout, routines, routine editor
-  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, screen dimming after 10 seconds, finish with grade and next-time targets
+  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
   - `ExerciseDetail.jsx`: animation, how-to cues, records, progress chart, history
   - `Profile.jsx`: you, this-week card, 12-week chart, timelapse grid, Edit profile (name, username, photo)
@@ -86,7 +86,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Design
 
-Graphite and chalk with one violet signal color (`--accent`); amber for records, green for finished sets, red only for the record button. Archivo for everything: stretched wide and heavy (`font-stretch: 125%`) for titles and big numbers, normal width for the rest. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
+White surfaces, ink type, indigo actions, coral for the second ring and a red recording indicator. See `src/paper.css`. Use normal-width Archivo and tabular numbers for timers. The weekly rings show session count and minutes or active days. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
 
 ## Data model
 
@@ -122,14 +122,22 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ## Roadmap
 
 1. Workout tracker with timelapses (v0.8)
-2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Next: props. Friends can tap to say “nice workout” (“Maya gave you props”, “12 props”).
+2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Props and comments are ready for database setup.
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
-The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
+Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables remain a future project.
+
+## Feed, review and timelapses
+
+- `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses require the NEW migration `20261215220000_workout_responses.sql`. Jordan and Claude should apply it once before deploying, then verify access as owner, friend and outsider. Do not reapply earlier migrations.
+- Settings controls record badges and optional browser rest alerts while the page is running. Grade → Read more shows component scores and next targets. Motion uses a jointed SVG rig, plus equipment-specific constraints for common lifts. Sample clips render the corresponding exercise.
+- Use `playbackFps` for photo playback, export and duration metadata. Between 32 and 240 frames play for about 8 seconds. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
 
 ## Recent changes
+
+- ChatGPT rebuilt the interface in white, added compact grade reviews, exercise illustrations, longer short clips, notifications, props and comments.
 
 - ChatGPT added exercise targets, equipment selection, time-based routines, swaps and adult training phases.
 
@@ -140,3 +148,4 @@ The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give S
 - ChatGPT added a front/back Recovery map, guided stretches, weekly pace and a time-based schedule planner.
 
 - ChatGPT added Claude’s six browser tests and setup guide, documented services and collaboration rules, and named the next social feature props.
+- ChatGPT redesigned Home, Workout and Profile, updated press feedback and limited gradual dimming to idle rests while recording.

@@ -28,6 +28,53 @@ function sideSkeleton(p, pat) {
   const off = [target[0] - ref[0], target[1] - ref[1] - (p.jump || 0) + (pat.footY && pat.anchor === "feet" ? pat.footY : 0)];
   if (pat.hipY != null) off[1] = pat.hipY - ref[1];
   for (const k in pts) pts[k] = add(pts[k], off);
+  // Contact constraints for moves whose hands, feet or bar follow a fixed path.
+  const k = p.phase;
+  const pair = (elbow,wrist) => {
+    pts.E = pts.E2 = elbow;
+    pts.W = pts.W2 = wrist;
+  };
+  if ([PATTERNS.bench, PATTERNS.dbbench, PATTERNS.incline].includes(pat)) {
+    // Side projection: arm moves out of plane, wrists remain stacked over elbows.
+    const x = pts.S[0] + 2 + k * 9;
+    const y = pts.S[1] - 50 + k * 36;
+    pair([x,y+24],[x,y]);
+    pts.A = pts.A2 = [pts.K[0]-4,GROUND-4];
+    pts.T = pts.T2 = add(pts.A,[12,0]);
+  }
+  if ([PATTERNS.squat, PATTERNS.goblet, PATTERNS.frontsquat, PATTERNS.deadlift, PATTERNS.rdl].includes(pat)) {
+    pts.T = pts.T2 = add(pts.A,[12,0]);
+    if (pat === PATTERNS.squat) {
+      pair(add(pts.S,[-12,23]),add(pts.S,[-3,2]));
+    } else if (pat === PATTERNS.goblet || pat === PATTERNS.frontsquat) {
+      pair(add(pts.S,[9,23]),add(pts.S,[11,1]));
+    } else {
+      // The bar stays close to the shins while hips travel back.
+      const x = pts.A[0]+7;
+      const dy = Math.sqrt(Math.max(0,50**2-(x-pts.S[0])**2));
+      pair([.5*(x+pts.S[0]),pts.S[1]+dy/2],[x,pts.S[1]+dy]);
+    }
+  }
+  if (pat === PATTERNS.pushup || pat === PATTERNS.plank) {
+    const plank = pat === PATTERNS.plank;
+    const sy = plank ? 105 : 81 + 33*k;
+    const angle = Math.asin((124-sy)/118);
+    const axis = [Math.cos(angle), Math.sin(angle)];
+    const point = n => [158-axis[0]*n,124-axis[1]*n];
+    pts.head = point(133); pts.S = point(118); pts.H = point(74);
+    pts.K = pts.K2 = point(36); pts.A = pts.A2 = point(0); pts.T = pts.T2 = [154,131];
+    if (plank) pair([pts.S[0],130],[pts.S[0]-24,130]);
+    else {
+      const x = 49, y = 130, dx = x-pts.S[0], dy = y-sy, d = Math.hypot(dx,dy);
+      const along = (26**2-24**2+d*d)/(2*d);
+      const bend = Math.sqrt(Math.max(0,26**2-along**2));
+      pair([pts.S[0]+(dx*along+dy*bend)/d, sy+(dy*along-dx*bend)/d],[x,y]);
+    }
+  }
+  if (pat === PATTERNS.dbrow) {
+    pts.W2 = [pts.S[0]+14,101];
+    pts.E2 = [(pts.S[0]+pts.W2[0])/2,(pts.S[1]+101)/2];
+  }
   return pts;
 }
 
@@ -72,7 +119,7 @@ function frontSkeleton(p, pat) {
 }
 
 function blend(a, b, k) {
-  const o = {};
+  const o = { phase: k };
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const va = a[key] ?? b[key], vb = b[key] ?? a[key];
     o[key] = typeof va === "number" ? va + (vb - va) * k : va;
@@ -81,7 +128,7 @@ function blend(a, b, k) {
 }
 
 const line = (p, q, w, cls, key) => <line key={key} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} strokeWidth={w} className={cls} />;
-const poly = (pts, w, cls, key) => <polyline key={key} points={pts.map((p) => p.join(",")).join(" ")} strokeWidth={w} className={cls} fill="none" />;
+
 
 // ---------- Equipment ----------
 function Barbell({ at, kind, flat }) {
@@ -160,7 +207,7 @@ function Implement({ eq, pat, s, front }) {
     if (eq === "dumbbell") return <g>{[L1, R1].map((w, i) => <g key={i} transform={`translate(${w[0]} ${w[1]})`}><line x1="-6" y1="0" x2="6" y2="0" strokeWidth="3" className="fig-bar" /><rect x="-12" y="-6" width="6" height="12" rx="2" className="fig-db" /><rect x="6" y="-6" width="6" height="12" rx="2" className="fig-db" /></g>)}</g>;
     if (eq === "kettlebell") return <g>{[L1, R1].map((w, i) => <Kettlebell key={i} at={w} />)}</g>;
     if (eq === "cable" && !(pat.props || []).some((x) => x === "widebar" || x === "cable2")) return <CableTower from={[188, pat.fromY ?? 120]} to={[L1, R1]} />;
-    if (eq === "machine" && pat.machineAt !== "none") return <g><Stack x={186} /><Lever to={R1} pivot={[R1[0] + 24, Math.max(14, R1[1] - 30)]} /></g>;
+    if (eq === "machine" && pat.machineAt !== "none") return <g><Stack x={186} /><Lever to={R1} pivot={[172,20]} /></g>;
     if (eq === "band") return <g>{[[L1, s.Al], [R1, s.Ar]].map(([w, a], i) => <Band key={i} from={w} to={[a[0], a[1] + 2]} />)}</g>;
     return null;
   }
@@ -168,7 +215,10 @@ function Implement({ eq, pat, s, front }) {
   if (eq === "barbell") return <Barbell at={at} kind="bb" />;
   if (eq === "ez") return <Barbell at={at} kind="ez" />;
   if (eq === "smith") return <Barbell at={at} kind="smith" />;
-  if (eq === "dumbbell") return <><Dumbbell at={s.W2} far /><Dumbbell at={s.W} /></>;
+  if (eq === "dumbbell") {
+    if (pat === PATTERNS.goblet) return <g transform={`translate(${s.W[0]} ${s.W[1]+6}) rotate(118)`}><Dumbbell at={[0,0]} /></g>;
+    return <>{pat !== PATTERNS.dbrow && <Dumbbell at={add(s.W2,[5,-3])} far />}<Dumbbell at={s.W} /></>;
+  }
   if (eq === "kettlebell") return <Kettlebell at={s.W} />;
   if (eq === "ball") return <circle cx={s.W[0]} cy={s.W[1] + 2} r="10" className="fig-ball" />;
   if (eq === "band") return <Band from={s.W} to={[s.A[0] + 4, GROUND - 1]} />;
@@ -189,12 +239,20 @@ function Surroundings({ pat, s, front, eq }) {
     if (props.includes("kneepads")) out.push(...["l", "r"].map((k) => <rect key={"kp" + k} x={s["K" + k][0] + (k === "l" ? -12 : 4)} y={s["K" + k][1] - 2} width="8" height="18" rx="3" className="fig-pad" />), <Stack key="st" x={186} />);
     if (props.includes("kneepad")) out.push(<rect key="knp" x="72" y={s.Kl[1] - 10} width="56" height="7" rx="3" className="fig-pad" />);
     if (props.includes("pullbar")) { const y = Math.min(s.Wl[1], s.Wr[1]) - 3; out.push(<g key="pb">{line([28, y], [172, y], 3.5, "fig-equip")}{line([30, y], [30, GROUND], 3, "fig-equip")}{line([170, y], [170, GROUND], 3, "fig-equip")}</g>); }
+    if (props.includes("widebar")) out.push(<g key="tower">
+      <Stack x={159} />{line([159,24],[159,-8],4,"fig-rail")}
+      {line([159,-8],[100,-8],4,"fig-rail")}{line([100,-8],[100,5],3,"fig-rail")}
+    </g>);
     if (props.includes("widebar")) { const y = (s.Wl[1] + s.Wr[1]) / 2; out.push(<g key="wb">{line([100, 4], [100, y], 1.5, "fig-cable")}<circle cx="100" cy="6" r="4.5" className="fig-pulley" />{line([s.Wl[0] - 16, y + 4], [s.Wl[0], y], 3, "fig-bar")}{line([s.Wl[0], y], [s.Wr[0], y], 3, "fig-bar")}{line([s.Wr[0], y], [s.Wr[0] + 16, y + 4], 3, "fig-bar")}</g>); }
     if (props.includes("cable2")) out.push(<CableTower key="c1" from={[12, pat.fromY]} to={[s.Wl]} />, <CableTower key="c2" from={[188, pat.fromY]} to={[s.Wr]} />);
     return out;
   }
   const { H, S, A, T, W } = s;
   const p = (name) => props.includes(name);
+  if (pat === PATTERNS.dbrow) out.push(<g key="support">
+    <rect x={s.W2[0]-12} y="104" width="36" height="6" rx="2" fill="#363852" />
+    {line([s.W2[0]+4,110],[s.W2[0]+4,GROUND],4,"fig-rail")}
+  </g>);
   if (p("bench")) out.push(<g key="bench"><rect x={H[0] - 62} y={H[1] + 7} width="92" height="6" rx="2" className="fig-equip-fill" />{line([H[0] - 50, H[1] + 13], [H[0] - 50, GROUND], 3, "fig-equip")}{line([H[0] + 18, H[1] + 13], [H[0] + 18, GROUND], 3, "fig-equip")}</g>);
   if (p("benchlow")) out.push(<g key="bl"><rect x={S[0] - 26} y={S[1] + 6} width="34" height="6" rx="2" className="fig-equip-fill" />{line([S[0] - 14, S[1] + 12], [S[0] - 14, GROUND], 3, "fig-equip")}</g>);
   if (p("incline")) out.push(<g key="inc">{line(add(H, [4, 9]), add(S, [-5, 9]), 6, "fig-equip")}{line(add(H, [4, 9]), [H[0] + 4, GROUND], 3, "fig-equip")}</g>);
@@ -217,49 +275,84 @@ function Surroundings({ pat, s, front, eq }) {
   if (eq === "machine" && pat.machineAt !== "none") {
     const to = pat.machineAt === "feet" ? s.A : pat.machineAt === "knees" ? s.K : pat.machineAt === "shoulders" ? s.S : W;
     out.unshift(<Stack key="stack" x={pat.machineAt === "feet" ? 182 : 20} />);
-    out.push(<Lever key="lever" to={to} pivot={[to[0] + (pat.machineAt === "feet" ? 14 : -22), Math.max(14, to[1] - 34)]} />);
+    out.push(<Lever key="lever" to={to} pivot={pat.machineAt === "feet" ? s.K : [s.H[0]-20,24]} />);
   }
   return out;
 }
 
 const EQ = { Barbell: "barbell", "EZ bar": "ez", "Smith Machine": "smith", Dumbbell: "dumbbell", Kettlebell: "kettlebell", Cable: "cable", Machine: "machine", Band: "band", "Medicine ball": "ball" };
 
-function Figure({ pat, pose, hi, eq }) {
-  const c = (part) => (hi.includes(part) ? "fig hi" : "fig");
+// Local axes follow each pair of joints so sleeves, knees, shoes and grips travel
+// with the limb. The same rig renders at rest in the picker and in motion.
+const axis = (a,b) => `translate(${a[0]} ${a[1]}) rotate(${Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI})`;
+const distance = (a,b) => Math.hypot(b[0]-a[0],b[1]-a[1]);
+function Limb({ a,b,kind }) {
+  const d = distance(a,b);
+  const [start,belly,end] = { thigh:[7,8.5,4.9], shin:[4.7,6.2,2.8], arm:[5,5.8,3.5], forearm:[3.5,4.3,2.4] }[kind];
+  const skin = kind === "arm" || kind === "forearm";
+  return <g transform={axis(a,b)}>
+    <path fill={skin ? "#bd7957" : "#2d344c"} d={`M0 ${-start} Q${d*.45} ${-belly} ${d} ${-end} A${end} ${end} 0 0 1 ${d} ${end} Q${d*.35} ${belly+2} 0 ${start} A${start} ${start} 0 0 1 0 ${-start}`} />
+    <path fill={skin ? "#edb590" : "#48526b"} d={`M0 ${1-start} Q${d*.4} ${1-belly} ${d-1} ${1-end} Q${d*.5} 1 0 1Z`} />
+    {kind === "thigh" && <path d={`M-2 -7 L${d*.68} -6 L${d*.65} 7 L-2 8 Q-12 0 -2 -7`} fill="#191f34" />}
+    {kind === "arm" && <path d="M-2 -5 Q-9 0 -2 6 L9 5 L10 -5Z" fill="var(--mc)" />}
+    {kind === "forearm" && <ellipse cx={d+1} rx="4.3" ry="3.2" fill="#cc8863" />}
+  </g>;
+}
+function Leg({ hip,knee,ankle,toe }) {
+  return <>
+    <Limb a={knee} b={ankle} kind="shin" />
+    <Limb a={hip} b={knee} kind="thigh" />
+    <g transform={axis(ankle,toe)}>
+      <path fill="#252940" d="M-4 -3 L2 -3 Q6 0 11 0 Q15 0 14 3 H-4Z" />
+      <path stroke="#888fac" strokeWidth="1.6" d="M-4 3 H13" />
+      <path stroke="white" strokeWidth="1.2" d="M3 -2 L2 0 M6 -1 L5 1" />
+    </g>
+  </>;
+}
+function Arm({ shoulder,elbow,wrist }) {
+  return <><Limb a={shoulder} b={elbow} kind="arm" /><Limb a={elbow} b={wrist} kind="forearm" /></>;
+}
+function Athlete({ hip, shoulder, head, front }) {
+  const w = front ? 17 : 9;
+  return <>
+    {line(shoulder,head,7,"athlete-neck")}
+    <g transform={axis(hip,shoulder)}>
+      <path fill="var(--mc)" d={`M-1 ${-w*.79} Q16 ${-w*.6} 33 ${-w} Q50 ${-w*1.15} 47 0 Q50 ${w*1.2} 32 ${w} Q18 ${w*.72} -1 ${w*.8}Z`} />
+      <path fill="#171936" opacity=".25" d={`M0 ${-w*.8} L42 ${-w} Q27 ${-w*.25} 0 0Z`} />
+      <path d={`M5 ${-w*.7} L5 ${w*.8}`} stroke="#fff" opacity=".6" strokeWidth="1.3" />
+    </g>
+    <g transform={axis(head,add(head,[shoulder[1]-head[1],head[0]-shoulder[0]]))}>
+      <path fill="#dd9872" d="M-8 -1 Q-8 -10 0 -9 Q8 -9 8 -2 L9 2 L7.5 3 Q7 10 2 9 Q-7 8 -8 -1" />
+      <path fill="#282336" d={front ? "M-8 1 Q-11 -10 -3 -10 Q9 -13 8 1 L5 -5 Q0 -3 -6 -5Z" : "M-6 6 Q-14 -6 -6 -10 Q-1 -13 5 -10 L10 -9 Q10 -5 6 -5 L1 -5 L0 1 L-3 1Z"} />
+      <circle cx={front ? 3 : 5} cy="0" r=".9" fill="#382735" />
+      {front ? <circle cx="-3" r=".9" fill="#382735" /> : <ellipse cx="-1.5" cy="2" rx="1.8" ry="2.4" fill="#efb18c" />}
+    </g>
+  </>;
+}
+
+function Figure({ pat, pose, eq }) {
   if (pat.view === "front") {
     const s = frontSkeleton(pose, pat);
-    return (
-      <>
-        {!pat.top && <line x1="6" x2="194" y1={GROUND} y2={GROUND} className="fig-ground" />}
-        <Surroundings pat={pat} s={s} front eq={eq} />
-        {poly([s.Hl, s.Kl, s.Al, s.Tl], 9, c("legs"))}
-        {poly([s.Hr, s.Kr, s.Ar, s.Tr], 9, c("legs"))}
-        {line(s.Hl, s.Hr, 10, c("torso"))}
-        {line(s.hip, s.neck, 15, c("torso"))}
-        {line(s.Sl, s.Sr, 10, c("torso"))}
-        <circle cx={s.head[0]} cy={s.head[1]} r={L.head} className="fig-head" />
-        {poly([s.Sl, s.El, s.Wl], 7, c("arms"))}
-        {poly([s.Sr, s.Er, s.Wr], 7, c("arms"))}
-        <Implement eq={eq} pat={pat} s={s} front />
-      </>
-    );
+    return <>
+      <Surroundings pat={pat} s={s} front eq={eq} />
+      {["l","r"].map(k => <Leg key={k} hip={s["H"+k]} knee={s["K"+k]} ankle={s["A"+k]} toe={s["T"+k]} />)}
+      <Athlete hip={s.hip} shoulder={add(s.neck,[0,5])} head={s.head} front />
+      {["l","r"].map(k => <Arm key={k} shoulder={s["S"+k]} elbow={s["E"+k]} wrist={s["W"+k]} />)}
+      <Implement eq={eq} pat={pat} s={s} front />
+    </>;
   }
-  const s = sideSkeleton(pose, pat);
-  return (
-    <>
-      <line x1="6" x2="194" y1={GROUND} y2={GROUND} className="fig-ground" />
-      <Surroundings pat={pat} s={s} eq={eq} />
-      <g className="far">
-        {poly([s.H, s.K2, s.A2, s.T2], 8, c("legs"))}
-        {poly([s.S, s.E2, s.W2], 6, c("arms"))}
-      </g>
-      {poly([s.H, s.K, s.A, s.T], 9, c("legs"))}
-      {line(s.H, s.S, 13, c("torso"))}
-      <circle cx={s.head[0]} cy={s.head[1]} r={L.head} className="fig-head" />
-      {poly([s.S, s.E, s.W], 7, c("arms"))}
-      <Implement eq={eq} pat={pat} s={s} />
-    </>
-  );
+  const s = sideSkeleton(pose,pat);
+  return <>
+    <Surroundings pat={pat} s={s} eq={eq} />
+    <g transform="translate(4 -2)" className="far-side">
+      <Leg hip={s.H} knee={s.K2} ankle={s.A2} toe={s.T2} />
+      <Arm shoulder={s.S} elbow={s.E2} wrist={s.W2} />
+    </g>
+    <Leg hip={s.H} knee={s.K} ankle={s.A} toe={s.T} />
+    <Athlete hip={s.H} shoulder={s.S} head={s.head} />
+    <Arm shoulder={s.S} elbow={s.E} wrist={s.W} />
+    <Implement eq={eq} pat={pat} s={s} />
+  </>;
 }
 
 function frameBox(pat, pad = 22) {
@@ -268,6 +361,9 @@ function frameBox(pat, pad = 22) {
     const s = pat.view === "front" ? frontSkeleton(blend(pat.a, pat.b, k), pat) : sideSkeleton(blend(pat.a, pat.b, k), pat);
     for (const p of Object.values(s)) { xs.push(p[0]); ys.push(p[1]); }
   }
+  if (pat.from) { xs.push(pat.from[0]); ys.push(4); }
+  if (pat.props?.includes("widebar")) { ys.push(-8); xs.push(170); }
+  if (pat.machineAt || pat === PATTERNS.chestpress || pat === PATTERNS.dbpress) { xs.push(9,197); ys.push(8); }
   if (pat.view === "front" && !pat.top) { xs.push(60, 140); }
   let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(pat.top ? 0 : GROUND + 4, Math.max(...ys) + pad);
   const w = x1 - x0, h = y1 - y0, side = Math.max(w, h);
@@ -283,10 +379,10 @@ export function useMotionPattern(e) {
   }, [e]);
 }
 
-export function Pose({ e, k = 0.65 }) {
-  const { pat, thumbBox, hi, eq } = useMotionPattern(e);
+export function Pose({ e, k = 0.65, wide = false }) {
+  const { pat, thumbBox, box, hi, eq } = useMotionPattern(e);
   return (
-    <svg viewBox={thumbBox} className="motion still" aria-hidden="true">
+    <svg viewBox={wide ? box : thumbBox} className="motion still" aria-hidden="true">
       <Figure pat={pat} pose={blend(pat.a, pat.b, ease(k))} hi={hi} eq={eq} />
     </svg>
   );
@@ -294,17 +390,20 @@ export function Pose({ e, k = 0.65 }) {
 
 export default function Motion({ e, label }) {
   const { pat, box, hi, eq } = useMotionPattern(e);
+  const [paused, pause] = useState(false);
+  const phase = useRef(0);
   const ref = useRef(null);
   const [k, setK] = useState(0.5);
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setK(0.65); return; }
+    if (paused || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let raf, visible = true;
-    const t0 = performance.now();
+    const t0 = performance.now() - phase.current*3500;
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; });
     if (ref.current) io.observe(ref.current);
     const tick = (t) => {
       if (visible) {
-        const ph = ((t - t0) / 2400) % 1;
+        const ph = ((t - t0) / 3500) % 1;
+        phase.current = ph;
         const x = ph < 0.5 ? Math.min(1, Math.max(0, (ph - 0.06) / 0.38)) : Math.min(1, Math.max(0, (1 - ph - 0.06) / 0.38));
         setK(ease(x));
       }
@@ -312,11 +411,14 @@ export default function Motion({ e, label }) {
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
-  }, [pat]);
+  }, [pat, paused]);
   return (
+    <>
     <svg ref={ref} viewBox={box} className="motion" role="img" aria-label={label || `How to do ${e.name}`}>
       <Figure pat={pat} pose={blend(pat.a, pat.b, k)} hi={hi} eq={eq} />
     </svg>
+    <button className="motion-toggle" aria-pressed={paused} onClick={() => pause(!paused)}>{paused ? "Play" : "Pause"}</button>
+    </>
   );
 }
 

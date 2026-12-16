@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Screen } from "./Sheet.jsx";
 // The workout grade: a ring with the letter, a one-line summary, and (in full) each part, what would
 // raise it the most, and concrete targets for next time.
 import { summaryFor } from "../lib/grade.js";
@@ -18,16 +20,32 @@ export function GradeRing({ g, size = 96 }) {
 
 // brief: just the ring and summary (for a friend's workout, whose tips are theirs, not yours).
 export default function Grade({ g, full = false, find, brief = false }) {
+  const [more, show] = useState(false);
+  const focus = g.parts.find(p => p.id === "focus");
+  const prompts = {
+    rest: "Match rest to the lift.",
+    progress: "Check your last working sets.",
+    effort: "Review your working weights.",
+    completion: "Plan fewer sets or leave more time.",
+    focus: "Keep breaks close to your timer.",
+  };
+  const tips = [...new Set(g.tips.map(t => prompts[t.part]).filter(Boolean))].slice(0, 2);
   return (
     <div className="grade-card">
       <div className="grade">
-        <GradeRing g={g} />
+        <GradeRing g={g} size={78} />
         <div className="grade-text">
-          <b>{summaryFor(g.score)}</b>
-          <p>{g.score} out of 100.{brief ? "" : " Harder sets, good rest and beating last time raise it."}</p>
+          <b>{g.score} / 100</b>
+          <p>{g.workSets} working {g.workSets === 1 ? "set" : "sets"}{focus && " · Focus " + focus.score + "%"}</p>
         </div>
       </div>
-      {full && (
+      {!brief && <>
+        <ul className="short-tips">{tips.map(t => <li key={t}>{t}</li>)}</ul>
+        <button className="read-grade" onClick={() => show(true)}>Read more <span>Grade &amp; next targets →</span></button>
+      </>}
+      {more && <Screen className="feedback" title="Workout review" onBack={() => show(false)}>
+        <div className="grade"><GradeRing g={g} /><b>{summaryFor(g.score)}</b></div>
+      {g.parts.length > 0 && (
         <ul className="grade-rows">
           {g.parts.map((p) => (
             <li key={p.id}>
@@ -48,6 +66,7 @@ export default function Grade({ g, full = false, find, brief = false }) {
           {g.next.map((n) => <li key={n.exId}><span>{fullName(find(n.exId))}</span><b>{n.text}</b>{n.increase != null && <small className="target-reason">{n.why}</small>}</li>)}
         </ul>
       </>}
+      </Screen>}
     </div>
   );
 }

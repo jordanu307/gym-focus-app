@@ -47,7 +47,7 @@ export default function Profile({ nav }) {
         <button className="round-btn" onClick={nav.settings} aria-label="Settings"><IconSettings size={22} /></button>
       </header>
 
-      <div className="me">
+      <div className="profile-summary">
         <Avatar name={name} photo={profile.photo} size={88} />
         <div className="me-right">
           <div className="me-name">
@@ -71,8 +71,8 @@ export default function Profile({ nav }) {
       {requests > 0 && <button className="request-banner" onClick={nav.friends}><b>{requests} friend request{requests === 1 ? "" : "s"}</b><span>See</span></button>}
 
       <div className="icon-tabs" role="tablist">
-        <button role="tab" aria-selected={view === "stats"} aria-label="Stats" className={view === "stats" ? "on" : ""} onClick={() => setView("stats")}><IconTrend size={24} /></button>
-        <button role="tab" aria-selected={view === "grid"} aria-label="Timelapses" className={view === "grid" ? "on" : ""} onClick={() => setView("grid")}>{view === "grid" ? <IconGridFill size={24} /> : <IconGrid size={24} />}</button>
+        <button role="tab" aria-selected={view === "stats"} aria-label="Stats" className={view === "stats" ? "on" : ""} onClick={() => { if (view !== "stats") haptic(); setView("stats"); }}><IconTrend size={19} />Stats</button>
+        <button role="tab" aria-selected={view === "grid"} aria-label="Timelapses" className={view === "grid" ? "on" : ""} onClick={() => { if (view !== "grid") haptic(); setView("grid"); }}>{view === "grid" ? <IconGridFill size={18} /> : <IconGrid size={18} />}Timelapses</button>
       </div>
 
       {used.length > 0 && (

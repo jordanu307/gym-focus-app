@@ -15,6 +15,7 @@ export default function Settings({ onBack }) {
   const { profile, workouts } = useStore();
   const [est, setEst] = useState(null);
   const [persisted, setPersisted] = useState(null);
+  const [alerts, setAlerts] = useState("");
   const [busy, setBusy] = useState("");
 
   const refresh = () => {
@@ -55,7 +56,7 @@ export default function Settings({ onBack }) {
         <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
         <Choice label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.suggestRest !== false} onClick={() => { haptic(); updateProfile({ suggestRest: profile.suggestRest === false }); }}>
-          <span>Suggested rest times<small>Each exercise starts with a research-based rest: about 3 min for heavy squats, 1:15 for curls.</small></span>
+          <span>Suggested rest times<small>Adjust rest by exercise.</small></span>
           <span className={"switch" + (profile.suggestRest !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
         {profile.suggestRest === false && <Choice label="Rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />}
@@ -66,9 +67,30 @@ export default function Settings({ onBack }) {
         )}
       </div>
 
+      <h2 className="list-title">Notifications</h2>
+      <div className="set-group">
+        <button className="set-row" role="switch" aria-checked={!!profile.restAlerts} onClick={async () => {
+          setAlerts("");
+          if (profile.restAlerts) return updateProfile({ restAlerts: false });
+          try {
+            if (!("Notification" in window) || !Notification.requestPermission) throw Error();
+            if (await Notification.requestPermission() === "granted") updateProfile({ restAlerts: true });
+            else setAlerts("Allow notifications in your browser settings to use alerts.");
+          } catch { setAlerts("Browser alerts unavailable. In-app alerts still work."); }
+        }}>
+          <span>Rest timer alerts<small>Browser notifications while Spotter is open.</small></span>
+          <span className={"switch" + (profile.restAlerts ? " on" : "")} aria-hidden="true"><i /></span>
+        </button>
+        {alerts && <p className="small pad" role="status">{alerts}</p>}
+        <button className="set-row" role="switch" aria-checked={profile.recordAlerts !== false}
+          onClick={() => updateProfile({ recordAlerts: profile.recordAlerts === false })}>
+          <span>New record badge<small>Show a dot on Activity.</small></span>
+          <span className={"switch" + (profile.recordAlerts !== false ? " on" : "")} aria-hidden="true"><i /></span>
+        </button>
+      </div>
       <h2 className="list-title">Camera and screen</h2>
       <div className="set-group">
-        <Choice label="Dim the screen after" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
+        <Choice label="Dim during recorded rests after" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.haptics !== false} onClick={() => { updateProfile({ haptics: profile.haptics === false }); haptic(); }}>
           <span>Haptics and sounds<small>Taps you can feel, and a chime when rest is over.</small></span>
           <span className={"switch" + (profile.haptics !== false ? " on" : "")} aria-hidden="true"><i /></span>
@@ -85,7 +107,7 @@ export default function Settings({ onBack }) {
         <p className="muted small">{persisted ? <><IconCheck size={14} /> Protected: the browser won't clear your timelapses to save space.</> : "Film once to ask the browser to keep your timelapses when space runs low."}</p>
         <button className="btn panel danger wide" onClick={clear}>Clear old timelapses</button>
         {busy && <p className="small accent-text">{busy}</p>}
-        <p className="muted small">Each timelapse is a short video saved on this phone, usually a few MB. Clearing deletes the ones older than 90 days and keeps one cover picture per workout. Save videos you love to Photos first.</p>
+        <p className="muted small">Clearing keeps covers only. Save favorite videos first.</p>
       </div>
 
       <h2 className="list-title">Your data</h2>

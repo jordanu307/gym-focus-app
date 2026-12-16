@@ -1,5 +1,8 @@
+import { useBoard } from "./Leaderboard.jsx";
+import Responses from "../components/Responses.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
 import { useEffect, useMemo } from "react";
+import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
@@ -10,10 +13,20 @@ import AutoPlayer from "../components/AutoPlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
 import WeeklyPace from "../components/WeeklyPace.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { BoardRows, useBoard } from "./Leaderboard.jsx";
+
 import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, Logo } from "../components/icons.jsx";
 
-const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function Metric({ label, value, caption, fraction, time }) {
+  return <span className={"metric" + (time ? " minutes" : "")}>
+    <svg viewBox="0 0 72 72" aria-hidden="true">
+      <circle cx="36" cy="36" r="31" />
+      <circle cx="36" cy="36" r="31" pathLength="100" strokeDasharray={Math.min(100, 100 * fraction) + " 100"} />
+    </svg>
+    <b>{value}</b><strong>{label}</strong><small>{caption}</small>
+  </span>;
+}
 
 // Your week, the leaderboard, and a feed of your workouts and your friends' workouts, newest first.
 export default function Home({ nav, onStart, onOpenActive }) {
@@ -29,35 +42,45 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const start = weekStart(Date.now());
   const trained = new Set(workouts.filter((w) => w.startedAt >= start).map((w) => new Date(w.startedAt).getDay()));
   const today = new Date().getDay();
-  const weekCount = workouts.filter((w) => w.startedAt >= start).length;
+  const week = workouts.filter((w) => w.startedAt >= start);
+  const weekCount = week.length;
+  const duration = week.reduce((sum, w) => sum + workoutMs(w), 0);
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
-  const { rows, unit } = useBoard("grade");
+  const minutes = Math.floor(duration / 60000);
+  const { rows } = useBoard("grade");
 
   return (
-    <section className="page">
+    <section className="page home">
       <header className="top">
         <Logo />
         <div className="pill-group">
           <button onClick={nav.calendar} aria-label="Calendar"><IconCalendar size={22} /></button>
           <span className="sep" aria-hidden="true" />
           <button onClick={nav.activity} aria-label={`Activity${newRecords ? `, ${newRecords} new records` : ""}`}>
-            <IconBell size={22} />{newRecords > 0 && <i className="badge-dot" aria-hidden="true" />}
+            <IconBell size={22} />{profile.recordAlerts !== false && newRecords > 0 && <i className="badge-dot" aria-hidden="true" />}
           </button>
         </div>
       </header>
 
-      <div className="week-strip" aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts`}>
-        <div className="week-strip-head">
-          <b>This week</b>
-          <span className={weekCount >= profile.weekGoal ? "goal met" : "goal"}>{weekCount} of {profile.weekGoal} workouts</span>
-        </div>
+      <div className="week-strip">
+        <h1>This week</h1>
+        <button className="week-summary" onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. Open calendar`}>
+          <Metric label="Workouts" value={weekCount} caption={`Goal · ${profile.weekGoal}`} fraction={weekCount / profile.weekGoal} />
+          <Metric time label={profile.weekMinutes ? "Minutes" : "Days active"} value={profile.weekMinutes ? minutes : trained.size}
+            caption={profile.weekMinutes ? `Goal · ${profile.weekMinutes}` : `${minutes} min trained`}
+            fraction={profile.weekMinutes ? minutes / profile.weekMinutes : trained.size / 7} />
+        </button>
         <ol>
-          {LETTERS.map((l, i) => (
-            <li key={i} className={(trained.has(i) ? "hit" : "") + (i === today ? " today" : "") + (i > today ? " later" : "")}>
-              <span>{l}</span>
-              <i>{trained.has(i) && <IconCheck size={14} />}</i>
-            </li>
-          ))}
+          {DAYS.map((day, i) => {
+            const date = new Date(start);
+            date.setDate(date.getDate() + i);
+            return (
+              <li key={day} aria-current={i === today ? "date" : undefined}>
+                <span>{day}</span>
+                {trained.has(i) ? <b aria-label="Workout logged"><IconCheck size={16} /></b> : <i>{date.getDate()}</i>}
+              </li>
+            );
+          })}
         </ol>
         <WeeklyPace profile={profile} workouts={workouts} />
       </div>
@@ -65,20 +88,22 @@ export default function Home({ nav, onStart, onOpenActive }) {
       <DailyCoach onOpenActive={onOpenActive} />
 
       {(workouts.length > 0 || social.friends.length > 0) && (
-        <button className="lb-card" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={nav.leaderboard}>
-          <div className="card-head"><b className="card-title">Leaderboard</b><span className="muted small">By grade <IconNext size={14} /></span></div>
-          <BoardRows rows={rows} metric="grade" unit={unit} limit={3} />
+        <button className="lb-card" onClick={nav.leaderboard}>
+          <div className="card-head"><b className="card-title"><IconTrophyFill size={17} /> Leaderboard</b><span className="muted small">By grade <IconNext size={14} /></span></div>
+          {rows.length > 1 && <div className="podium-line">{rows.slice(0,3).map((row,i) =>
+            <span key={row.id}>{i + 1} · {row.me ? "You" : row.name}</span>)}</div>}
+
         </button>
       )}
 
       {!feed.length ? (
         <div className="empty-hero">
           <h2 className="display-md">No workouts yet</h2>
-          <p className="muted">Log your sets, prop your phone up, and your workout shows up here with a timelapse and a grade.</p>
-          <button className="btn accent" onClick={onStart}><IconPlus size={20} /> Start a workout</button>
+          <p className="muted">Log your first set to get started. You can film a timelapse as you go.</p>
+          <button className="btn accent" onClick={() => { haptic(); onStart(); }}><IconPlus size={20} /> Start a workout</button>
         </div>
       ) : (
-        <div className="rule-label"><span>{social.friends.length ? "Feed" : "Your workouts"}</span></div>
+        <h2 className="section-title">{social.friends.length ? "Recent activity" : "Your workouts"}</h2>
       )}
 
       <div className="feed">
@@ -114,6 +139,7 @@ function Post({ w, profile, workouts, onOpen, onExercise }) {
         </dl>
       </button>
       {w.timelapse?.frames > 0 && <AutoPlayer w={w} />}
+      <Responses w={w} />
       <ul className="post-ex">
         {w.exercises.slice(0, 3).map((ex) => (
           <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></button></li>
@@ -148,6 +174,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
         </dl>
       </button>
       {w.video && <RemoteClip path={w.video} />}
+      <Responses w={w} />
       <ul className="post-ex">
         {w.exercises.slice(0, 3).map((ex) => (
           <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={find(ex.exId)} size={40} /><span>{ex.sets.length} {ex.sets.length === 1 ? "set" : "sets"} {fullName(find(ex.exId))}</span></button></li>
