@@ -6,11 +6,17 @@ import "./form-demo.css";
 
 export default function FormDemo({ e }) {
   const film = filmFor(e);
-  if (film) return <Player key={e.id} e={e} film={film} />;
-  return <div className={"how mc-" + e.muscle}>
+  const [diagram, toggle] = useState(false);
+  if (film && !diagram) return <>
+    <Player key={e.id} e={e} film={film} />
+    <button className="text-btn" onClick={() => toggle(true)}>View illustrated movement</button>
+  </>;
+  return <>
+    {film && <button className="text-btn" onClick={() => toggle(false)}>Back to video</button>}
+    <div className={"how mc-" + e.muscle}>
     <span className="diagram-label">Movement sketch · variation may differ</span>
     <Motion key={e.id} e={e} label={`General movement sketch for ${e.name}`} />
-  </div>;
+  </div></>;
 }
 
 function Player({ e, film }) {

@@ -2,7 +2,7 @@
 // better-run session: more sets close to your limit, good rest, beating last time, finishing what
 // you planned, and no long phone breaks. What each part rests on:
 //   Effort:    sets taken close to failure build more muscle (Robinson et al. 2024); more hard sets help,
-//              with diminishing returns (Pelland et al. 2024). A set counts fully when it's within
+//              volume is reported separately from effort. A set counts fully when it's within
 //              about 8% of your best estimated 1-rep max on that exercise.
 //   Rest:      compared with the suggested rest for each exercise (see rest.js: ACSM 2009; Singer 2024).
 //   Progress:  progressive overload; ACSM suggests adding 2 to 10% load once you beat your target reps.
@@ -109,7 +109,7 @@ export function nextTargets(w, find) {
 export function gradeWorkout(w, history, find, profile) {
   const parts = [];
   const tips = [];
-  const others = history.filter((h) => h.id !== w.id);
+  const others = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt);
   const all = [...others, w];
   const work = w.exercises.reduce((n, ex) => n + ex.sets.filter(isWork).length, 0);
 
@@ -125,13 +125,12 @@ export function gradeWorkout(w, history, find, profile) {
       if (f < 0.5) { easy++; easyEx[ex.exId] = (easyEx[ex.exId] || 0) + 1; }
     }
   }
-  const effort = 1 - Math.exp(-hard / 7.5);
-  parts.push({ id: "effort", label: "Effort", score: effort, detail: `${hard.toFixed(1)} hard sets out of ${work}` });
+  const effort = work ? hard / work : 0;
+  parts.push({ id: "effort", label: "Effort", score: effort, detail: `${+hard.toFixed(1)} of ${work} set credits · relative to your best logged sets` });
   if (easy >= 2) {
     const ex = Object.entries(easyEx).sort((a, b) => b[1] - a[1])[0][0];
-    tips.push({ part: "effort", text: `${easy} ${easy === 1 ? "set was" : "sets were"} well under your best, most on ${find(ex).name}. Take working sets to about 1 or 2 reps short of failure.` });
-  } else if (work < 12) {
-    tips.push({ part: "effort", text: `Only ${work} working ${work === 1 ? "set" : "sets"}. Add a set or two to your main lifts; around 15 hard sets makes a full session.` });
+    tips.push({ part: "effort", text: `${easy} ${easy === 1 ? "set was" : "sets were"} well under your best, most on ${find(ex).name}. Check whether these were warm-ups or intentionally lighter sets.` });
+
   }
 
   // Rest, against each exercise's suggested rest.
@@ -162,7 +161,7 @@ export function gradeWorkout(w, history, find, profile) {
     const s = cmp.reduce((n, c) => n + (c.ratio >= 1.005 ? 1 : c.ratio >= 0.995 ? 0.8 : c.ratio >= 0.95 ? 0.6 : 0.35), 0) / cmp.length;
     const up = cmp.filter((c) => c.ratio >= 1.005).length;
     parts.push({ id: "progress", label: "Progress", score: s, detail: `Beat last time on ${up} of ${cmp.length}` });
-    if (up < cmp.length) tips.push({ part: "progress", text: `Beat last time on more lifts: one more rep or a little more weight counts. Your targets are below.` });
+    if (up < cmp.length) tips.push({ part: "progress", text: `Beat last time on more lifts: one more rep or a little more weight counts. Review your next targets.` });
   }
 
   // Completion
@@ -179,7 +178,7 @@ export function gradeWorkout(w, history, find, profile) {
     const perHour = work / Math.max(0.25, workoutMs(w) / 3600e3);
     const f = Math.max(0, Math.min(1, 1 - breaks * 0.18 - (perHour < 10 ? (10 - perHour) * 0.05 : 0)));
     parts.push({ id: "focus", label: "Focus", score: f, detail: breaks ? `${breaks} ${breaks === 1 ? "break" : "breaks"} over 5 minutes` : `${Math.round(perHour)} sets an hour, no long breaks` });
-    if (breaks) tips.push({ part: "focus", text: `${breaks} ${breaks === 1 ? "break" : "breaks"} over 5 minutes. Leave the phone face down; Spotter dims the screen and wakes you for the next set.` });
+    if (breaks) tips.push({ part: "focus", text: `${breaks} ${breaks === 1 ? "break" : "breaks"} over 5 minutes. These are gaps between logged sets, including time waiting for equipment.` });
   }
 
   const total = parts.reduce((n, p) => n + WEIGHTS[p.id], 0);
@@ -189,7 +188,7 @@ export function gradeWorkout(w, history, find, profile) {
   const restAvg = gaps.length ? gaps.reduce((n, g) => n + g.sec, 0) / gaps.length : null;
   return {
     score, letter: letterFor(score), workSets: work, hardSets: Math.round(hard * 10) / 10, restAvg,
-    parts: parts.map((p) => ({ ...p, score: Math.round(p.score * 100), gain: gain[p.id] })),
+    parts: parts.map((p) => ({ ...p, weight: WEIGHTS[p.id] / total, score: Math.round(p.score * 100), gain: gain[p.id] })),
     tips: tips.filter(t => !profile?.coach || !["progress", "effort"].includes(t.part)).map((t) => ({ ...t, gain: gain[t.part] || 0 })).filter((t) => t.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3),
     next: profile?.coach ? [...new Set(w.exercises.filter(x => x.sets.some(isWork)).map(x => x.exId))]
       .map(id => exerciseTarget(find(id), [w, ...history.filter(x => x.id !== w.id && x.endedAt <= w.startedAt)], profile, w.endedAt))

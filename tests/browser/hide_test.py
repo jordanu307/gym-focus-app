@@ -11,6 +11,7 @@ async def main():
         await pg.goto(PREVIEW_URL); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.click(".tab >> nth=1"); await pg.click("text=Start empty workout"); await pg.wait_for_timeout(800)
         await pg.screenshot(path=SHOTS / "h1-before.png")
+        await pg.get_by_role("button", name="Preview camera").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(2000)
         await pg.screenshot(path=SHOTS / "h1b-peek.png")
         print("picture showing during the 5 s check:", await pg.evaluate("!document.querySelector('video').classList.contains('bg')"))

@@ -30,6 +30,7 @@ async def main():
         await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(300)
         await pg.click(".ex-chips .chip >> nth=0"); await pg.wait_for_timeout(500); await shot(pg,"06b-rest-sheet")
         await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(300)
+        await pg.get_by_role("button", name="Preview camera").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(3500); await shot(pg,"07-filming")
         await pg.click("button[aria-label='Complete set 1'] >> nth=0"); await pg.wait_for_timeout(300)
         await pg.click("button[aria-label='Complete set 2'] >> nth=0"); await pg.wait_for_timeout(300)

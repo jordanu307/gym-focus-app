@@ -2,6 +2,7 @@ import { useState } from "react";
 import { gearFor, gearLabels, trainingPhase } from "../lib/stats.js";
 import { fullName } from "../data/exercises.js";
 import { haptic } from "../lib/haptics.js";
+import { HowToSheet } from "./HowTo.jsx";
 import Thumb from "./Thumb.jsx";
 import Sheet from "./Sheet.jsx";
 
@@ -21,8 +22,9 @@ export function Equipment({ draft, set }) {
 }
 
 export function WorkoutBuilder({ plan, profile, check, update, find }) {
+  const [demo, setDemo] = useState(null);
   const [swap, setSwap] = useState(null);
-  const { exercises, estimate, canRefresh } = plan;
+  const { exercises, canRefresh } = plan;
   const phase = trainingPhase(profile.coach);
   const selected = exercises.find(x => x.exId === swap);
   const replace = id => {
@@ -45,24 +47,21 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
       }}>Refresh workout</button>
     </div>
     <p className="small muted" aria-live="polite">{phase === "cut" ? "Cut · " : phase === "bulk" ? "Bulk · " : ""}
-      ≈ {estimate} min with warm-up and rests</p>
+      Includes warm-up, setup and rest.</p>
     {exercises.map(({ exId, sets, target, alternatives }) => <div className="coach-move" key={exId}>
       <div className="move-line">
-        <Thumb e={find(exId)} />
+        <button aria-label={"Show " + fullName(find(exId))} onClick={() => setDemo(find(exId))}><Thumb e={find(exId)} /></button>
         <div><strong>{fullName(find(exId))}</strong>
           <span>{sets.length} {sets.length === 1 ? "set" : "sets"} · {target.text}</span>
         </div>
         {!!alternatives.length && <button className="text-btn" aria-label={"Swap " + fullName(find(exId))}
           onClick={() => setSwap(exId)}>Swap</button>}
       </div>
-      {target.increase && <p className="ready">{target.why}</p>}
+      <details><summary>{find(exId).target} · Why this target?</summary>
+        <p>{target.why}</p><p>{profile.coach.experience === "new" ? "One set while starting out." : "Set count follows your goal, time and recovery check."} Rest up to your selected timer between sets.</p>
+      </details>
     </div>)}
-    <details>
-      <summary>How to progress</summary>
-      {exercises.map(({ exId, target }) => <p className="small" key={exId}>
-        <b>{find(exId).name}</b> · {target.why}
-      </p>)}
-    </details>
+    {demo && <HowToSheet e={demo} onClose={() => setDemo(null)} />}
     {selected && <Sheet title="Swap exercise" onClose={() => setSwap(null)}>
       <p className="small muted">Replacing {fullName(find(swap))}. Your time, equipment and recovery checks still apply.</p>
       {selected.alternatives.map(id => <button key={id} className="row-btn" onClick={() => replace(id)}>

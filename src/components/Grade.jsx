@@ -21,6 +21,7 @@ export function GradeRing({ g, size = 96 }) {
 // brief: just the ring and summary (for a friend's workout, whose tips are theirs, not yours).
 export default function Grade({ g, full = false, find, brief = false }) {
   const [more, show] = useState(false);
+  const [next, setNext] = useState(false);
   const focus = g.parts.find(p => p.id === "focus");
   const prompts = {
     rest: "Match rest to the lift.",
@@ -40,16 +41,22 @@ export default function Grade({ g, full = false, find, brief = false }) {
         </div>
       </div>
       {!brief && <>
-        <ul className="short-tips">{tips.map(t => <li key={t}>{t}</li>)}</ul>
+        {!!tips.length && <ul className="short-tips">{tips.map(t => <li key={t}>{t}</li>)}</ul>}
         <button className="read-grade" onClick={() => show(true)}>Read more <span>Grade &amp; next targets →</span></button>
       </>}
+      {!brief && find && !!g.next?.length && <button className="next-page" onClick={() => setNext(true)}>For next time <span>→</span></button>}
+      {next && <Screen title="For next time" className="feedback" onBack={() => setNext(false)}>
+        <p className="muted">Based on the sets you logged. Adjust for comfort and form.</p>
+        <ul className="next-list">{g.next.map((n,i) => <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b><small className="target-reason">{n.why}</small></li>)}</ul>
+      </Screen>}
       {more && <Screen className="feedback" title="Workout review" onBack={() => show(false)}>
         <div className="grade"><GradeRing g={g} /><b>{summaryFor(g.score)}</b></div>
+      <p className="muted">Percentages show each category’s weight. Scores are out of 100.</p>
       {g.parts.length > 0 && (
         <ul className="grade-rows">
           {g.parts.map((p) => (
             <li key={p.id}>
-              <span>{p.label}</span><b>{p.score}</b>
+              <span>{p.label} · {Math.round(p.weight*100)}%</span><b>{p.score}</b>
               <span className="bar"><i style={{ width: `${p.score}%` }} /></span>
               <small>{p.detail}</small>
             </li>

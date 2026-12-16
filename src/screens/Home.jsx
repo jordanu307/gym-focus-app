@@ -1,7 +1,8 @@
 import { useBoard } from "./Leaderboard.jsx";
 import Responses from "../components/Responses.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
-import { useEffect, useMemo } from "react";
+import { Screen } from "../components/Sheet.jsx";
+import { useEffect, useMemo, useState } from "react";
 import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
@@ -46,6 +47,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const weekCount = week.length;
   const duration = week.reduce((sum, w) => sum + workoutMs(w), 0);
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
+  const [timeView, showTime] = useState(false);
   const minutes = Math.floor(duration / 60000);
   const { rows } = useBoard("grade");
 
@@ -64,12 +66,24 @@ export default function Home({ nav, onStart, onOpenActive }) {
 
       <div className="week-strip">
         <h1>This week</h1>
-        <button className="week-summary" onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. Open calendar`}>
+        <div className="week-summary">
+        <button onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. Open calendar`}>
           <Metric label="Workouts" value={weekCount} caption={`Goal · ${profile.weekGoal}`} fraction={weekCount / profile.weekGoal} />
-          <Metric time label={profile.weekMinutes ? "Minutes" : "Days active"} value={profile.weekMinutes ? minutes : trained.size}
-            caption={profile.weekMinutes ? `Goal · ${profile.weekMinutes}` : `${minutes} min trained`}
-            fraction={profile.weekMinutes ? minutes / profile.weekMinutes : trained.size / 7} />
         </button>
+        <button onClick={() => showTime(true)}>
+          <Metric time label="Minutes" value={minutes}
+            caption={profile.weekMinutes ? `Goal · ${profile.weekMinutes}` : `Plan · ${(profile.sessionMinutes || 45)*profile.weekGoal} min`}
+            fraction={profile.weekMinutes ? minutes / profile.weekMinutes : minutes / ((profile.sessionMinutes || 45)*profile.weekGoal)} />
+        </button></div>
+        {timeView && <Screen title="Training time" onBack={() => showTime(false)}>
+          <h2 className="display-lg">{minutes} min this week</h2>
+          <p className="muted">{profile.weekMinutes ? Math.max(0,profile.weekMinutes-minutes) + " min left to goal" : "Time from start to finish, including rests."}</p>
+          {DAYS.map((day,i) => {
+            const ms = week.filter(w => new Date(w.startedAt).getDay() === i).reduce((n,w) => n + workoutMs(w),0);
+            return <div className="day-time" key={day}><b>{day}</b><progress max={duration || 1} value={ms} />{Math.floor(ms/60000)} min</div>;
+          })}
+          {week.map(w => <button key={w.id} className="set-row" onClick={() => nav.workout(w.id)}>{w.title}<b>{fmtDuration(workoutMs(w))} →</b></button>)}
+        </Screen>}
         <ol>
           {DAYS.map((day, i) => {
             const date = new Date(start);

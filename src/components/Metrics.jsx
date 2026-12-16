@@ -23,6 +23,13 @@ export default function Metrics({ fields, errors, change, gym }) {
       {input("weight", "Weight (" + mass + ")")}
       {us ? <>{input("feet", "Height (ft)", true)}{input("inches", "Height (in)")}</> : input("height", "Height (cm)")}
     </div>
+    <label className="set-row">Gender
+      <select value={fields.gender || ""} onChange={event => change({...fields, gender: event.target.value})}>
+        <option value="">Prefer not to say</option><option value="female">Female</option>
+        <option value="male">Male</option><option value="other">Another gender</option>
+      </select>
+    </label>
+    <small className="muted">Changes the illustrated athlete only. Videos show the original lifter.</small>
     <details>
     <summary>Check space and equipment{(errors.space || errors.capacity) && " · Check values"}</summary>
     <p className="muted small">If you have less clear floor length than your height, we’ll skip floor exercises.</p>

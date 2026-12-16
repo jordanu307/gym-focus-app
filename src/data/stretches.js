@@ -67,7 +67,7 @@ export function buildRoutine(selected) {
     const move = stretches[id];
     return Array.from({ length: move.repeats || 1 }, (_, i) =>
       (move.both ? ["Both sides"] : ["Left", "Right"]).map(side => ({
-        ...move, side, round: i + 1,
+        ...move, id, side, round: i + 1,
       }))).flat();
   });
 }

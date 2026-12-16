@@ -37,7 +37,7 @@ with sync_playwright() as p:
     for path in paths:
         ok = page.evaluate("""name => new Promise(resolve => {
           const v = document.createElement('video')
-          v.onloadeddata = () => resolve(v.videoWidth > 0 && v.duration > 0)
+          v.onloadeddata = () => resolve(v.videoWidth === 1280 && v.videoHeight === 720 && v.duration > 0)
           v.onerror = () => resolve(false)
           v.src = './forms/' + name
         })""", path.name)

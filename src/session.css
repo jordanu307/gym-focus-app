@@ -1,0 +1,78 @@
+/* Training and review use the same text scale and numeric spacing. */
+:is(.recap,.feedback,.coach,.recovery,.act-group,.grade-card,.targets) {
+  font-stretch:100%; font-variant-numeric:tabular-nums; line-height:1.4; letter-spacing:normal;
+}
+:is(.recap,.feedback,.coach,.recovery) :is(.display-md,.display-lg) { font-size:clamp(24px,6vw,30px); letter-spacing:-.03em; line-height:1.15; margin:14px 0; }
+.recap .section-title,.recap .card-title { font-size:19px; font-weight:710; letter-spacing:-.02em; }
+.recap .card,.detail-ex-card { padding:18px; margin:14px 0; border-radius:16px; box-shadow:none; }
+.recap .detail-ex-head { gap:10px; }
+.recap .detail-ex-head h3 { color:var(--text); font-size:16px; font-weight:680; line-height:1.32; }
+.recap .detail-ex-head svg,.record-entry svg { flex:none; }
+.recap .set-lines li { gap:12px; min-height:44px; border-top:1px solid #f0f1f6; font-size:15px; }
+.recap .set-lines .set-tag { border-radius:8px; width:28px; height:28px; }
+.recap .set-head { margin:18px 0 8px; letter-spacing:.06em; }
+.grade .grade-text p,.grade-card .short-tips { line-height:1.5; font-size:14px; }
+.grade-card .short-tips { margin:14px 0; }
+.next-page,.later-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#eeefff; color:#3838ab; padding:13px 14px; width:100%; border-radius:10px; font-size:15px; font-weight:650; margin-top:8px; text-align:left; }
+.later-row { margin:10px 0; flex-wrap:wrap; }
+.record-entry b,.prs .record-entry div,.act-value { display:flex; align-items:center; gap:8px; }
+.prs li.record-entry,.act-text b { display:block; width:100%; font-size:16px; }
+.act-text small { color:var(--mute); }
+.prs .record-entry div,.act-value { justify-content:space-between; font-size:14px; font-weight:450; color:var(--mute); padding-top:7px; flex-wrap:wrap; }
+.record-entry strong,.act-value strong { color:var(--text); font-weight:650; }
+.act-group .act-row { align-items:flex-start; padding:18px 0; }
+.act-group .act-text { min-width:0; text-align:left; line-height:1.4; }
+.radar svg { display:block; max-width:350px; margin:auto; width:100%; }
+.radar p,.radar small { display:block; color:var(--mute); font-size:14px; margin:6px 0; }
+.radar b { color:#4843bd; }
+.targets { display:grid; grid-template-columns:56px 56px 1fr; gap:6px; align-items:center; border-radius:14px; background:#f5f6fb; padding:12px; margin:14px 0; font-size:14px; }
+.target-body { pointer-events:none; }
+.target-body svg { width:100%; display:block; }
+.target-body .map-region { fill:#c6cadb; }
+.target-body .map-region.trained { fill:#999cf1; }
+.target-body .map-region.chosen { fill:#4135c6; }
+.targets small { display:block; font-size:12px; color:var(--mute); }
+.targets b { display:block; margin-bottom:6px; font-size:17px; color:#3933b8; }
+.stretch-demo { --mc:#585cc9; position:relative; background:linear-gradient(#f4f5fd,#eaedf8); border-radius:14px; padding:10px; }
+.stretch-demo svg { height:clamp(150px,25vh,235px); }
+.stretch-demo button { position:absolute; right:8px; bottom:8px; background:white; padding:12px; font-weight:600; border-radius:10px; font-size:14px; }
+.recovery .rec-clock { width:112px; margin:12px auto; }
+.recovery .rec-clock b { font-size:30px; }
+.recovery .rec-hold { margin-top:0; }
+.coach .why-plan { margin:14px 0; background:#f3f4fa; }
+.coach .coach-move details { margin:0 0 0 54px; padding:0; }
+.coach .coach-move summary { color:var(--mute); font-size:13px; font-weight:550; padding:10px 0 4px; }
+.coach .coach-move p { margin:6px 0; }
+.coach .move-line strong { font-size:16px; line-height:1.28; font-weight:680; }
+.coach .move-line .thumb { display:grid; margin:0; }
+.coach .move-line .thumb-wrap { margin:0; }
+.coach .coach-move { padding:14px 0; }
+.week-summary button { width:100%; min-width:0; }
+.day-time { display:grid; grid-template-columns:38px 1fr 70px; align-items:center; gap:12px; padding:13px 0; font-size:14px; font-variant-numeric:tabular-nums; }
+.day-time progress { width:100%; accent-color:#5c57c8; }
+.cam .lens { min-height:44px; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:650; background:#393c55; color:white; }
+.cam.peek video { object-fit:contain; }
+.cam.peek .cam-clock { font-size:24px; }
+.cam.peek .cam-bottom { gap:4px; padding-bottom:8px; }
+.cam.peek small { background:#161628ab; padding:4px 8px; border-radius:6px; }
+.cam.on:not(.peek) .cam-date { color:#ff9194; }
+.cam .cam-controls { padding:0 8px; }
+.how .motion-toggle { display:block; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes tally { from {opacity:0;transform:translateY(9px)} to {opacity:1;transform:none} }
+  @keyframes medal { 0% {transform:scale(.5) rotate(-22deg)} 65% {transform:scale(1.22) rotate(8deg)} 100% {transform:none} }
+  @keyframes sweep { from {stroke-dashoffset:264} }
+  .fresh .post-stats div,.sheet .facts div,.fresh .grade-text { animation:tally .5s ease-out both; }
+  :is(.fresh .post-stats,.sheet .facts) div:nth-child(2) { animation-delay:.12s; }
+  :is(.fresh .post-stats,.sheet .facts) div:nth-child(3) { animation-delay:.24s; }
+  .fresh .grade-ring .arc,.sheet .grade-ring .arc { animation:sweep .95s ease-out both; }
+  .fresh .grade-ring b,.sheet .grade-ring b,.prs .pr-text,.act-badge { animation:medal .55s .2s ease-out both; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .record-hit { color:#ffbf61; animation:medal .65s ease-out both; }
+}
+.feedback .grade + p { margin:16px 0; font-size:14px; }
+.coach .coach-move details { background:transparent; }
+.coach .coach-move .text-btn { font-size:14px; color:var(--accent); }
+.targets + .cues { margin:12px 0; }
+.form-demo + .text-btn { font-size:14px; color:var(--accent); margin:0 0 8px; }

@@ -521,7 +521,7 @@ export function switchUnits(fields, units) {
   const length = n => n == null ? null : n * (us ? 1 / 2.54 : 2.54);
   const mass = n => n == null ? "" : format(n * (us ? LB_PER_KG : 1 / LB_PER_KG));
   const total = Number(format(length(height)));
-  return { units, age: fields.age, weight: mass(weight), capacity: mass(capacity), space: format(length(space)),
+  return { units, gender: fields.gender, age: fields.age, weight: mass(weight), capacity: mass(capacity), space: format(length(space)),
     ...(us ? { feet: total ? String(Math.floor(total / 12)) : "", inches: total ? format(total % 12) : "" }
       : { height: format(length(height)) }) };
 }

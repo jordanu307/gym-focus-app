@@ -26,6 +26,7 @@ const TABS = [
 
 export default function App() {
   const active = useStore((s) => s.active);
+  const [replacement, replace] = useState(null);
   const [tab, setTab] = useState("home");
   const [open, setOpen] = useState(active ? "active" : null); // "active" shows the live workout full screen
   const [stack, setStack] = useState([]);                      // screens on top of the tabs: { type, id }
@@ -60,12 +61,12 @@ export default function App() {
     <CheckProvider>
     <div className="app">
         {tab === "home" && <Home nav={nav} onOpenActive={() => setOpen("active")} onStart={() => setTab("workout")} />}
-        {tab === "workout" && <WorkoutTab onOpenActive={() => setOpen("active")} />}
+        {tab === "workout" && <WorkoutTab onReplace={r => { replace(r); setOpen("active"); }} onOpenActive={() => setOpen("active")} />}
       {tab === "profile" && <Profile nav={nav} />}
 
       {stack.map((s, i) => {
         const key = i + s.type + (s.id || "");
-        if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} onBack={pop} nav={nav} />;
+        if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} fresh={s.fresh} onBack={pop} nav={nav} />;
         if (s.type === "exercise") return <ExerciseDetail key={key} id={s.id} onBack={pop} nav={nav} />;
         if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
         if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
@@ -80,10 +81,10 @@ export default function App() {
 
       {/* The live workout stays mounted while minimized, so filming keeps going. */}
       {active && (
-        <ActiveWorkout
+        <ActiveWorkout key={active.id} replacement={replacement} clearReplacement={() => replace(null)}
           hidden={open !== "active"}
           onMinimize={() => setOpen(null)}
-          onFinished={(id) => { setOpen(null); setTab("home"); setStack([{ type: "workout", id }]); }}
+          onFinished={(id) => { setOpen(null); setTab("home"); setStack([{ type: "workout", id, fresh: true }]); }}
         />
       )}
 

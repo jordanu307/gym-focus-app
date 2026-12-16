@@ -1,6 +1,7 @@
 import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
+import StretchDemo from "../components/StretchDemo.jsx";
 import BodyMap from "../components/BodyMap.jsx";
 import { IconBody, IconClose, IconNext, IconCheck } from "../components/icons.jsx";
 import { useStore } from "../lib/store.js";
@@ -64,7 +65,7 @@ function Recovery({ onBack }) {
           <h3>{move.name}</h3>
           {history[id] && <p className="rec-history">{history[id].exercise} · {history[id].count} recent {history[id].count === 1 ? "set" : "sets"} for this area</p>}
           <p>{move.cue}</p>
-          <a href={move.source} target="_blank" rel="noreferrer">Stretch reference ↗</a>
+          <StretchDemo id={id} />
         </article>;
       })}
     </Screen>
@@ -123,6 +124,7 @@ function Hold({ move, index, total, onBack, advance }) {
       <div className="rec-hold">
         <span className="label">{move.label} · {move.side}{move.repeats && ` · Round ${move.round}`}</span>
         <h2 className="display-md">{move.name}</h2>
+        <StretchDemo id={move.id} side={move.side} holding={!!end} />
         <div className="rec-clock" style={{ "--progress": (left / (move.seconds * 1000)) + "turn" }} role="timer">
           <b>{left ? Math.ceil(left / 1000) + "s" : "Rest"}</b>
         </div>

@@ -33,24 +33,24 @@ const pins = {
   glutes: [1, 205, 199, 192], hamstrings: [0, 249, 157, 239], calves: [1, 325, 206, 319],
 };
 
-export default function BodyMap({ rear, selected, history, toggle }) {
+export default function BodyMap({ rear, selected, history, toggle, compact = false }) {
   const regions = rear ? back : front;
   const state = id => selected.includes(id) ? "chosen" : history[id] ? "trained" : "";
   return (
-    <div className="body-map">
-      <svg viewBox="0 0 360 400" aria-hidden="true">
+    <div className={compact ? "target-body" : "body-map"}>
+      <svg viewBox={compact ? "78 0 204 400" : "0 0 360 400"} aria-hidden="true">
         <path className="map-base" d="M162 26 Q161 6 180 6 Q199 6 198 26 L195 39 Q189 53 180 53 Q171 53 165 39 Z" />
         {[false, true].map(mirror => (
           <g key={String(mirror)} transform={mirror ? "translate(360 0) scale(-1 1)" : undefined}>
             <path className="map-base" d="M180 48 L169 42 L166 58 L144 65 Q121 65 119 98 L114 140 Q103 150 101 174 L94 194 L85 205 L85 216 L91 207 L87 225 Q95 234 103 219 L108 200 L127 150 L141 109 L150 145 L149 171 Q135 201 142 241 L148 281 Q137 314 142 337 L148 364 L146 376 L137 387 Q134 396 158 392 L162 378 L161 358 L170 318 L169 286 L177 231 L180 204 Z" />
-            {!rear && [111,128,145].map(y => <rect className="map-detail" key={y} x="161" y={y} width="17" height="14" rx="4" />)}
+            {!rear && [111,128,145].map(y => <rect className={compact ? "map-region " + state("sides") : "map-detail"} key={y} x="161" y={y} width="17" height="14" rx="4" />)}
             {Object.entries(regions).map(([id, d]) => (
-              <path key={id} data-area={id} d={d} className={"map-region " + state(id)} onClick={() => toggle(id)} />
+              <path key={id} data-area={id} d={d} className={"map-region " + state(id)} onClick={compact ? undefined : () => toggle(id)} />
             ))}
             <path className="map-detail" d="M151 282 Q159 278 167 282 L164 292 Q158 296 153 292 Z" />
           </g>
         ))}
-        {Object.keys(regions).map(id => {
+        {!compact && Object.keys(regions).map(id => {
           const [right, y, x, end] = pins[id];
           return <g key={id} className={"map-guide " + state(id)}>
             <path d={`M${right ? 270 : 90} ${y} L${right ? 252 : 108} ${y} L${x} ${end}`} />
@@ -58,10 +58,10 @@ export default function BodyMap({ rear, selected, history, toggle }) {
           </g>;
         })}
       </svg>
-      {Object.keys(regions).map(id => {
+      {!compact && Object.keys(regions).map(id => {
         const [right, y] = pins[id];
         return <button key={id} className={"map-label " + state(id)} style={{ [right ? "right" : "left"]: 0, top: y / 4 + "%" }}
-          aria-label={stretches[id].label} aria-pressed={selected.includes(id)} onClick={() => toggle(id)}>{stretches[id].label}</button>;
+          aria-label={stretches[id].label} aria-pressed={selected.includes(id)} onClick={compact ? undefined : () => toggle(id)}>{stretches[id].label}</button>;
       })}
     </div>
   );

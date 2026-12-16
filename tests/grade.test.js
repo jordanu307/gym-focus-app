@@ -145,3 +145,13 @@ test("letters", () => {
   assert.equal(letterFor(80), "B+");
   assert.equal(letterFor(30), "F");
 });
+
+test("eleven full set credits give full effort, unaffected by future PRs", () => {
+  const w = W(2, [["bench-bb", sets(100,8,11,150)]],11);
+  const future = W(0, [["bench-bb",sets(200,8,3,150)]],3);
+  const g = gradeWorkout(w,[w,future],find);
+  assert.equal(g.hardSets,11);
+  assert.equal(g.parts.find(p => p.id === "effort").score,100);
+  assert.equal(g.score,gradeWorkout(w,[],find).score);
+  assert.ok(Math.abs(g.parts.reduce((n,p)=>n+p.weight,0)-1)<1e-8);
+});
