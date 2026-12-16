@@ -261,7 +261,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
       {rest && <RestBar rest={rest} onChange={(d) => { haptic(); setRest((r) => (r ? { ...r, endsAt: r.endsAt + d * 1000, total: Math.max(1, r.total + d) } : r)); }} onSkip={() => { haptic(); setRest(null); }} />}
 
-      {toast && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
+      {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
       {dimmed && canDim && <DimOverlay rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
 
@@ -362,7 +362,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       )}
 
       {replacement && <Sheet title="Switch routines?" onClose={() => !switching && clearReplacement()}>
-        <p>Starting “{replacement.name}” will discard your current “{w.title}” workout, including {sets} logged sets and any recording. Your saved routine stays intact.</p>
+        <p>Starting “{replacement.name}” will discard your current “{w.title}” workout, including {sets} logged {sets === 1 ? "set" : "sets"} and any recording. Your saved routine stays intact.</p>
         <button className="btn panel wide" disabled={switching} onClick={clearReplacement}>Keep {w.title}</button>
         <button className="btn danger wide" disabled={switching} onClick={() => { setSwitching(true); discard(null, true); }}>Discard &amp; start {replacement.name}</button>
       </Sheet>}
