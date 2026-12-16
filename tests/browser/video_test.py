@@ -15,6 +15,7 @@ async def main():
         print("camera panel text before filming:", cam.replace("\n"," | "))
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(700)
         await pg.click(".ex-row >> nth=0"); await pg.click("text=/Add 1 exercise/"); await pg.wait_for_timeout(500)
+        await pg.get_by_role("button", name="Preview camera").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(1500)
         print("pace choices visible:", await pg.locator(".seg").count())
         await pg.fill(".ex-card input >> nth=0", "100"); await pg.fill(".ex-card input >> nth=1", "8")

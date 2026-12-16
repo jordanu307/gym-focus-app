@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
+import { Targets } from "../components/Targets.jsx";
 import FormDemo from "../components/FormDemo.jsx";
 import { EquipIcon } from "../components/Motion.jsx";
 import { cuesFor } from "../components/HowTo.jsx";
@@ -40,7 +41,8 @@ export default function ExerciseDetail({ id, onBack, nav }) {
           {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
           <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
         </p>
-        <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
+        <Targets e={e} />
+      <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
       </div>
 
       {!r.sessions ? (

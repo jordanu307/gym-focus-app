@@ -57,6 +57,7 @@ export function newExercise(exId, sets = 3, restSec = restFor(findExercise(exId,
 }
 
 export function startWorkout(routine = null) {
+  if (state.active) return null;
   const hour = new Date().getHours();
   const part = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
   const active = {

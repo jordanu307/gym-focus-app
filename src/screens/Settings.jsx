@@ -5,6 +5,7 @@ import { keepCoverOnly } from "../lib/frames.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { IconCheck } from "../components/icons.jsx";
+import { Setup } from "../components/DailyCoach.jsx";
 import { AccountSettings } from "../components/Account.jsx";
 
 const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0, Math.round(b / 1e6))} MB`);
@@ -13,6 +14,7 @@ const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
 // How the app works: units, goals, timers, camera, screen, feedback, storage and your data.
 export default function Settings({ onBack }) {
   const { profile, workouts } = useStore();
+  const [training, setTraining] = useState(false);
   const [est, setEst] = useState(null);
   const [persisted, setPersisted] = useState(null);
   const [alerts, setAlerts] = useState("");
@@ -53,6 +55,8 @@ export default function Settings({ onBack }) {
 
       <h2 className="list-title">Workouts</h2>
       <div className="set-group">
+        <button className="set-row" onClick={() => setTraining(true)}>Training &amp; measurements <span>→</span></button>
+        {training && <Setup settings profile={profile} close={() => setTraining(false)} review={() => setTraining(false)} />}
         <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
         <Choice label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.suggestRest !== false} onClick={() => { haptic(); updateProfile({ suggestRest: profile.suggestRest === false }); }}>
@@ -84,7 +88,7 @@ export default function Settings({ onBack }) {
         {alerts && <p className="small pad" role="status">{alerts}</p>}
         <button className="set-row" role="switch" aria-checked={profile.recordAlerts !== false}
           onClick={() => updateProfile({ recordAlerts: profile.recordAlerts === false })}>
-          <span>New record badge<small>Show a dot on Activity.</small></span>
+          <span>New record badge<small>Celebrate records while logging and mark Activity.</small></span>
           <span className={"switch" + (profile.recordAlerts !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       </div>

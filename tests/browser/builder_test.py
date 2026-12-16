@@ -45,7 +45,7 @@ def run(page, width):
     page.get_by_label("Time today").select_option("10")
     expect(moves).to_have_count(1)
     expect(moves.first).to_contain_text("1 set")
-    moves.first.get_by_role("button").click()
+    moves.first.get_by_role("button", name="Swap Leg Press (Machine)").click()
     sheet = page.get_by_role("dialog", name="Swap exercise")
     expect(sheet).not_to_contain_text("Chest Press")
     page.wait_for_timeout(300)

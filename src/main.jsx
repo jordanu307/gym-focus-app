@@ -4,6 +4,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
 import App from "./App.jsx";
 import "./paper.css";
+import "./session.css";
 import { IS_DEMO, getState } from "./lib/store.js";
 import { unlockAudio } from "./lib/haptics.js";
 

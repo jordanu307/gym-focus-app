@@ -1,5 +1,6 @@
 // The animated figure plus a few plain-language cues for the movement.
 import { filmFor } from "../data/films.js";
+import { Targets } from "./Targets.jsx";
 import FormDemo from "./FormDemo.jsx";
 import { EquipIcon } from "./Motion.jsx";
 import Sheet from "./Sheet.jsx";
@@ -19,6 +20,8 @@ const CUES = {
   legpress: ["Feet shoulder width in the middle of the platform.", "Lower until the knees are bent past 90 degrees, lower back on the pad.", "Press back up without locking the knees hard."],
   legext: ["Line your knees up with the machine's pivot.", "Straighten your legs and squeeze the quads at the top.", "Lower under control."],
   legcurl: ["Pad just above your heels.", "Curl your heels toward your glutes.", "Lower slowly to a full stretch."],
+  floorbridge: ["Lie on your back with knees bent and feet planted.", "Lift your hips in line with your shoulders and knees.", "Lower slowly."],
+  floorbar: ["Lie on the floor with a padded bar across your hips.", "Steady the bar and push through your feet.", "Raise your hips in line with shoulders and knees, then lower."],
   bridge: ["Upper back on the bench, feet flat.", "Drive the hips up until your body is level from knees to shoulders.", "Squeeze the glutes at the top, then lower."],
   calf: ["Balls of the feet on the edge, heels free.", "Rise as high as you can and pause.", "Lower to a deep stretch."],
   bench: ["Eyes under the bar, shoulder blades pinched, feet planted.", "Lower to mid-chest with elbows a little tucked.", "Press back up over your shoulders."],
@@ -112,6 +115,7 @@ export function HowToSheet({ e, onClose }) {
         {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
         <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
       </p>
+      <Targets e={e} />
       <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
     </Sheet>
   );

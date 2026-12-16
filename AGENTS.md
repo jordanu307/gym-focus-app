@@ -133,7 +133,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 - `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses require the NEW migration `20261215220000_workout_responses.sql`. Jordan and Claude should apply it once before deploying, then verify access as owner, friend and outsider. Do not reapply earlier migrations.
 - Settings controls record badges and optional browser rest alerts while the page is running. Grade → Read more shows component scores and next targets. Motion uses a jointed SVG rig, plus equipment-specific constraints for common lifts. Sample clips render the corresponding exercise.
-- Use `playbackFps` for photo playback, export and duration metadata. Between 32 and 240 frames play for about 8 seconds. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
+- Use `playbackFps` for photo playback, export and duration metadata. From 36 frames onward, aim for about 12 seconds. Shorter captures play at 3 fps. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
 
 ## Exercise demonstrations
 
@@ -141,7 +141,16 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Local muted H.264 clips and thumbnails in public/forms are by Goulart via wger, CC BY-SA 4.0. Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Do not fetch remote media at runtime.
 - Run the browser forms test with an H.264-capable browser against a new build.
 
+## Session review
+
+- Preview and flip the camera before capture. Only offer 0.5× when the camera exposes zoom support or a named ultra-wide lens. Keep the recorder mounted across exercise changes and minimizing.
+- Keep optional measurements and gender on this device. Gender affects illustrations only. Targets.jsx draws exercise targets and a relative workout chart. Each secondary group gets half credit. StretchDemo.jsx shares the athlete drawing with Motion.jsx.
+- Effort is the share of working sets classified as hard. The grade also considers available progress, rest, focus and completion scores. Keep the breakdown visible in Read more.
+- Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, bench position, routine replacement, equipment queue and recap.
+
 ## Recent changes
+
+- ChatGPT updated demonstrations and stretch poses, added muscle maps, camera preview, busy equipment and routine switching, clarified plans and corrected effort scoring in workout reviews.
 
 - ChatGPT added local exercise videos, thumbnails, slow motion, frame seeking, a Videos filter and setup-specific cues.
 

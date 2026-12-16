@@ -3,6 +3,7 @@
 // machine with its weight stack, Smith rails, band), and the working body part is drawn in the
 // muscle group's color. Standing still, the same figure is the round picture in lists.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useStore } from "../lib/store.js";
 import { PATTERNS, HIGHLIGHT, patternFor } from "../data/patterns.js";
 
 const L = { torso: 44, thigh: 38, shin: 36, ua: 26, fa: 24, neck: 6, head: 9, foot: 11 };
@@ -38,7 +39,7 @@ function sideSkeleton(p, pat) {
     // Side projection: arm moves out of plane, wrists remain stacked over elbows.
     const x = pts.S[0] + 2 + k * 9;
     const y = pts.S[1] - 50 + k * 36;
-    pair([x,y+24],[x,y]);
+    pair([x,Math.min(pts.S[1]+2,y+24)],[x,y]);
     pts.A = pts.A2 = [pts.K[0]-4,GROUND-4];
     pts.T = pts.T2 = add(pts.A,[12,0]);
   }
@@ -70,6 +71,24 @@ function sideSkeleton(p, pat) {
       const bend = Math.sqrt(Math.max(0,26**2-along**2));
       pair([pts.S[0]+(dx*along+dy*bend)/d, sy+(dy*along-dx*bend)/d],[x,y]);
     }
+  }
+  if ([PATTERNS.bridge, PATTERNS.floorbridge, PATTERNS.floorbar].includes(pat)) {
+    const floor = pat !== PATTERNS.bridge;
+    // Pivot about the upper back. Solve the knee from fixed thigh/shin
+    // lengths with the foot planted, and keep both hands on the hip pad.
+    const a = floor ? -0.39*k : (1-k)*0.53;
+    pts.S = floor ? [53,124] : [53,94];
+    pts.head = floor ? [37,126] : [40,87];
+    pts.H = add(pts.S,[44*Math.cos(a),44*Math.sin(a)]);
+    pts.A = pts.A2 = [135,130];
+    pts.T = pts.T2 = [147,130];
+    const [dx,dy] = [135-pts.H[0],130-pts.H[1]];
+    const d = Math.hypot(dx,dy);
+    const along = (38**2-36**2+d*d)/(2*d);
+    const rise = Math.sqrt(38**2-along**2);
+    pts.K = pts.K2 = add(pts.H,[(dx*along+dy*rise)/d,(dy*along-dx*rise)/d]);
+    if (pat === PATTERNS.floorbridge) pair([77,131],[99,131]);
+    else pair([74,floor ? 113-9*k : 89+10*(1-k)],add(pts.H,[0,-9]));
   }
   if (pat === PATTERNS.dbrow) {
     pts.W2 = [pts.S[0]+14,101];
@@ -216,6 +235,7 @@ function Implement({ eq, pat, s, front }) {
   if (eq === "ez") return <Barbell at={at} kind="ez" />;
   if (eq === "smith") return <Barbell at={at} kind="smith" />;
   if (eq === "dumbbell") {
+    if (pat === PATTERNS.bridge) return <Dumbbell at={at} />;
     if (pat === PATTERNS.goblet) return <g transform={`translate(${s.W[0]} ${s.W[1]+6}) rotate(118)`}><Dumbbell at={[0,0]} /></g>;
     return <>{pat !== PATTERNS.dbrow && <Dumbbell at={add(s.W2,[5,-3])} far />}<Dumbbell at={s.W} /></>;
   }
@@ -254,7 +274,7 @@ function Surroundings({ pat, s, front, eq }) {
     {line([s.W2[0]+4,110],[s.W2[0]+4,GROUND],4,"fig-rail")}
   </g>);
   if (p("bench")) out.push(<g key="bench"><rect x={H[0] - 62} y={H[1] + 7} width="92" height="6" rx="2" className="fig-equip-fill" />{line([H[0] - 50, H[1] + 13], [H[0] - 50, GROUND], 3, "fig-equip")}{line([H[0] + 18, H[1] + 13], [H[0] + 18, GROUND], 3, "fig-equip")}</g>);
-  if (p("benchlow")) out.push(<g key="bl"><rect x={S[0] - 26} y={S[1] + 6} width="34" height="6" rx="2" className="fig-equip-fill" />{line([S[0] - 14, S[1] + 12], [S[0] - 14, GROUND], 3, "fig-equip")}</g>);
+  if (p("benchlow")) out.push(<g key="bl"><rect x="27" y="101" width="34" height="6" rx="2" className="fig-equip-fill" />{line([39,107], [39,GROUND], 4, "fig-equip")}{line([29,133],[52,133],3,"fig-equip")}</g>);
   if (p("incline")) out.push(<g key="inc">{line(add(H, [4, 9]), add(S, [-5, 9]), 6, "fig-equip")}{line(add(H, [4, 9]), [H[0] + 4, GROUND], 3, "fig-equip")}</g>);
   if (p("seat") || p("seatlow")) out.push(<g key="seat"><rect x={H[0] - 16} y={H[1] + 7} width="30" height="6" rx="2" className="fig-equip-fill" />{line([H[0] - 1, H[1] + 13], [H[0] - 1, GROUND], 3, "fig-equip")}</g>);
   if (p("backpad")) out.push(<g key="bp">{line(add(H, [-8, 4]), add(S, [-9, 2]), 6, "fig-equip")}</g>);
@@ -298,30 +318,33 @@ function Limb({ a,b,kind }) {
     {kind === "forearm" && <ellipse cx={d+1} rx="4.3" ry="3.2" fill="#cc8863" />}
   </g>;
 }
-function Leg({ hip,knee,ankle,toe }) {
+export function Leg({ hip,knee,ankle,toe }) {
   return <>
     <Limb a={knee} b={ankle} kind="shin" />
     <Limb a={hip} b={knee} kind="thigh" />
-    <g transform={axis(ankle,toe)}>
+    <g transform={Math.abs(toe[1]-ankle[1]) < 1 && toe[0] < ankle[0] ? `translate(${ankle}) scale(-1 1)` : axis(ankle,toe)}>
       <path fill="#252940" d="M-4 -3 L2 -3 Q6 0 11 0 Q15 0 14 3 H-4Z" />
       <path stroke="#888fac" strokeWidth="1.6" d="M-4 3 H13" />
       <path stroke="white" strokeWidth="1.2" d="M3 -2 L2 0 M6 -1 L5 1" />
     </g>
   </>;
 }
-function Arm({ shoulder,elbow,wrist }) {
+export function Arm({ shoulder,elbow,wrist }) {
   return <><Limb a={shoulder} b={elbow} kind="arm" /><Limb a={elbow} b={wrist} kind="forearm" /></>;
 }
-function Athlete({ hip, shoulder, head, front }) {
-  const w = front ? 17 : 9;
+export function Athlete({ hip, shoulder, head, front }) {
+  const female = useStore(s => s.profile.coach?.metrics?.gender === "female");
+  const w = front ? (female ? 15 : 17) : 9;
   return <>
     {line(shoulder,head,7,"athlete-neck")}
+    {front && <rect x={shoulder[0]-20} y={shoulder[1]-4} width="40" height="11" rx="5.5" fill="var(--mc)" />}
     <g transform={axis(hip,shoulder)}>
-      <path fill="var(--mc)" d={`M-1 ${-w*.79} Q16 ${-w*.6} 33 ${-w} Q50 ${-w*1.15} 47 0 Q50 ${w*1.2} 32 ${w} Q18 ${w*.72} -1 ${w*.8}Z`} />
+      <path fill="var(--mc)" d={`M-1 ${-w*.79} Q15 ${-w*.62} 33 ${-w} Q49 ${-w*1.12} 48 0 Q49 ${w*1.12} 33 ${w} Q16 ${w*.62} -1 ${w*.8}Z`} />
       <path fill="#171936" opacity=".25" d={`M0 ${-w*.8} L42 ${-w} Q27 ${-w*.25} 0 0Z`} />
       <path d={`M5 ${-w*.7} L5 ${w*.8}`} stroke="#fff" opacity=".6" strokeWidth="1.3" />
     </g>
     <g transform={axis(head,add(head,[shoulder[1]-head[1],head[0]-shoulder[0]]))}>
+      {female && <g fill="#282336"><circle cx={front ? 0 : -8} cy="-9" r="5.8"/><path d="M-8 -4Q-13 7 -6 10L-5 -3Z"/></g>}
       <path fill="#dd9872" d="M-8 -1 Q-8 -10 0 -9 Q8 -9 8 -2 L9 2 L7.5 3 Q7 10 2 9 Q-7 8 -8 -1" />
       <path fill="#282336" d={front ? "M-8 1 Q-11 -10 -3 -10 Q9 -13 8 1 L5 -5 Q0 -3 -6 -5Z" : "M-6 6 Q-14 -6 -6 -10 Q-1 -13 5 -10 L10 -9 Q10 -5 6 -5 L1 -5 L0 1 L-3 1Z"} />
       <circle cx={front ? 3 : 5} cy="0" r=".9" fill="#382735" />
@@ -361,6 +384,7 @@ function frameBox(pat, pad = 22) {
     const s = pat.view === "front" ? frontSkeleton(blend(pat.a, pat.b, k), pat) : sideSkeleton(blend(pat.a, pat.b, k), pat);
     for (const p of Object.values(s)) { xs.push(p[0]); ys.push(p[1]); }
   }
+  if (pat === PATTERNS.bridge) { xs.push(25,151); ys.push(60,136); }
   if (pat.from) { xs.push(pat.from[0]); ys.push(4); }
   if (pat.props?.includes("widebar")) { ys.push(-8); xs.push(170); }
   if (pat.machineAt || pat === PATTERNS.chestpress || pat === PATTERNS.dbpress) { xs.push(9,197); ys.push(8); }

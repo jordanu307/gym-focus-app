@@ -56,7 +56,8 @@ export default function Activity({ onBack, nav }) {
             <div className="act-row" key={i}>
               <span className="act-avatar"><Avatar name={profile.name} photo={profile.photo} size={52} /><i className="act-badge"><IconTrophyFill size={14} /></i></span>
               <button className="act-text" onClick={() => nav.exercise(r.exId)}>
-                New {PR_LABELS[r.list[0].kind][0].toLowerCase()}{PR_LABELS[r.list[0].kind].slice(1)} on <b>{fullName(find(r.exId))}</b>: {prValue(r.list[0], r.w.unit)}.{r.list.length > 1 && <span className="muted"> Plus {r.list.length - 1} more.</span>} <span className="muted">{short(r.w.startedAt)}</span>
+                <small>{short(r.w.startedAt)}</small><b>{fullName(find(r.exId))}</b>
+                {r.list.map(p => <span className="act-value" key={p.kind}>{PR_LABELS[p.kind]} <strong>{prValue(p,r.w.unit)}</strong></span>)}
               </button>
               <Cover w={r.w} kind="mini" onOpen={() => nav.workout(r.w.id)} />
             </div>

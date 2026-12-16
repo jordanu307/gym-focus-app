@@ -91,7 +91,10 @@ export const PATTERNS = {
   jacks: { view: "front", a: { ua: 6, fa: 6, th: 2, sh: 2 }, b: { ua: 168, fa: 174, th: 20, sh: 20 }, anchor: "feet", props: [] },
 };
 
+PATTERNS.floorbridge = { ...PATTERNS.bridge, props: [] };
+PATTERNS.floorbar = { ...PATTERNS.bridge, props: ["barhip"] };
 const RULES = [
+  [/^butt lift .bridge.$/, "floorbridge"], [/^glute bridge$/, "floorbar"],
   [/\b(treadmill|run|running|jog|jogging|sprint|sprints|elliptical)\b|stair ?climber|stairmaster/, "run"],
   [/\b(bike|cycling|bicycling|spin|airdyne)\b/, "bike"], [/rowing machine|\brower\b|\berg\b|rowing, stationary/, "rower"],
   [/leg raise|knee raise|knee\/hip raise|toes to bar|leg lift/, "legraise"], [/glute.?ham/, "legcurl"],

@@ -10,7 +10,7 @@ import { RecoveryButton } from "./Recovery.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { IconCamera, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
 
-export default function WorkoutTab({ onOpenActive }) {
+export default function WorkoutTab({ onOpenActive, onReplace }) {
   const { routines, active, customExercises, profile } = useStore();
   const find = (id) => findExercise(id, customExercises);
   const [editing, setEditing] = useState(null);
@@ -18,7 +18,7 @@ export default function WorkoutTab({ onOpenActive }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!active) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [active]);
 
-  const begin = (r) => { haptic("success"); startWorkout(r); onOpenActive(); };
+  const begin = (r) => { if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
 
   return (
     <section className="page">
@@ -66,7 +66,7 @@ export default function WorkoutTab({ onOpenActive }) {
                 <span className="muted small">{r.exercises.length} exercises, {sets} sets</span>
               </div>
               <p className="routine-names">{names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}</p>
-              <button className="btn panel wide" disabled={!!active} onClick={() => begin(r)}>Start routine</button>
+              <button className="btn panel wide" onClick={() => begin(r)}>{active ? "Switch routine" : "Start routine"}</button>
             </article>
           );
         })}

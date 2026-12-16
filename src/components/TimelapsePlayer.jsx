@@ -65,7 +65,6 @@ function VideoPlayer({ workoutId, title = "workout" }) {
         <button className="round-btn sm" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? <IconPause size={16} /> : <IconPlay size={16} />}
         </button>
-        <span className="muted small">{dur ? `${Math.round(dur / (vRef.current?.playbackRate || 1))} s` : ""}</span>
         <button className="btn accent small" onClick={save}><IconShare size={18} /> Save video</button>
       </div>
       {note && <p className="muted small">{note}</p>}
@@ -142,7 +141,6 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
     }
     setProgress(null);
   };
-  const secs = Math.max(1, Math.round(blobs.length / playbackFps(blobs.length)));
 
   return (
     <div className="player">
@@ -157,7 +155,6 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
         <button className="round-btn sm" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? <IconPause size={16} /> : <IconPlay size={16} />}
         </button>
-        <span className="muted small">{secs} s</span>
         {canMakeVideo() && (
           <button className="btn accent small" onClick={save} disabled={progress != null}>
             <IconShare size={18} /> {progress != null ? `${Math.round(progress * 100)}%` : "Save video"}

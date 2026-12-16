@@ -1,3 +1,4 @@
+import { useAccount } from "../lib/account.js";
 import Metrics from "./Metrics.jsx";
 import { Plan } from "./WeeklyPace.jsx";
 import { useState } from "react";
@@ -28,7 +29,7 @@ function Choices({ label, options, value, change }) {
   </div>;
 }
 
-function Setup({ profile, close, review }) {
+export function Setup({ profile, close, review, settings = false }) {
   const [draft, set] = useState(profile.coach || { experience: "new", equipment: "home", pushups: false });
   const [fields, change] = useState(draft.metrics ?? { units: profile.unit === "lb" ? "us" : "metric" });
   const { errors, age } = parseMetrics(fields);
@@ -41,16 +42,17 @@ function Setup({ profile, close, review }) {
   const save = () => {
     const metrics = { ...fields };
     if (draft.equipment !== "gym") delete metrics.capacity;
-    updateProfile({ coach: { ...draft, metrics, phase: age >= 18 ? draft.phase : "base" } });
+    updateProfile({ coach: { ...draft, metrics, phase: age >= 18 ? draft.phase : "base" }, trainingPromptSeen: true });
     haptic("success");
     review();
   };
   return <Screen key={step} title={"Your training · " + step + " of 3"} className="coach"
     onBack={step === 1 ? close : () => next(step - 1)}
     foot={<button className="btn wide accent" disabled={!draft.goal || (step === 3 && !!Object.keys(errors).length)} onClick={step < 3 ? () => next(step + 1) : save}>
-      {step < 3 ? "Continue" : "See today’s plan"} <IconNext size={18} /></button>}>
+      {step < 3 ? "Continue" : settings ? "Save preferences" : "See today’s plan"} <IconNext size={18} /></button>}>
     {step === 1 ? <>
       <h2 className="display-md">What brings you here?</h2>
+      {!profile.coach && <button className="text-btn" onClick={close}>Skip setup</button>}
       <Choices label="Main goal" options={goals} value={draft.goal} change={choose("goal")} />
       <p className="muted small">{({
         strength: "Start with multi-joint movements like squats and rows.",
@@ -86,7 +88,9 @@ function Setup({ profile, close, review }) {
 export default function DailyCoach({ onOpenActive }) {
   const { active, workouts, profile, customExercises } = useStore();
   const { check, update } = useCheck();
+  const { user } = useAccount();
   const [screen, show] = useState(null);
+  const onboarding = user && !profile.trainingPromptSeen && !profile.coach && !screen;
   const [rear, flip] = useState(false);
   const close = () => show(null);
   const review = () => show("plan");
@@ -116,6 +120,7 @@ export default function DailyCoach({ onOpenActive }) {
         <span>{summary || "Set up your plan"}</span></span>
       <IconNext size={22} />
     </button>
+    {onboarding && <Setup profile={profile} close={() => updateProfile({ trainingPromptSeen:true })} review={review} />}
     {screen === "setup" && <Setup profile={profile} close={close} review={review} />}
     {screen === "check" && <Screen key="check" title="Today’s check-in" className="coach recovery" onBack={review}
       foot={<button className="btn accent wide" onClick={review}>See updated plan</button>}>
@@ -139,14 +144,16 @@ export default function DailyCoach({ onOpenActive }) {
         {plan.exercises.length ? "Start suggested workout" : "Done"}</button>}>
       <span className="label">{goals[coach.goal]} · {coach.gear ? "My equipment" : locations[coach.equipment]}</span>
       <h2 className="display-md">{plan.name}</h2>
+      {!!plan.exercises.length && <p className="muted small">{plan.exercises.length} moves · {plan.exercises.reduce((sum, x) => sum + x.sets.length, 0)} working sets · about {plan.estimate} min</p>}
       <button className="coach-check" onClick={() => show("check")}>
         <span>Check in<small>Sleep, pulse and soreness</small></span><IconNext size={19} />
       </button>
-      {!!plan.exercises.length && <WorkoutBuilder {...{ plan, profile, check, update, find }} />}
-      <details open={!plan.exercises.length}><summary>Why today?</summary>
+      <details className="why-plan" open={!plan.exercises.length}><summary>Why this plan?</summary>
+      {!!plan.exercises.length && <p>We use your equipment list and the past three days of logged sets. Yesterday’s targets and sore areas are skipped. Loads use this exact lift in the last 28 days.</p>}
       {!!plan.exercises.length && <p>{focus} within your {check.minutes ?? profile.sessionMinutes ?? 45}-minute budget.</p>}
       {plan.reasons.map(reason => <p key={reason}>{reason}</p>)}
       </details>
+      {!!plan.exercises.length && <WorkoutBuilder {...{ plan, profile, check, update, find }} />}
       {!!plan.exercises.length && <p className="muted small">Warm up first. Stop if anything hurts.</p>}
     </Screen>}
   </>;

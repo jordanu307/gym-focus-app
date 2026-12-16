@@ -2,6 +2,7 @@ import { useState } from "react";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
+import { MuscleChart } from "../components/Targets.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { Avatar } from "../components/Cover.jsx";
 import Grade from "../components/Grade.jsx";
@@ -21,7 +22,7 @@ export function setText(s, kind, unit) {
 }
 
 // Your own workout, or a friend's (remote = { w, history, owner }): a friend's is read-only.
-export default function WorkoutDetail({ id, remote, onBack, nav }) {
+export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const { workouts: mineAll, customExercises, profile } = useStore();
   const mine = !remote;
   const workouts = remote ? remote.history : mineAll;
@@ -45,7 +46,7 @@ export default function WorkoutDetail({ id, remote, onBack, nav }) {
   };
 
   return (
-    <Screen title="" label={w.title} onBack={onBack}
+    <Screen className={fresh ? "recap fresh" : "recap"} title={fresh ? "Workout complete" : ""} label={w.title} onBack={onBack}
       right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
       <div className="detail-who">
         <Avatar name={who.name || who.username} photo={who.photo || who.avatar} size={44} />
@@ -76,13 +77,14 @@ export default function WorkoutDetail({ id, remote, onBack, nav }) {
           <h2 className="card-title">Records</h2>
           <ul className="prs">
             {[...new Set(prs.map((p) => p.exId))].map((exId) => (
-              <li key={exId}><IconTrophyFill size={18} className="pr-text" /><span><b>{fullName(find(exId))}</b>
-                <span className="muted">{prs.filter((p) => p.exId === exId).map((p) => `${PR_LABELS[p.kind]} ${prValue(p, w.unit)}`).join(", ")}</span></span></li>
+              <li key={exId} className="record-entry"><b><IconTrophyFill size={18} className="pr-text" />{fullName(find(exId))}</b>
+                {prs.filter(p => p.exId === exId).map(p => <div key={p.kind}><span>{PR_LABELS[p.kind]}</span><strong>{prValue(p,w.unit)}</strong></div>)}</li>
             ))}
           </ul>
         </div>
       )}
 
+      <MuscleChart values={g.muscles} />
       <h2 className="section-title">Workout</h2>
       <div className="detail-ex">
         {w.exercises.map((ex) => {

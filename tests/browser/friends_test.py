@@ -97,6 +97,7 @@ async def main():
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps({"profile":{"name":"Jordan","username":"jordan.u","unit":"lb","weekGoal":3},"workouts":[],"routines":[],"customExercises":[],"active":None}))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'me@example.com', password:'x'})")
+        await pg.get_by_role("button", name="Skip setup").click()
         await pg.wait_for_timeout(3500)
         feed = await pg.locator(".feed").inner_text()
         print("1. Maya's workouts in the feed:", "Maya" in feed and "Leg day" in feed and "Squat PR" in feed)

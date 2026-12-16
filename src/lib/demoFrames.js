@@ -1,5 +1,6 @@
 // ?demo only: draws sample timelapses for the demo workouts (saved once in IndexedDB), so the
 // feed, the profile grid and the player have something to show without filming.
+import { getState } from "./store.js";
 import { loadCover, saveChunk } from "./frames.js";
 
 import { drawStamp } from "./timelapse.js";
@@ -29,8 +30,8 @@ function illustrator() {
       if (!cache.has(key)) {
         flushSync(() => root.render(createElement(Pose,{e, k:phase/5, wide:true})));
         const svg = node.firstChild.cloneNode(true);
-        svg.setAttribute("width","400");
-        svg.setAttribute("height","400");
+        svg.setAttribute("width","800");
+        svg.setAttribute("height","800");
         svg.style.setProperty("--mc",theme.getPropertyValue("--m-"+e.muscle) || "#4954cc");
         const style = document.createElementNS(svg.namespaceURI, "style");
         style.textContent = css;
@@ -54,13 +55,14 @@ function illustrator() {
 export async function seedDemoFrames(workouts) {
   try { await Promise.all(["700 20px \"Archivo Variable\"", "600 15px \"Archivo Variable\"", "800 20px \"Archivo Variable\""].map((f) => document.fonts.load(f))); } catch { /* fonts optional */ }
   const c = document.createElement("canvas");
-  c.width = 360; c.height = 640;
+  c.width = 720; c.height = 1280;
   const g = c.getContext("2d");
+  g.scale(2,2);
   const art = illustrator();
   try {
     for (const w of workouts) {
       if (!w.id.startsWith("demo-")) continue;
-      const version = "spotter.demo.illustrated." + w.id;
+      const version = "spotter.demo.hd2." + (getState().profile.coach?.metrics?.gender || "default") + "." + w.id;
       if (!w.timelapse?.frames || (localStorage.getItem(version) && await loadCover(w.id).catch(() => null))) continue;
       const blobs = [];
       const total = w.timelapse.frames;
@@ -77,7 +79,7 @@ export async function seedDemoFrames(workouts) {
           detail: `Set ${setIdx + 1} of ${ex.sets.length}, ${s.weight} lb × ${s.reps}`,
           clock: fmtClock((i / total) * workoutMs(w)),
         });
-        blobs.push(await new Promise((r) => c.toBlob(r, "image/jpeg", 0.72)));
+        blobs.push(await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9)));
       }
       for (let k = 0; k * 20 < blobs.length; k++) await saveChunk(w.id, k, blobs.slice(k * 20, k * 20 + 20));
       localStorage.setItem(version, "1");

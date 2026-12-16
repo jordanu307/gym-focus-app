@@ -1,7 +1,7 @@
 Exercise demonstrations from wger (https://wger.de/)
 Videos and matching JPG thumbnails by Goulart, licensed under Creative Commons Attribution-ShareAlike 4.0.
 https://creativecommons.org/licenses/by-sa/4.0/
-Spotter trimmed selected clips, removed sound and compressed the videos for mobile playback.
+Spotter trimmed selected clips, removed sound and encoded the videos at 1280 × 720 for mobile playback.
 Spotter extracted a still from each video for the list.
 The thumbnails and modified videos are distributed under the same CC BY-SA 4.0 license.
 No endorsement is implied.
