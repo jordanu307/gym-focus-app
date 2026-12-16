@@ -3,13 +3,13 @@ import { Plan } from "./WeeklyPace.jsx";
 import { useState } from "react";
 import { useStore, updateProfile, getState, startWorkout } from "../lib/store.js";
 import { dailyPlan, recentAreas, parseMetrics } from "../lib/stats.js";
-import { findExercise, fullName } from "../data/exercises.js";
+import { findExercise } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
 import { haptic } from "../lib/haptics.js";
 import { Screen } from "./Sheet.jsx";
 import { useCheck } from "./CheckIn.jsx";
 import { IconNext, IconCheck } from "./icons.jsx";
-import Thumb from "./Thumb.jsx";
+import { Equipment, WorkoutBuilder } from "./WorkoutBuilder.jsx";
 import BodyMap from "./BodyMap.jsx";
 import "../screens/recovery.css";
 import "./coach.css";
@@ -31,17 +31,17 @@ function Choices({ label, options, value, change }) {
 function Setup({ profile, close, review }) {
   const [draft, set] = useState(profile.coach || { experience: "new", equipment: "home", pushups: false });
   const [fields, change] = useState(draft.metrics ?? { units: profile.unit === "lb" ? "us" : "metric" });
-  const { errors } = parseMetrics(fields);
+  const { errors, age } = parseMetrics(fields);
   const [planning, editPlan] = useState(false);
   const [step, next] = useState(1);
   const choose = key => value => {
     if (key === "equipment" && value !== "gym") change({ ...fields, capacity: "" });
-    set({ ...draft, [key]: value });
+    set({ ...draft, [key]: value, ...(key === "equipment" ? { gear: undefined } : {}) });
   };
   const save = () => {
     const metrics = { ...fields };
     if (draft.equipment !== "gym") delete metrics.capacity;
-    updateProfile({ coach: { ...draft, metrics } });
+    updateProfile({ coach: { ...draft, metrics, phase: age >= 18 ? draft.phase : "base" } });
     haptic("success");
     review();
   };
@@ -58,11 +58,12 @@ function Setup({ profile, close, review }) {
         habit: "Keep it short with up to three movements.",
       })[draft.goal] || "Pick a focus. You can change it anytime."}</p>
       <Choices label="Experience" options={levels} value={draft.experience} change={choose("experience")} />
-      <p className="muted small">Starting out gives you one set per move. Regular training allows up to two.</p>
+      <p className="muted small">Starting out gives you one set per move. Regular training allows up to three when time and recovery permit.</p>
       {profile.coach && <button className="text-btn" onClick={() => { updateProfile({ coach: null }); close(); }}>Clear training preferences</button>}
     </> : step === 2 ? <>
       <h2 className="display-md">Where do you train?</h2>
-      <Choices label="Equipment available" options={locations} value={draft.equipment} change={choose("equipment")} />
+      <Choices label="Equipment available" options={locations} value={draft.gear ? "" : draft.equipment} change={choose("equipment")} />
+      <Equipment draft={draft} set={set} />
       <Choices label="Are floor push-ups comfortable?" options={{ no: "No or unsure", yes: "Yes" }}
         value={draft.pushups ? "yes" : "no"} change={key => choose("pushups")(key === "yes")} />
       <div className="plan-result"><b>{profile.weekGoal} workouts a week · {profile.sessionMinutes ?? 45} min each</b>
@@ -70,7 +71,15 @@ function Setup({ profile, close, review }) {
         <button className="text-btn" onClick={() => editPlan(true)}>Adjust weekly plan</button></div>
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
       <p className="muted small">Preferences stay on this device. You can check in about sleep, pulse and soreness next.</p>
-    </> : <Metrics fields={fields} errors={errors} change={change} gym={draft.equipment === "gym"} />}
+    </> : <>
+      <Metrics fields={fields} errors={errors} change={change} gym={draft.equipment === "gym"} />
+      {!age && <p className="muted small">Adult training phases and automatic weight increases require an age of 18 or older.</p>}
+      {age >= 18 && <>
+        <Choices label="Current training phase" options={{ base: "Standard", cut: "Cut", bulk: "Bulk" }}
+          value={draft.phase || "base"} change={choose("phase")} />
+        <p className="small muted">Cut keeps the focus on maintaining strength. Bulk allows more sets for muscle growth. These settings only change training.</p>
+      </>}
+    </>}
   </Screen>;
 }
 
@@ -91,6 +100,7 @@ export default function DailyCoach({ onOpenActive }) {
   const begin = () => {
     if (getState().active || !plan.exercises.length) return;
     startWorkout(plan);
+    update({ picks: [], rotation: 0 });
     haptic("success");
     close();
     onOpenActive();
@@ -127,16 +137,14 @@ export default function DailyCoach({ onOpenActive }) {
       right={<button className="text-btn" onClick={() => show("setup")}>Edit</button>}
       foot={<button className="btn accent wide" onClick={plan.exercises.length ? begin : close}>
         {plan.exercises.length ? "Start suggested workout" : "Done"}</button>}>
-      <span className="label">{goals[coach.goal]} · {locations[coach.equipment]}</span>
+      <span className="label">{goals[coach.goal]} · {coach.gear ? "My equipment" : locations[coach.equipment]}</span>
       <h2 className="display-md">{plan.name}</h2>
       <button className="coach-check" onClick={() => show("check")}>
         <span>Check in<small>Sleep, pulse and soreness</small></span><IconNext size={19} />
       </button>
-      {plan.exercises.map(({ exId, sets }) => <div className="coach-move" key={exId}>
-        <Thumb e={find(exId)} /><span>{fullName(find(exId))}</span><small>{sets.length === 1 ? "1 set" : "2 sets"}</small>
-      </div>)}
+      {!!plan.exercises.length && <WorkoutBuilder {...{ plan, profile, check, update, find }} />}
       <h3>Why today?</h3>
-      {!!plan.exercises.length && <p>{focus} within your {profile.sessionMinutes ?? 45}-minute budget.</p>}
+      {!!plan.exercises.length && <p>{focus} within your {check.minutes ?? profile.sessionMinutes ?? 45}-minute budget.</p>}
       {plan.reasons.map(reason => <p key={reason}>{reason}</p>)}
       {!!plan.exercises.length && <p className="muted small">Warm up first. Choose comfortable loads, check any previous numbers before logging and skip anything that hurts. This is a planning suggestion, not a medical assessment.</p>}
     </Screen>}

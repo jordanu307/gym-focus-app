@@ -33,7 +33,7 @@ export default function WorkoutDetail({ id, remote, onBack, nav }) {
   const find = (exId) => findExercise(exId, customExercises);
   const prs = findPRs(w, workouts);
   // A friend's grade is the one their own phone worked out (with their full history).
-  const computed = gradeWorkout(w, workouts, find);
+  const computed = gradeWorkout(w, workouts, find, mine ? profile : null);
   const g = !mine && w.grade != null ? { ...computed, score: w.grade, letter: letterFor(w.grade) } : computed;
   const prKeys = new Set(prs.map((p) => p.exId));
 

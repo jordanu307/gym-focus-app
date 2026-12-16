@@ -57,11 +57,10 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
   return (
+    <CheckProvider>
     <div className="app">
-      <CheckProvider>
         {tab === "home" && <Home nav={nav} onOpenActive={() => setOpen("active")} onStart={() => setTab("workout")} />}
         {tab === "workout" && <WorkoutTab onOpenActive={() => setOpen("active")} />}
-      </CheckProvider>
       {tab === "profile" && <Profile nav={nav} />}
 
       {stack.map((s, i) => {
@@ -107,5 +106,6 @@ export default function App() {
         </nav>
       )}
     </div>
+    </CheckProvider>
   );
 }

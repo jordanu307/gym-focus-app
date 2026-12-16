@@ -23,3 +23,16 @@
 .coach summary { padding:16px 0; cursor:pointer; font-size:15px; font-weight:650; }
 .coach details[open] { padding-bottom:8px; }
 .coach .metric-fields label:last-child:nth-child(3) { grid-column:1 / -1; }
+.coach-time, .coach-time label, .move-line { display:flex; align-items:center; gap:10px; }
+.coach-time { justify-content:space-between; flex-wrap:wrap; font-weight:650; font-size:15px; }
+.coach-time select { padding:10px; background:var(--panel-2); color:var(--text); border:1px solid var(--line); min-height:44px; border-radius:12px; font:inherit; }
+.coach .coach-move { display:block; }
+.move-line > div { flex:1; min-width:0; }
+.move-line span { display:block; color:var(--accent); margin-top:4px; font-variant-numeric:tabular-nums; font-size:15px; }
+.coach-move .text-btn { flex:none; }
+.coach .coach-move p { font-weight:450; font-size:14px; margin:8px 0 0; }
+.coach .ready { color:var(--accent); }
+.lift-target { padding:12px; margin:8px 0; background:var(--accent-dim); border-radius:14px; font-size:14px; line-height:1.4; }
+.lift-target b { color:var(--accent); display:block; }
+.next-list li:has(.target-reason) { flex-wrap:wrap; }
+.next-list .target-reason { flex-basis:100%; font-size:13px; color:var(--mute); }
