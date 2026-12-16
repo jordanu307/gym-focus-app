@@ -55,8 +55,6 @@ https://wger.de/media/exercise-video/687/5f488060-d579-42f3-b9db-a74f533a92e4.mp
 https://wger.de/media/exercise-video/567/ba7c85db-40f6-4dde-87f2-c44bc4ff2616.mp4
 115.mp4  shoulder-press-m
 https://wger.de/media/exercise-video/543/4f3465ab-8ff8-445b-960e-8ac67ca53772.mp4
-184.mp4  lateral-raise-db, fx-side_lateral_raise
-https://wger.de/media/exercise-video/348/db747ec0-6f38-4735-a0e4-5e5048a7536c.mp4
 183.mp4  lateral-raise-cable, fx-standing_low-pulley_deltoid_raise
 https://wger.de/media/exercise-video/349/c4f0a4e3-fac5-427e-952e-32f68f759730.mp4
 178.mp4  rear-delt-fly, fx-seated_bent-over_rear_delt_raise
@@ -71,8 +69,6 @@ https://wger.de/media/exercise-video/91/1dc0dbef-ae06-4938-991a-65c24cde5c38.mp4
 https://wger.de/media/exercise-video/92/4b2bd6aa-6104-48c1-a7db-4a333dc2aff0.mp4
 172.mp4  fx-dumbbell_alternate_bicep_curl
 https://wger.de/media/exercise-video/1192/83e33344-7543-4e0f-81b4-43990d38e7f3.mp4
-227.mp4  hammer-curl, fx-hammer_curls
-https://wger.de/media/exercise-video/272/90caa959-13da-4620-94cb-d99212158bb8.mp4
 173.mp4  fx-one_arm_dumbbell_preacher_curl
 https://wger.de/media/exercise-video/584/b9e771b9-0a63-4157-9aa2-6c3ccbeccfc3.mp4
 133.mp4  cable-curl
@@ -131,3 +127,68 @@ https://wger.de/media/exercise-video/590/aced4d22-1d08-49a0-90e8-09b2c07b7f00.mp
 https://wger.de/media/exercise-video/1748/a98aa4e6-59be-44f0-83a6-f389e7395d8a.mp4
 247.mp4  fx-thigh_adductor
 https://wger.de/media/exercise-video/12/a79a9c84-d84f-4152-a8f1-8c524343f0c3.mp4
+246.mp4  hip-thrust
+https://wger.de/media/exercise-video/294/c6cf78b8-25b8-4afe-854b-6d29af10fcc9.mp4
+86.mp4  fx-incline_cable_flye
+https://wger.de/media/exercise-video/1690/b1e020da-fd83-4953-b3b0-248cdfae675b.MP4
+230.mp4  fx-cable_preacher_curl
+https://wger.de/media/exercise-video/465/994a909a-8780-4685-a131-d40075b010bf.mp4
+244.mp4  fx-weighted_pull_ups
+https://wger.de/media/exercise-video/475/11ab2a25-ca6b-481f-9161-1043c17e2534.mp4
+107.mp4  fx-straight-arm_pulldown
+https://wger.de/media/exercise-video/1726/5be24e07-c686-41e5-ba99-09155223bf89.mp4
+
+Your Move · https://ymove.app/exercise-api
+Free exercise video terms at https://ymove.app/free-exercise-videos
+Used within Spotter with attribution. Do not redistribute as a standalone library.
+Original video streams without audio, with extracted thumbnails.
+ym3.mp4  lateral-raise-db, fx-side_lateral_raise
+https://ymove.app/api/free/a16f0235-20eb-4306-b9cc-c01ae51b3b9b
+ym4.mp4  hammer-curl, fx-hammer_curls
+https://ymove.app/api/free/b11e6c6f-b2e8-44ca-95dc-adf0dcd34426
+ym6.mp4  goblet-squat
+https://ymove.app/api/free/a2a797d0-f6f6-436e-8616-6c1d93e73d67
+ym7.mp4  kb-swing
+https://ymove.app/api/free/13263f92-5fe2-4d92-bec0-808f8b315620
+ym10.mp4  fx-goblet_squat
+https://ymove.app/api/free/198d4a7d-bc23-41f8-ad67-4fe9ab876b89
+ym13.mp4  fx-standing_cable_wood_chop
+https://ymove.app/api/free/02f17b45-d37d-4452-9082-4679e06f8c03
+ym22.mp4  leg-ext, fx-leg_extensions
+https://ymove.app/api/free/af0c3d19-5ee2-4a19-8688-f8504bb33e3c
+
+U.S. government public domain footage via DVIDS
+https://www.dvidshub.net/about/copyright
+The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
+Spotter trimmed and muted clips, cropped and brightened split-screen views and extracted stills.
+Stretch files are in the stretch subfolder.
+d548443.mp4  fx-bodyweight_squat
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/548443/body-weight-squat
+d825280.mp4  plank
+Video by Staff Sgt. Randall Moose, 301st Fighter Wing, via DVIDS
+https://www.dvidshub.net/video/825280/forearm-plank
+d877400.mp4  pull-up
+Video by Cpl. Symira Bostic, Marine Corps Air Station Cherry Point, via DVIDS
+https://www.dvidshub.net/video/877400/pft-prep-perfect-pull-ups
+d590723.mp4  push-up, fx-pushups
+Video by Cpl. David Delgadillo, 2nd Marine Division, via DVIDS
+https://www.dvidshub.net/video/590723/follow-me-fitness-normal-base-push-up
+d639889.mp4  crunch, fx-crunches
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/639889/abdominal-crunch
+d754443.mp4  triceps
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/754443/tricep-stretch
+d753725.mp4  forearms
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/753725/passive-wrist-stretch
+d754447.mp4  lower
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/754447/supine-knee-chest-stretch
+d636499.mp4  inner
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/636499/butterfly-stretch
+d636496.mp4  hamstrings
+Video by Capt. Matthew Holfinger, U.S. Marine Corps Training and Education Command, via DVIDS
+https://www.dvidshub.net/video/636496/90-90-active-hamstring-stretch

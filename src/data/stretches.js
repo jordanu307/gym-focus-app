@@ -42,7 +42,7 @@ export const stretches = {
   lower: {
     label: "Low back", targets: ["Lower back"], name: "Knee to chest", seconds: 5, repeats: 3,
     source: "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/back-pain/art-20546859",
-    cue: "Lie on your back with knees bent and feet down. Bring one knee toward your chest with both hands. Keep your shoulders relaxed. Lower your foot between holds.",
+    cue: "Lie on your back. Keep one leg resting on the floor. Bring the other knee toward your chest with both hands. Keep your shoulders relaxed. Lower your foot between holds.",
   },
   triceps: {
     label: "Triceps", targets: ["Triceps"], name: "Overhead reach", seconds: 20, source: upper,
@@ -54,7 +54,7 @@ export const stretches = {
   },
   hamstrings: {
     label: "Hamstrings", targets: ["Hamstrings"], name: "Lying leg raise", seconds: 20, source: lower,
-    cue: "Lie on your back with one foot planted. Lift the other leg and hold behind its thigh. Slowly straighten that knee as far as feels comfortable.",
+    cue: "Lie on your back with one leg resting on the floor. Lift the other leg and hold behind its thigh. Slowly straighten that knee as far as feels comfortable.",
   },
   calves: {
     label: "Calves", targets: ["Calves"], name: "Wall calf stretch", seconds: 20, source: lower,

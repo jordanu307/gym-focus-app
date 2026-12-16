@@ -28,7 +28,7 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 ## Commands
 
 - `npm install`: first time only
-- `npm run dev`: run locally. Add `?demo` for sample workouts, sample friends and a fake camera (kept separate from real data). `/dev/patterns.html` shows every exercise animation.
+- `npm run dev`: run locally. Add `?demo` for sample workouts, sample friends and a fake camera (kept separate from real data). `/dev/patterns.html` shows sample exercise thumbnails by pattern.
 - `npm test`: tests for the workout math and the grade (`tests/`)
 - [Browser tests](tests/browser/README.md): run the Python Playwright scripts against `npm run dev` for accounts, friends and clips, or a fresh build with `npx vite preview` for camera, video and demo checks.
 - `npm run build`: production build into `dist/`
@@ -47,11 +47,11 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `WorkoutTab.jsx`: start a workout, routines, routine editor
   - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
-  - `ExerciseDetail.jsx`: animation, how-to cues, records, progress chart, history
+  - `ExerciseDetail.jsx`: video when available, how-to cues, records, progress chart, history
   - `Profile.jsx`: you, this-week card, 12-week chart, timelapse grid, Edit profile (name, username, photo)
   - `Settings.jsx`: units, goals, timers, camera, dimming, haptics, storage, export
-- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (animated exercise figure, side or front view, with the right equipment drawn: barbell, dumbbell, kettlebell, cable tower, weight stack, band) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
-- `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and holds the two poses the figure animates between.
+- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
+- `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pose data for static thumbnails.
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
 - `src/lib/grade.js`: the workout grade, tips worth the most points, and next-time targets (double progression); the research is in the comments
 - `src/lib/rest.js`: suggested rest per exercise (heaviest lifts 3:00, heavy compounds 2:30, other compounds 2:00, isolation 1:30, small muscles 1:15, holds 1:00, abs 0:45) and `restFor`, which uses the user's own pick first
@@ -137,8 +137,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Exercise demonstrations
 
-- Profile → Exercises → Videos filters for filmed entries. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. The stills come from the same clips. Other entries show labeled, approximate movement sketches. Avoid treating inferred poses as exercise-specific instruction.
-- Local muted H.264 clips and thumbnails in public/forms are by Goulart via wger, CC BY-SA 4.0. Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Do not fetch remote media at runtime.
+- Profile → Exercises → Videos filters for filmed entries. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. The stills come from the same clips. Use real footage for moving demonstrations. Keep unmatched exercises available for logging with targets and cues. Recovery uses still position guides for unmatched stretches and a still during filmed holds.
+- Local H.264 clips and thumbnails in public/forms use separate terms. Numeric IDs are Goulart via wger (CC BY-SA 4.0), ym IDs are Your Move (required attribution link, no standalone distribution), d IDs are public domain via DVIDS (keep disclaimer and check individual restrictions). Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Do not fetch remote media at runtime.
 - Run the browser forms test with an H.264-capable browser against a new build.
 
 ## Session review
@@ -146,9 +146,11 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Preview and flip the camera before capture. Only offer 0.5× when the camera exposes zoom support or a named ultra-wide lens. Keep the recorder mounted across exercise changes and minimizing.
 - Keep optional measurements and gender on this device. Gender affects illustrations only. Targets.jsx draws exercise targets and a relative workout chart. Each secondary group gets half credit. StretchDemo.jsx shares the athlete drawing with Motion.jsx.
 - Effort is the share of working sets classified as hard. The grade also considers available progress, rest, focus and completion scores. Keep the breakdown visible in Read more.
-- Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, bench position, routine replacement, equipment queue and recap.
+- Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- ChatGPT replaced moving sketches with video-only playback, expanded coverage to 98 exercise entries and five stretches, and added playback and daily-plan checks.
 
 - ChatGPT added the Recovery tab, 39 selectable stretching demos and smoother workout animations with updated equipment and joint positions.
 

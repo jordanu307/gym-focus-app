@@ -1,9 +1,9 @@
-// Dev page: every movement pattern, with real exercises from the library that use it, animated.
+// Dev page: every movement pattern, with real exercises from the library that use it.
 // Open with: npm run dev, then go to /dev/patterns.html
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/archivo/wdth.css";
 import "../src/styles.css";
-import Motion from "../src/components/Motion.jsx";
+import { filmFor } from "../src/data/films.js";
 import Thumb from "../src/components/Thumb.jsx";
 import { PATTERNS, patternFor } from "../src/data/patterns.js";
 import { EXERCISES, fullName } from "../src/data/exercises.js";
@@ -29,8 +29,8 @@ function App() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 8 }}>
             {examples(byPattern[n] || []).map((e) => (
               <div key={e.id} className={"mc-" + e.muscle}>
-                <div style={{ height: 120 }}><Motion e={e} /></div>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}><Thumb e={e} size={40} /><span className="small">{fullName(e)}</span></div>
+                <div style={{ height: 120 }}><Thumb e={e} size={110} /></div>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>{filmFor(e) && "Video"}<span className="small">{fullName(e)}</span></div>
               </div>
             ))}
           </div>

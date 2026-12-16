@@ -35,7 +35,6 @@
 .targets b { display:block; margin-bottom:6px; font-size:17px; color:#3933b8; }
 .stretch-demo { --mc:#585cc9; position:relative; background:linear-gradient(#f4f5fd,#eaedf8); border-radius:14px; padding:10px; }
 .stretch-demo svg { height:clamp(150px,25vh,235px); }
-.stretch-demo button { position:absolute; right:8px; bottom:8px; background:white; padding:12px; font-weight:600; border-radius:10px; font-size:14px; }
 .recovery .rec-clock { width:112px; margin:12px auto; }
 .recovery .rec-clock b { font-size:30px; }
 .recovery .rec-hold { margin-top:0; }
@@ -75,4 +74,3 @@
 .coach .coach-move details { background:transparent; }
 .coach .coach-move .text-btn { font-size:14px; color:var(--accent); }
 .targets + .cues { margin:12px 0; }
-.form-demo + .text-btn { font-size:14px; color:var(--accent); margin:0 0 8px; }

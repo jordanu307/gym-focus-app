@@ -377,7 +377,7 @@ const requirements = {
 
 // Movement choices include assisting areas so a sore triceps also rules out presses.
 // Each family contributes at most one exercise. Prefer equipment the user has.
-const movements = [
+export const movements = [
   ["squat", "quads glutes inner hamstrings lower sides", "leg-press", "goblet-squat", "fx-bodyweight_squat"],
   ["row", "upper biceps forearms shoulders lower sides", "cable-row", "row-db"],
   ["press", "chest shoulders triceps forearms", "chest-press-m", "bench-db"],
