@@ -1,0 +1,133 @@
+Exercise demonstrations from wger (https://wger.de/)
+Videos and matching JPG thumbnails by Goulart, licensed under Creative Commons Attribution-ShareAlike 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+Spotter trimmed selected clips, removed sound and compressed the videos for mobile playback.
+Spotter extracted a still from each video for the list.
+The thumbnails and modified videos are distributed under the same CC BY-SA 4.0 license.
+No endorsement is implied.
+
+Local file, Spotter exercise IDs and original source
+199.mp4  bench-bb, fx-barbell_bench_press_-_medium_grip
+https://wger.de/media/exercise-video/73/cecd0535-c81e-4b13-a3bf-a54aeb6e784f.mp4
+193.mp4  incline-bench-bb, fx-barbell_incline_bench_press_-_medium_grip
+https://wger.de/media/exercise-video/538/1add5513-4c51-49d1-affe-e8ccfc6a4526.mp4
+84.mp4  bench-db
+https://wger.de/media/exercise-video/75/80b9ff28-2c65-4c3d-8dfd-ed573ed60d2c.MP4
+200.mp4  incline-bench-db, fx-incline_dumbbell_press
+https://wger.de/media/exercise-video/537/e8987644-a057-43e4-a404-b9794dfe23ad.mp4
+85.mp4  fly-db, fx-dumbbell_flyes
+https://wger.de/media/exercise-video/238/8b5935a2-0cfb-4579-9e8f-40b6218d1d25.MP4
+87.mp4  chest-press-m
+https://wger.de/media/exercise-video/1694/f6e35627-9e39-4feb-92be-21e7837afe0c.MP4
+162.mp4  fx-leverage_incline_chest_press
+https://wger.de/media/exercise-video/1773/616c91f9-2970-4632-958f-a41a4a699bdd.MP4
+126.mp4  cable-fly, fx-cable_crossover
+https://wger.de/media/exercise-video/1691/d6f679ac-5ab1-489b-97e5-2425d4606698.MP4
+64.mp4  chest-dip
+https://wger.de/media/exercise-video/194/d039ec90-474d-47a9-a3ad-bf0b00828c82.MP4
+169.mp4  deadlift
+https://wger.de/media/exercise-video/184/264851ae-0fa3-4ff8-9f55-4208c7fe1f2d.mp4
+110.mp4  fx-sumo_deadlift
+https://wger.de/media/exercise-video/630/f5e3c55a-d660-446d-90ae-692b07cfaec0.mp4
+93.mp4  row-bb
+https://wger.de/media/exercise-video/83/3719fa1a-33f3-44f8-a521-44f26731f7cf.mp4
+96.mp4  row-db
+https://wger.de/media/exercise-video/81/e77555c7-8165-44c9-904d-2007471d8232.mp4
+98.mp4  fx-bent_over_two-dumbbell_row
+https://wger.de/media/exercise-video/2669/812acc12-bc73-4fed-b00f-732c43dcf369.mp4
+100.mp4  fx-leverage_iso_row
+https://wger.de/media/exercise-video/380/ecf00a6d-4f92-4ee6-88eb-dbc4ba613120.mp4
+104.mp4  lat-pulldown, fx-wide-grip_lat_pulldown
+https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4
+105.mp4  cable-row, fx-seated_cable_rows
+https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4
+243.mp4  assisted-pull-up
+https://wger.de/media/exercise-video/477/ad0da0a4-fe77-4c21-ba44-abb85a603f5f.mp4
+251.mp4  face-pull
+https://wger.de/media/exercise-video/222/8cce1853-e034-4953-8c41-0ba52b4442e7.mp4
+129.mp4  shrug-db
+https://wger.de/media/exercise-video/572/06aa0297-4619-45d5-bc25-90cce4979d1a.mp4
+242.mp4  fx-barbell_shrug
+https://wger.de/media/exercise-video/570/d79897e2-4593-4e50-8e8f-eb43a692c123.mp4
+117.mp4  ohp-bb
+https://wger.de/media/exercise-video/687/5f488060-d579-42f3-b9db-a74f533a92e4.mp4
+111.mp4  shoulder-press-db
+https://wger.de/media/exercise-video/567/ba7c85db-40f6-4dde-87f2-c44bc4ff2616.mp4
+115.mp4  shoulder-press-m
+https://wger.de/media/exercise-video/543/4f3465ab-8ff8-445b-960e-8ac67ca53772.mp4
+184.mp4  lateral-raise-db, fx-side_lateral_raise
+https://wger.de/media/exercise-video/348/db747ec0-6f38-4735-a0e4-5e5048a7536c.mp4
+183.mp4  lateral-raise-cable, fx-standing_low-pulley_deltoid_raise
+https://wger.de/media/exercise-video/349/c4f0a4e3-fac5-427e-952e-32f68f759730.mp4
+178.mp4  rear-delt-fly, fx-seated_bent-over_rear_delt_raise
+https://wger.de/media/exercise-video/82/47041d26-85e6-427c-93c0-2c8991aa32c1.mp4
+124.mp4  fx-reverse_machine_flyes
+https://wger.de/media/exercise-video/1775/a0d24896-15c7-402b-ab00-3c8289b62615.mp4
+122.mp4  fx-front_cable_raise
+https://wger.de/media/exercise-video/1731/9b6c6282-b62a-43aa-98a4-98f236e3a7ee.mp4
+130.mp4  curl-bb, fx-barbell_curl
+https://wger.de/media/exercise-video/91/1dc0dbef-ae06-4938-991a-65c24cde5c38.mp4
+224.mp4  curl-db
+https://wger.de/media/exercise-video/92/4b2bd6aa-6104-48c1-a7db-4a333dc2aff0.mp4
+172.mp4  fx-dumbbell_alternate_bicep_curl
+https://wger.de/media/exercise-video/1192/83e33344-7543-4e0f-81b4-43990d38e7f3.mp4
+227.mp4  hammer-curl, fx-hammer_curls
+https://wger.de/media/exercise-video/272/90caa959-13da-4620-94cb-d99212158bb8.mp4
+173.mp4  fx-one_arm_dumbbell_preacher_curl
+https://wger.de/media/exercise-video/584/b9e771b9-0a63-4157-9aa2-6c3ccbeccfc3.mp4
+133.mp4  cable-curl
+https://wger.de/media/exercise-video/95/8294680f-3e56-4947-af14-9d66645dd8e2.MP4
+134.mp4  fx-cable_hammer_curls_-_rope_attachment
+https://wger.de/media/exercise-video/275/aa8b1e86-f7ab-45c1-8bc7-19275b47cacb.mp4
+135.mp4  pushdown
+https://wger.de/media/exercise-video/660/8dd24e01-ea03-4140-9ffd-361f74ebe38f.MP4
+136.mp4  fx-triceps_pushdown_-_rope_attachment
+https://wger.de/media/exercise-video/1900/f7a3e1ae-0cc7-4988-a82e-58e7a5a8e215.MP4
+139.mp4  overhead-ext, fx-cable_rope_overhead_triceps_extension, fx-triceps_overhead_extension_with_rope
+https://wger.de/media/exercise-video/1513/fd300c18-73e5-4441-a863-833e5bde49a2.MP4
+140.mp4  fx-seated_triceps_press
+https://wger.de/media/exercise-video/211/12fa59a1-5578-4b5c-bb23-f71bc98afa09.MP4
+61.mp4  fx-ez-bar_skullcrusher, fx-lying_triceps_press
+https://wger.de/media/exercise-video/246/75eb8c88-922e-45c5-8be3-ac073f62b63f.MP4
+141.mp4  fx-lying_dumbbell_tricep_extension
+https://wger.de/media/exercise-video/245/dc3e5939-7f95-44a1-8329-a62941d04a84.MP4
+97.mp4  fx-tricep_dumbbell_kickback
+https://wger.de/media/exercise-video/655/e5cf126f-aec4-46af-9dc7-045a60c22def.mp4
+239.mp4  triceps-dip, fx-dips_-_triceps_version
+https://wger.de/media/exercise-video/194/5a211a6c-18e4-4a71-ba99-a957f5eb53b0.mp4
+145.mp4  squat-bb
+https://wger.de/media/exercise-video/615/341081aa-218d-4011-8e71-fe3ffde3a20e.mp4
+148.mp4  fx-smith_machine_squat
+https://wger.de/media/exercise-video/1747/7af1d939-4e91-40ad-85f0-07cd809597c9.mp4
+204.mp4  front-squat
+https://wger.de/media/exercise-video/257/54f5350c-967a-4c2c-ac61-6f36ad48493a.mp4
+182.mp4  rdl
+https://wger.de/media/exercise-video/507/d665fe2c-ffc7-4479-af26-39a579593fa2.mp4
+157.mp4  hack-squat
+https://wger.de/media/exercise-video/1414/c2928ee4-f89a-458c-aa44-eadc36049a17.mp4
+220.mp4  leg-press
+https://wger.de/media/exercise-video/371/bbc36231-27d3-4038-97eb-29c8c28b4c42.mp4
+155.mp4  split-squat
+https://wger.de/media/exercise-video/1706/b49070e3-e460-4ad5-be17-fbcaa13ba6e9.mp4
+209.mp4  lunge-db
+https://wger.de/media/exercise-video/206/bbf28534-6771-4bb3-934a-e8a7cb7961b8.mp4
+210.mp4  fx-barbell_walking_lunge
+https://wger.de/media/exercise-video/802/9ebb6c1d-24d0-4ae5-a0ee-06ab7f9662e8.mp4
+205.mp4  fx-barbell_lunge
+https://wger.de/media/exercise-video/46/c029b425-3331-480e-9c40-a68a7fc39c15.mp4
+207.mp4  fx-dumbbell_lunges
+https://wger.de/media/exercise-video/205/8b5acf7e-0e22-46d8-b5a9-6f7b4b94cfc5.mp4
+211.mp4  leg-curl, fx-lying_leg_curls
+https://wger.de/media/exercise-video/365/61c8c988-2a61-4254-b992-52f68b822eff.mp4
+213.mp4  fx-seated_leg_curl
+https://wger.de/media/exercise-video/366/b230ec0b-1c08-4578-9d27-7e7fd5ff6392.mp4
+214.mp4  fx-standing_leg_curl
+https://wger.de/media/exercise-video/367/0ddd1e5c-678d-46da-b732-989e19504ed8.mp4
+192.mp4  calf-raise, fx-standing_calf_raises
+https://wger.de/media/exercise-video/622/1eb8afcb-4c81-49d1-87be-bccec261473e.mp4
+190.mp4  fx-seated_calf_raise
+https://wger.de/media/exercise-video/590/aced4d22-1d08-49a0-90e8-09b2c07b7f00.mp4
+158.mp4  fx-thigh_abductor
+https://wger.de/media/exercise-video/1748/a98aa4e6-59be-44f0-83a6-f389e7395d8a.mp4
+247.mp4  fx-thigh_adductor
+https://wger.de/media/exercise-video/12/a79a9c84-d84f-4152-a8f1-8c524343f0c3.mp4

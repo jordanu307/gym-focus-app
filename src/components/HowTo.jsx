@@ -1,5 +1,7 @@
 // The animated figure plus a few plain-language cues for the movement.
-import Motion, { EquipIcon } from "./Motion.jsx";
+import { filmFor } from "../data/films.js";
+import FormDemo from "./FormDemo.jsx";
+import { EquipIcon } from "./Motion.jsx";
 import Sheet from "./Sheet.jsx";
 import { patternFor } from "../data/patterns.js";
 import { fullName, muscleName } from "../data/exercises.js";
@@ -25,7 +27,7 @@ const CUES = {
   fly: ["Slight bend in the elbows, kept the same all the way.", "Open your arms in a wide arc until you feel a chest stretch.", "Hug them back together over your chest."],
   pullover: ["Weight over your chest, arms nearly straight.", "Lower it back behind your head until you feel a stretch.", "Pull it back over your chest."],
   pushup: ["Hands just outside your shoulders, body in one straight line.", "Lower your chest toward the floor.", "Push back up without letting the hips sag."],
-  dip: ["Start with arms straight.", "Lower until your shoulders are just below your elbows.", "Press back up to straight arms."],
+  dip: ["Start with arms straight.", "Lower only through a comfortable range.", "Press back up to straight arms."],
   ohp: ["Bar at your shoulders, glutes and abs tight.", "Press straight up, moving your head back out of the way.", "Finish with the bar over your mid-foot."],
   dbpress: ["Dumbbells at shoulder height.", "Press up until your arms are straight.", "Lower back to your shoulders."],
   raise: ["Slight bend in the elbows.", "Raise the weights to shoulder height, leading with the elbows.", "Lower slowly; don't swing."],
@@ -72,14 +74,39 @@ const CUES = {
   hold: ["Get set in position.", "Brace and breathe.", "Hold for time."],
 };
 
+// Match the setup shown in the film when a generic movement cue would be misleading.
+const filmCues = {
+  96: ["Brace your free hand on a stable support.", "Row toward your hip without rotating.", "Lower the dumbbell slowly."],
+  100: ["Keep your chest against the pad.", "Draw your elbows back.", "Return the handles under control."],
+  110: ["Take a wide stance with hands inside your knees.", "Brace and keep the bar close.", "Stand tall, then lower under control."],
+  115: ["Set the handles near shoulder height.", "Press up with your back against the pad.", "Lower the handles slowly."],
+  124: ["Face the pad with your chest supported.", "Open your arms with elbows slightly bent.", "Return slowly."],
+  126: ["Step forward between the high cables.", "Sweep both handles down and together.", "Keep a soft bend in your elbows on the return."],
+  139: ["Face away from the cable and lean forward.", "Extend your elbows with your upper arms steady.", "Bend your elbows slowly to return."],
+  140: CUES.overheadext,
+  155: ["Rest your back foot on a stable bench.", "Lower with your front heel planted.", "Push through your front foot to stand."],
+  157: ["Set your shoulders under the pads.", "Bend your knees while keeping your back supported.", "Press through both feet without snapping your knees straight."],
+  162: ["Keep your back against the incline pad.", "Press the handles up and forward.", "Return slowly."],
+  173: ["Rest your upper arm on the pad.", "Curl without lifting your elbow.", "Lower the dumbbell slowly."],
+  178: ["Sit and hinge forward over your thighs.", "Raise the weights out to your sides.", "Lower without swinging."],
+  183: ["Stand side-on to the low cable.", "Raise the handle out to your side.", "Lower slowly without leaning."],
+  204: ["Rest the bar on the front of your shoulders.", "Keep your elbows high as you squat.", "Drive up through both feet."],
+  209: ["Step forward with the weights at your sides.", "Lower with your front foot planted.", "Stand and step through with the other leg."],
+  210: ["Balance the bar across your upper back.", "Step forward and lower under control.", "Stand and step through with the other leg."],
+  220: ["Plant both feet on the platform.", "Lower only as far as your hips stay against the pad.", "Press smoothly without snapping your knees straight."],
+  227: ["Keep your palms facing each other.", "Curl without swinging your upper arms.", "Lower slowly."],
+  242: ["Hold the bar in front of your thighs.", "Lift your shoulders straight up.", "Pause and lower slowly."],
+  243: ["Set the assistance before stepping onto the machine.", "Pull your elbows down toward your sides.", "Lower slowly with the support."],
+};
+
 export function cuesFor(e) {
-  return CUES[patternFor(e)] || CUES.hold;
+  return filmCues[filmFor(e)?.id] || CUES[patternFor(e)] || CUES.hold;
 }
 
 export function HowToSheet({ e, onClose }) {
   return (
     <Sheet title={fullName(e)} onClose={onClose}>
-      <div className={"how mc-" + e.muscle}><Motion e={e} /></div>
+      <FormDemo e={e} />
       <p className="ex-tags">
         <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
         {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}

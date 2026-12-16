@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
-import Motion, { EquipIcon } from "../components/Motion.jsx";
+import FormDemo from "../components/FormDemo.jsx";
+import { EquipIcon } from "../components/Motion.jsx";
 import { cuesFor } from "../components/HowTo.jsx";
 import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
@@ -32,7 +33,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   return (
     <Screen title="" label={fullName(e)} onBack={onBack}>
       <div className="ex-hero">
-        <div className={"how mc-" + e.muscle}><Motion e={e} /></div>
+        <FormDemo e={e} />
         <h1 className="display-lg">{e.name}</h1>
         <p className="ex-tags">
           <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>

@@ -1,0 +1,76 @@
+// Match stable exercise IDs and equipment explicitly. Never guess from muscle or name.
+// wger clip numbers, sources and redistribution terms are in public/forms/credits.txt.
+export const films = [
+  [199, "Barbell", ["bench-bb", "fx-barbell_bench_press_-_medium_grip"]],
+  [193, "Barbell", ["incline-bench-bb", "fx-barbell_incline_bench_press_-_medium_grip"]],
+  [84, "Dumbbell", ["bench-db"]],
+  [200, "Dumbbell", ["incline-bench-db", "fx-incline_dumbbell_press"]],
+  [85, "Dumbbell", ["fly-db", "fx-dumbbell_flyes"]],
+  [87, "Machine", ["chest-press-m"]],
+  [162, "Machine", ["fx-leverage_incline_chest_press"]],
+  [126, "Cable", ["cable-fly", "fx-cable_crossover"]],
+  [64, "Bodyweight", ["chest-dip"]],
+  [169, "Barbell", ["deadlift"]],
+  [110, "Barbell", ["fx-sumo_deadlift"]],
+  [93, "Barbell", ["row-bb"]],
+  [96, "Dumbbell", ["row-db"]],
+  [98, "Dumbbell", ["fx-bent_over_two-dumbbell_row"]],
+  [100, "Machine", ["fx-leverage_iso_row"]],
+  [104, "Cable", ["lat-pulldown", "fx-wide-grip_lat_pulldown"]],
+  [105, "Cable", ["cable-row", "fx-seated_cable_rows"]],
+  [243, "Machine", ["assisted-pull-up"]],
+  [251, "Cable", ["face-pull"]],
+  [129, "Dumbbell", ["shrug-db"]],
+  [242, "Barbell", ["fx-barbell_shrug"]],
+  [117, "Barbell", ["ohp-bb"]],
+  [111, "Dumbbell", ["shoulder-press-db"]],
+  [115, "Machine", ["shoulder-press-m"]],
+  [184, "Dumbbell", ["lateral-raise-db", "fx-side_lateral_raise"]],
+  [183, "Cable", ["lateral-raise-cable", "fx-standing_low-pulley_deltoid_raise"]],
+  [178, "Dumbbell", ["rear-delt-fly", "fx-seated_bent-over_rear_delt_raise"]],
+  [124, "Machine", ["fx-reverse_machine_flyes"]],
+  [122, "Cable", ["fx-front_cable_raise"]],
+  [130, "Barbell", ["curl-bb", "fx-barbell_curl"]],
+  [224, "Dumbbell", ["curl-db"]],
+  [172, "Dumbbell", ["fx-dumbbell_alternate_bicep_curl"]],
+  [227, "Dumbbell", ["hammer-curl", "fx-hammer_curls"]],
+  [173, "Dumbbell", ["fx-one_arm_dumbbell_preacher_curl"]],
+  [133, "Cable", ["cable-curl"]],
+  [134, "Cable", ["fx-cable_hammer_curls_-_rope_attachment"]],
+  [135, "Cable", ["pushdown"]],
+  [136, "Cable", ["fx-triceps_pushdown_-_rope_attachment"]],
+  [139, "Cable", ["overhead-ext", "fx-cable_rope_overhead_triceps_extension", "fx-triceps_overhead_extension_with_rope"]],
+  [140, "Dumbbell", ["fx-seated_triceps_press"]],
+  [61, "EZ bar", ["fx-ez-bar_skullcrusher", "fx-lying_triceps_press"]],
+  [141, "Dumbbell", ["fx-lying_dumbbell_tricep_extension"]],
+  [97, "Dumbbell", ["fx-tricep_dumbbell_kickback"]],
+  [239, "Bodyweight", ["triceps-dip", "fx-dips_-_triceps_version"]],
+  [145, "Barbell", ["squat-bb"]],
+  [148, "Smith Machine", ["fx-smith_machine_squat"]],
+  [204, "Barbell", ["front-squat"]],
+  [182, "Barbell", ["rdl"]],
+  [157, "Machine", ["hack-squat"]],
+  [220, "Machine", ["leg-press"]],
+  [155, "Dumbbell", ["split-squat"]],
+  [209, "Dumbbell", ["lunge-db"]],
+  [210, "Barbell", ["fx-barbell_walking_lunge"]],
+  [205, "Barbell", ["fx-barbell_lunge"]],
+  [207, "Dumbbell", ["fx-dumbbell_lunges"]],
+  [211, "Machine", ["leg-curl", "fx-lying_leg_curls"]],
+  [213, "Machine", ["fx-seated_leg_curl"]],
+  [214, "Machine", ["fx-standing_leg_curl"]],
+  [192, "Machine", ["calf-raise", "fx-standing_calf_raises"]],
+  [190, "Machine", ["fx-seated_calf_raise"]],
+  [158, "Machine", ["fx-thigh_abductor"]],
+  [247, "Machine", ["fx-thigh_adductor"]],
+];
+
+const byExercise = new Map();
+for (const [id, equipment, exercises] of films) {
+  for (const key of exercises) byExercise.set(key, { id, equipment, author: "Goulart" });
+}
+
+export function filmFor(e) {
+  const film = byExercise.get(e.id);
+  return !e.custom && film?.equipment === e.equipment ? film : undefined;
+}
