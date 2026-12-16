@@ -73,3 +73,7 @@ Run `python tests/browser/coach_test.py` against the production preview. It chec
 Run `python tests/browser/builder_test.py` against preview to check gym equipment, time changes, swaps and next weights with synthetic history.
 
 Run `python tests/browser/paper_test.py` on preview to check the feed, illustrated clips, comments, grade breakdown, settings and exercise playback. The friends test also checks adding and deleting props and comments using its fake Supabase server.
+
+### Exercise demonstrations
+
+With a production preview running, run `python tests/browser/forms_test.py`. It checks the Videos filter, reduced motion, playback speed, seeking, narrow layouts and whether each local video loads. Use a browser with H.264 support. For example, on a Mac with Chrome installed, run `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" python tests/browser/forms_test.py`.

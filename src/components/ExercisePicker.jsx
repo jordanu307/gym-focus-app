@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import Sheet, { Screen } from "./Sheet.jsx";
+import { filmFor } from "../data/films.js";
 import Thumb from "./Thumb.jsx";
 import { EXERCISES, MUSCLES, fullName, muscleName } from "../data/exercises.js";
 import { addCustomExercise, useStore } from "../lib/store.js";
@@ -17,6 +18,7 @@ const KINDS = [
 // Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
 function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
   const { customExercises: custom, workouts } = useStore();
+  const [videos, setVideos] = useState(false);
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState("all");   // a group id, or "t:Lats" for one muscle
   const [equip, setEquip] = useState("all");
@@ -33,6 +35,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = (e) => {
+    if (videos && !filmFor(e)) return false;
     if (muscle !== "all" && (muscle.startsWith("t:") ? e.target !== muscle.slice(2) : e.muscle !== muscle)) return false;
     if (equip !== "all" && e.equipment !== equip) return false;
     const name = fullName(e).toLowerCase();
@@ -59,7 +62,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
           {mode !== "pick" && <Thumb e={e} size={52} />}
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
-            <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
+            <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}{filmFor(e) && " · Video"}</span>
           </span>
           {mode === "pick"
             ? <span className={"pick-mark" + (on ? " on" : "")}>{on && <IconCheck size={16} />}</span>
@@ -78,6 +81,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, onCreate }) {
       <div className="filter-row">
         <button className={"filter-btn" + (equip !== "all" ? " on" : "")} onClick={() => setFilter("equipment")}>{equip === "all" ? "All equipment" : equip}</button>
         <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
+        <button className={"filter-btn" + (videos ? " on" : "")} aria-pressed={videos} onClick={() => setVideos(!videos)}>Videos</button>
       </div>
 
       <button className="create-row" onClick={onCreate}>

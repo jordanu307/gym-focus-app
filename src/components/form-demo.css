@@ -1,0 +1,14 @@
+.form-demo { margin-bottom: 16px; color: #212435; font-variant-numeric: tabular-nums; }
+.form-demo video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #141520; }
+.film-controls, .film-info { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.film-controls { margin-top: 6px; }
+.film-controls button { font: 650 14px var(--font); min-width: 48px; height: 44px; }
+.film-controls button[aria-pressed] { padding: 0 8px; }
+.film-controls button[aria-pressed=true] { background: #ebeaff; border-radius: 10px; color: #4133b3; }
+.film-controls input[type=range] { appearance: auto; min-width: 0; flex: 1; padding: 0; height: 44px; accent-color: #5146cf; }
+.film-info { font-size: 12px; font-weight: 500; color: #565c70; flex-wrap: wrap; gap: 4px; }
+.film-info a { color: inherit; text-underline-offset: 3px; }
+.diagram-label { position: absolute; left: 12px; top: 6px; color: #525770; font-size: 12px; }
+.how:has(.diagram-label) { padding-top: 25px; }
+.browser .filter-row { grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.browser .filter-btn { font-size: 14px; padding: 0 8px; }

@@ -390,12 +390,12 @@ export function Pose({ e, k = 0.65, wide = false }) {
 
 export default function Motion({ e, label }) {
   const { pat, box, hi, eq } = useMotionPattern(e);
-  const [paused, pause] = useState(false);
+  const [paused, pause] = useState(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const phase = useRef(0);
   const ref = useRef(null);
   const [k, setK] = useState(0.5);
   useEffect(() => {
-    if (paused || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused) return;
     let raf, visible = true;
     const t0 = performance.now() - phase.current*3500;
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; });

@@ -135,7 +135,15 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Settings controls record badges and optional browser rest alerts while the page is running. Grade → Read more shows component scores and next targets. Motion uses a jointed SVG rig, plus equipment-specific constraints for common lifts. Sample clips render the corresponding exercise.
 - Use `playbackFps` for photo playback, export and duration metadata. Between 32 and 240 frames play for about 8 seconds. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
 
+## Exercise demonstrations
+
+- Profile → Exercises → Videos filters for filmed entries. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. The stills come from the same clips. Other entries show labeled, approximate movement sketches. Avoid treating inferred poses as exercise-specific instruction.
+- Local muted H.264 clips and thumbnails in public/forms are by Goulart via wger, CC BY-SA 4.0. Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Do not fetch remote media at runtime.
+- Run the browser forms test with an H.264-capable browser against a new build.
+
 ## Recent changes
+
+- ChatGPT added local exercise videos, thumbnails, slow motion, frame seeking, a Videos filter and setup-specific cues.
 
 - ChatGPT rebuilt the interface in white, added compact grade reviews, exercise illustrations, longer short clips, notifications, props and comments.
 
