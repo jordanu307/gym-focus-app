@@ -76,8 +76,13 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 - Home → Today’s workout opens `components/DailyCoach.jsx`. Optional setup saves goal, equipment, experience and push-up comfort to local `profile.coach`. The planner uses the same weekly settings as Home → Plan. Clear preferences via Edit.
 - `components/CheckIn.jsx` shares soreness with Recovery and holds sleep, resting pulse comparisons and pain in memory until reload or local date change. Never sync these answers, include them in workout names or persist them.
-- `dailyPlan` in stats.js ranks a small movement list by goal and completed sets in the past 72 hours. Exclude sore areas and yesterday’s primary targets including when they assist a proposed move. Offer rest after training today, at the weekly count, with pain or when nothing fits. These are planning rules, not clinical thresholds. No load prescription. Start through the existing routine logger.
+- `dailyPlan` in stats.js ranks a small movement list by goal and completed sets in the past 72 hours. Exclude sore areas and yesterday’s primary targets including when they assist a proposed move. Offer rest after training today, at the weekly count, with pain or when nothing fits. These are planning rules, not clinical thresholds. Working targets use exercise history only. Start through the existing routine logger.
 - Run `python tests/browser/coach_test.py` against the production preview.
+
+## Workout builder
+- Time today, refresh and swaps are temporary. Store gear and optional adult phase in local coach preferences. Equipment presets and specific machines use the same filter for replacements. Budget five minutes to warm up, one per setup and set, plus rest.
+- `exerciseTarget` in stats.js powers the plan, live cards and personalized next targets. Compare normal sets on the exact lift within 28 days. Only suggest a load increase for regular adults after two different days at the top of the range, at least two sets each at the same weight. Never auto-log a suggestion. Coach phases are training preferences only.
+- Research: [ACSM review](https://pubmed.ncbi.nlm.nih.gov/41843416/), [progression](https://pubmed.ncbi.nlm.nih.gov/11828249/), [energy deficit](https://pubmed.ncbi.nlm.nih.gov/34623696/). The exact rep windows, volume limits and readiness rules are product choices. Run `python tests/browser/builder_test.py` against preview.
 
 ## Design
 
@@ -125,6 +130,8 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
 
 ## Recent changes
+
+- ChatGPT added exercise targets, equipment selection, time-based routines, swaps and adult training phases.
 
 - ChatGPT added optional age, height and weight, unit conversion, shorter youth plans and space and machine checks.
 

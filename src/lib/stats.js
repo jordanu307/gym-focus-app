@@ -1,3 +1,4 @@
+import { restFor } from "./rest.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
 export const LB_PER_KG = 2.20462;
 
@@ -289,6 +290,91 @@ export function recoveryOrder(ids, history) {
   return [...ids].sort((a, b) => (history[b]?.count || 0) - (history[a]?.count || 0));
 }
 
+// ACSM overview (2026, PMID 41843416) and progression guidance (PMID 11828249).
+// Rep windows and the two-session check are Spotter defaults, not clinical thresholds.
+export function trainingPhase(coach) {
+  const { age } = parseMetrics(coach.metrics ?? {});
+  return age >= 18 && ["cut", "bulk"].includes(coach.phase) ? coach.phase : "base";
+}
+
+export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = false) {
+  const { coach = {}, unit = "lb" } = profile;
+  const age = parseMetrics(coach?.metrics ?? {}).age;
+  const adult = age >= 18;
+  const regular = coach?.experience === "regular";
+  const strength = adult && regular && coach.goal === "strength" && e.compound && e.kind === "weight";
+  const [low, high] = strength ? [5, 8] : [8, 12];
+  const sessions = [];
+  const past = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt)
+    .sort((a, b) => b.endedAt - a.endedAt);
+  for (const w of past) {
+    const done = w.exercises.filter(x => x.exId === e.id).flatMap(x => x.sets).filter(isWork);
+    if (!done.length) continue;
+    const sets = done.filter(s => s.type === "normal" || !s.type)
+      .map(s => ({ ...s, weight: convert(s.weight, w.unit, unit) }));
+    sessions.push({ sets, clean: sets.length === done.length, end: w.endedAt });
+    if (sessions.length === 2) break;
+  }
+  const last = sessions[0];
+  const recent = last && now - last.end <= 28 * 864e5;
+  const sets = recent ? last.sets : [];
+  const timed = e.kind === "time";
+  const values = sets.map(s => timed ? s.seconds : s.reps);
+  const min = values.length && values.every(v => Number.isFinite(v) && v > 0) ? Math.min(...values) : 0;
+  const result = (text, why, increase = false) => ({ exId: e.id, text, why, increase });
+  if (e.id === "assisted-pull-up" || /assisted/i.test(e.name)) return result("Comfortable assistance", "Use enough support for controlled reps. More assistance makes the move easier.");
+  if (e.muscle === "cardio") return result("Easy pace", "Use a comfortable pace and duration.");
+  if (timed) {
+    const seconds = min ? Math.min(60, min + (easy || !adult || !last.clean || trainingPhase(coach ?? {}) === "cut" ? 0 : 5)) : 15;
+    return result(seconds + " sec", min ? "Based on your shortest recent hold. Stop if form slips." : "Start with a comfortable hold.");
+  }
+  const maintain = trainingPhase(coach ?? {}) === "cut";
+  const reps = min ? Math.min(high, min + (easy || !adult || maintain || !last.clean ? 0 : 1)) : low;
+  if (e.kind === "reps") return result(reps + " reps", min ? "Build from your last sets with steady form." : "Start with comfortable bodyweight reps.");
+  const weights = sets.map(s => s.weight);
+  const label = n => n + " " + unit;
+  if (!min || !weights.every(n => Number.isFinite(n) && n > 0)) {
+    return result("Light · " + low + " reps", "No recent working weight. Log a comfortable first set to personalize this lift.");
+  }
+  const weight = Math.min(...weights);
+  if (easy || !last.clean || weights.some(n => n !== weight)) {
+    return result("Light · " + low + " reps", "Last session included " + label(weight) + ". Choose an easier load today if needed.");
+  }
+  if (min < low) return result(label(weight) + " × " + min, "Repeat only if comfortable, or lower the load to work toward " + low + " controlled reps.");
+  const met = s => s.clean && s.sets.length >= 2 && now - s.end <= 28 * 864e5 &&
+    s.sets.every(x => x.weight === weight && x.reps >= high);
+  const ready = sessions.length === 2 && sessions.every(met) && dayStart(sessions[0].end) !== dayStart(sessions[1].end);
+  const keep = label(weight) + " × " + reps;
+  if (!adult) return result(keep, "Check any load increase with a qualified coach. Keep reps controlled.");
+  if (maintain) return result(keep, "Maintain comfortable performance. No automatic increases during a cut.");
+  if (regular && ready) {
+    const jump = unit === "kg" ? 1.25 : 2.5;
+    const step = Math.max(jump, Math.floor(weight * .05 / jump) * jump);
+    if (step <= weight * .10) return result(label(+(weight + step).toFixed(2)) + " × " + low,
+      "Ready to go up from " + label(weight) + " if both sessions felt controlled. Keep the old weight if this step isn’t available.", true);
+    return result(keep, "You hit the top twice. Keep this load unless a smaller increment is available.");
+  }
+  return result(keep, regular ? "Aim for " + high + " reps on every set at this load, at least two sets on two separate sessions."
+    : "Practice with this load while it feels comfortable. Review increases with a coach.");
+}
+
+export const gearLabels = {
+  db: "Dumbbells", bench: "Bench", bar: "Barbell", rack: "Safety rack",
+  cable: "Cable station", pulldown: "Lat pulldown", press: "Chest press", legs: "Leg press",
+  extension: "Leg extension", curl: "Leg curl", calves: "Calf machine", shoulder: "Shoulder press",
+};
+export function gearFor(coach) {
+  return coach.gear ?? (coach.equipment === "gym" ? Object.keys(gearLabels)
+    : coach.equipment === "db" ? ["db"] : []);
+}
+
+const requirements = {
+  "leg-press": ["legs"], "leg-ext": ["extension"], "leg-curl": ["curl"], "calf-raise": ["calves"],
+  "chest-press-m": ["press"], "shoulder-press-m": ["shoulder"], "lat-pulldown": ["pulldown"],
+  "row-db": ["db", "bench"], "bench-db": ["db", "bench"], "bench-bb": ["bar", "bench", "rack"],
+  "squat-bb": ["bar", "rack"], "incline-bench-db": ["db", "bench"],
+};
+
 // Movement choices include assisting areas so a sore triceps also rules out presses.
 // Each family contributes at most one exercise. Prefer equipment the user has.
 const movements = [
@@ -296,8 +382,14 @@ const movements = [
   ["row", "upper biceps forearms shoulders lower sides", "cable-row", "row-db"],
   ["press", "chest shoulders triceps forearms", "chest-press-m", "bench-db"],
   ["press", "chest shoulders triceps forearms sides lower quads glutes", "push-up"],
+  ["row", "upper shoulders forearms biceps", "lat-pulldown"],
+  ["squat", "quads glutes inner hamstrings lower sides upper shoulders forearms", "squat-bb"],
+  ["press", "chest shoulders triceps forearms upper", "bench-bb", "incline-bench-db"],
+  ["legs", "quads", "leg-ext"],
+  ["shoulders", "shoulders upper triceps forearms sides lower", "shoulder-press-m"],
+  ["arms", "triceps shoulders forearms", "pushdown"],
   ["bridge", "glutes hamstrings lower sides quads", "fx-butt_lift_bridge"],
-  ["curl", "biceps forearms", "cable-curl", "curl-db"],
+  ["curl", "biceps forearms", "cable-curl", "curl-db", "hammer-curl", "curl-bb"],
   ["legs", "hamstrings calves", "leg-curl"],
   ["shoulders", "shoulders upper forearms", "lateral-raise-db"],
   ["calves", "calves", "calf-raise"],
@@ -340,32 +432,60 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   else if (height && !space) reasons.push("For floor moves, allow at least " + height + (profile.coach.metrics.units === "us" ? " in" : " cm") + " of clear length plus room to move.");
   if (skipMachines) reasons.push("Skipping machines and cables because your weight exceeds the equipment limit you entered. Check any bench separately.");
   else if (equipment === "gym" && weight && !capacity) reasons.push("Check the user-weight limit and seat fit on each machine before training.");
-  const allowed = ["Bodyweight"];
-  if (equipment !== "home") allowed.push("Dumbbell");
-  if (equipment === "gym" && !skipMachines) allowed.push("Machine", "Cable");
-  const choices = new Map();
+  const gear = gearFor(profile.coach);
+  const phase = trainingPhase(profile.coach);
+  const pool = [];
+  const known = new Set(saved.flatMap(w => w.exercises.filter(x => x.sets.some(isWork)).map(x => x.exId)));
   for (const [family, muscles, ...options] of movements) {
-    if (choices.has(family)) continue;
     if (limitedSpace && ["bridge", "hold", "core"].includes(family)) continue;
     const ids = muscles.split(" ");
     if (ids.some(id => blocked.has(id))) continue;
-    const exId = options.find(id => allowed.includes(find(id).equipment) &&
-      (!limitedSpace || id !== "push-up") &&
-      (id !== "push-up" || pushups));
-    if (!exId) continue;
     const load = ids.reduce((n, id) => n + (history[id]?.count || 0), 0);
     const rank = priority[goal].indexOf(family);
-    choices.set(family, { exId, score: load * 20 + (rank < 0 ? 10 : rank) });
+    for (const exId of options) {
+      const e = find(exId);
+      if (exId === "goblet-squat" && ["biceps", "forearms", "shoulders"].some(x => blocked.has(x))) continue;
+      if (exId === "push-up" && (!pushups || limitedSpace)) continue;
+      if (skipMachines && ["Machine","Cable"].includes(e.equipment)) continue;
+      if (e.equipment === "Barbell" && (experience !== "regular" || !age || youth)) continue;
+      const needs = requirements[exId] ?? ({ Dumbbell:["db"], Barbell:["bar"], Cable:["cable"], Bodyweight:[] })[e.equipment];
+      if (!needs || !needs.every(item => gear.includes(item))) continue;
+      const score = load * 30 + (rank < 0 ? 10 : rank) - (known.has(exId) ? 0.5 : 0);
+      pool.push({ exId, family, score, restSec: restFor(e, profile) });
+    }
   }
-  if (!choices.size) return { ...rest("Rest today"), reasons: ["No suitable moves fit today’s constraints. Take today off.", ...reasons] };
-  const minutes = profile.sessionMinutes ?? 45;
-  const sets = youth || easy || experience === "new" || minutes <= 15 ? 1 : 2;
-  const limit = Math.min(easy ? 2 : youth || goal === "habit" ? 3 : 5, Math.max(1, Math.floor((minutes - 5) / (sets * 4))));
-  const exercises = [...choices.values()].sort((a,b) => a.score - b.score).slice(0, limit)
-    .map(({ exId }) => ({ exId, sets: Array.from({ length: sets }, () => ({ type: "normal" })) }));
+  if (!pool.length) return { ...rest("Rest today"), reasons: ["No suitable moves fit today’s constraints. Take today off.", ...reasons] };
+  const minutes = check.minutes ?? profile.sessionMinutes ?? 45;
+  const volume = phase === "bulk" || (goal === "muscle" && phase !== "cut");
+  const sets = youth || easy || experience === "new" || minutes <= 15 ? 1
+    : volume && minutes >= 40 ? 3 : 2;
+  const limit = Math.min(easy ? 2 : youth || goal === "habit" ? 3 : phase === "cut" ? 4 : 5,
+    Math.max(1, Math.floor((minutes - 5) / 3)));
+  const sorted = pool.sort((a,b) => a.score - b.score);
+  const offset = (check.rotation ?? 0) % pool.length;
+  const order = [...sorted.slice(offset), ...sorted.slice(0, offset)];
+  const pinned = (check.picks ?? []).map(id => pool.find(x => x.exId === id)).filter(Boolean);
+  const chosen = [];
+  let remaining = minutes * 60 - 300; // warm-up, then one minute to set up each station
+  for (const item of [...pinned, ...order]) {
+    if (chosen.length >= limit || chosen.some(x => x.family === item.family)) continue;
+    const rest = Math.max(60, item.restSec);
+    const count = Math.min(sets, Math.floor((remaining - 60 + rest) / (60 + rest)));
+    if (count < 1) continue;
+    remaining -= 60 + count * 60 + (count - 1) * rest;
+    chosen.push({ ...item, count });
+  }
+  const exercises = chosen.map(({ exId, family, count, restSec }) => ({
+    exId, restSec, sets: Array.from({ length: count }, () => ({ type: "normal" })),
+    target: exerciseTarget(find(exId), saved, profile, now, easy),
+    alternatives: pool.filter(x => x.exId !== exId && !chosen.some(c => c.family === x.family && c.family !== family))
+      .sort((a,b) => Number(b.family === family) - Number(a.family === family)).map(x => x.exId),
+  }));
   const targets = [...new Set(exercises.map(e => find(e.exId).target))];
   const name = targets.slice(0, 2).join(" + ") + (targets.length > 2 ? " + more" : "");
-  return { name, reasons, exercises };
+  if (phase === "cut") reasons.push("Cut · Maintain strength with up to two sets per move.");
+  if (phase === "bulk") reasons.push("Bulk · Allow a third set when time and recovery permit.");
+  return { name, reasons, exercises, estimate: Math.ceil(minutes - remaining / 60), canRefresh: pool.length > 1 };
 }
 
 // Keep the user's original units on edit. Conversions are only for comparing fit.

@@ -8,7 +8,7 @@
 //   Progress:  progressive overload; ACSM suggests adding 2 to 10% load once you beat your target reps.
 //   Completion and focus: finishing planned sets, and no breaks over 5 minutes.
 // Without set timestamps (doneAt), rest and focus are left out rather than guessed.
-import { e1rm, isWork, previousSets, convert, workoutMs } from "./stats.js";
+import { exerciseTarget, e1rm, isWork, previousSets, convert, workoutMs } from "./stats.js";
 import { recommendedRest } from "./rest.js";
 
 export const WEIGHTS = { effort: 0.3, rest: 0.2, progress: 0.25, completion: 0.1, focus: 0.15 };
@@ -106,7 +106,7 @@ export function nextTargets(w, find) {
   return out;
 }
 
-export function gradeWorkout(w, history, find) {
+export function gradeWorkout(w, history, find, profile) {
   const parts = [];
   const tips = [];
   const others = history.filter((h) => h.id !== w.id);
@@ -190,8 +190,10 @@ export function gradeWorkout(w, history, find) {
   return {
     score, letter: letterFor(score), workSets: work, hardSets: Math.round(hard * 10) / 10, restAvg,
     parts: parts.map((p) => ({ ...p, score: Math.round(p.score * 100), gain: gain[p.id] })),
-    tips: tips.map((t) => ({ ...t, gain: gain[t.part] || 0 })).filter((t) => t.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3),
-    next: nextTargets(w, find).slice(0, 4),
+    tips: tips.filter(t => !profile?.coach || !["progress", "effort"].includes(t.part)).map((t) => ({ ...t, gain: gain[t.part] || 0 })).filter((t) => t.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3),
+    next: profile?.coach ? [...new Set(w.exercises.filter(x => x.sets.some(isWork)).map(x => x.exId))]
+      .map(id => exerciseTarget(find(id), [w, ...history.filter(x => x.id !== w.id && x.endedAt <= w.startedAt)], profile, w.endedAt))
+      : nextTargets(w, find).slice(0, 4),
     muscles: muscleSets(w, find),
   };
 }

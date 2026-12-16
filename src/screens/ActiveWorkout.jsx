@@ -1,7 +1,8 @@
+import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtNum, fmtWeight } from "../lib/stats.js";
+import { exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtNum, fmtWeight } from "../lib/stats.js";
 import { gradeWorkout } from "../lib/grade.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
@@ -378,8 +379,26 @@ function CameraPanel({ tl, startedAt }) {
   );
 }
 
+// Keep the decimal point while typing a fractional load (e.g. 21.25 kg).
+function WeightField({ value, change, ...props }) {
+  const [draft, setDraft] = useState(null);
+  return <input {...props} inputMode="decimal" value={draft ?? value ?? ""}
+    onChange={event => {
+      const raw = event.target.value.replace(",", ".");
+      if (!/^\d*\.?\d*$/.test(raw)) return;
+      setDraft(raw);
+      change(raw === "" || raw === "." ? null : Number(raw));
+    }} onBlur={() => setDraft(null)} />;
+}
+
 function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
+  const profile = useStore(s => s.profile);
+  const { check } = useCheck();
+  const easy = check.sleep === "less" || check.pulse === "higher";
+  const target = useMemo(() => profile.coach && !check.pain
+    ? exerciseTarget(e, workouts, { ...profile, unit }, startedAt, easy) : null,
+    [profile, workouts, e, unit, startedAt, easy, check.pain]);
   const prev = useMemo(() => previousSets(workouts, ex.exId, startedAt), [workouts, ex.exId, startedAt]);
   const prevFor = (i) => {
     const p = prev?.sets[i];
@@ -406,6 +425,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
         <button className={"chip" + (ex.restSec ? " on" : "")} onClick={onRest}><IconTimer size={17} /> Rest {ex.restSec ? fmtClock(ex.restSec * 1000) : "off"}</button>
         <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}><IconNote size={17} /> Note</button>
       </div>
+      {target && <div className="lift-target"><b>Target · {target.text}</b>{target.why}</div>}
       {noteOpen && <input className="ex-notes" value={ex.notes} onChange={(x) => onNotes(x.target.value)} placeholder="Seat height, grip, how it felt…" aria-label="Exercise note" autoFocus={!ex.notes} />}
       <table className={"sets k-" + e.kind}>
         <thead>
@@ -425,7 +445,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
               <tr key={s.key} className={s.done ? "done" : ""}>
                 <td><button className={"set-tag t-" + s.type} onClick={() => onSetMenu(s)} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
                 <td className="prev">{prevText(p)}</td>
-                {e.kind === "weight" && <td><input inputMode="decimal" value={s.weight ?? ""} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} onChange={(x) => onSet(s, { weight: num(x.target.value) })} aria-label={`Set ${i + 1} weight`} /></td>}
+                {e.kind === "weight" && <td><WeightField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} aria-label={`Set ${i + 1} weight`} /></td>}
                 {e.kind !== "time" && <td><input inputMode="numeric" value={s.reps ?? ""} placeholder={p?.reps ?? ""} onChange={(x) => onSet(s, { reps: num(x.target.value) })} aria-label={`Set ${i + 1} reps`} /></td>}
                 {e.kind === "time" && <td><input inputMode="numeric" value={s.seconds ?? ""} placeholder={p?.seconds ?? ""} onChange={(x) => onSet(s, { seconds: num(x.target.value) })} aria-label={`Set ${i + 1} seconds`} /></td>}
                 <td><button className={"check" + (s.done ? " on" : "")} onClick={() => onToggle(ex, s, p)} aria-label={s.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`} aria-pressed={s.done}><IconCheck size={18} /></button></td>
@@ -472,6 +492,7 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
   const [saving, setSaving] = useState(false);
   const { user } = useAccount();
   const [share, setShare] = useState(true);
+  const profile = useStore(s => s.profile);
   const sets = doneSets(w);
   const preview = useMemo(() => ({
     ...w, endedAt: Date.now(),
@@ -479,7 +500,7 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length),
   }), [w]);
   const prs = findPRs(preview, workouts);
-  const g = useMemo(() => (sets ? gradeWorkout(preview, workouts, find) : null), [preview, workouts, sets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const g = useMemo(() => (sets ? gradeWorkout(preview, workouts, find, profile) : null), [preview, workouts, sets, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!sets) {
     return (
       <Sheet title="No sets yet" onClose={onClose}

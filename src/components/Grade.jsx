@@ -45,7 +45,7 @@ export default function Grade({ g, full = false, find, brief = false }) {
       {!brief && find && g.next?.length > 0 && <>
         <h3 className="grade-sub">Next time</h3>
         <ul className="next-list">
-          {g.next.map((n) => <li key={n.exId}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>)}
+          {g.next.map((n) => <li key={n.exId}><span>{fullName(find(n.exId))}</span><b>{n.text}</b>{n.increase != null && <small className="target-reason">{n.why}</small>}</li>)}
         </ul>
       </>}
     </div>
