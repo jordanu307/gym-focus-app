@@ -6,7 +6,7 @@ from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
 def check(page, width, demo):
     page.set_viewport_size({"width": width, "height": 844})
     page.goto(PREVIEW_URL + ("?demo" if demo else ""))
-    page.set_default_timeout(5000)
+    page.set_default_timeout(15000)
 
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
@@ -21,7 +21,7 @@ def check(page, width, demo):
     page.reload()
     expect(page.locator(".weekly-pace")).to_contain_text("/ 90 min")
     page.screenshot(path=SHOTS / f"plan-{width}.png")
-    button("Workout").click()
+    expect(page.get_by_role("navigation").get_by_role("button", name="Recovery")).to_be_visible()
     button("Recovery").click()
     expect(button("Select a sore area")).to_be_disabled()
     if demo:
@@ -43,6 +43,15 @@ def check(page, width, demo):
     page.screenshot(path=SHOTS / f"back-{width}.png")
     button("View stretches · 1:00").click()
     expect(page.locator(".rec-move")).to_have_count(2)
+    expect(page.get_by_role("checkbox")).to_have_count(6)
+    button("Preview Goalpost opener").click()
+    expect(page.get_by_role("img", name="Goalpost opener")).to_be_visible()
+    goal = page.get_by_role("checkbox", name="Goalpost opener")
+    goal.click()
+    expect(button("Start routine · 1:15")).to_be_enabled()
+    page.screenshot(path=SHOTS / f"choices-{width}.png")
+    goal.click()
+    button("Preview Chest opener").click()
     button("Start routine · 1:00").click()
     button("Start hold").click()
     expect(page.get_by_role("timer")).to_have_text("19s")

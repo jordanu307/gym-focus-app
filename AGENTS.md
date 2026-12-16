@@ -38,7 +38,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Files
 
-- `src/App.jsx`: three tabs (Home, Workout, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
+- `src/App.jsx`: four tabs (Home, Workout, Recovery, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
 - `src/screens/`
   - `Home.jsx`: this week, leaderboard card, feed of workouts with grades; timelapses autoplay in the feed (`AutoPlayer`)
   - `Leaderboard.jsx`: weekly board by grade, volume, workouts or focus
@@ -65,8 +65,8 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Recovery and weekly planning
 
-- Workout → Recovery opens `screens/Recovery.jsx`. The front and back paths in `components/BodyMap.jsx` have equivalent text controls. Keep muscle selections in memory only. Use the last 72 hours of saved primary-target work sets to highlight areas and order only the user's picks. This is training history, not an injury or readiness score.
-- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each hold starts manually. No account or network is needed.
+- The Recovery tab opens `screens/Recovery.jsx`. The front and back paths in `components/BodyMap.jsx` have equivalent text controls. Keep muscle selections in memory only. Use the last 72 hours of saved primary-target work sets to highlight areas and order only the user's picks. This is training history, not an injury or readiness score.
+- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each of 13 areas has three selectable moves. Keep area keys separate from movement IDs so history is counted once. Each hold starts manually. Pose coordinates live in src/data/stretchPoses.js. Respect reduced motion and keep equipment fixed. No account or network is needed.
 - Home → Plan (`components/WeeklyPace.jsx`) shows count and optional time pace for Sunday through Saturday. `weeklyPace` in `src/lib/stats.js` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. Saving updates the local profile's `weekGoal`, optional `weekMinutes`, `availableDays` and `sessionMinutes`. No database migration.
 - Run `python tests/browser/recovery_test.py` against a fresh production preview to check both features.
 
@@ -149,6 +149,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, bench position, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- ChatGPT added the Recovery tab, 39 selectable stretching demos and smoother workout animations with updated equipment and joint positions.
 
 - ChatGPT updated demonstrations and stretch poses, added muscle maps, camera preview, busy equipment and routine switching, clarified plans and corrected effort scoring in workout reviews.
 

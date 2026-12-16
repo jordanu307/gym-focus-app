@@ -55,3 +55,35 @@ test("a routine alternates sides, supports repeats and counts shared holds once"
     assert.ok(move.seconds > 0 && move.cue && move.source.startsWith("https://"));
   }
 });
+
+import { library, optionsFor } from "../src/data/stretches.js";
+import { stretchPose } from "../src/data/stretchPoses.js";
+
+test("each area offers three unique demos and honors the selected holds", () => {
+  assert.equal(Object.keys(library).length, 39);
+  for (const area in stretches) {
+    const moves = optionsFor(area);
+    assert.equal(moves.length, 3);
+    for (const move of moves) {
+      const steps = buildRoutine([area], { [area]: [move.id] });
+      assert.equal(steps.length, (move.both ? 1 : 2) * (move.repeats || 1));
+      assert.ok(steps.every(s => s.id === move.id && s.seconds > 0 && s.cue));
+    }
+  }
+  assert.deepEqual(buildRoutine(["chest"], { chest: ["goalpost","clasp"] }).map(m => m.id), ["goalpost","clasp"]);
+});
+
+test("all stretch poses stay in frame, with fixed supports and moving joints", () => {
+  for (const id in library) {
+    const start = stretchPose(id,0);
+    assert.notDeepEqual(start,stretchPose(id,1),id);
+    for (let i=0; i<=40; i++) {
+      const p = stretchPose(id,i/40);
+      assert.deepEqual(p.seat,start.seat,id);
+      assert.equal(p.wall,start.wall,id);
+      for (const [x,y] of [p.head,p.hip,p.shoulder,...p.arms.flat(),...p.legs.flat()]) {
+        assert.ok(x >= 5 && x <= 215 && y >= -19 && y <= 162, id);
+      }
+    }
+  }
+});

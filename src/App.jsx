@@ -16,11 +16,13 @@ import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
 import { useStore } from "./lib/store.js";
 import { fmtClock } from "./lib/stats.js";
-import { IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
+import RecoveryTab from "./screens/Recovery.jsx";
+import { IconBody, IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
 
 const TABS = [
   { id: "home", label: "Home", Icon: IconHome, On: IconHomeFill },
   { id: "workout", label: "Workout", Icon: IconDumbbell, On: IconDumbbellFill },
+  { id: "recovery", label: "Recovery", Icon: IconBody, On: IconBody },
   { id: "profile", label: "Profile", Icon: IconYou, On: IconYouFill },
 ];
 
@@ -62,7 +64,8 @@ export default function App() {
     <div className="app">
         {tab === "home" && <Home nav={nav} onOpenActive={() => setOpen("active")} onStart={() => setTab("workout")} />}
         {tab === "workout" && <WorkoutTab onReplace={r => { replace(r); setOpen("active"); }} onOpenActive={() => setOpen("active")} />}
-      {tab === "profile" && <Profile nav={nav} />}
+        {tab === "recovery" && <RecoveryTab />}
+        {tab === "profile" && <Profile nav={nav} />}
 
       {stack.map((s, i) => {
         const key = i + s.type + (s.id || "");

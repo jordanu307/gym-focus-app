@@ -6,7 +6,6 @@ import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet, { Screen } from "../components/Sheet.jsx";
-import { RecoveryButton } from "./Recovery.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { IconCamera, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
 
@@ -24,7 +23,6 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
     <section className="page">
       <header className="top">
         <h1 className="title">Workout</h1>
-        <RecoveryButton />
       </header>
 
       {active ? (

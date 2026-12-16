@@ -133,7 +133,7 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: 0;
-  width: min(480px, 100%); display: grid; grid-template-columns: repeat(3, 1fr);
+  width: min(480px, 100%); display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 5px 8px calc(6px + var(--safe-b)); border-top: 1px solid var(--line-2);
   background: var(--bg);
 }
