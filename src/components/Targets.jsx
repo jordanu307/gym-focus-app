@@ -8,9 +8,19 @@ const groups = {
   core: ["sides"], chest: ["chest"],
 };
 
+const areas = new Map(Object.entries(stretches).flatMap(([key, area]) =>
+  area.targets.map(target => [target, key])
+));
+
+export function Athlete({ target }) {
+  return <svg className="athlete" aria-hidden="true" viewBox="78 0 204 400">
+    <use href={"#athlete-" + (areas.get(target) || "all")} />
+  </svg>;
+}
+
 export function Targets({ e }) {
-  const primary = Object.keys(stretches).filter(k => stretches[k].targets.includes(e.target));
-  const selected = primary.length ? primary : groups[e.muscle] || [];
+  const area = areas.get(e.target);
+  const selected = area ? [area] : groups[e.muscle] || [];
   const assisting = (e.secondary || []).filter(m => groups[m]);
   const history = Object.fromEntries(assisting.flatMap(m => groups[m]).map(k => [k, true]));
   return <div className="targets">

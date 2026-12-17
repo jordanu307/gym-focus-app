@@ -1,22 +1,51 @@
 import { referenceFor } from "../data/references.js";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fullName } from "../data/exercises.js";
 import { filmFor } from "../data/films.js";
-
+import { IconPlay } from "./icons.jsx";
 import "./form-demo.css";
 
-export default function FormDemo({ e }) {
+export default function FormDemo({ e, playRequested = false }) {
+  if (e.custom) return null;
   const film = filmFor(e);
-  if (!film) {
-    if (e.custom) return null;
-    const link = referenceFor(e);
-    const query = encodeURIComponent(fullName(e) + " exercise proper form");
-    return <a className="video-link" href={link?.url || "https://www.youtube.com/results?search_query=" + query}
-      target="_blank" rel="noopener noreferrer">
-      <span>{link ? "Watch on YouTube" : "Search YouTube"}<small>{link?.channel || "No matched video yet"}</small></span>↗
-    </a>;
-  }
-  return <Player key={e.id} name={fullName(e)} id={film.id} />;
+  if (film) return <Player key={e.id} name={fullName(e)} id={film.id} />;
+  const source = referenceFor(e);
+  if (!source) return <p className="muted small">No video for this variation yet.</p>;
+  return <YouTubeDemo key={e.id} name={fullName(e)} source={source} playRequested={playRequested} />;
+}
+
+// Browsing exercises, opening stats and viewing tips must never contact YouTube.
+// Mount the isolated player only on a specific Play action. Unmount to stop it.
+function YouTubeDemo({ name, source, playRequested }) {
+  const [active, setActive] = useState(playRequested && navigator.onLine);
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = () => {
+      setOnline(navigator.onLine);
+      if (!navigator.onLine) setActive(false);
+    };
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return <div className="form-demo online-demo">
+    {active && online ? <>
+      <iframe title={name + " demonstration on YouTube"}
+        src={`https://www.youtube-nocookie.com/embed/${source.videoId}?playsinline=1&autoplay=1&rel=0`}
+        referrerPolicy="strict-origin-when-cross-origin"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      <div className="film-info"><details><summary>Source · YouTube</summary>{source.channel}</details>
+        <button onClick={() => setActive(false)}>Close video</button>
+      </div>
+    </> : <button className="demo-start" disabled={!online} onClick={() => setActive(true)}>
+      <span><IconPlay size={24} /></span>
+      <b>{online ? "Play video" : "Connect to watch"}</b>
+      <small>YouTube · Plays here</small>
+    </button>}
+  </div>;
 }
 
 export function Player({ name, id, stretch = false }) {

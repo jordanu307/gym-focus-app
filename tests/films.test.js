@@ -53,14 +53,15 @@ test("each stretch video has a matching guide, still and source", () => {
 });
 
 
-test("all curated exercises and daily choices have an in-app film or a direct reference", () => {
+test("each built-in exercise has exactly one in-app video source", () => {
   const choices = movements.flatMap(row => row.slice(2).map(id => findExercise(id)));
   for (const e of [...CURATED, ...choices]) assert.ok(filmFor(e) || referenceFor(e), e.id);
   for (const e of EXERCISES) {
     const link = referenceFor(e);
+    assert.ok(filmFor(e) || link, e.id);
     if (!link) continue;
     assert.equal(filmFor(e), undefined);
-    assert.match(link.url, /^https:\/\/www\.youtube\.com\/watch\?v=[a-zA-Z0-9_-]{11}$/);
+    assert.match(link.videoId, /^[a-zA-Z0-9_-]{11}$/);
     assert.ok(link.channel);
     assert.equal(referenceFor({...e, custom:true}), undefined);
     assert.equal(referenceFor({...e, equipment:"different"}), undefined);

@@ -7,6 +7,12 @@ from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME_PATH)
     page = browser.new_page(viewport={"width": 320, "height": 750}, reduced_motion="reduce")
+    # Keep normal test runs offline and catch any premature third-party load.
+    players = []
+    def fake_player(route):
+        players.append(route.request.url)
+        route.fulfill(content_type="text/html", body="<p>Test player</p>")
+    page.route("https://www.youtube-nocookie.com/**", fake_player)
     page.goto(PREVIEW_URL + "?demo")
     page.set_default_timeout(12000)
 
@@ -16,12 +22,40 @@ with sync_playwright() as p:
     page.locator(".logo").wait_for(timeout=30000)
     tap("Profile")
     tap("Exercises")
-    tap("YouTube ↗")
-    page.locator(".browser .search input").fill("chin-up")
-    expect(page.locator(".browser .thumb-btn").first).to_have_attribute("href","https://www.youtube.com/watch?v=yVxa1-2QnBY")
+    tap("YouTube")
+    search = page.locator(".browser .search input")
+    search.fill("chin-up")
+    start = page.url
+    frame = page.locator(".form-demo iframe")
+    page.locator(".browser .ex-row").first.click()
+    expect(page.locator(".demo-start")).to_be_visible()
+    expect(frame).to_have_count(0)
+    assert not players
+    page.context.set_offline(True)
+    expect(page.locator(".demo-start")).to_be_disabled()
+    page.context.set_offline(False)
+    expect(page.locator(".demo-start")).to_be_enabled()
+    assert not players
+    page.locator(".demo-start").click()
+    expect(page.frame_locator("iframe").get_by_text("Test player")).to_be_visible()
+    assert players == ["https://www.youtube-nocookie.com/embed/yVxa1-2QnBY?playsinline=1&autoplay=1&rel=0"]
+    assert frame.bounding_box()["height"] >= 200
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    tap("Close video")
+    expect(frame).to_have_count(0)
+    tap("Progress")
+    tap("How to")
+    expect(frame).to_have_count(0)
+    page.get_by_role("button", name="Back", exact=True).last.click()
+    expect(search).to_have_value("chin-up")
+    page.locator(".browser .thumb-btn").first.click()
+    expect(page.frame_locator("iframe").get_by_text("Test player")).to_be_visible()
+    tap("Close")
+    expect(frame).to_have_count(0)
+    assert len(players) == 2 and len(page.context.pages) == 1 and page.url == start
     tap("Clear filters")
-    tap("In app")
-    expect(page.locator(".result-count")).to_contain_text("with in-app video")
+    tap("Spotter")
+    expect(page.locator(".result-count")).to_contain_text("Spotter videos")
     page.wait_for_timeout(600)
     page.screenshot(path=SHOTS / "search.png")
     page.locator(".browser .search input").fill("bench press barbell")
