@@ -35,6 +35,8 @@ const mixArr = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 //          bell hangs straight down from the hands (held by the horns).
 //   hold   which hand holds a single kettlebell: 0 left, 1 right, 0.5 both (between them).
 //   scap   [lift, reach] shoulder blade movement in metres: up along the torso and forward.
+//   cross  true (or one per arm) when an arm reaches across the body, so its elbow may
+//          sit inside the shoulder; otherwise elbows are kept from folding inward.
 //   yaw    turns the whole athlete about the vertical; place [x, z] moves the athlete's
 //          own spot in the room. Keys are written as if the athlete faced +z at (0, 0).
 //   hip    may carry a third number, a sideways shift (positive to the right).
@@ -144,8 +146,10 @@ function flatten(k, female) {
     let e = joint(S, g, arm, forearm, safePole(v(ep[0] * s, ep[1], ep[2]), g.clone().sub(S), s)).sub(S);
     // Elbows don't fold in toward the middle of the body; if the pole sends one
     // there, lean the pole outward until the elbow sits on the outer side.
+    // An arm that reaches across the body on purpose (cross) is left as it is.
     let used = v(ep[0] * s, ep[1], ep[2]);
-    for (let push = .4; e.x * s < -.01 && push < 3; push += .4) {
+    const crossing = Array.isArray(k.cross) ? k.cross[j] : !!k.cross;
+    for (let push = .4; !crossing && e.x * s < -.01 && push < 3; push += .4) {
       used = v((ep[0] + push) * s, ep[1], ep[2]);
       e = joint(S, g, arm, forearm, safePole(used.clone(), g.clone().sub(S), s)).sub(S);
     }

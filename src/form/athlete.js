@@ -1,4 +1,5 @@
 import { group, oval, form, box, rod, material, orient } from "./shapes.js";
+import { Quaternion } from "three";
 import { v, sides, lengths } from "./poses.js";
 
 const porcelain=material(0xc3c8d5), light=material(0xd6dbe4), shadow=material(0x919aad);
@@ -36,7 +37,9 @@ function trunk(parent,id,female) {
   const g=group(parent);
   const chest=id==="bench"?violet:light;
   const width=female?.898:1;
-  const core=group(g);
+  // The chest and head twist at the waist (turn); the hips stay square to the legs.
+  const upper=group(g);
+  const core=group(upper);
   core.scale.x=width;
   const torso=form(core,porcelain,[
     [-.018,.122,.092],[.067,.142,.098],[.18,.118,.086,0,.006],[.257,.13,.099],
@@ -84,7 +87,7 @@ function trunk(parent,id,female) {
   form(hips,shorts,[[-.084,.106,.062],[-.041,.149,.109],[.025,.15,.111],[.089,.14,.102],[.117,.131,.095]]);
   form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
   for(const s of sides) oval(hips,id==="hip"?violet:shorts,s*.068,-.004,-.044,.083,.098,.088);
-  return {g,head:head(g,female)};
+  return {g,upper,head:head(upper,female)};
 }
 
 function leg(parent,id,s,female) {
@@ -155,14 +158,19 @@ function arm(parent,id,s,female) {
   };
 }
 
+const UP=v(0,1,0),FRONT=v(0,0,1),turnBy=new Quaternion(),twist=new Quaternion(),tip=new Quaternion();
 export function athlete(parent,id,female) {
-  const {g,head}=trunk(parent,id,female);
+  const {g,upper,head}=trunk(parent,id,female);
   const legs=sides.map(s=>leg(parent,id,s,female));
   const arms=sides.map(s=>arm(parent,id,s,female));
   return p=>{
     g.position.copy(p.hip);
-    if(p.yaw)g.rotation.set(-p.tilt,p.yaw,p.lean||0,"YXZ");
-    else g.rotation.set(-p.tilt,p.waistTurn||0,p.lean||0,"XYZ");
+    // The pelvis tilts and leans; the whole athlete turns about the vertical (yaw).
+    g.rotation.set(-p.tilt,0,p.lean||0,"XYZ");
+    if(p.yaw)g.quaternion.premultiply(turnBy.setFromAxisAngle(UP,p.yaw));
+    // The chest twists at the waist about the spine: lean back, twist, lean again.
+    const lean=p.lean||0;
+    upper.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,p.waistTurn||0)).multiply(tip.setFromAxisAngle(FRONT,lean));
     head.rotation.x=-p.head;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);

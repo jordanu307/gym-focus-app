@@ -526,7 +526,8 @@ export function apparatus(root,r,female=false){
 function keyedGear(frame,moving,updates,r,p){
   const {has:h,gear}=r;
   if(gear==="Kettlebell"){
-    const hands=h("pair")?[0,1]:h("one")?[1]:["bar"];
+    // "planted": the bell stays on the floor as a prop instead of moving with the hands.
+    const hands=h("planted")?[]:h("pair")?[0,1]:h("one")?[1]:["bar"];
     for(const i of hands){
       const hold=group(moving);
       const update=bell(hold);

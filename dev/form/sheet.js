@@ -74,3 +74,19 @@ window.strips = (ids, times, female = false) => {
   });
   return { data: out.toDataURL("image/jpeg", .8) };
 };
+// Close-ups: chosen moments of one exercise, each from its own camera [t, yaw, pitch, zoom].
+window.shots = (id, list, female = false, W = 300, H = 300) => {
+  const e = EXERCISES.find(x => x.id === id), lift = rigFor(e);
+  out.width = W * list.length; out.height = H + 18;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, out.width, out.height);
+  ctx.fillStyle = "#111"; ctx.font = "bold 13px system-ui";
+  ctx.fillText(`${e.name} · ${e.equipment} · ${lift.motion}`, 6, 13);
+  list.forEach(([t, yaw, pitch, zoom = 1], i) => {
+    render(lift, female, t, yaw, pitch, zoom, W, H);
+    ctx.drawImage(gl, i * W, 18, W, H);
+    ctx.strokeStyle = "#ddd"; ctx.strokeRect(i * W + .5, 18.5, W - 1, H - 1);
+    ctx.fillStyle = "#888"; ctx.font = "11px system-ui"; ctx.fillText(`${t} · ${yaw}° · ${pitch}°`, i * W + 4, 31);
+  });
+  return { data: out.toDataURL("image/jpeg", .85) };
+};
