@@ -10,7 +10,7 @@ import { KEYED_RIGS } from "../src/form/keyedCatalog.js";
 const source = ["apparatus.js", "gear.js"].map(f => readFileSync(new URL("../src/form/" + f, import.meta.url), "utf8")).join("\n");
 const reserved = new Set([...source.matchAll(/h\("([a-zA-Z]+)"\)/g)].map(m => m[1]));
 // Options keyed families use on purpose to pick the equipment.
-const intended = new Set(["one", "pair", "smith"]);
+const intended = new Set(["one", "pair", "smith", "light"]);
 
 test("Keyed family names never take over an existing motion", () => {
   const keyedIds = new Set(KEYED_RIGS.map(([id]) => id));

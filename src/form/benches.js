@@ -1,7 +1,7 @@
 // Bench-supported families (see sequences.js for the key fields). The bench is
 // drawn from the first key's body: a pad along the torso on the chest side
 // (face down) or back side (lying back), with posts between the legs.
-// Setups: "prone" face down on a 30° incline, "shallow" on a 15° incline, "flat"
+// Setups: "facedown" (the default) face down on a 30° incline, "shallow" on a 15° incline, "flat"
 // face down along a flat bench, "tall" on a tall flat bench with the chest over
 // the end, "lean" lying back on a 45° incline, "head" standing bent over with
 // the forehead resting on an incline bench.
