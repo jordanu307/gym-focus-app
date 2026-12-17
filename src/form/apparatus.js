@@ -191,7 +191,8 @@ export function apparatus(root,r,female=false){
       updates.push(q=>draw(q.limbs[i]));
     }
   }
-  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"){
+  // Keyed moves that only hold a plate, or use a landmine, draw their own equipment.
+  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"&&!(p.keyed&&(h("plateHold")||h("landmine")))){
     if(h("smith"))for(const s of sides){
       const z=p.bar.z;
       base(z,1.39);
@@ -548,6 +549,20 @@ function keyedGear(frame,moving,updates,r,p){
       });
     }
   }
+  if(h("plateHold")){
+    // A weight plate held in the hands, facing the way the chest faces: between both
+    // hands, or against the chest in one hand ("one").
+    const disc=group(moving);shaft(disc,rubber,0,0,0,.04,.17);shaft(disc,iron,0,0,0,.045,.03);
+    updates.push(q=>{
+      const c=h("one")?q.limbs[1].grip.clone().addScaledVector(q.front,.03):q.bar.clone();
+      disc.position.copy(c);disc.quaternion.setFromUnitVectors(v(1,0,0),q.front.clone().normalize());
+    });
+  }
+  if(h("slidePlate")){
+    // A weight plate lying flat on the floor, pushed along by a foot (its spot is "ball").
+    const disc=group(moving);shaft(disc,rubber,0,0,0,.045,.225);disc.rotation.z=Math.PI/2;
+    updates.push(q=>{if(q.ball)disc.position.copy(q.ball);});
+  }
   if(h("towel")){
     // A towel from the hands to a partner's hand behind, pulled taut.
     const towel=link(moving,chrome,.022),anchor=v(0,.95,-.8);
@@ -624,6 +639,13 @@ function keyedGear(frame,moving,updates,r,p){
       rod(frame,pad,v(-.17,knee[1],knee[0]),v(.17,knee[1],knee[0]),.05);
       rod(frame,pad,v(-.17,ankle[1],ankle[0]),v(.17,ankle[1],ankle[0]),.045);
     }
+    if(type==="chains"){
+      // A rack with two chains hanging to where they hold the bar: [z, x, top, bottom].
+      const [z,x,top,low]=a;
+      for(const side of sides){rod(frame,trim,v(side*(x+.25),0,z),v(side*(x+.25),top,z),.03);rod(frame,iron,v(side*x,top,z),v(side*x,low,z),.009);}
+      rod(frame,trim,v(-x-.25,top,z),v(x+.25,top,z),.03);
+    }
+    if(type==="post"){const [x,z,h]=a;rod(frame,trim,v(x,0,z),v(x,h,z),.03);box(frame,rubber,x,.015,z,.1,.03,.4,.005);}
     if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
     if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}
     if(type==="cone"){const [x,z]=a;mesh(frame,new ConeGeometry(.085,.3,24),accent,x,.15,z);box(frame,accent,x,.01,z,.2,.02,.2,.005);}
