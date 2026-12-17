@@ -1,3 +1,4 @@
+import { rigFor } from "../form/catalog.js";
 import { referenceFor } from "../data/references.js";
 import { useMemo, useState } from "react";
 import Sheet, { Screen } from "./Sheet.jsx";
@@ -36,6 +37,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = (e) => {
+    if (videos === "3d" && !rigFor(e)) return false;
     if (videos === "local" && !filmFor(e)) return false;
     if (videos === "external" && !referenceFor(e)) return false;
     if (muscle !== "all" && (muscle.startsWith("t:") ? e.target !== muscle.slice(2) : e.muscle !== muscle)) return false;
@@ -58,11 +60,11 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
     return (
       <li key={e.id} className={"ex-li" + (on ? " on" : "")}>
         <button className="thumb-btn" onClick={() => { haptic(); setHow(e); }}
-          aria-label={`${film || link ? "Play" : "How to do"} ${fullName(e)}${link ? " via YouTube" : ""}`}>
+          aria-label={videos === "3d" ? "Preview " + fullName(e) + " in 3D" : `${film || link ? "Play" : "How to do"} ${fullName(e)}${link ? " via YouTube" : ""}`}>
           <Thumb e={e} size={52} badge={false}/>
           <span className="video-badge">{film || link ? <IconPlay size={16}/> : <IconInfo size={14}/>}</span>
         </button>
-        <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
+        <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); if (mode === "browse" && videos === "3d") setHow(e); else onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
             <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}{videos === "all" && link && " · YouTube"}</span>
@@ -83,7 +85,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
         {q && <button aria-label="Clear search" onClick={() => setQ("")}><IconClose size={19}/></button>}
       </div>
       <div className="video-modes">
-        {[["all","All"],["local","Spotter"],["external","YouTube"]].map(([key,label]) =>
+        {[["all","All"],["3d","3D"],["local","Spotter"],["external","YouTube"]].map(([key,label]) =>
           <button key={key} aria-pressed={videos === key} onClick={() => { haptic(); setVideos(key); }}>{label}</button>)}
       </div>
       <div className="filter-row">
@@ -91,7 +93,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
         <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
       </div>
       <div className="result-count" role="status">
-        {list.length} {videos === "local" ? "Spotter videos" : videos === "external" ? "YouTube videos" : list.length === 1 ? "exercise" : "exercises"}
+        {list.length} {videos === "3d" ? "3D demos" : videos === "local" ? "Spotter videos" : videos === "external" ? "YouTube videos" : list.length === 1 ? "exercise" : "exercises"}
         {(videos !== "all" || q || equip !== "all" || muscle !== "all") &&
           <button onClick={() => { setQ(""); setEquip("all"); setMuscle("all"); setVideos("all"); }}>Clear filters</button>}
       </div>
@@ -108,7 +110,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
       ))}
       {!list.length && <p className="muted small pad">No matches. Clear filters or tap Create.</p>}
 
-      {how && <HowToSheet e={how} playRequested onClose={() => setHow(null)} />}
+      {how && <HowToSheet e={how} start3D={videos === "3d"} playRequested={videos !== "3d"} onClose={() => setHow(null)} />}
       {filter && (
         <Sheet title={filter === "muscle" ? "Muscle" : "Equipment"} onClose={() => setFilter(null)} tall={filter === "muscle"}>
           <ul className="menu">

@@ -46,5 +46,14 @@ with sync_playwright() as p:
         page.screenshot(path=SHOTS / f"studio-{width}.png")
     page.locator("#speed").click()
     expect(page.locator("#speed")).to_have_attribute("aria-pressed","true")
+    selector = page.locator("#library")
+    expect(selector.locator("option")).to_have_count(453)
+    selector.select_option("chin-up")
+    expect(page.locator("#name")).to_have_text("Chin-Up")
+    assert "exercise=chin-up" in page.url
+    page.reload()
+    expect(page.locator("#name")).to_have_text("Chin-Up")
+    choices.first.click()
+    assert "exercise=" not in page.url
     assert not errors, errors
     browser.close()

@@ -82,3 +82,6 @@ footer strong { color:var(--violet); width:70px; flex:none }
   .stage { padding:12px 9px }
   .zoom button { width:30px }
 }
+#library { display:block; width:100%; min-width:0; max-width:100%; margin-bottom:10px; height:44px; padding:0 12px; background:white; border:1px solid #d8dae6; border-radius:12px; color:#292c41; font:600 15px "Archivo Variable",system-ui,sans-serif }
+@media(min-width:851px) { .layout { grid-template-columns:260px minmax(0,1fr) } }
+@media(max-width:850px) { .layout { grid-template-columns:minmax(0,1fr) } }

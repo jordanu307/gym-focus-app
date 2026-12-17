@@ -99,7 +99,7 @@ function dumbbell(parent) {
   };
 }
 
-function pulldown(frame,moving) {
+function pulldown(frame,moving,handle) {
   const z=.833;
   box(frame,pad,0,.413,0,.335,.074,.399,.032);
   box(frame,trim,0,.218,0,.093,.381,.092);
@@ -126,10 +126,18 @@ function pulldown(frame,moving) {
     box(i<8?frame:stack,i===8?accent:trim,0,y,z-.071,.032,.011,.004);
   }
   const bar=group(moving);
-  shaft(bar,chrome,0,0,0,.62,.015);
-  for(const s of sides) {
-    rod(bar,pad,v(s*.31,0,0),v(s*.584,-.0795,0),.019);
-    oval(bar,iron,s*.584,-.0795,0,.026,.026,.026);
+  if(handle==="vee") {
+    for(const s of sides){
+      rod(bar,chrome,v(),v(.078*s,0,0),.014);
+      rod(bar,pad,v(.078*s,0,-.07),v(.078*s,0,.07),.016);
+    }
+  } else if(handle==="narrow") shaft(bar,chrome,0,0,0,.52,.016);
+  else {
+    shaft(bar,chrome,0,0,0,.62,.015);
+    for(const s of sides) {
+      rod(bar,pad,v(s*.31,0,0),v(s*.584,-.0795,0),.019);
+      oval(bar,iron,s*.584,-.0795,0,.026,.026,.026);
+    }
   }
   shaft(bar,trim,0,0,0,.055,.026);
   const line=()=>rod(moving,rubber,v(),v(0,1),.005);
@@ -157,3 +165,5 @@ export function equipment(parent,id) {
   }
   return id==="lat"?pulldown(frame,moving):barbell(moving,id);
 }
+
+export {shaft,barbell,dumbbell,pulldown,bench,rubber,pad,trim,chrome,iron,accent};

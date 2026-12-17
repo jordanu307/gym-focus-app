@@ -1,6 +1,8 @@
+import { EXERCISES,fullName } from "../../src/data/exercises.js";
+import { rigFor } from "../../src/form/catalog.js";
 import "@fontsource-variable/archivo/wdth.css";
-import { lifts } from "./poses.js";
-import { stage } from "./stage.js";
+import { lifts } from "../../src/form/poses.js";
+import { stage } from "../../src/form/stage.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("studio");
@@ -37,12 +39,24 @@ const phases={
   bench:["Lower","Press"],squat:["Lower","Rise"],curl:["Curl","Return"],
   hip:["Lift","Lower"],lat:["Pull","Return"]
 };
+const selector=$("library");
+const catalog=EXERCISES.filter(e=>rigFor(e)).sort((a,b)=>fullName(a).localeCompare(fullName(b)));
+selector.add(new Option("Browse all "+catalog.length+" demos",""));
+for(const e of catalog)selector.add(new Option(fullName(e),e.id));
+selector.onchange=()=>{
+  const e=catalog.find(item=>item.id===selector.value);
+  if(!e)return select(0);
+  select(-1,rigFor(e));
+};
 const thumbnails=new Map();
 function draw(){
   render(lift,female,cycle,yaw,pitch,zoom,canvas.clientWidth,canvas.clientHeight);
   $("progress").value=Math.round(cycle*1000);
   const part=cycle<.5?0:1;
-  if($("cue").textContent!==lift.cues[part]) {
+  if(!lift.cues){
+    $("cue").textContent=lift.target;
+    $("phase").textContent="Primary";
+  } else if($("cue").textContent!==lift.cues[part]) {
     $("cue").textContent=lift.cues[part];
     $("phase").textContent=phases[lift.id][part];
   }
@@ -67,8 +81,13 @@ function model(value){
 function reset(){
   yaw=lift.angle;pitch=lift.pitch;zoom=1;dirty=true;
 }
-function select(i){
-  lift=lifts[i]; cycle=.25;
+function select(i,selected){
+  if(!selected)selector.value="";
+  const url=new URL(location.href);
+  if(selected)url.searchParams.set("exercise",selected.id);
+  else url.searchParams.delete("exercise");
+  history.replaceState(null,"",url);
+  lift=selected||lifts[i]; cycle=.25;
   buttons.forEach((b,k)=>b.setAttribute("aria-current",k===i));
   for(const key of ["name","gear","target"]) $(key).textContent=lift[key];
   canvas.setAttribute("aria-label",lift.name+" in 3D. Drag to rotate or use the arrow keys.");
@@ -124,11 +143,13 @@ canvas.onkeydown=e=>{
   e.preventDefault();dirty=true;
 };
 function frame(now){
-  if(playing) cycle=(cycle+Math.min(80,now-last)/(slow?8400:4200))%1;
+  if(playing) cycle=(cycle+Math.min(80,now-last)/((lift.duration||4200)*(slow?2:1)))%1;
   last=now;
   if(dirty||playing) draw();
   requestAnimationFrame(frame);
 }
 new ResizeObserver(()=>{dirty=true;}).observe(canvas);
-select(0); model(female); setPlay(playing); draw();
+selector.value=new URLSearchParams(location.search).get("exercise")||"";
+selector.onchange();
+model(female);setPlay(playing);draw();
 requestAnimationFrame(frame);

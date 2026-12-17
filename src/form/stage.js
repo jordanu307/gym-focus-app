@@ -1,7 +1,8 @@
 import * as T from "three";
 import { athlete } from "./athlete.js";
-import { equipment } from "./gear.js";
-import { pose, v, phaseAt } from "./poses.js";
+import { apparatus } from "./apparatus.js";
+import { sample } from "./movements.js";
+import { v } from "./poses.js";
 import { group } from "./shapes.js";
 
 // Cache the whole rep, so fitting a new viewpoint never moves the camera
@@ -23,11 +24,11 @@ function bounds(root,apply) {
   return points;
 }
 
-export function stage(canvas) {
+export function stage(canvas,{shadows=true}={}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.setClearColor(0xf6f7fb);
-  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.enabled=shadows;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene();
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,30);
@@ -55,29 +56,46 @@ export function stage(canvas) {
   ctx.fillStyle=gradient; ctx.fillRect(0,0,128,128);
   const shadowMap=new T.CanvasTexture(c);
   const cache=new Map();
+  function release(root){
+    root.removeFromParent();
+    const assets=new Set();
+    root.traverse(obj=>{
+      if(!obj.isMesh)return;
+      assets.add(obj.geometry);
+      assets.add(obj.material);
+      if(obj.material.map&&obj.material.map!==shadowMap)assets.add(obj.material.map);
+    });
+    for(const asset of assets)asset.dispose();
+  }
   function model(lift,female) {
     const k=lift.id+female;
     if(cache.has(k)) return cache.get(k);
+    if(cache.size>=5){
+      const [old,item]=cache.entries().next().value;
+      release(item.root);
+      cache.delete(old);
+    }
     const root=group(scene);
-    const move=athlete(root,lift.id,female),gear=equipment(root,lift.id);
+    const target={Chest:"bench",Quads:"squat",Biceps:"curl",Glutes:"hip",Lats:"lat","Upper back":"lat"}[lift.target] || lift.target || lift.id;
+    const move=athlete(root,target,female),gear=apparatus(root,lift,female);
     function shadow(x,z,w,d,a){
       const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:a,depthWrite:false}));
       m.rotation.x=-Math.PI/2; m.position.set(x,.002,z);root.add(m);
     }
-    for(const {ankle} of pose(lift.id,0,female).limbs) shadow(ankle.x,ankle.z+.06,.33,.55,.78);
+    if(!lift.motion)for(const {ankle} of sample(lift,0,female).limbs) shadow(ankle.x,ankle.z+.06,.33,.55,.78);
     shadow(0,lift.id==="lat"?.44:0,1.65,lift.id==="curl"||lift.id==="squat"?1.06:2.1,.48);
     const item={root,draw(p,side){move(p);gear(p,side);}};
-    item.points=bounds(root,t=>item.draw(pose(lift.id,t,female),0));
+    item.points=bounds(root,t=>item.draw(sample(lift,t,female),0));
     cache.set(k,item);
     return item;
   }
 
   let viewKey;
-  return (lift,female,cycle,yaw,pitch,zoom,w,h)=>{
+  const render=(lift,female,cycle,yaw,pitch,zoom,w,h)=>{
     const current=model(lift,female);
     for(const item of cache.values()) item.root.visible=item===current;
     const a=yaw*Math.PI/180,b=pitch*Math.PI/180;
-    current.draw(pose(lift.id,phaseAt(cycle),female),Math.sin(a)*Math.cos(b));
+    current.draw(sample(lift,cycle,female),Math.sin(a)*Math.cos(b));
     const key=[lift.id,female,yaw,pitch,zoom,w,h].join("/");
     if(key!==viewKey) {
       viewKey=key;
@@ -97,4 +115,12 @@ export function stage(canvas) {
     }
     renderer.render(scene,camera);
   };
+  render.dispose=()=>{
+    release(scene);
+    cache.clear();
+    shadowMap.dispose();
+    key.shadow.dispose();
+    renderer.dispose();
+  };
+  return render;
 }

@@ -1,0 +1,659 @@
+// Static equipment is built once. Only handles, cables and articulated parts
+// are updated in the rep loop. All endpoints use the athlete's world coordinates.
+import { TorusGeometry } from "three";
+import {group,box,rod,align,oval,mesh} from "./shapes.js";
+import {v,sides,outlet} from "./poses.js";
+import {equipment,shaft,barbell,dumbbell,pulldown,bench,rubber,pad,trim,chrome,iron,accent} from "./gear.js";
+import {sample,original} from "./movements.js";
+
+const at=(p,x,y,z)=>p.clone().add(v(x,y,z));
+function link(root,mat,radius){
+  const line=rod(root,mat,v(),v(0,1),radius);
+  return (a,b)=>{align(line,a,b); line.scale.y=a.distanceTo(b);};
+}
+function seat(frame,y=.45,z=.05,depth=.39){
+  box(frame,pad,0,y-.04,z,.335,.08,depth,.025);
+  box(frame,trim,0,y/2-.02,z,.11,y-.06,.11);
+  box(frame,rubber,0,.033,z,.53,.064,depth+.05);
+}
+function support(frame,p){
+  const center=p.local(.37,-.145);
+  box(frame,pad,0,center.y,center.z,.295,.85,.073,.023).rotation.x=-p.tilt;
+  rod(frame,trim,p.local(.64,-.2),v(0,.223,.04),.037);
+}
+function bell(root){
+  const b=group(root);
+  shaft(b,iron,0,0,0,.206,.018);
+  for(const s of sides) rod(b,iron,v(.097*s,0,0),v(.062*s,-.14,0),.018);
+  oval(b,rubber,0,-.173,0,.115,.113,.097);
+  shaft(b,accent,0,-.174,0,.235,.039);
+  return p=>{
+    b.position.copy(p.bar);
+    b.rotation.x=p.c==null?0:-1.5*p.t+.49*(1-p.t);
+  };
+}
+function cable(frame,moving,r,start){
+  const {motion:m,has:h}=r;
+  const dual=["cross","overhead","fly","cablePress","highCurl","lat"].includes(m)||m==="lateral"&&!h("one");
+  const back=["extension","skull","pullover","cableAbs","kneelingTriceps"].includes(m)||dual;
+  const high=["kneel","pushdown","straight","face","kneelingRow","kneelingTriceps","lat","cableAbs","pullover"].includes(m);
+  const height=m==="highCurl"?1.839:m==="cablePress"?1.345:m==="cross"?h("low")?.119:h("high")?1.98:1.36:
+    m==="cableRow"?.24:m==="face"?1.696:m==="extension"?.64:high?2.12:.112;
+  const z=m==="highCurl"?.182:m==="lat"?.235:m==="skull"||m==="pullover"?-1.649:m==="fly"?-.24:m==="overhead"?0:m==="raise"?1.13:m==="preacher"?1.01:m==="wrist"?1.19:back?-.68:m==="cableRow"?1.18:m==="lateral"?.18:m==="kneel"?.91:high?1.015:.626;
+  const rope=h("rope")||["kneel","face","cableAbs"].includes(m)||m==="kneelingRow"&&!h("one");
+  const split=rope||dual||h("one")||m==="shrug";
+  const drives=(dual&&!h("one")?sides:[1]).map(s=>{
+    const x=m==="lat"&&h("one")?.215:dual?1.235*s:m==="lateral"?-.84:0;
+    const hub=v(x,height,z);
+    const post=group(frame,x,0,z);
+    box(post,trim,0,.037,0,.44,.071,.49);
+    for(const j of sides)rod(post,iron,v(j*.125,.05,0),v(j*.125,2.18,0),.018);
+    box(post,trim,0,2.176,0,.324,.061,.119);
+    shaft(post,rubber,0,height,0,.079,.057);
+    const stack=group(moving,x,0,z);
+    for(let i=0;i<12;i++)box(i<5?post:stack,i===5?accent:rubber,0,.095+i*.033,0,.31,.03,.132);
+    const line=link(moving,rubber,.006);
+    const end=p=>split&&!rope&&m!=="shrug"?p.limbs[(s>0)!==h("twin")?1:0].grip:p.bar;
+    const startLength=hub.distanceTo(end(start));
+    const cords=rope||m==="shrug"?sides.map(()=>link(moving,rubber,.013)):[];
+    return p=>{
+      const point=end(p);
+      const dist=hub.distanceTo(point);
+      const endPoint=cords.length?point.clone().lerp(hub,Math.min(.32/dist,.9)):point;
+      line(hub,endPoint);
+      stack.position.y=.5*Math.abs(dist-startLength);
+      cords.forEach((connect,i)=>connect(endPoint,p.limbs[i].grip));
+    };
+  });
+  const handle=group(moving);
+  if(!split){
+    if(h("vee")||m==="cableRow"){
+      for(const s of sides){
+        const x=s*(m==="cableRow"?.077:.13);
+        rod(handle,iron,v(0,.051,.05),v(x,0,0),.018);
+        rod(handle,rubber,v(x,0,-.071),v(x,0,.071),.018);
+      }
+    }else shaft(handle,chrome,0,0,0,.712,.016);
+  }else {
+    for(const s of sides)if(!h("one")||s===1){
+      const handle=group(moving);
+      rod(handle,pad,v(0,0,-.066),v(0,0,.066),.018);
+      drives.push(p=>handle.position.copy(p.limbs[s===1?1:0].grip));
+    }
+  }
+  return p=>{handle.position.copy(p.bar);for(const drive of drives)drive(p);};
+}
+
+export function apparatus(root,r,female=false){
+  const {motion:m,has:h,gear}=r;
+  if(!m||original.includes(m)&&m!=="lat")return equipment(root,m||r.id);
+  const frame=group(root),moving=group(root),updates=[];
+  frame.name="stationary";
+  const p=sample(r,0,female);
+  const base=(z,w=.65)=>box(frame,rubber,0,.035,z,w,.07,.101);
+  if(m==="lat"&&!h("single")&&!h("twin")){
+    const apply=pulldown(frame,moving,h("vee")?"vee":h("narrow")?"narrow":null);
+    return q=>apply({...q,stackLift:q.bar.distanceTo(outlet)-p.bar.distanceTo(outlet)});
+  }
+  const lying=["press","fly","skull","pullover"].includes(m);
+  if(lying&&!h("floor")&&!h("incline")&&!h("decline"))bench(frame,false);
+  if(h("incline")||h("seated")||["deck","machinePress","preacher","legs","sled"].includes(m)){
+    seat(frame,p.hip.y-.105,p.hip.z+.085,m==="legs"?.538:.37);
+    if(h("incline")||["deck","machinePress","legs","sled"].includes(m)||m==="overhead")support(frame,p);
+  }
+  if(m==="preacher") {
+    box(frame,pad,0,.839,.113,.64,.342,.072,.023).rotation.x=-.79;
+    rod(frame,trim,v(0,.071,.26),v(0,.823,.093),.039);
+  }
+  if(h("box"))seat(frame,sample(r,.5,female).hip.y-.103,-.263);
+  if(h("supported"))bench(group(frame,-.363,0,.146),false);
+  if(m==="pushup"&&(h("elevated")||h("decline"))||m==="split"&&h("rear")){
+    const b=group(frame,0,0,h("elevated")?.432:h("rear")?-.463:-.81);
+    b.rotation.y=Math.PI/2;
+    bench(b,false);
+  }
+  if((m==="pull"||m==="hang"||m==="dip")&&!h("rings")){
+    const high=m!=="dip"&&!h("dip"),top=high?2.411:.892;
+    for(const s of sides){
+      const x=(high?.617:.308)*s;
+      box(frame,trim,x,top/2,.267,.062,top,.064);
+      box(frame,trim,x,.036,0,.085,.071,.96);
+      rod(frame,rubber,v(x,top,.267),v(x,top,high?.085:-.216),.026);
+    }
+    if(high)shaft(frame,rubber,0,top,.085,1.28,.018);
+    if(h("assist")){
+      const padSeat=box(moving,pad,0,0,0,.412,.081,.337);
+      const piston=link(moving,iron,.045);
+      base(0,1.29);
+      updates.push(q=>{
+        padSeat.position.copy(q.limbs[0].knee).add(v(.1,-.095,-.071));
+        piston(v(0,.047,0),padSeat.position);
+      });
+    }
+  }
+  if(m==="back"){
+    base(-.589);base(.052);
+    box(frame,trim,0,.039,-.265,.094,.072,.671);
+    rod(frame,trim,v(0,.055,-.59),v(0,.669,.047),.062);
+    box(frame,pad,0,.646,-.022,.39,.096,.356).rotation.x=-.76;
+    shaft(frame,rubber,0,.203,-.667,.496,.06);
+    box(frame,iron,0,.076,-.589,.437,.063,.295);
+  }
+  if(m==="rollout"&&gear!=="Barbell"){
+    const wheel=group(moving);
+    shaft(wheel,rubber,0,0,0,.097,.125);
+    shaft(wheel,accent,0,0,0,.105,.093);
+    shaft(wheel,chrome,0,0,0,.427,.017);
+    updates.push(q=>wheel.position.copy(q.bar));
+  }
+  if(m==="cableRow"||m==="erg"){
+    const rowing=m==="erg";
+    base(.86);base(-.18);
+    box(frame,trim,0,.152,.399,.109,.115,1.264);
+    const stool=group(rowing?moving:frame);
+    box(stool,pad,0,.26,0,.369,.079,.325);
+    box(stool,iron,0,.213,0,.14,.044,.18);
+    for(const s of sides)box(frame,trim,s*.135,.079,.872,.139,.04,.312).rotation.x=-.53;
+    if(rowing){
+      shaft(frame,trim,0,.353,1.344,.219,.326);
+      shaft(frame,rubber,0,.353,1.344,.233,.259);
+      const bar=shaft(moving,chrome,0,0,0,.49,.017), cord=link(moving,rubber,.007);
+      updates.push(q=>{stool.position.z=q.hip.z;bar.position.copy(q.bar);cord(q.bar,v(0,.598,1.344));});
+    }
+  }
+  if(m==="tbar"){
+    const pivot=v(h("one")?p.bar.x:0,.067,-1.19);
+    base(pivot.z);
+    const lever=link(moving,chrome,.026);
+    const plate=rod(moving,rubber,v(),v(0,.104,0),.186);
+    const handle=group(moving);
+    shaft(handle,iron,0,0,0,.21,.014);
+    for(const s of sides)rod(handle,pad,v(.099*s,0,-.073),v(.099*s,0,.073),.017);
+    updates.push(q=>{
+      const tip=q.bar.clone().lerp(pivot,-.201);
+      lever(pivot,tip);align(plate,q.bar.clone().lerp(pivot,-.127),tip);
+      handle.position.copy(q.bar);
+      if(h("one"))handle.position.x-=.099;
+    });
+  }
+  if(gear==="Cable"&&!["hipband","rotator"].includes(m))updates.push(cable(frame,moving,r,p));
+  if(gear==="Kettlebell"&&["swing","knee","extension"].includes(m)){
+    const draw=bell(moving);
+    updates.push(q=>draw(m==="swing"?q:{bar:q.bar}));
+  }
+  if(gear==="Dumbbell"){
+    if(h("goblet")||h("plie")||h("shared")||m==="pullover"){
+      const draw=dumbbell(moving);
+      updates.push(q=>draw({grip:at(q.bar,0,-.094,0),axis:v(0,1)}));
+    }else for(const i of h("one")||m==="concentration"?[1]:[0,1]){
+      const draw=dumbbell(moving);
+      updates.push(q=>draw(q.limbs[i]));
+    }
+  }
+  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"){
+    if(h("smith"))for(const s of sides){
+      const z=p.bar.z;
+      base(z,1.39);
+      rod(frame,chrome,v(s*.592,.06,z),v(s*.592,2,z),.026);
+      box(frame,trim,0,2.022,z,1.32,.068,.084);
+    }
+    if(gear==="EZ bar"||["skull","biceps","upright","wrist","raise","pullover","extension","preacher"].includes(m)){
+      const bar=group(moving);
+      if(gear==="EZ bar"||h("ez")){
+        shaft(bar,chrome,0,0,0,.156,.014);
+        for(const s of sides){
+          rod(bar,chrome,v(s*.078,0,0),v(s*.207,.042,0),.014);
+          rod(bar,chrome,v(s*.207,.042,0),v(s*.368,0,0),.014);
+          shaft(bar,chrome,s*.469,0,0,.213,.019);
+        }
+      }else shaft(bar,chrome,0,0,0,1.346,.014);
+      for(const s of sides){
+        shaft(bar,rubber,s*.495,0,0,.057,.112);
+        shaft(bar,accent,s*.535,0,0,.027,.032);
+      }
+      updates.push(q=>bar.position.copy(q.bar));
+    }else updates.push(barbell(moving,m==="bridge"?"hip":m));
+  }
+  if(m==="benchdip"){
+    const b=group(frame,0,0,-.091);
+    b.rotation.y=Math.PI/2;bench(b,false);
+    if(h("weighted")){
+      const plate=rod(moving,rubber,v(),v(0,.049,0),.153);
+      updates.push(q=>plate.position.copy(at(q.hip,0,.098,.126)));
+    }
+  }
+  if(h("rings")){
+    for(const s of sides){
+      const x=s*.308;
+      rod(frame,rubber,v(x,1.094,.094),v(x,2.33,.094),.012);
+      for(let k=0;k<20;k++){
+        const point=a=>v(x,.995-.103*Math.cos(a),.094+.103*Math.sin(a));
+        rod(frame,iron,point(k*Math.PI/10),point((k+1)*Math.PI/10),.016);
+      }
+    }
+  }
+  if(m==="nordic"){
+    box(frame,trim,0,.036,-.226,.496,.071,.573);
+    shaft(frame,pad,0,.328,-.368,.524,.062);
+    for(const s of sides)rod(frame,iron,v(.244*s,.04,-.368),v(.244*s,.325,-.368),.018);
+  }
+  if(m==="leglift"&&h("bench"))bench(frame,false);
+  if(m==="abs"&&h("fixed"))shaft(frame,pad,0,.128,.71,.56,.061);
+  if(h("ball"))oval(frame,trim,0,.268,m==="abs"?.654:-.806,.271,.268,.271);
+  if(h("medicine")){
+    const ball=oval(moving,trim,0,0,0,.133,.133,.133);
+    updates.push(q=>ball.position.copy(q.bar));
+  }
+  if(h("plate")){
+    const weight=shaft(moving,rubber,0,0,0,.057,.148);
+    weight.rotation.set(Math.PI/2,0,0);
+    if(m==="squeeze")weight.rotation.set(0,0,-Math.PI/2);
+    updates.push(q=>weight.position.copy(q.bar));
+  }
+  if(h("handle"))dumbbell(frame)({axis:v(1),grip:p.bar});
+  if(h("pins")||h("rack")){
+    const low=sample(r,.5,female);
+    for(const s of sides){
+      const x=.538*s;
+      box(frame,rubber,x,.032,low.bar.z,.108,.064,.96);
+      box(frame,trim,x,.68,low.bar.z-.374,.066,1.33,.073);
+      box(frame,chrome,x,low.bar.y-.042,low.bar.z,.047,.047,.77);
+    }
+  }
+  if(m==="pull"){
+    if(h("band")){
+      for(const s of sides){
+        const line=link(moving,accent,.012);
+        updates.push(q=>line(v(0,2.411,.085),q.limbs[s===1?1:0].ankle));
+      }
+    }
+    if(h("vee"))for(const s of sides)rod(frame,pad,v(.087*s,2.411,-.012),v(.087*s,2.411,.181),.018);
+    if(h("weighted")){
+      const chain=link(moving,chrome,.009);
+      const plate=shaft(moving,rubber,0,0,0,.061,.188);
+      updates.push(q=>{
+        plate.position.copy(at(q.hip,0,-.358,.165));
+        chain(at(q.hip,0,.04,.105),plate.position);
+      });
+    }
+  }
+  if(h("trap")){
+    const bar=group(moving);
+    for(const s of sides){
+      const x=s*.343;
+      rod(bar,chrome,v(x,0,-.183),v(x,0,.183),.02);
+      shaft(bar,chrome,0,0,s*.183,.686,.019);
+      shaft(bar,chrome,s*.55,0,0,.414,.027);
+      shaft(bar,rubber,s*.596,0,0,.077,.219);
+    }
+    updates.push(q=>bar.position.copy(q.bar));
+  }
+  if(gear==="Kettlebell"&&["press","overhead","row"].includes(m)){
+    for(const i of h("one")?[1]:[0,1]){
+      const hold=group(moving);
+      const update=bell(hold);
+      hold.scale.setScalar(.77);
+      update({bar:v()});
+      updates.push(q=>{
+        const l=q.limbs[i];
+        hold.position.copy(l.grip);
+        hold.rotation.set(.06,0,l.s*(m==="row"?.076:.93));
+      });
+    }
+  }
+  if(gear==="Band"&&m!=="hipband"&&m!=="rotator"&&!(m==="apart"&&h("band"))){
+    if(m==="apart"){
+      const band=link(moving,accent,.012);
+      updates.push(q=>band(q.limbs[0].grip,q.limbs[1].grip));
+    }else for(const s of sides){
+      const band=link(moving,accent,.013);
+      const origin=m==="extension"?v(.168*s,.011,-.419):m==="cross"?v(1.08*s,1.433,-.737):m==="press"?v(s*.246,.309,-.247):
+        m==="skull"?v(.175*s,.067,-1.189):v(.195*s,.017,.07);
+      if(["skull","cross"].includes(m))rod(frame,trim,v(origin.x,0,origin.z),origin,.034);
+      updates.push(q=>band(origin,q.limbs[s===1?1:0].grip));
+    }
+  }
+  if(m==="hipband"){
+    const base=h("adduct")?v(.887,.141,0):v(.11,.141,h("back")?.932:-.932);
+    const cord=link(moving,gear==="Band"?accent:rubber,.012);
+    box(frame,trim,base.x,.799,base.z,.092,1.598,.089);
+    if(gear==="Cable")shaft(frame,rubber,base.x,base.y,base.z,.13,.068);
+    else box(frame,rubber,base.x,.034,base.z,.35,.064,.35);
+    box(frame,trim,0,1.266,.432,.813,.062,.06);
+    for(const s of sides)rod(frame,iron,v(s*.387,0,.432),v(s*.387,1.266,.432),.027);
+    updates.push(q=>cord(base,q.limbs[1].ankle));
+  }
+  if(m==="spread"){
+    support(frame,p);seat(frame);
+    for(const i of [0,1]){
+      const leg=group(moving);
+      box(leg,pad,0,0,0,.076,.196,.208,.019);
+      const lever=link(moving,trim,.026);
+      updates.push(q=>{
+        const l=q.limbs[i];
+        leg.position.copy(at(l.knee,l.s*(h("adduct")?-.09:.09),-.017,0));
+        lever(v(0,.338,0),at(leg.position,0,-.072,0));
+      });
+    }
+  }
+  if(h("recline")){
+    seat(frame,.44);support(frame,p);
+    shaft(frame,trim,0,.267,.722,.184,.218);
+    box(frame,rubber,0,.041,.373,.49,.079,1.04);
+    for(const i of [0,1]){
+      const pedal=box(moving,rubber,0,0,0,.139,.03,.144);
+      const crank=link(moving,chrome,.016);
+      updates.push(q=>{
+        const l=q.limbs[i];
+        pedal.position.copy(at(l.ankle,0,-.101,.049));
+        crank(v(.1*l.s,.268,.716),pedal.position);
+      });
+    }
+  }
+  if(m==="elliptical"||h("fan")){
+    if(!h("fan")){
+      box(frame,rubber,0,.043,0,.624,.078,1.408);
+      shaft(frame,trim,0,.259,-.514,.192,.226);
+      for(const s of sides)rod(frame,iron,v(s*.26,.052,.57),v(s*.26,.21,.57),.023);
+    }
+    for(const i of [0,1]){
+      const pole=link(moving,trim,.025);
+      const pedal=h("fan")?null:box(moving,pad,0,0,0,.147,.033,.357);
+      const wheel=link(moving,chrome,.024);
+      updates.push(q=>{
+        const l=q.limbs[i],pivot=v(.26*l.s,.21,.57);
+        pole(pivot,l.grip);
+        if(pedal){
+          pedal.position.copy(at(l.ankle,0,-.104,.064));
+          wheel(v(.121*l.s,.227,-.514),pedal.position);
+        }else wheel(pivot,v(0,.232,.175));
+      });
+    }
+  }
+  if(h("board")){
+    const rest=p.local(.426,.187);
+    box(frame,iron,0,rest.y,rest.z,.264,.109,.186);
+  }
+  if(h("chains")||h("bands")||h("reverseBands")){
+    for(const s of sides){
+      const x=(m==="biceps"?.376:.623)*s;
+      const z=p.bar.z;
+      const high=h("reverseBands");
+      const y=high?2.186:.037;
+      if(high){
+        box(frame,trim,x,1.09,z-.427,.088,2.18,.087);
+        box(frame,trim,x,2.163,z-.211,.078,.072,.612);
+        box(frame,rubber,x,.034,z-.211,.164,.066,1.155);
+      }
+      if(!h("chains")){
+        const cord=link(moving,accent,.014);
+        shaft(frame,rubber,x,y,z,.136,.032);
+        updates.push(q=>cord(v(x,y,z),v(x,q.bar.y,q.bar.z)));
+      }else{
+        const count=Math.ceil(Math.max(sample(r,.5,female).bar.y,p.bar.y)/.055);
+        const links=Array.from({length:count},(_,i)=>{
+          const item=group(moving);
+          const torus=mesh(item,new TorusGeometry(.023,.006,6,12),iron);
+          torus.scale.y=1.42;
+          item.rotation.y=i%2===0?0:Math.PI/2;
+          return item;
+        });
+        updates.push(q=>links.forEach((item,i)=>{
+          const y=q.bar.y-i*.055;
+          item.position.set(x,Math.max(.027,y),q.bar.z+Math.max(.027-y,0)*.52);
+          item.rotation.x=y<.027?Math.PI/2:0;
+        }));
+      }
+    }
+  }
+  if(h("deficit"))box(frame,rubber,0,.031,.03,.637,.061,.306);
+  if(h("decline")&&lying){
+    seat(frame,.651,.164);support(frame,p);
+    const knee=p.limbs[1].knee;
+    rod(frame,trim,v(0,.353,.132),at(knee,-knee.x,-.098,0),.048);
+    shaft(frame,pad,0,knee.y-.11,knee.z,.439,.079);
+    shaft(frame,pad,0,knee.y-.322,knee.z+.108,.439,.055);
+    rod(frame,trim,at(knee,-knee.x,-.098,0),at(knee,-knee.x,-.322,.108),.029);
+  }
+  if(m==="lat"&&(h("twin")||h("single")))seat(frame);
+  if(m==="balance"&&!h("seated"))seat(frame,.429,0,.534);
+
+  if(m==="proneCurl"||h("prone")){
+    const bench=box(frame,pad,0,h("prone")?.638:.588,.144,.318,.079,1.167);
+    bench.rotation.x=h("prone")?-.521:-.105;
+    for(const z of [-.217,.462])seat(frame,(h("prone")?.608:.557)+(z-.144)*(h("prone")?.58:.105),z,.107);
+  }
+  if(m==="proneCurl"||m==="standingCurl"){
+    const pivot=p.limbs[1].knee;
+    const leg=group(moving);
+    const standing=m==="standingCurl";
+    const x=standing?.137:0;
+    shaft(leg,rubber,x,0,0,standing?.228:.49,.061);
+    const anchor=v(.295,pivot.y,pivot.z);
+    rod(frame,trim,v(.295,0,pivot.z),anchor,.033);
+    const arm=link(moving,iron,.023);
+    if(!standing){
+      for(const {grip} of p.limbs){
+        rod(frame,iron,at(grip,0,0,-.087),at(grip,0,0,.087),.018);
+        rod(frame,trim,at(grip,0,0,-.087),v(0,.466,.464),.021);
+      }
+    }
+    if(standing){
+      shaft(frame,trim,0,1.347,.451,.645,.026);
+      rod(frame,trim,v(0,0,.451),v(0,1.347,.451),.042);
+      box(frame,pad,0,1.045,.208,.381,.366,.09);
+      rod(frame,trim,v(0,1.045,.208),v(0,1.045,.451),.035);
+    }
+    updates.push(q=>{
+      const limb=q.limbs[1];
+      const dir=limb.ankle.clone().sub(limb.knee).normalize();
+      const point=at(limb.knee,-limb.knee.x,.352*dir.y-.092*dir.z,.352*dir.z+.092*dir.y);
+      leg.position.copy(point);
+      arm(anchor,at(point,standing?.199:.218,0,0));
+    });
+  }
+  if(m==="kneelingTriceps"){
+    seat(frame,p.limbs[1].elbow.y-.046,p.limbs[1].elbow.z);
+  }
+  if(m==="rotator"&&!h("prone")){
+    const start=v(h("external")?-.823:1.083,1.2,.309);
+    box(frame,trim,start.x,.84,start.z,.071,1.68,.089);
+    box(frame,rubber,start.x,.035,start.z,.399,.069,.46);
+    if(gear==="Cable")shaft(frame,rubber,start.x,start.y,start.z,.092,.067);
+    const line=link(moving,gear==="Band"?accent:rubber,.009);
+    updates.push(q=>line(start,q.limbs[1].grip));
+  }
+  if(m==="apart"&&h("band")){
+    const anchor=v(0,1.498,1.332);
+    rod(frame,iron,v(0,0,1.332),anchor,.036);
+    for(const i of [0,1]){
+      const line=link(moving,accent,.012);
+      updates.push(q=>line(anchor,q.limbs[i].grip));
+    }
+  }
+  if(m==="pinch"){
+    for(const i of [0,1]){
+      const plate=group(moving);
+      shaft(plate,rubber,0,0,0,.046,.173);
+      if(!h("single"))shaft(plate,trim,.041,0,0,.028,.173);
+      updates.push(q=>plate.position.copy(at(q.limbs[i].grip,0,-.159+.005*q.t,0)));
+    }
+  }
+  if(["machineRow","machineDip","machineCrunch","tricepsMachine","machineDead","machineShrug"].includes(m)){
+    const row=m==="machineRow",dip=m==="machineDip",press=m==="tricepsMachine",core=m==="machineCrunch";
+    const seated=row||dip||press||core;
+    if(seated)seat(frame);
+    if(dip||core)support(frame,p);
+    const z=row?.855:dip||core?-.324:press?.213:.652;
+    const y=row?1.641:dip?.677:core?.75:press?.871:.271;
+    box(frame,trim,0,y/2,z,.08,y,.09);
+    box(frame,rubber,0,.035,z,.913,.069,.243);
+    shaft(frame,iron,0,y,z,.923,.028);
+    if(row||press){
+      box(frame,pad,0,row?.954:.819,.218,row?.233:.648,.267,.079).rotation.x=row?.16:-.79;
+      rod(frame,trim,v(0,.324,.215),v(0,.896,.218),.034);
+    }
+    for(const i of [0,1]){
+      const x=i?.438:-.438;
+      const arm=link(moving,trim,.024);
+      const handle=group(moving);
+      if(press)shaft(handle,rubber,0,0,0,.165,.018);
+      else rod(handle,rubber,v(0,0,-.095),v(0,0,.095),.017);
+      const disc=shaft(moving,rubber,0,0,0,.068,.172);
+      updates.push(q=>{
+        const grip=q.limbs[i].grip;
+        const pivot=v(x,y,z);
+        const point=at(grip,press?Math.sign(x)*.079:0,0,press?0:-.077);
+        handle.position.copy(grip);
+        arm(pivot,point);
+        disc.position.copy(pivot).lerp(point,.341);
+        disc.position.x+=Math.sign(x)*.057;
+      });
+    }
+  }
+  if(m==="knee"&&gear==="Machine"&&h("box")){
+    box(frame,pad,0,.729,-.488,.334,.458,.066);
+    box(frame,trim,0,.375,-.506,.073,.75,.067);
+  }
+  if(gear==="Machine"||m==="rope") machine(frame,moving,updates,r,p);
+  return (q,side)=>{for(const draw of updates)draw(q,side);};
+}
+
+function machine(frame,moving,updates,r,p){
+  const {motion:m,has:h}=r;
+  const rail=(a,b)=>rod(frame,trim,a,b,.037);
+  const foot=(x,z)=>box(frame,rubber,x,.035,z,.115,.068,.89);
+  if(m==="deck"||m==="machinePress"||m==="preacher"){
+    const deck=m==="deck",curl=m==="preacher";
+    const z=curl?.26:-.28;
+    const height=curl?.885:deck?1.704:h("overhead")?1.134:1.54;
+    box(frame,trim,0,height/2,z,.098,height,.105);
+    shaft(frame,iron,0,height,z,.921,.035);
+    for(const s of sides){
+      const i=s<0?0:1;
+      const pivot=v(s*.443,height,z);
+      const arm=link(moving,trim,.023);
+      const handle=group(moving);
+      if(deck)rod(handle,rubber,v(0,-.104,0),v(0,.104,0),.017);
+      else shaft(handle,rubber,0,0,0,.223,.017);
+      updates.push(q=>{
+        const point=q.limbs[i].grip;
+        handle.position.copy(point);
+        arm(pivot,at(point,deck?0:s*.098,deck?.102:0,0));
+      });
+    }
+  }
+  if(m==="legs"){
+    const leg=group(moving);
+    const x=h("single")?.119:0;
+    shaft(leg,pad,x,0,0,h("single")?.191:.48,.057);
+    const knee=p.limbs[1].knee;
+    const pivot=v(.329,knee.y,knee.z);
+    shaft(leg,iron,.273,0,0,.149,.016);
+    rail(v(.329,0,.19),pivot);
+    foot(.329,.25);
+    const arm=link(moving,trim,.026);
+    updates.push(q=>{
+      const shin=q.limbs[1].ankle.clone().sub(knee).normalize();
+      const dir=h("ham")?-1:1;
+      const point=at(knee,0,.346*shin.y+.089*shin.z*dir,.346*shin.z-.089*shin.y*dir);
+      point.x=0;
+      leg.position.copy(point);arm(pivot,at(point,.329,0,0));
+    });
+  }
+  if(m==="sled"||m==="hack"){
+    const sled=m==="sled";
+    const cart=group(moving);
+    const plate=box(sled?cart:frame,trim,0,sled?0:.065,sled?0:.224,.633,.064,.47);
+    plate.rotation.x=sled?-.785:-.43;
+    if(!sled){
+      box(cart,pad,0,.128,-.296,.39,.91,.083).rotation.x=-.76;
+      for(const s of sides)box(cart,pad,.155*s,.51,-.35,.125,.114,.29).rotation.x=-.76;
+    }
+    for(const s of sides){
+      const x=.375*s;
+      const bottom=sled?v(x,.065,-.436):v(x,.065,.091);
+      const top=sled?v(x,1.55,1.049):v(x,1.39,-1.234);
+      rail(bottom,top);rail(top,v(x,.046,top.z));foot(x,top.z);foot(x,bottom.z);
+      shaft(cart,chrome,s*.379,0,0,.573,.025);
+      shaft(cart,rubber,s*.475,0,0,.095,.192);
+      shaft(cart,accent,s*.539,0,0,.028,.042);
+    }
+    updates.push(q=>{
+      const ankle=q.limbs[1].ankle;
+      if(sled){const d=h("calf")?.061*q.t:0;cart.position.set(0,ankle.y+.015+d,ankle.z+.153+d);}
+      else cart.position.copy(q.hip);
+    });
+  }
+  if(m==="calf"){
+    const seated=h("seated");
+    const lift=group(moving);
+    const z=seated?.412:.228;
+    for(const s of sides){
+      foot(s*.344,z);
+      rail(v(.344*s,.037,z),v(.344*s,seated?.965:1.895,z));
+      box(lift,pad,s*.158,0,0,.154,.104,.264);
+      shaft(lift,iron,s*.328,0,0,.36,.026);
+      if(!seated){rod(lift,trim,v(s*.344,0,0),v(s*.344,0,.228),.026);rod(lift,trim,v(s*.29,0,.228),v(s*.29,-.384,.228),.018);}
+      shaft(lift,rubber,s*.448,0,0,.077,.16);
+    }
+    updates.push(q=>lift.position.set(0,seated?q.limbs[0].knee.y+.123:q.shoulder.y+.109,seated?z:0));
+  }
+  if(m==="bike"&&!h("recline")){
+    const pivot=v(0,.23,.164);
+    shaft(frame,trim,0,.25,.272,.157,.23);
+    shaft(frame,rubber,0,.25,.272,.181,.165);
+    rail(pivot,v(0,.766,-.137));rail(pivot,v(0,1.12,.546));
+    box(frame,pad,0,.749,-.137,.232,.071,.276,.032);
+    if(!h("fan"))shaft(frame,pad,0,1.12,.546,.683,.021);
+    for(const s of sides){
+      rail(pivot,v(0,.046,.164+.337*s));
+      box(frame,rubber,0,.038,.164+.337*s,.5,.074,.121);
+      const pedal=box(moving,rubber,0,0,0,.122,.03,.138);
+      const crank=link(moving,chrome,.016);
+      updates.push(q=>{
+        const ankle=q.limbs[s<0?0:1].ankle;
+        pedal.position.copy(at(ankle,0,-.102,.051));
+        crank(at(pivot,.101*s,-.015,.051),at(pedal.position,-.055*s,0,0));
+      });
+    }
+  }
+  if(m==="run"||m==="stairs"){
+    const treadmill=m==="run";
+    if(treadmill)box(frame,rubber,0,.009,0,.721,.018,1.65);
+    for(const s of sides){
+      const x=.387*s;
+      rail(v(x,.032,.586),v(x,1.364,.802));
+      rail(v(x,1.095,.75),v(x,1.095,.336));
+      if(treadmill)box(frame,trim,x,.019,0,.049,.038,1.689);
+      else{
+        foot(x,.346);
+        const step=box(moving,pad,0,0,0,.234,.044,.296);
+        const stem=link(moving,trim,.032);
+        updates.push(q=>{
+          const ankle=q.limbs[s<0?0:1].ankle;
+          step.position.copy(at(ankle,0,-.109,.069));
+          stem(v(x,.044,.584),step.position);
+        });
+      }
+    }
+    shaft(frame,iron,0,1.364,.802,.806,.024);
+    box(frame,pad,0,1.377,.795,.409,.232,.063).rotation.x=.4;
+  }
+  if(m==="rope"){
+    const segments=Array.from({length:32},()=>link(moving,trim,.0045));
+    updates.push(q=>{
+      const a=q.c*2*Math.PI;
+      const [left,right]=q.limbs;
+      let last=left.grip;
+      segments.forEach((line,i)=>{
+        const f=(i+1)/segments.length;
+        const next=left.grip.clone().lerp(right.grip,f);
+        const radius=1.015*Math.sin(Math.PI*f);
+        next.y+=radius*Math.cos(a);
+        next.z+=radius*Math.sin(a);
+        line(last,next);last=next;
+      });
+    });
+  }
+}
