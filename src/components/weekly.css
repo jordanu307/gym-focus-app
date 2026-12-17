@@ -5,8 +5,25 @@
 .plan-mode { display: flex; padding: 4px; background: var(--panel-2); border-radius: 16px; margin-bottom: 8px; }
 .plan-mode button { flex: 1; border-radius: 13px; font-weight: 650; min-height: 44px; font-size: 14px; }
 .plan-mode button[aria-pressed=true] { background: var(--text); color: var(--bg); }
-.plan-result { background: var(--accent-dim); border-radius: 16px; padding: 16px; margin: 14px 0; }
-.plan-result b { color: var(--accent); }
-.plan-result p { margin-top: 6px; font-size: 15px; }
-.plan-note { margin: 18px 0 4px; }
-.sheet .set-row input[type=number] { width: 84px; background: var(--panel-2); color: var(--accent); padding: 8px; border-radius: 10px; border: 1px solid var(--line-2); text-align: right; }
+
+.screen.week-edit { z-index:90; background:white; }
+.week-edit .screen-body { display:flex; flex-direction:column; padding-bottom:10px; }
+.plan-fields .set-row { min-height:56px; }
+.week-edit .plan-fields input[type=number] { width:88px; padding:9px; text-align:right; }
+.goal-dial { margin:auto 0; padding:24px 0; text-align:center; }
+.goal-dial h2 { font-size:20px; letter-spacing:-.04em; }
+.goal-step { display:flex; align-items:center; justify-content:space-evenly; margin:24px 0; }
+.goal-step button { background:#f1f2f8; border-radius:50%; width:54px; height:54px; font:500 32px/1 var(--font); }
+.goal-step button:last-child { background:#20212e; color:white; }
+.goal-step strong { font-size:clamp(108px,20dvh,180px); line-height:1; letter-spacing:-.06em; min-width:1em; font-weight:730; }
+.plan-fields + .goal-dial strong { font-size:clamp(74px,11dvh,104px); }
+.week-sketch { display:flex; gap:6px; max-width:300px; margin:30px auto 16px; }
+.week-sketch i { height:12px; flex:1; background:var(--panel-2); border-radius:5px; }
+.week-sketch .train { background:var(--accent); }
+.plan-result,.pace-help { color:var(--mute); }
+.plan-result b { color:var(--text); }
+.plan-result p { color:#944017; font-size:14px; margin-top:6px; }
+.pace-help { font-size:14px; padding-bottom:10px; }
+.pace-help summary { padding:14px 0; font-weight:600; cursor:pointer; }
+@media(prefers-reduced-motion:no-preference) { .goal-step strong { animation:goal-step .23s ease-out; } }
+@keyframes goal-step { from { transform:translateY(7px); opacity:.4; } }

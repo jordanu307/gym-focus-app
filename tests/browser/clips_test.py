@@ -95,6 +95,7 @@ async def main():
         await pg.click(".active-top >> text=Finish"); await pg.wait_for_timeout(700)
         print("A1. share switch on the finish screen, on by default:", await pg.locator(".share-row[aria-checked='true']").count() == 1)
         await pg.click("text=Save workout")
+        await pg.get_by_role("button", name="Skip", exact=True).click()
         for i in range(25):
             await pg.wait_for_timeout(1000)
             if any(l.startswith("upload") for l in log) and any("video_key=" in l and "None" not in l for l in log): break

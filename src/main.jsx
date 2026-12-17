@@ -5,6 +5,7 @@ import "./styles.css";
 import App from "./App.jsx";
 import "./paper.css";
 import "./session.css";
+import "./story.css";
 import { IS_DEMO, getState } from "./lib/store.js";
 import { unlockAudio } from "./lib/haptics.js";
 

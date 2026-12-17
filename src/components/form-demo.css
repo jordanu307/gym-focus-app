@@ -8,7 +8,7 @@
 .film-controls input[type=range] { appearance: auto; min-width: 0; flex: 1; padding: 0; height: 44px; accent-color: #5146cf; }
 .film-info { font-size: 12px; font-weight: 500; color: #565c70; flex-wrap: wrap; gap: 4px; }
 .film-info a { color: inherit; text-underline-offset: 3px; }
-.browser .filter-row { grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.browser .filter-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
 .browser .filter-btn { font-size: 14px; padding: 0 8px; }
 .stretch-demo.filmed { padding: 0; background: none; }
 .stretch-demo.filmed video, .stretch-demo.filmed img { max-height: 28dvh; width: 100%; object-fit: contain; border-radius: 14px; }

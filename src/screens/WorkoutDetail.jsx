@@ -1,3 +1,4 @@
+import WorkoutStory from "../components/WorkoutStory.jsx";
 import { useState } from "react";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
@@ -28,6 +29,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const workouts = remote ? remote.history : mineAll;
   const w = remote ? remote.w : mineAll.find((x) => x.id === id);
   const who = remote ? remote.owner : { name: profile.name || "You", photo: profile.photo };
+  const [story, showStory] = useState(!!fresh && mine);
   const [menu, setMenu] = useState(false);
   const [saved, setSaved] = useState(false);
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
@@ -45,9 +47,11 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
     onBack();
   };
 
+  if (story) return <WorkoutStory w={w} g={g} prs={prs} find={find} unit={profile.unit} close={() => showStory(false)} />;
   return (
     <Screen className={fresh ? "recap fresh" : "recap"} title={fresh ? "Workout complete" : ""} label={w.title} onBack={onBack}
       right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
+      {mine && <button className="story-replay" aria-label="Play recap" onClick={() => showStory(true)}><span aria-hidden="true">▶ </span>Play recap</button>}
       <div className="detail-who">
         <Avatar name={who.name || who.username} photo={who.photo || who.avatar} size={44} />
         <div>

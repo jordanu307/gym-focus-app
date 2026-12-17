@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtNum, fmtWeight } from "../lib/stats.js";
-import { gradeWorkout } from "../lib/grade.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -14,7 +13,6 @@ import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
-import Grade from "../components/Grade.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
 import { IconCamera, IconCheck, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
@@ -546,7 +544,6 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
   const [saving, setSaving] = useState(false);
   const { user } = useAccount();
   const [share, setShare] = useState(true);
-  const profile = useStore(s => s.profile);
   const sets = doneSets(w);
   const preview = useMemo(() => ({
     ...w, endedAt: Date.now(),
@@ -554,7 +551,6 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length),
   }), [w]);
   const prs = findPRs(preview, workouts);
-  const g = useMemo(() => (sets ? gradeWorkout(preview, workouts, find, profile) : null), [preview, workouts, sets, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!sets) {
     return (
       <Sheet title="No sets yet" onClose={onClose}
@@ -564,10 +560,9 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     );
   }
   return (
-    <Sheet title="Finish workout" onClose={onClose} tall
+    <Sheet title="Finish workout" onClose={onClose}
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
         <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private"); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
-      <Grade g={g} find={find} />
       <dl className="facts">
         <div><dt>Duration</dt><dd>{fmtDuration(Date.now() - w.startedAt)}</dd></div>
         <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>

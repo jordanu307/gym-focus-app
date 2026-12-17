@@ -28,26 +28,34 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   const r = records(workouts, id, u);
   const hist = exerciseHistory(workouts, id, u);
   const charts = CHARTS[e.kind];
+  const [view, setView] = useState("How to");
   const [metric, setMetric] = useState(charts[0]?.id);
   const fmt = (v) => (metric === "mostReps" ? `${v} reps` : `${fmtNum(v)} ${u}`);
 
   return (
-    <Screen title="" label={fullName(e)} onBack={onBack}>
-      <div className="ex-hero">
+    <Screen title={e.name} label={fullName(e)} onBack={onBack} className="exercise-view">
+      <div className="exercise-tabs">
+        {["How to", "Progress", "History"].map(v =>
+          <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}
+      </div>
+      {view === "How to" ? <div className="ex-hero">
         <FormDemo e={e} />
-        <h1 className="display-lg">{e.name}</h1>
+        <h2>{e.name}</h2>
         <p className="ex-tags">
           <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
           {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
           <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
         </p>
         <Targets e={e} />
-      <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
-      </div>
-
-      {!r.sessions ? (
-        <p className="muted pad">Your records and a progress chart show up here after you log this exercise.</p>
-      ) : (
+        <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
+      </div> : !r.sessions ? (
+        <div className="first-session">
+          <Targets e={e} />
+          <h2>No workouts logged yet</h2>
+          <p>Your {view.toLowerCase()} starts with the first saved set.</p>
+          <button className="btn panel wide" onClick={() => setView("How to")}>View exercise</button>
+        </div>
+      ) : view === "Progress" ? (
         <>
           <dl className="stat-grid">
             {e.kind === "weight" && <>
@@ -71,7 +79,9 @@ export default function ExerciseDetail({ id, onBack, nav }) {
             </div>
           )}
 
-          <h2 className="section-title">History</h2>
+          {e.kind === "weight" && <p className="muted small">Est. 1RM is your estimated one-rep max: weight × (1 + reps ÷ 30), the Epley formula.</p>}
+        </>
+      ) : (
           <ul className="history">
             {[...hist].reverse().map((h) => {
               const w = workouts.find((x) => x.id === h.id);
@@ -85,8 +95,6 @@ export default function ExerciseDetail({ id, onBack, nav }) {
               );
             })}
           </ul>
-          {e.kind === "weight" && <p className="muted small">Est. 1RM is your estimated one-rep max: weight × (1 + reps ÷ 30), the Epley formula.</p>}
-        </>
       )}
     </Screen>
   );

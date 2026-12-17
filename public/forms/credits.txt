@@ -7,8 +7,6 @@ The thumbnails and modified videos are distributed under the same CC BY-SA 4.0 l
 No endorsement is implied.
 
 Local file, Spotter exercise IDs and original source
-199.mp4  bench-bb, fx-barbell_bench_press_-_medium_grip
-https://wger.de/media/exercise-video/73/cecd0535-c81e-4b13-a3bf-a54aeb6e784f.mp4
 193.mp4  incline-bench-bb, fx-barbell_incline_bench_press_-_medium_grip
 https://wger.de/media/exercise-video/538/1add5513-4c51-49d1-affe-e8ccfc6a4526.mp4
 84.mp4  bench-db
@@ -25,8 +23,6 @@ https://wger.de/media/exercise-video/1773/616c91f9-2970-4632-958f-a41a4a699bdd.M
 https://wger.de/media/exercise-video/1691/d6f679ac-5ab1-489b-97e5-2425d4606698.MP4
 64.mp4  chest-dip
 https://wger.de/media/exercise-video/194/d039ec90-474d-47a9-a3ad-bf0b00828c82.MP4
-169.mp4  deadlift
-https://wger.de/media/exercise-video/184/264851ae-0fa3-4ff8-9f55-4208c7fe1f2d.mp4
 110.mp4  fx-sumo_deadlift
 https://wger.de/media/exercise-video/630/f5e3c55a-d660-446d-90ae-692b07cfaec0.mp4
 93.mp4  row-bb
@@ -39,8 +35,6 @@ https://wger.de/media/exercise-video/2669/812acc12-bc73-4fed-b00f-732c43dcf369.m
 https://wger.de/media/exercise-video/380/ecf00a6d-4f92-4ee6-88eb-dbc4ba613120.mp4
 104.mp4  lat-pulldown, fx-wide-grip_lat_pulldown
 https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4
-105.mp4  cable-row, fx-seated_cable_rows
-https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4
 243.mp4  assisted-pull-up
 https://wger.de/media/exercise-video/477/ad0da0a4-fe77-4c21-ba44-abb85a603f5f.mp4
 251.mp4  face-pull
@@ -77,8 +71,6 @@ https://wger.de/media/exercise-video/95/8294680f-3e56-4947-af14-9d66645dd8e2.MP4
 https://wger.de/media/exercise-video/275/aa8b1e86-f7ab-45c1-8bc7-19275b47cacb.mp4
 135.mp4  pushdown
 https://wger.de/media/exercise-video/660/8dd24e01-ea03-4140-9ffd-361f74ebe38f.MP4
-136.mp4  fx-triceps_pushdown_-_rope_attachment
-https://wger.de/media/exercise-video/1900/f7a3e1ae-0cc7-4988-a82e-58e7a5a8e215.MP4
 139.mp4  overhead-ext, fx-cable_rope_overhead_triceps_extension, fx-triceps_overhead_extension_with_rope
 https://wger.de/media/exercise-video/1513/fd300c18-73e5-4441-a863-833e5bde49a2.MP4
 140.mp4  fx-seated_triceps_press
@@ -91,8 +83,6 @@ https://wger.de/media/exercise-video/245/dc3e5939-7f95-44a1-8329-a62941d04a84.MP
 https://wger.de/media/exercise-video/655/e5cf126f-aec4-46af-9dc7-045a60c22def.mp4
 239.mp4  triceps-dip, fx-dips_-_triceps_version
 https://wger.de/media/exercise-video/194/5a211a6c-18e4-4a71-ba99-a957f5eb53b0.mp4
-145.mp4  squat-bb
-https://wger.de/media/exercise-video/615/341081aa-218d-4011-8e71-fe3ffde3a20e.mp4
 148.mp4  fx-smith_machine_squat
 https://wger.de/media/exercise-video/1747/7af1d939-4e91-40ad-85f0-07cd809597c9.mp4
 204.mp4  front-squat
@@ -101,8 +91,6 @@ https://wger.de/media/exercise-video/257/54f5350c-967a-4c2c-ac61-6f36ad48493a.mp
 https://wger.de/media/exercise-video/507/d665fe2c-ffc7-4479-af26-39a579593fa2.mp4
 157.mp4  hack-squat
 https://wger.de/media/exercise-video/1414/c2928ee4-f89a-458c-aa44-eadc36049a17.mp4
-220.mp4  leg-press
-https://wger.de/media/exercise-video/371/bbc36231-27d3-4038-97eb-29c8c28b4c42.mp4
 155.mp4  split-squat
 https://wger.de/media/exercise-video/1706/b49070e3-e460-4ad5-be17-fbcaa13ba6e9.mp4
 209.mp4  lunge-db
@@ -142,6 +130,18 @@ Your Move · https://ymove.app/exercise-api
 Free exercise video terms at https://ymove.app/free-exercise-videos
 Used within Spotter with attribution. Do not redistribute as a standalone library.
 Original video streams without audio, with extracted thumbnails.
+ym0.mp4  squat-bb
+https://ymove.app/api/free/fd0eaa34-d14b-4421-b41c-1669f93253b3
+ym1.mp4  bench-bb, fx-barbell_bench_press_-_medium_grip
+https://ymove.app/api/free/dd7e706c-2086-4f4b-867f-d7fece2f720d
+ym2.mp4  deadlift
+https://ymove.app/api/free/b59952ca-1551-4c07-835d-ab78bfe9953c
+ym15.mp4  cable-row, fx-seated_cable_rows
+https://ymove.app/api/free/77976f52-b13a-4fd0-addf-f4404e3a8e95
+ym20.mp4  fx-triceps_pushdown_-_rope_attachment
+https://ymove.app/api/free/3875dae4-14a6-4533-84d3-ef9acbadbaea
+ym23.mp4  leg-press
+https://ymove.app/api/free/d0bc669e-0d78-46f0-95f1-86503ab746e1
 ym3.mp4  lateral-raise-db, fx-side_lateral_raise
 https://ymove.app/api/free/a16f0235-20eb-4306-b9cc-c01ae51b3b9b
 ym4.mp4  hammer-curl, fx-hammer_curls

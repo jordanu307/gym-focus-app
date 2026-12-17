@@ -1,4 +1,5 @@
 """Exercise library, slow motion, seeking and all local MP4s. Use Chrome with H.264."""
+import base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
@@ -15,7 +16,14 @@ with sync_playwright() as p:
     page.locator(".logo").wait_for(timeout=30000)
     tap("Profile")
     tap("Exercises")
-    tap("Videos")
+    tap("YouTube ↗")
+    page.locator(".browser .search input").fill("chin-up")
+    expect(page.locator(".browser .thumb-btn").first).to_have_attribute("href","https://www.youtube.com/watch?v=yVxa1-2QnBY")
+    tap("Clear filters")
+    tap("In app")
+    expect(page.locator(".result-count")).to_contain_text("with in-app video")
+    page.wait_for_timeout(600)
+    page.screenshot(path=SHOTS / "search.png")
     page.locator(".browser .search input").fill("bench press barbell")
     page.locator(".browser .ex-row").first.click()
     video = page.locator(".form-demo video")
@@ -33,6 +41,11 @@ with sync_playwright() as p:
         page.set_viewport_size({"width": width, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=SHOTS / f"film-{width}.png")
+    tap("Progress")
+    expect(video).to_have_count(0)
+    tap("History")
+    expect(page.locator(".history")).to_be_visible()
+    tap("How to")
     page.get_by_role("button", name="Back", exact=True).last.click()
     page.locator(".browser .search input").fill("goblet squat dumbbell")
     page.locator(".browser .ex-row").first.click()
@@ -52,13 +65,42 @@ with sync_playwright() as p:
     page.screenshot(path=SHOTS / "film-hold.png")
     root = Path(__file__).resolve().parents[2] / "public/forms"
     paths = list(root.rglob("*.mp4"))
-    for path in paths:
-        ok = page.evaluate("""name => new Promise(resolve => {
+    # Create contact sheets for visual review. A replayable file alone cannot tell
+    # us if a grip is correct or if the bench and lifter stay in frame.
+    for path in sorted(paths):
+        row = page.evaluate("""name => new Promise((resolve, reject) => {
           const v = document.createElement('video')
-          v.onloadeddata = () => resolve(Math.min(v.videoWidth, v.videoHeight) >= 720 && v.videoWidth * v.videoHeight >= 898560 && v.duration > 0)
-          v.onerror = () => resolve(false)
+          const canvas = document.createElement('canvas')
+          canvas.width = 1100
+          canvas.height = 166
+          const ctx = canvas.getContext('2d')
+          ctx.fillStyle = '#fff'
+          ctx.fillRect(0,0,1100,166)
+          ctx.fillStyle = '#000'
+          ctx.font = '14px sans-serif'
+          ctx.fillText(name,8,16)
+          let frame = 0
+          const timer = setTimeout(() => reject(Error(name + ' timed out')), 10000)
+          v.onloadeddata = () => {
+            if (Math.min(v.videoWidth,v.videoHeight) < 720 || v.videoWidth*v.videoHeight < 898560 || !(v.duration > 0))
+              return reject(Error(name + ' resolution or duration'))
+            v.currentTime = v.duration * .05
+          }
+          v.onseeked = () => {
+            const scale = Math.min(216/v.videoWidth,140/v.videoHeight)
+            const w = v.videoWidth*scale, h = v.videoHeight*scale
+            ctx.drawImage(v, frame*220+(220-w)/2, 22+(140-h)/2, w, h)
+            frame++
+            if (frame < 5) v.currentTime = v.duration*(.05 + frame*.225)
+            else {
+              clearTimeout(timer)
+              resolve(canvas.toDataURL('image/jpeg',.86).split(',')[1])
+            }
+          }
+          v.onerror = () => reject(Error(name + ' playback'))
+          v.muted = true
           v.src = './forms/' + name
         })""", path.relative_to(root).as_posix())
-        assert ok, path.name
+        (SHOTS / ("review-" + path.stem + ".jpg")).write_bytes(base64.b64decode(row))
     print(f"Player and {len(paths)} local videos passed")
     browser.close()
