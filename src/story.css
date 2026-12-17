@@ -79,14 +79,11 @@
 .result-count button { min-height:40px; font-weight:650; color:var(--accent); }
 .browser .thumb-btn { display:flex; }
 .video-badge { position:absolute; bottom:-2px; right:-3px; border:2px solid white; background:#222433; border-radius:50%; display:grid; place-items:center; width:23px; height:23px; color:white; font-size:14px; }
-.link-info { order:3; min-width:36px; height:48px; color:var(--accent); }
 .browser .ex-li { gap:10px; }
 .browser .ex-row { min-height:76px; gap:6px; min-width:0; }
 .browser .ex-row-text b { font-size:16px; overflow-wrap:anywhere; }
 .browser .ex-row-text span { font-size:13px; }
 .browser .ex-row .pick-mark { flex:none; }
-.video-link { display:flex; justify-content:space-between; align-items:center; gap:16px; background:#efefff; color:var(--accent); font-weight:670; padding:18px; border-radius:14px; text-decoration:none; }
-.video-link small { display:block; color:var(--mute); margin-top:4px; font-weight:500; overflow-wrap:anywhere; }
 .ex-hero h2 { font-size:26px; letter-spacing:-.04em; margin:14px 0 6px; line-height:1.1; }
 .exercise-view .cues { font-size:16px; line-height:1.45; }
 .screen.feedback { z-index:50; }
@@ -100,10 +97,9 @@
 .feedback .target-list li:only-child .targets { margin:24px 0; padding:22px 12px; }
 .sheet-head h2 { overflow-wrap:anywhere; }
 
-.ex-hero:has(.video-link) .targets,.first-session .targets { grid-template-columns:1fr 1fr minmax(90px,1.25fr); padding:24px 12px; }
-.ex-hero:has(.video-link) .target-body svg,.first-session .target-body svg { max-height:32dvh; }
+.ex-hero:has(.demo-start) .targets,.first-session .targets { grid-template-columns:1fr 1fr minmax(90px,1.25fr); padding:24px 12px; }
+.ex-hero:has(.demo-start) .target-body svg,.first-session .target-body svg { max-height:32dvh; }
 .first-session { padding-top:7dvh; text-align:center; }
 .first-session .targets { text-align:left; }
 .first-session p { margin:12px 0 22px; color:var(--mute); }
-.ex-hero:has(.video-link) .video-link { margin-top:24px; min-height:88px; }
 .cues:empty { display:none; }

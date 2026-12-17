@@ -107,7 +107,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ## Rules for changes
 
 - Keep math in `src/lib/stats.js` or `src/lib/grade.js` and add a test in `tests/` when you change it.
-- Safety: don't add a package, script or data file from the internet without checking who made it, its license, and what it does. Prefer writing a few lines yourself. Never load scripts from other sites at runtime.
+- Safety: don't add a package, script or data file from the internet without checking who made it, its license, and what it does. Prefer writing a few lines yourself. Never load external scripts into Spotter. Jordan approved one isolated frame for tap-to-load YouTube videos (see below).
 - Run `npm test` and `npm run build` before pushing.
 - Explain the plan before editing, and keep changes small.
 - I'm a high school student learning as I build. Explain anything new in plain words.
@@ -137,9 +137,9 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Exercise demonstrations
 
-- Profile → Exercises and Add exercise have All, In app and YouTube filters. Tapping the thumbnail opens the clip or reference. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. The stills come from the same clips. Use real footage for moving demonstrations. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery uses still position guides for unmatched stretches and a still during filmed holds.
-- Local H.264 clips and thumbnails in public/forms use separate terms. Numeric IDs are Goulart via wger (CC BY-SA 4.0), ym IDs are Your Move (required attribution link, no standalone distribution), d IDs are public domain via DVIDS (keep disclaimer and check individual restrictions). Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Do not fetch remote media at runtime.
-- YouTube references in src/data/references.js are direct user-opened links, never embeds, downloads or remote scripts. IDs and creator names were checked with YouTube oEmbed and titles compared against exercise variants. External form and duration are not verified. Many candidates came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt). A YouTube search is explicitly labeled when no direct match exists. Never send custom exercise names to YouTube.
+- Profile → Exercises and Add exercise have All, Spotter and YouTube filters. Tapping the thumbnail plays the demo in a sheet. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. Thumb uses shared BodyMap symbols to highlight the target on the same figure throughout the app. Local posters come from the clips. Use real footage for moving demonstrations. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery uses still position guides for unmatched stretches and a still during filmed holds.
+- Local H.264 clips and thumbnails in public/forms use separate terms. Numeric IDs are Goulart via wger (CC BY-SA 4.0), ym IDs are Your Move (required attribution link, no standalone distribution), d IDs are public domain via DVIDS (keep disclaimer and check individual restrictions). Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Keep these assets local.
+- The 796 built-in exercises each have one source by ID and equipment. 98 use local video and 698 use YouTube. FormDemo mounts the official youtube-nocookie.com player only after a labeled Play tap. Never prefetch, download YouTube clips, add a player script to Spotter or pass workout data, custom names or search terms to the frame. The provider can show ads and links (public/privacy.html). Close by unmounting. IDs and creator names in src/data/references.js were checked with YouTube oEmbed and titles compared against exercise variants. Playback availability, form and duration can vary. Many IDs came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt).
 - Run the browser forms test with an H.264-capable browser against a new build. Inspect the review-*.jpg strips and watch the full rep when adding or replacing a clip. Check the visible joints, grip, bench, equipment and cues. Automated decoding cannot confirm form.
 
 ## Session review
@@ -153,6 +153,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Recent changes
 
+- ChatGPT brought YouTube demos into Spotter, filled the 16 video gaps and standardized muscle thumbnails across the exercise library.
 - ChatGPT added a four-slide workout recap, full-screen weekly goals and targets, exercise tabs, clearer play controls, six wider videos and 682 external YouTube references.
 
 - ChatGPT replaced moving sketches with video-only playback, expanded coverage to 98 exercise entries and five stretches, and added playback and daily-plan checks.

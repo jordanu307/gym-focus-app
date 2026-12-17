@@ -33,23 +33,42 @@ const pins = {
   glutes: [1, 205, 199, 192], hamstrings: [0, 249, 157, 239], calves: [1, 325, 206, 319],
 };
 
+// Reuse the very same anatomy for recovery, targets and the exercise list.
+function Figure({ rear, state, compact, toggle }) {
+  const regions = rear ? back : front;
+  return <>
+    <path className="map-base" d="M162 26 Q161 6 180 6 Q199 6 198 26 L195 39 Q189 53 180 53 Q171 53 165 39 Z" />
+    {[false, true].map(mirror => (
+      <g key={String(mirror)} transform={mirror ? "translate(360 0) scale(-1 1)" : undefined}>
+        <path className="map-base" d="M180 48 L169 42 L166 58 L144 65 Q121 65 119 98 L114 140 Q103 150 101 174 L94 194 L85 205 L85 216 L91 207 L87 225 Q95 234 103 219 L108 200 L127 150 L141 109 L150 145 L149 171 Q135 201 142 241 L148 281 Q137 314 142 337 L148 364 L146 376 L137 387 Q134 396 158 392 L162 378 L161 358 L170 318 L169 286 L177 231 L180 204 Z" />
+        {!rear && [111,128,145].map(y => <rect className={compact ? "map-region " + state("sides") : "map-detail"} key={y} x="161" y={y} width="17" height="14" rx="4" />)}
+        {Object.entries(regions).map(([id, d]) => (
+          <path key={id} data-area={compact ? undefined : id} d={d} className={"map-region " + state(id)} onClick={compact ? undefined : () => toggle(id)} />
+        ))}
+        <path className="map-detail" d="M151 282 Q159 278 167 282 L164 292 Q158 296 153 292 Z" />
+      </g>
+    ))}
+  </>;
+}
+
+// One SVG definition per region keeps a long exercise list light.
+export function FigureSymbols() {
+  return <svg width="0" height="0" style={{ position:"absolute" }} aria-hidden="true">
+    {["all", ...Object.keys(pins)].map(area =>
+      <symbol className="athlete-shape" key={area} id={"athlete-" + area} viewBox="78 0 204 400">
+        <Figure compact rear={area in back && !(area in front)} state={id => id === area ? "chosen" : ""} />
+      </symbol>
+    )}
+  </svg>;
+}
+
 export default function BodyMap({ rear, selected, history, toggle, compact = false }) {
   const regions = rear ? back : front;
   const state = id => selected.includes(id) ? "chosen" : history[id] ? "trained" : "";
   return (
     <div className={compact ? "target-body" : "body-map"}>
       <svg viewBox={compact ? "78 0 204 400" : "0 0 360 400"} aria-hidden="true">
-        <path className="map-base" d="M162 26 Q161 6 180 6 Q199 6 198 26 L195 39 Q189 53 180 53 Q171 53 165 39 Z" />
-        {[false, true].map(mirror => (
-          <g key={String(mirror)} transform={mirror ? "translate(360 0) scale(-1 1)" : undefined}>
-            <path className="map-base" d="M180 48 L169 42 L166 58 L144 65 Q121 65 119 98 L114 140 Q103 150 101 174 L94 194 L85 205 L85 216 L91 207 L87 225 Q95 234 103 219 L108 200 L127 150 L141 109 L150 145 L149 171 Q135 201 142 241 L148 281 Q137 314 142 337 L148 364 L146 376 L137 387 Q134 396 158 392 L162 378 L161 358 L170 318 L169 286 L177 231 L180 204 Z" />
-            {!rear && [111,128,145].map(y => <rect className={compact ? "map-region " + state("sides") : "map-detail"} key={y} x="161" y={y} width="17" height="14" rx="4" />)}
-            {Object.entries(regions).map(([id, d]) => (
-              <path key={id} data-area={id} d={d} className={"map-region " + state(id)} onClick={compact ? undefined : () => toggle(id)} />
-            ))}
-            <path className="map-detail" d="M151 282 Q159 278 167 282 L164 292 Q158 296 153 292 Z" />
-          </g>
-        ))}
+        <Figure {...{ rear, state, compact, toggle }} />
         {!compact && Object.keys(regions).map(id => {
           const [right, y, x, end] = pins[id];
           return <g key={id} className={"map-guide " + state(id)}>

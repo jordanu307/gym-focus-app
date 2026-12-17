@@ -74,3 +74,9 @@
 .coach .coach-move details { background:transparent; }
 .coach .coach-move .text-btn { font-size:14px; color:var(--accent); }
 .targets + .cues { margin:12px 0; }
+
+.thumb.athlete-thumb { background:#f2f3fa; box-shadow:none; }
+.athlete { display:block; height:91%; width:100%; pointer-events:none; }
+.athlete-shape .map-base { fill:#b4bbd0; }
+.athlete-shape .map-region, .athlete-shape .map-detail { fill:#949eb9; stroke:white; stroke-width:2; }
+.athlete-shape .map-region.chosen { fill:#4839de; stroke:#4839de; stroke-width:5; }
