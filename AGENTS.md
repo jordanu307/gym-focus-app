@@ -142,6 +142,12 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - The 796 built-in exercises each have one source by ID and equipment. 98 use local video and 698 use YouTube. FormDemo mounts the official youtube-nocookie.com player only after a labeled Play tap. Never prefetch, download YouTube clips, add a player script to Spotter or pass workout data, custom names or search terms to the frame. The provider can show ads and links (public/privacy.html). Close by unmounting. IDs and creator names in src/data/references.js were checked with YouTube oEmbed and titles compared against exercise variants. Playback availability, form and duration can vary. Many IDs came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt).
 - Run the browser forms test with an H.264-capable browser against a new build. Inspect the review-*.jpg strips and watch the full rep when adding or replacing a clip. Check the visible joints, grip, bench, equipment and cues. Automated decoding cannot confirm form.
 
+## Five exercise 3D preview
+
+- Run `npm run dev` and open `/dev/form/` to review the bench press, back squat, dumbbell curl, hip thrust and lat pulldown together. The page uses the local model preference when available. Switching models here does not save anything. Keep this prototype separate from the filmed demos until Jordan reviews it.
+- Three.js 0.180.0 (mrdoob and contributors, MIT) is a development dependency for this page only. Geometry and motion are original and local. `poses.js` uses metre coordinates, `gear.js` separates stationary equipment from moving parts and `stage.js` fits a complete rep before playback.
+- `npm test` includes motion and rig checks. Run `python tests/browser/studio_test.py` against the dev server with WebGL 2. Inspect the grips, equipment, clothing and full motion from different angles. These checks do not certify lifting technique.
+
 ## Session review
 
 - Saving opens WorkoutStory.jsx with completion, numbers, grade and next steps. It also replays from personal workout details. Keep it dismissible, support reduced motion, and reuse the saved workout and grade logic. The full-screen weekly planner keeps the same count and time settings. Use the X to close sheets, with Escape for keyboards.
@@ -152,6 +158,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- ChatGPT added an isolated, rotatable five-lift 3D preview with two athlete models, playback controls and motion tests.
 
 - ChatGPT brought YouTube demos into Spotter, filled the 16 video gaps and standardized muscle thumbnails across the exercise library.
 - ChatGPT added a four-slide workout recap, full-screen weekly goals and targets, exercise tabs, clearer play controls, six wider videos and 682 external YouTube references.
