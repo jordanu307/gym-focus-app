@@ -1,3 +1,5 @@
+import { KEYED, timing } from "./sequences.js";
+import { KEYED_RIGS } from "./keyedCatalog.js";
 // Explicit exercise IDs and gear, never a nearest-name or muscle fallback.
 // The second field names a motion followed by its setup, grip and timing options.
 const rigs = new Map([
@@ -455,6 +457,10 @@ const rigs = new Map([
   ["fx-standing_olympic_plate_hand_squeeze", ["Other", "pinch single"]],
 ]);
 
+for(const [id,row] of KEYED_RIGS){
+  if(rigs.has(id))throw new Error("Duplicate rig "+id);
+  rigs.set(id,row);
+}
 export function rigFor(e) {
   const row=rigs.get(e.id);
   if(!row || e.custom || row[0]!==e.equipment) return;
@@ -466,5 +472,8 @@ export function rigFor(e) {
     kneel:66,cableRow:63,legs:58,sled:61,hack:54,bike:69,erg:63})[motion]||43;
   const pitch=["bench","fly","press","skull","pullover","bridge","abs","leglift","twist","deadbug","hip","pushup"].includes(motion)?21:9;
   const duration=options.includes("fast")?2300:({run:1060,stairs:2000,bike:1900,rope:920,jacks:1800,walk:5000})[motion]||4200;
-  return {angle,pitch,duration,id:e.id,name:e.name,target:e.target,gear:e.equipment,motion,has:key=>options.includes(key)};
+  const rig={angle,pitch,duration,id:e.id,name:e.name,target:e.target,gear:e.equipment,motion,has:key=>options.includes(key)};
+  // Keyed families set their own camera and pace.
+  if(KEYED.has(motion)){const seq=timing(rig);for(const k of ["angle","pitch","duration"])if(seq[k])rig[k]=seq[k];}
+  return rig;
 }

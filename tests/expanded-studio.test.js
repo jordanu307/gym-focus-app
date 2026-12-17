@@ -5,6 +5,7 @@ import { EXERCISES } from "../src/data/exercises.js";
 import { referenceFor } from "../src/data/references.js";
 import { filmFor } from "../src/data/films.js";
 import { rigFor } from "../src/form/catalog.js";
+import { KEYED_RIGS } from "../src/form/keyedCatalog.js";
 import { sample } from "../src/form/movements.js";
 import { apparatus } from "../src/form/apparatus.js";
 import { athlete } from "../src/form/athlete.js";
@@ -15,7 +16,7 @@ function close(a,b,message){
   assert.ok(Math.abs(a-b)<1e-6,message+" "+a+" vs "+b);
 }
 test("Exact IDs, equipment and a video option across the full library",()=>{
-  assert.equal(catalog.length,452);
+  assert.equal(catalog.length,452+KEYED_RIGS.length);
   for(const e of EXERCISES){
     assert.ok(filmFor(e)||referenceFor(e),e.id);
     assert.equal(rigFor({...e,custom:true}),undefined);
@@ -51,7 +52,9 @@ for(const e of catalog){
           const sole=l.ankle.y-.087*Math.cos(shoe)-(shoe>=0?.196:-.076)*Math.sin(shoe);
           assert.ok(sole>-.009,"shoe below floor");
           for(const key of joints){
-            assert.ok(l[key].distanceTo(previous.limbs[i][key])<.071,key+" jumps at "+frame);
+            // No joint faster than about 2 m/s at the rep's real playback length
+            // (0.071 m per frame for the default 4.2 s rep).
+            assert.ok(l[key].distanceTo(previous.limbs[i][key])<Math.max(.071,2.03*r.duration/1000/120),key+" jumps at "+frame);
             if(frame===120)close(l[key].distanceTo(first.limbs[i][key]),0,"loop "+key);
           }
           if(!r.has("plyo")&&!r.has("change")&&["dip","pull","hang","pushup","benchdip"].includes(r.motion))

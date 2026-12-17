@@ -160,7 +160,7 @@ export function athlete(parent,id,female) {
   const arms=sides.map(s=>arm(parent,id,s,female));
   return p=>{
     g.position.copy(p.hip);
-    g.rotation.set(-p.tilt,p.waistTurn||0,0,"XYZ");
+    g.rotation.set(-p.tilt,p.waistTurn||0,p.lean||0,"XYZ");
     head.rotation.x=-p.head;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);

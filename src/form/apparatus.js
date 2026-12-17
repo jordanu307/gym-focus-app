@@ -5,6 +5,7 @@ import {group,box,rod,align,oval,mesh} from "./shapes.js";
 import {v,sides,outlet} from "./poses.js";
 import {equipment,shaft,barbell,dumbbell,pulldown,bench,rubber,pad,trim,chrome,iron,accent} from "./gear.js";
 import {sample,original} from "./movements.js";
+import {props} from "./sequences.js";
 
 const at=(p,x,y,z)=>p.clone().add(v(x,y,z));
 function link(root,mat,radius){
@@ -516,7 +517,42 @@ export function apparatus(root,r,female=false){
     box(frame,trim,0,.375,-.506,.073,.75,.067);
   }
   if(gear==="Machine"||m==="rope") machine(frame,moving,updates,r,p);
+  if(p.keyed)keyedGear(frame,moving,updates,r,p);
   return (q,side)=>{for(const draw of updates)draw(q,side);};
+}
+
+// Equipment for keyed families: kettlebells that hang or rest on the forearm,
+// thrown balls, and fixed props such as blocks and boxes.
+function keyedGear(frame,moving,updates,r,p){
+  const {has:h,gear}=r;
+  if(gear==="Kettlebell"){
+    const hands=h("pair")?[0,1]:h("one")?[1]:["bar"];
+    for(const i of hands){
+      const hold=group(moving);
+      const update=bell(hold);
+      hold.scale.setScalar(.77);
+      update({bar:v()});
+      updates.push(q=>{
+        const l=i==="bar"?q.limbs[1]:q.limbs[i];
+        hold.position.copy(i==="bar"?q.bar:l.grip);
+        // 0: hangs from the hand along the forearm; 1: rests on the back of the forearm.
+        const along=l.grip.clone().sub(l.elbow).normalize();
+        const out=v(l.s*.45,0,0).addScaledVector(along,-.7);
+        const dir=along.lerp(out.normalize(),l.kb||0).normalize();
+        hold.quaternion.setFromUnitVectors(v(0,-1,0),dir);
+      });
+    }
+  }
+  if(gear==="Medicine ball"||h("ball")&&p.ball!==undefined){
+    const ball=group(moving);
+    oval(ball,rubber,0,0,0,.115,.115,.115);
+    shaft(ball,accent,0,0,0,.232,.012);
+    updates.push(q=>ball.position.copy(q.ball||q.bar));
+  }
+  for(const [type,...a] of props(r)){
+    if(type==="blocks")for(const s of sides)box(frame,pad,s*.717,.14,.12,.3,.28,.42,.02);
+    if(type==="box"){const [z,y,w=.6,d=.5]=a;box(frame,pad,0,y/2,z,w,y,d,.02);}
+  }
 }
 
 function machine(frame,moving,updates,r,p){
