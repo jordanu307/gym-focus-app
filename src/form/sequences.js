@@ -35,6 +35,7 @@ const mixArr = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 //          bell hangs straight down from the hands (held by the horns).
 //   hold   which hand holds a single kettlebell: 0 left, 1 right, 0.5 both (between them).
 //   scap   [lift, reach] shoulder blade movement in metres: up along the torso and forward.
+//   footRoll  rolls both shoes about their length (radians), for a body lying on its side.
 //   cross  true (or one per arm) when an arm reaches across the body, so its elbow may
 //          sit inside the shoulder; otherwise elbows are kept from folding inward.
 //   yaw    turns the whole athlete about the vertical; place [x, z] moves the athlete's
@@ -171,6 +172,7 @@ function flatten(k, female) {
   const scap = k.scap || [0, 0];
   out.push(scap[0], scap[1]);
   out.push(k.yaw || 0, ...(k.place || [0, 0]));
+  out.push(k.footRoll || 0);
   return out;
 }
 const axisCode = g => ({ x: 0, n: 1, u: 2, z: 3 })[g] ?? 0;
@@ -326,6 +328,7 @@ function pose(prep, r, c, female) {
     }
     move(hip); move(center); move(bar); if (ball) move(ball); turn(B.up); turn(B.front);
   }
+  if (x[48]) for (const l of limbs) l.roll = x[48];
   const local = (y, z = 0) => hip.clone().addScaledVector(B.up, y).addScaledVector(B.front, z);
   return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, yaw, bar, ball, limbs, holder: x[42],
     up: B.up, front: B.front, shoulder: center, local, t: c, c, keyed: true, key: near };

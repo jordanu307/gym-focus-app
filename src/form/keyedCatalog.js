@@ -95,6 +95,18 @@ export const KEYED_RIGS = [
   ["fx-supine_one-arm_overhead_throw", ["Medicine ball", "mbSupine one"]],
   ["fx-medicine_ball_full_twist", ["Medicine ball", "mbTwist"]],
   ["fx-return_push_from_stance", ["Medicine ball", "mbReturn"]],
+  // Bodyweight floor work
+  ["fx-body-up", ["Bodyweight", "bwPlank bodyUp"]],
+  ["fx-butt-ups", ["Bodyweight", "bwPlank buttUp"]],
+  ["fx-isometric_wipers", ["Bodyweight", "bwPlank wipers"]],
+  ["fx-push_up_to_side_plank", ["Bodyweight", "bwPlank sidePlank"]],
+  ["fx-single-arm_push-up", ["Bodyweight", "bwPlank oneArm"]],
+  ["fx-spider_crawl", ["Bodyweight", "bwPlank spider"]],
+  ["fx-clock_push-up", ["Bodyweight", "bwClock"]],
+  ["fx-glute_kickback", ["Bodyweight", "bwKickback"]],
+  ["fx-jackknife_sit-up", ["Bodyweight", "bwJackknife"]],
+  ["fx-side_bridge", ["Bodyweight", "bwSide bridge"]],
+  ["fx-side_jackknife", ["Bodyweight", "bwSide jack"]],
   // Bench-supported
   ["fx-dumbbell_incline_row", ["Dumbbell", "benchRow facedown"]],
   ["fx-middle_back_shrug", ["Dumbbell", "benchShrug facedown"]],
