@@ -29,7 +29,12 @@ const mixArr = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 //          torso, ["o", out, height, z] above the shoulders, ["h", x, y, z] from the hips,
 //          ["r", x, fraction, z] hanging below the shoulder with the arm at that fraction of full reach.
 //   elbow  pole each elbow bends toward. grip "x" overhand, "u" underhand, "n" neutral.
-//   kb     kettlebell: 0 hangs below the hand, 1 rests on the back of the forearm.
+//   kb     kettlebell: 0 continues past the hand along the forearm (hanging, or bottoms-up
+//          when the forearm points up), 1 rests on the back of the forearm.
+//   palm   1 when the ball of the kettlebell sits in the open palm, handle up; -1 when the
+//          bell hangs straight down from the hands (held by the horns).
+//   hold   which hand holds a single kettlebell: 0 left, 1 right, 0.5 both (between them).
+//   hip    may carry a third number, a sideways shift (positive to the right).
 //   ball   [x, y, z] of a thrown ball when it isn't in the hands, or null.
 const DEFAULTS = {
   tilt: 0, turn: 0, lean: 0, head: 0,
@@ -97,7 +102,7 @@ function resolve(k, female) {
   const mid = feet[0].ankle.clone().lerp(feet[1].ankle, .5);
   const fromLegs = (shank, femur) => v(0, mid.y + shin * cos(shank) + thigh * cos(femur), mid.z + shin * sin(shank) - thigh * sin(femur));
   let hip;
-  if (k.hip) hip = v(0, k.hip[0], k.hip[1]);
+  if (k.hip) hip = v(k.hip[2] || 0, k.hip[0], k.hip[1]);
   else {
     const [shank, femur] = k.legs;
     if (k.reach) {
@@ -154,6 +159,8 @@ function flatten(k, female) {
     out.push(axisCode(Array.isArray(k.grip) ? k.grip[j] : k.grip), kb);
   });
   out.push(...(k.ball || [NaN, NaN, NaN]));
+  out.push(hip.x, ...sides.map((_, j) => Array.isArray(k.palm) ? k.palm[j] : k.palm || 0));
+  out.push(k.hold ?? .5);
   return out;
 }
 const axisCode = g => ({ x: 0, n: 1, u: 2, z: 3 })[g] ?? 0;
@@ -225,7 +232,7 @@ function retime(prep, r, female) {
     // A segment that was stretched but didn't get slower has a flip, not a speed
     // problem; stretching it further would only eat the rest of the rep.
     const span = ts.slice(1).map((t, i) => t - ts[i]);
-    if (before) worst.forEach((w, i) => { if (before.worst[i] > LIMIT && span[i] > before.span[i] * 1.15 && w > before.worst[i] * .97) stuck.add(i); });
+    if (before) worst.forEach((w, i) => { if (before.worst[i] > 2 * LIMIT && span[i] > before.span[i] * 1.15 && w > before.worst[i] * .97) stuck.add(i); });
     before = { worst, span };
     if (Math.max(...worst.filter((_, i) => !stuck.has(i)), 0) <= LIMIT) break;
     // Pauses (holds) keep at least 60% of their authored time so the catch still reads.
@@ -257,9 +264,21 @@ function pose(prep, r, c, female) {
   const near = (c - ts[i]) / (ts[i + 1] - ts[i]) < .5 ? keys[i] : keys[i + 1];
   const x = Array.from({ length: rows[0].length }, (_, f) => val(f));
   const k = { tilt: x[2], turn: x[3], lean: x[4], head: x[5], feet: [x.slice(6, 10), x.slice(10, 14)] };
-  const hip = v(0, x[0], x[1]);
-  const B = body(k, hip, female);
+  const hip = v(x[39], x[0], x[1]);
   const feet = feetOf(k);
+  // Between keys the eased hips and feet can drift a hair beyond leg length;
+  // lower the hips just enough that both legs still reach.
+  for (let pass = 0; pass < 2; pass++) {
+    const test = body(k, hip, female);
+    let drop = 0;
+    test.sockets.forEach((socket, j) => {
+      const d = socket.clone().sub(feet[j].ankle), flat = Math.hypot(d.x, d.z);
+      if (d.length() > LEG) drop = Math.max(drop, d.y - Math.sqrt(Math.max(0, LEG * LEG - flat * flat)) + 1e-5);
+    });
+    if (!drop) break;
+    hip.y -= drop;
+  }
+  const B = body(k, hip, female);
   const one = r.has("one");
   const limbs = sides.map((s, j) => {
     const o = 14 + j * 11;
@@ -276,12 +295,12 @@ function pose(prep, r, c, female) {
     const lo = Math.floor(code), axis = axisOf(lo).lerp(axisOf(Math.min(3, lo + 1)), code - lo);
     if (axis.length() < 1e-3) axis.set(0, 0, s);
     axis.normalize();
-    return { s, ankle, knee, socket, shoulder, elbow, grip, axis, shoe, kb: Math.min(1, Math.max(0, x[o + 10])) };
+    return { s, ankle, knee, socket, shoulder, elbow, grip, axis, shoe, kb: Math.min(1, Math.max(0, x[o + 10])), palm: Math.min(1, Math.max(-1, x[40 + j])) };
   });
   const bar = one ? limbs[1].grip.clone() : limbs[0].grip.clone().lerp(limbs[1].grip, .5);
   const ball = Number.isNaN(x[36]) ? null : v(x[36], x[37], x[38]);
   const local = (y, z = 0) => hip.clone().addScaledVector(B.up, y).addScaledVector(B.front, z);
-  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, bar, ball, limbs,
+  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, bar, ball, limbs, holder: x[42],
     up: B.up, front: B.front, shoulder: B.center, local, t: c, c, keyed: true, key: near };
 }
 // A bend pole nearly in line with the limb leaves the joint free to flip sides

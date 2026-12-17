@@ -533,12 +533,16 @@ function keyedGear(frame,moving,updates,r,p){
       hold.scale.setScalar(.77);
       update({bar:v()});
       updates.push(q=>{
-        const l=i==="bar"?q.limbs[1]:q.limbs[i];
-        hold.position.copy(i==="bar"?q.bar:l.grip);
+        // A single bell sits between the hands, or in whichever hand holds it.
+        const h=q.holder??.5, l=i==="bar"?q.limbs[h<.5?0:1]:q.limbs[i];
+        hold.position.copy(i==="bar"?q.limbs[0].grip.clone().lerp(q.limbs[1].grip,h):l.grip);
         // 0: hangs from the hand along the forearm; 1: rests on the back of the forearm.
         const along=l.grip.clone().sub(l.elbow).normalize();
         const out=v(l.s*.45,0,0).addScaledVector(along,-.7);
         const dir=along.lerp(out.normalize(),l.kb||0).normalize();
+        // Open palm: the ball sits in the hand and the handle points up.
+        if(l.palm>0){dir.lerp(v(0,-1,0),l.palm).normalize();hold.position.addScaledVector(v(0,1,0),.133*l.palm);}
+        if(l.palm<0)dir.lerp(v(0,-1,0),-l.palm).normalize();
         hold.quaternion.setFromUnitVectors(v(0,-1,0),dir);
       });
     }
@@ -552,6 +556,7 @@ function keyedGear(frame,moving,updates,r,p){
   for(const [type,...a] of props(r)){
     if(type==="blocks")for(const s of sides)box(frame,pad,s*.717,.14,.12,.3,.28,.42,.02);
     if(type==="box"){const [z,y,w=.6,d=.5]=a;box(frame,pad,0,y/2,z,w,y,d,.02);}
+    if(type==="kettlebell"){const [x,z]=a;const g=group(frame,x,.233,z);g.scale.setScalar(.77);bell(g)({bar:v()});}
   }
 }
 

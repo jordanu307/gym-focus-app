@@ -2,6 +2,8 @@
 // the rig, reads its options with r.has(...), and returns the keys for one rep plus
 // the default camera angle, pitch and rep duration in milliseconds.
 
+import { KETTLEBELL } from "./kettlebells.js";
+
 // Feet: [outward, ankle height, forward, heel lift]
 const PULL = [.15, .087, 0, 0];
 const CATCH = [.19, .087, -.01, 0];
@@ -45,7 +47,7 @@ const dip = (hands, elbow, feet = CATCH) => ({ legs: [.5, .54], tilt: -.03, head
 const drive = (hands, elbow, feet = CATCH) => ({ legs: [.02, .0], tilt: .02, head: 0, feet: toes(feet, .45), hands, elbow });
 
 // One rep of a clean, snatch or pull. "power" catches above parallel, "split" in a
-// split stance, "hang"/"low" start from the thighs or below the knees, "blocks"
+// split stance, "hang"/"belowKnee" start from the thighs or below the knees, "blocks"
 // starts on blocks at knee height, "pull" stops at full extension, "muscle"
 // presses the bar out without dropping under it.
 function lift(r, snatch) {
@@ -55,13 +57,13 @@ function lift(r, snatch) {
     : h("power") || h("muscle") ? powerCatch(top, el, snatch ? -.12 : -.18)
     : squatCatch(top, el, snatch ? -.45 : -.3);
   const start = h("hang") ? { ...standing(hang(g), ELBOW_HANG, PULL, -.12) }
-    : h("low") ? belowKnee(g)
+    : h("belowKnee") ? belowKnee(g)
     : h("blocks") ? { ...atKnee(g, -.85), hands: ["w", g, .5, .12] }
     : floorStart(g, snatch ? -1.02 : -.95);
   const keys = [{ t: 0, ...start }];
   const fromHang = h("hang");
   if (fromHang) keys.push({ t: .08, ...start }, { t: .17, ...power(g), hands: ["w", g, .6, .11] });
-  else if (h("low")) keys.push({ t: .08, ...start }, { t: .17, ...power(g) });
+  else if (h("belowKnee")) keys.push({ t: .08, ...start }, { t: .17, ...power(g) });
   else if (h("blocks")) keys.push({ t: .08, ...start }, { t: .17, ...power(g) });
   else keys.push({ t: .12, ...atKnee(g, snatch ? -.95 : -.9) }, { t: .2, ...power(g) });
   keys.push({ t: .26, ...extend(g) });
@@ -88,7 +90,7 @@ function lift(r, snatch) {
   if (snatch) keys.push({ t: .78, ...standing(face(g), [1, .15, .15]) });
   keys.push({ t: snatch ? .83 : .79, ...standing(lowChest(g), snatch ? [1, .2, -.05] : ELBOW_LOW) });
   keys.push({ t: .87, ...standing(hang(g), ELBOW_HANG, PULL, -.08) });
-  if (!fromHang) keys.push({ t: .93, ...(h("low") ? belowKnee(g) : atKnee(g)) });
+  if (!fromHang) keys.push({ t: .93, ...(h("belowKnee") ? belowKnee(g) : atKnee(g)) });
   keys.push({ t: 1, ...start });
   return { keys, angle: 62, pitch: 8, duration: snatch ? 6400 : 6000, props: h("blocks") ? [["blocks", g]] : [] };
 }
@@ -183,4 +185,5 @@ export const FAMILIES = {
   snatchBalance: balance,
   delivery,
   dipSquat,
+  ...KETTLEBELL,
 };
