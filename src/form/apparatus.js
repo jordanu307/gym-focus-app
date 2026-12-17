@@ -548,6 +548,11 @@ function keyedGear(frame,moving,updates,r,p){
       });
     }
   }
+  if(h("towel")){
+    // A towel from the hands to a partner's hand behind, pulled taut.
+    const towel=link(moving,chrome,.022),anchor=v(0,.95,-.8);
+    updates.push(q=>towel(q.bar,anchor));
+  }
   if(gear==="Medicine ball"||h("ball")&&p.ball!==undefined){
     const ball=group(moving);
     oval(ball,rubber,0,0,0,.115,.115,.115);
@@ -595,6 +600,29 @@ function keyedGear(frame,moving,updates,r,p){
         rod(frame,trim,top,v(top.x,0,top.z+.45),.02);
         box(frame,rubber,side*half,.012,low.z+.25,.06,.024,.62,.005);
       }
+    }
+    if(type==="rail"){
+      // A bar across two posts: [z, height, width].
+      const [z,h,w=.9]=a;
+      for(const side of sides){rod(frame,trim,v(side*w/2,0,z),v(side*w/2,h,z),.025);box(frame,rubber,side*w/2,.015,z,.08,.03,.4,.005);}
+      rod(frame,chrome,v(-w/2-.05,h,z),v(w/2+.05,h,z),.016);
+    }
+    if(type==="wall"){const [z,h=2.4,w=1.8]=a;box(frame,trim,0,h/2,z,w,h,.06,.004);}
+    if(type==="pullbar"){
+      // A pull-up bar on two uprights: [z, height, width].
+      const [z,h=2.3,w=1.3]=a;
+      for(const side of sides){rod(frame,trim,v(side*w/2,0,z),v(side*w/2,h+.06,z),.03);box(frame,rubber,side*w/2,.015,z,.1,.03,.9,.005);}
+      rod(frame,chrome,v(-w/2,h,z),v(w/2,h,z),.016);
+    }
+    if(type==="decline"){
+      // A decline bench: the pad's top surface runs from the high end [zTop, yTop] down to
+      // [zLow, yLow]; beyond the high end a knee roll and a lower ankle roller.
+      const [zt,yt,zl,yl,knee=[.55,.86],ankle=[.74,.61]]=a,len=Math.hypot(zt-zl,yt-yl),ang=Math.atan2(yt-yl,zt-zl);
+      const p=box(frame,pad,0,(yt+yl)/2-.04*Math.cos(ang),(zt+zl)/2+.04*Math.sin(ang),.3,.08,len,.02);p.rotation.x=-ang;
+      for(const [z,y] of [[zt-.12,yt-.04-.12*Math.tan(ang)],[zl+.12,yl-.04+.12*Math.tan(ang)]]){rod(frame,trim,v(0,y,z),v(0,.03,z),.03);box(frame,rubber,0,.015,z,.46,.03,.08,.005);}
+      rod(frame,trim,v(0,yt-.04,zt),v(0,knee[1],knee[0]),.025);rod(frame,trim,v(0,knee[1],knee[0]),v(0,ankle[1]-.06,ankle[0]),.025);
+      rod(frame,pad,v(-.17,knee[1],knee[0]),v(.17,knee[1],knee[0]),.05);
+      rod(frame,pad,v(-.17,ankle[1],ankle[0]),v(.17,ankle[1],ankle[0]),.045);
     }
     if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
     if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}

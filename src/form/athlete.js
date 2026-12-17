@@ -83,11 +83,12 @@ function trunk(parent,id,female) {
     }
   }
   const hips=group(g);
-  hips.scale.x=female?1.08:1;
+  // A touch wider and deeper than the torso it covers, so a twisting waist never pokes through.
+  hips.scale.set((female?1.08:1)*1.03,1,1.05);
   form(hips,shorts,[[-.084,.106,.062],[-.041,.149,.109],[.025,.15,.111],[.089,.14,.102],[.117,.131,.095]]);
   form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
   for(const s of sides) oval(hips,id==="hip"?violet:shorts,s*.068,-.004,-.044,.083,.098,.088);
-  return {g,upper,head:head(upper,female)};
+  return {g,upper,hips,head:head(upper,female)};
 }
 
 function leg(parent,id,s,female) {
@@ -161,7 +162,7 @@ function arm(parent,id,s,female) {
 
 const UP=v(0,1,0),FRONT=v(0,0,1),turnBy=new Quaternion(),twist=new Quaternion(),tip=new Quaternion();
 export function athlete(parent,id,female) {
-  const {g,upper,head}=trunk(parent,id,female);
+  const {g,upper,hips,head}=trunk(parent,id,female);
   const legs=sides.map(s=>leg(parent,id,s,female));
   const arms=sides.map(s=>arm(parent,id,s,female));
   return p=>{
@@ -169,9 +170,11 @@ export function athlete(parent,id,female) {
     // The pelvis tilts and leans; the whole athlete turns about the vertical (yaw).
     g.rotation.set(-p.tilt,0,p.lean||0,"XYZ");
     if(p.yaw)g.quaternion.premultiply(turnBy.setFromAxisAngle(UP,p.yaw));
-    // The chest twists at the waist about the spine: lean back, twist, lean again.
-    const lean=p.lean||0;
-    upper.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,p.waistTurn||0)).multiply(tip.setFromAxisAngle(FRONT,lean));
+    // The chest twists at the waist about the spine (lean back, twist, lean again). The
+    // hips follow 40% of the twist, as they do in life, which keeps the waist closed.
+    const lean=p.lean||0,turn=p.waistTurn||0;
+    upper.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,turn)).multiply(tip.setFromAxisAngle(FRONT,lean));
+    hips.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,turn*.4)).multiply(tip.setFromAxisAngle(FRONT,lean));
     head.rotation.x=-p.head;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);

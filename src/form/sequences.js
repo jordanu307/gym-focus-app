@@ -136,9 +136,11 @@ function flatten(k, female) {
   const out = [hip.y, hip.z, k.tilt, k.turn, k.lean, k.head];
   for (const f of pair(k.feet)) out.push(f[0], f[1], f[2], f[3] || 0);
   const feet = feetOf(k);
+  const scap = k.scap || [0, 0];
   sides.forEach((s, j) => {
     let g = handAt(handPair(k.hands)[j], s, B);
-    const S = B.sh[j], span = g.distanceTo(S);
+    // The shoulder as it will be drawn, shrugged and reached by the shoulder blades.
+    const S = B.sh[j].clone().addScaledVector(B.up, scap[0]).addScaledVector(B.front, scap[1]), span = g.distanceTo(S);
     if (span > ARM) g = S.clone().lerp(g, ARM / span);
     // Store where the elbow and knee actually sit at this key, relative to the
     // shoulder and hip socket. Easing those positions keeps the joints on a smooth
@@ -169,7 +171,6 @@ function flatten(k, female) {
   out.push(...(k.ball || [NaN, NaN, NaN]));
   out.push(hip.x, ...sides.map((_, j) => Array.isArray(k.palm) ? k.palm[j] : k.palm || 0));
   out.push(k.hold ?? .5);
-  const scap = k.scap || [0, 0];
   out.push(scap[0], scap[1]);
   out.push(k.yaw || 0, ...(k.place || [0, 0]));
   out.push(k.footRoll || 0);
