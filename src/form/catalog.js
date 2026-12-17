@@ -1,4 +1,4 @@
-import { KEYED, timing } from "./sequences.js";
+import { KEYED, timing, neededDuration } from "./sequences.js";
 import { KEYED_RIGS } from "./keyedCatalog.js";
 // Explicit exercise IDs and gear, never a nearest-name or muscle fallback.
 // The second field names a motion followed by its setup, grip and timing options.
@@ -474,6 +474,11 @@ export function rigFor(e) {
   const duration=options.includes("fast")?2300:({run:1060,stairs:2000,bike:1900,rope:920,jacks:1800,walk:5000})[motion]||4200;
   const rig={angle,pitch,duration,id:e.id,name:e.name,target:e.target,gear:e.equipment,motion,has:key=>options.includes(key)};
   // Keyed families set their own camera and pace.
-  if(KEYED.has(motion)){const seq=timing(rig);for(const k of ["angle","pitch","duration"])if(seq[k])rig[k]=seq[k];}
+  if(KEYED.has(motion)){
+    const seq=timing(rig);
+    for(const k of ["angle","pitch","duration","speed"])if(seq[k])rig[k]=seq[k];
+    // Never shorter than the joints need to stay under the speed cap.
+    rig.duration=Math.max(rig.duration,neededDuration(rig));
+  }
   return rig;
 }

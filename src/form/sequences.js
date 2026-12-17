@@ -35,6 +35,8 @@ const mixArr = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 //          bell hangs straight down from the hands (held by the horns).
 //   hold   which hand holds a single kettlebell: 0 left, 1 right, 0.5 both (between them).
 //   scap   [lift, reach] shoulder blade movement in metres: up along the torso and forward.
+//   yaw    turns the whole athlete about the vertical; place [x, z] moves the athlete's
+//          own spot in the room. Keys are written as if the athlete faced +z at (0, 0).
 //   hip    may carry a third number, a sideways shift (positive to the right).
 //   ball   [x, y, z] of a thrown ball when it isn't in the hands, or null.
 const DEFAULTS = {
@@ -164,6 +166,7 @@ function flatten(k, female) {
   out.push(k.hold ?? .5);
   const scap = k.scap || [0, 0];
   out.push(scap[0], scap[1]);
+  out.push(k.yaw || 0, ...(k.place || [0, 0]));
   return out;
 }
 const axisCode = g => ({ x: 0, n: 1, u: 2, z: 3 })[g] ?? 0;
@@ -197,7 +200,11 @@ function prepare(seq, female) {
     keys.push(k);
     last = k;
   }
-  if (keys.at(-1).t < 1) keys.push({ ...keys[0], t: 1 });
+  if (keys.at(-1).t < 1) {
+    // Close the loop. A rep that turns all the way round ends a full turn on, not back.
+    const turns = Math.round(((keys.at(-1).yaw || 0) - (keys[0].yaw || 0)) / (2 * Math.PI));
+    keys.push({ ...keys[0], t: 1, yaw: (keys[0].yaw || 0) + turns * 2 * Math.PI });
+  }
   const rows = keys.map(k => flatten(k, female));
   return withTimes({ keys, rows }, keys.map(k => k.t));
 }
@@ -214,9 +221,10 @@ function withTimes(prep, ts) {
 let RETIME = true;
 export const setRetime = on => { RETIME = on; cache.clear(); };
 // Joint speed cap at real playback speed, a little under the 2 m/s the tests allow.
+// Explosive families (jumps) set their own, higher cap.
 const SPEED = 1.8, JOINTS = ["grip", "elbow", "knee", "ankle"];
 function retime(prep, r, female) {
-  const LIMIT = SPEED * (r.duration || 4200) / 1000 / 120;
+  const LIMIT = (r.speed || SPEED) * (r.duration || 4200) / 1000 / 120;
   const authored = prep.ts.slice(1).map((t, i) => t - prep.ts[i]);
   let before = null;
   const stuck = new Set();
@@ -301,11 +309,22 @@ function pose(prep, r, c, female) {
     axis.normalize();
     return { s, ankle, knee, socket, shoulder, elbow, grip, axis, shoe, kb: Math.min(1, Math.max(0, x[o + 10])), palm: Math.min(1, Math.max(-1, x[40 + j])) };
   });
-  const bar = one ? limbs[1].grip.clone() : limbs[0].grip.clone().lerp(limbs[1].grip, .5);
-  const ball = Number.isNaN(x[36]) ? null : v(x[36], x[37], x[38]);
+  let bar = one ? limbs[1].grip.clone() : limbs[0].grip.clone().lerp(limbs[1].grip, .5);
+  let ball = Number.isNaN(x[36]) ? null : v(x[36], x[37], x[38]);
+  // The body is built facing +z at its own spot; turn it (yaw) and place it in the room.
+  const yaw = x[45], place = v(x[46], 0, x[47]), Y = v(0, 1, 0);
+  const move = p => p.applyAxisAngle(Y, yaw).add(place), turn = d => d.applyAxisAngle(Y, yaw);
+  const center = B.center.clone();
+  if (yaw || x[46] || x[47]) {
+    for (const l of limbs) {
+      for (const key of ["ankle", "knee", "socket", "shoulder", "elbow", "grip"]) move(l[key]);
+      turn(l.axis); l.yaw = yaw;
+    }
+    move(hip); move(center); move(bar); if (ball) move(ball); turn(B.up); turn(B.front);
+  }
   const local = (y, z = 0) => hip.clone().addScaledVector(B.up, y).addScaledVector(B.front, z);
-  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, bar, ball, limbs, holder: x[42],
-    up: B.up, front: B.front, shoulder: B.center, local, t: c, c, keyed: true, key: near };
+  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, yaw, bar, ball, limbs, holder: x[42],
+    up: B.up, front: B.front, shoulder: center, local, t: c, c, keyed: true, key: near };
 }
 // A bend pole nearly in line with the limb leaves the joint free to flip sides
 // between frames. Lean it outward so the joint always has a stable side.
@@ -314,6 +333,30 @@ function safePole(pole, axis, s) {
   const side = pole.clone().addScaledVector(d, -d.dot(pole));
   const w = Math.min(1, Math.max(0, (.55 - side.length() / pole.length()) / .35));
   return pole.add(v(s * .6 * w, -.3 * w, 0));
+}
+// Shortest rep length (ms) that lets every joint stay under the speed cap: the
+// movement each segment carries, plus most of each pause, has to fit in one loop.
+const durations = new Map();
+export function neededDuration(r) {
+  if (durations.has(r.id)) return durations.get(r.id);
+  const prep = prepare(FAMILIES[r.motion](r), false);
+  const { ts } = prep, n = ts.length - 1, worst = new Array(n).fill(0);
+  let prev = pose(prep, r, 0, false);
+  for (let i = 1; i <= 240; i++) {
+    const c = i / 240, P = pose(prep, r, c, false);
+    let d = P.hip.distanceTo(prev.hip);
+    for (let j = 0; j < 2; j++) for (const k of JOINTS) d = Math.max(d, P.limbs[j][k].distanceTo(prev.limbs[j][k]));
+    let seg = 0;
+    while (seg < n - 1 && ts[seg + 1] < c - 1e-9) seg++;
+    worst[seg] = Math.max(worst[seg], d * 2);
+    prev = P;
+  }
+  let moving = 0, holds = 0;
+  worst.forEach((w, i) => { const span = ts[i + 1] - ts[i]; if (w < .004) holds += .6 * span; else moving += span * w; });
+  const perFrame = moving / Math.max(.3, 1 - holds);
+  const ms = Math.ceil(perFrame * 120 / (r.speed || SPEED) * 1000 * 1.12 / 100) * 100;
+  durations.set(r.id, ms);
+  return ms;
 }
 export const KEYED = new Set(Object.keys(FAMILIES));
 export const props = r => FAMILIES[r.motion]?.(r).props || [];

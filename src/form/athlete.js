@@ -114,13 +114,14 @@ function leg(parent,id,s,female) {
   oval(shoe,shorts,0,.086,.011,.052,.044,.086);
   for(let i=0;i<4;i++) rod(shoe,sole,v(-.031,.123-i*.006,.035+i*.018),v(.031,.123-i*.006,.04+i*.018),.0038);
   for(const side of sides) rod(shoe,violet,v(side*.053,.053,-.02),v(side*.055,.084,.065),.006);
-  return ({socket,knee,ankle,shoe:pitch=0})=>{
-    const forward=v(s*.15,0,1);
+  return ({socket,knee,ankle,shoe:pitch=0,yaw=0})=>{
+    // yaw turns the whole athlete about the vertical (keyed motions that turn around).
+    const up=v(0,1,0),forward=v(s*.15,0,1).applyAxisAngle(up,yaw);
     // Keep the thigh facing forward even in deep flexion.
-    orient(upper,knee,socket,v(1,0,-s*.15).cross(socket.clone().sub(knee)));
+    orient(upper,knee,socket,v(1,0,-s*.15).applyAxisAngle(up,yaw).cross(socket.clone().sub(knee)));
     orient(lower,ankle,knee,forward);
     anklePivot.position.copy(ankle);
-    anklePivot.rotation.x=pitch;
+    anklePivot.rotation.set(pitch,yaw,0,"YXZ");
   };
 }
 
@@ -160,7 +161,8 @@ export function athlete(parent,id,female) {
   const arms=sides.map(s=>arm(parent,id,s,female));
   return p=>{
     g.position.copy(p.hip);
-    g.rotation.set(-p.tilt,p.waistTurn||0,p.lean||0,"XYZ");
+    if(p.yaw)g.rotation.set(-p.tilt,p.yaw,p.lean||0,"YXZ");
+    else g.rotation.set(-p.tilt,p.waistTurn||0,p.lean||0,"XYZ");
     head.rotation.x=-p.head;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);

@@ -53,8 +53,10 @@ for(const e of catalog){
           assert.ok(sole>-.009,"shoe below floor");
           for(const key of joints){
             // No joint faster than about 2 m/s at the rep's real playback length
-            // (0.071 m per frame for the default 4.2 s rep).
-            assert.ok(l[key].distanceTo(previous.limbs[i][key])<Math.max(.071,2.03*r.duration/1000/120),key+" jumps at "+frame);
+            // (0.071 m per frame for the default 4.2 s rep); explosive keyed families
+            // such as jumps declare a higher cap.
+            const speed=(r.speed||1.8)*1.13;
+            assert.ok(l[key].distanceTo(previous.limbs[i][key])<Math.max(.071,speed*r.duration/1000/120),key+" jumps at "+frame);
             if(frame===120)close(l[key].distanceTo(first.limbs[i][key]),0,"loop "+key);
           }
           if(!r.has("plyo")&&!r.has("change")&&["dip","pull","hang","pushup","benchdip"].includes(r.motion))

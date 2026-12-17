@@ -4,6 +4,7 @@
 
 import { KETTLEBELL } from "./kettlebells.js";
 import { BENCHES } from "./benches.js";
+import { JUMPS } from "./jumps.js";
 
 // Feet: [outward, ankle height, forward, heel lift]
 const PULL = [.15, .087, 0, 0];
@@ -188,4 +189,5 @@ export const FAMILIES = {
   dipSquat,
   ...KETTLEBELL,
   ...BENCHES,
+  ...JUMPS,
 };

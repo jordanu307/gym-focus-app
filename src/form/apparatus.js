@@ -1,6 +1,6 @@
 // Static equipment is built once. Only handles, cables and articulated parts
 // are updated in the rep loop. All endpoints use the athlete's world coordinates.
-import { TorusGeometry } from "three";
+import { TorusGeometry, ConeGeometry } from "three";
 import {group,box,rod,align,oval,mesh} from "./shapes.js";
 import {v,sides,outlet} from "./poses.js";
 import {equipment,shaft,barbell,dumbbell,pulldown,bench,rubber,pad,trim,chrome,iron,accent} from "./gear.js";
@@ -574,6 +574,20 @@ function keyedGear(frame,moving,updates,r,p){
       for(const z of [z0+.12,z1-.12]){rod(frame,trim,v(0,top-.08,z),v(0,.06,z),.034);box(frame,rubber,0,.03,z,.4,.06,.09);}
     }
     if(type==="seat"){const [y,z]=a;seat(frame,y,z);}
+    if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
+    if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}
+    if(type==="cone"){const [x,z]=a;mesh(frame,new ConeGeometry(.085,.3,24),accent,x,.15,z);box(frame,accent,x,.01,z,.2,.02,.2,.005);}
+    if(type==="hurdle"){
+      const [x,z,h=.45]=a;
+      for(const side of sides){rod(frame,trim,v(x+side*.4,0,z),v(x+side*.4,h,z),.012);box(frame,rubber,x+side*.4,.015,z,.05,.03,.3,.005);}
+      rod(frame,accent,v(x-.4,h,z),v(x+.4,h,z),.02);
+    }
+    if(type==="benchX"){
+      // A flat bench lying across the athlete's path.
+      const [z,top]=a;
+      box(frame,pad,0,top-.04,z,1.2,.08,.3,.02);
+      for(const side of sides){rod(frame,trim,v(side*.45,top-.08,z),v(side*.45,.06,z),.034);box(frame,rubber,side*.45,.03,z,.09,.06,.4);}
+    }
     if(type==="incline"){
       // Free-standing incline pad: top end at (topY, topZ), falling away at angle.
       const [topY,topZ,angle,len]=a,d=v(0,-Math.sin(angle),Math.cos(angle));
