@@ -34,6 +34,7 @@ const mixArr = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 //   palm   1 when the ball of the kettlebell sits in the open palm, handle up; -1 when the
 //          bell hangs straight down from the hands (held by the horns).
 //   hold   which hand holds a single kettlebell: 0 left, 1 right, 0.5 both (between them).
+//   scap   [lift, reach] shoulder blade movement in metres: up along the torso and forward.
 //   hip    may carry a third number, a sideways shift (positive to the right).
 //   ball   [x, y, z] of a thrown ball when it isn't in the hands, or null.
 const DEFAULTS = {
@@ -161,6 +162,8 @@ function flatten(k, female) {
   out.push(...(k.ball || [NaN, NaN, NaN]));
   out.push(hip.x, ...sides.map((_, j) => Array.isArray(k.palm) ? k.palm[j] : k.palm || 0));
   out.push(k.hold ?? .5);
+  const scap = k.scap || [0, 0];
+  out.push(scap[0], scap[1]);
   return out;
 }
 const axisCode = g => ({ x: 0, n: 1, u: 2, z: 3 })[g] ?? 0;
@@ -284,7 +287,8 @@ function pose(prep, r, c, female) {
     const o = 14 + j * 11;
     const socket = B.sockets[j], { ankle, shoe } = feet[j];
     const knee = joint(socket, ankle, thigh, shin, v(x[o + 6] * s, x[o + 7], x[o + 8]));
-    const shoulder = B.sh[j];
+    // Shoulder blades: lift (shrug) along the torso and reach forward (protract).
+    const shoulder = B.sh[j].clone().addScaledVector(B.up, x[43]).addScaledVector(B.front, x[44]);
     let grip = v(x[o] * s, x[o + 1], x[o + 2]);
     const span = grip.distanceTo(shoulder);
     if (span > ARM) grip = shoulder.clone().lerp(grip, ARM / span);

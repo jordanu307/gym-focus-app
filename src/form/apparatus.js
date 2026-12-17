@@ -198,7 +198,7 @@ export function apparatus(root,r,female=false){
       rod(frame,chrome,v(s*.592,.06,z),v(s*.592,2,z),.026);
       box(frame,trim,0,2.022,z,1.32,.068,.084);
     }
-    if(gear==="EZ bar"||["skull","biceps","upright","wrist","raise","pullover","extension","preacher"].includes(m)){
+    if(gear==="EZ bar"||["skull","biceps","upright","wrist","raise","pullover","extension","preacher"].includes(m)||p.keyed&&h("light")){
       const bar=group(moving);
       if(gear==="EZ bar"||h("ez")){
         shaft(bar,chrome,0,0,0,.156,.014);
@@ -557,6 +557,30 @@ function keyedGear(frame,moving,updates,r,p){
     if(type==="blocks")for(const s of sides)box(frame,pad,s*.717,.14,.12,.3,.28,.42,.02);
     if(type==="box"){const [z,y,w=.6,d=.5]=a;box(frame,pad,0,y/2,z,w,y,d,.02);}
     if(type==="kettlebell"){const [x,z]=a;const g=group(frame,x,.233,z);g.scale.setScalar(.77);bell(g)({bar:v()});}
+    if(type==="pad"){
+      // A pad along the torso, on the chest side (1) or the back side (-1), with posts.
+      const [from,to,side]=a,up=p.up,f=p.front.clone().multiplyScalar(side);
+      const c=p.hip.clone().addScaledVector(up,(from+to)/2).addScaledVector(f,.15);
+      box(frame,pad,0,c.y,c.z,.3,.08,to-from,.02).rotation.x=Math.atan2(-up.y,up.z);
+      // Supports sit under the hips and mid-pad, clear of anything hanging from the shoulders.
+      for(const end of [from+.08,Math.min(to-.1,.26)]){
+        const top=p.hip.clone().addScaledVector(up,end).addScaledVector(f,.19);
+        if(top.y>.06){rod(frame,trim,v(0,top.y,top.z),v(0,.06,top.z),.032);box(frame,rubber,0,.03,top.z,.42,.06,.09);}
+      }
+    }
+    if(type==="flat"){
+      const [z0,z1,top]=a;
+      box(frame,pad,0,top-.04,(z0+z1)/2,.26,.08,z1-z0,.02);
+      for(const z of [z0+.12,z1-.12]){rod(frame,trim,v(0,top-.08,z),v(0,.06,z),.034);box(frame,rubber,0,.03,z,.4,.06,.09);}
+    }
+    if(type==="seat"){const [y,z]=a;seat(frame,y,z);}
+    if(type==="incline"){
+      // Free-standing incline pad: top end at (topY, topZ), falling away at angle.
+      const [topY,topZ,angle,len]=a,d=v(0,-Math.sin(angle),Math.cos(angle));
+      const c=v(0,topY,topZ).addScaledVector(d,len/2).add(v(0,-.04*Math.cos(angle),-.04*Math.sin(angle)));
+      box(frame,pad,0,c.y,c.z,.3,.08,len,.02).rotation.x=angle;
+      for(const t of [.15,len-.1]){const q=v(0,topY,topZ).addScaledVector(d,t);rod(frame,trim,v(0,q.y-.08,q.z),v(0,.06,q.z),.032);box(frame,rubber,0,.03,q.z,.42,.06,.09);}
+    }
   }
 }
 
