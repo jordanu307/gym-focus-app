@@ -5,7 +5,26 @@ import { filmFor } from "../data/films.js";
 import { IconPlay } from "./icons.jsx";
 import "./form-demo.css";
 
-export default function FormDemo({ e, playRequested = false }) {
+import { rigFor } from "../form/catalog.js";
+import Form3D from "./Form3D.jsx";
+
+export default function FormDemo(props) {
+  const rig=rigFor(props.e);
+  return rig ? <DemoChoice key={rig.id} {...props} rig={rig} /> : <Video {...props} />;
+}
+
+function DemoChoice({rig, start3D, ...props}) {
+  const [show3D,set3D]=useState(!!start3D);
+  return <>
+    <div className="demo-choice" role="group" aria-label="Demonstration">
+      <button aria-pressed={!show3D} onClick={()=>set3D(false)}>Video</button>
+      <button aria-pressed={show3D} onClick={()=>set3D(true)}>3D view</button>
+    </div>
+    {show3D ? <Form3D rig={rig} onVideo={()=>set3D(false)}/> : <Video {...props}/>}
+  </>;
+}
+
+function Video({ e, playRequested = false }) {
   if (e.custom) return null;
   const film = filmFor(e);
   if (film) return <Player key={e.id} name={fullName(e)} id={film.id} />;

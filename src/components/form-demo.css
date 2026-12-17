@@ -30,3 +30,19 @@
 .demo-start small { color:#565c70; font-size:13px; overflow-wrap:anywhere; }
 
 .online-demo summary { line-height:44px; }
+
+.demo-choice, .rig-model { display:flex; gap:3px; background:#eff0f6; border-radius:12px; padding:3px; }
+.demo-choice { margin:0 0 12px; }
+.demo-choice button, .rig-model button { flex:1; height:39px; font-size:14px; color:#575e74; font-weight:630; border-radius:9px; }
+.rig-model button { padding:0 12px; height:34px; font-size:13px; }
+.demo-choice [aria-pressed=true], .rig-model [aria-pressed=true] { background:white; color:#30278b; box-shadow:0 1px 4px #2529491f; }
+.rig-stage { position:relative; background:#f6f7fb; border-radius:18px; padding:6px 0 8px; overflow:hidden; }
+.rig-stage canvas { display:block; width:100%; height:clamp(235px,40dvh,400px); touch-action:none; cursor:grab; }
+.rig-stage canvas:active { cursor:grabbing; }
+.rig-stage [role=status] { position:absolute; top:42%; left:0; width:100%; text-align:center; }
+.rig-tools { display:flex; align-items:center; gap:5px; padding:0 9px; }
+.rig-tools button { min-width:40px; height:40px; font-size:20px; background:white; border-radius:11px; border:1px solid #e3e5ee; }
+.rig-tools button:nth-child(n+3) { padding:0 12px; font-size:13px; font-weight:620; }
+.rig-tools button:nth-child(3) { margin-left:auto; }
+.form-rig .film-controls { margin-bottom:6px; }
+.form-rig .film-info { font-size:13px; }

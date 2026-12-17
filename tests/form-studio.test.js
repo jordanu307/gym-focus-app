@@ -1,9 +1,9 @@
 import { Group } from "three";
-import { equipment } from "../dev/form/gear.js";
-import { athlete } from "../dev/form/athlete.js";
+import { equipment } from "../src/form/gear.js";
+import { athlete } from "../src/form/athlete.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lifts, pose, lengths, phaseAt, pivot, outlet } from "../dev/form/poses.js";
+import { lifts, pose, lengths, phaseAt, pivot, outlet } from "../src/form/poses.js";
 
 function close(actual,expected) {
   assert.ok(Math.abs(actual-expected)<1e-6, `${actual} should equal ${expected}`);

@@ -80,6 +80,12 @@ With a production preview running, run `python tests/browser/forms_test.py`. It 
 
 Run `python tests/browser/session_test.py` against preview. It checks weekly minutes, the hip thrust video, camera preview, record celebrations, returning to busy equipment, switching routines, playing a demo without selecting the exercise, all four recap slides, replay and opening form from the next target. It uses demo data.
 
-### 3D exercise preview
+### 3D exercise demos
 
-Start `npm run dev` and run `python tests/browser/studio_test.py` with WebGL 2 available. This opens only the five-lift preview, runs each movement with both models, checks playback, seeking and view controls, and saves narrow and wide screenshots to `v7/`. The preview is separate from the production video library.
+Use a WebGL 2 browser. If needed, set `CHROME_PATH` as described above.
+
+- With `npm run dev` running, use `python tests/browser/studio_test.py` to check both athletes, the five original shortcuts, playback, seeking, rotation, zoom and responsive layout at `/dev/form/`.
+- On that same dev server, `python tests/browser/rig_review.py` renders every mapped exercise at four points in a cycle. It checks for blank frames and saves labeled contact sheets in `v7/rig-review-*.jpg`. The four images use the default camera, the side and a rear angle, with both models represented. Check the sheets for missing parts, grip, equipment and clearance. Use the studio selector and slow playback to inspect transitions. Avoid editing the app while the browser generates these images because Vite reloads the page.
+- After `npm run build` and `npm run preview`, run `python tests/browser/rigs_test.py` for the in-app filter, switching between 3D and video, reduced motion, controls, narrow layouts and cleanup. It blocks YouTube requests. Run `forms_test.py` separately for the video library.
+
+`npm test` also samples 121 points per exercise on each model and checks equipment transforms. Visual inspection and technical checks have limits. They cannot establish that every movement is appropriate for a particular lifter.

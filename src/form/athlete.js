@@ -56,7 +56,9 @@ function trunk(parent,id,female) {
   }
   torso.geometry.computeVertexNormals();
   for(const s of sides) {
-    oval(core,porcelain,s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
+    if(id==="Abs") for(let i=0;i<3;i++) oval(core,violet,s*.042,.211+i*.058,.09+i*.012,.039,.035,.021);
+    if(id==="Lower back")oval(core,violet,s*.048,.215,-.081,.04,.103,.022);
+    oval(core,id==="Traps"?violet:porcelain,s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
     if(!female) {
       const pec=oval(core,chest,s*.082,.452,.068,.1,.08,.062);
       pec.rotation.y=s*.32; pec.rotation.z=.12*s;
@@ -90,6 +92,7 @@ function leg(parent,id,s,female) {
   const skin=id==="squat"?violet:porcelain;
   const L=lengths.thigh;
   form(upper,porcelain,[[-.036,.034,.036],[.009,.057,.059],[.088,.065,.074],[.227,.086,.098],[.323,.086,.095],[L,.068,.07]]);
+  if(id==="Hamstrings")oval(upper,violet,0,.165,-.066,.061,.119,.042);
   oval(upper,skin,0,.173,.046,.068,.148,.053);
   oval(upper,skin,s*.038,.18,.017,.044,.145,.07);
   oval(upper,id==="squat"?highlight:light,-s*.024,.102,.042,.038,.069,.034);
@@ -98,11 +101,11 @@ function leg(parent,id,s,female) {
   form(upper,shorts,[[hem,.093,.111],[hem+.081,.095,.108],[L,.074,.082],[L+.04,.04,.041]]);
   form(upper,seam,[[hem,.094,.112],[hem+.012,.094,.112]]);
   form(lower,porcelain,[[-.018,.036,.033],[.055,.035,.032],[.141,.041,.042],[.256,.061,.068,0,-.012],[.325,.061,.067,0,-.01],[.411,.052,.052],[.445,.041,.039]]);
-  oval(lower,light,-s*.02,.265,-.043,.042,.098,.038);
+  oval(lower,id==="Calves"?violet:light,-s*.02,.265,-.043,.042,.098,.038);
   form(lower,light,[[-.016,.038,.04],[.068,.039,.037],[.133,.046,.048]]);
   form(lower,shorts,[[.101,.044,.045],[.111,.045,.046]]);
   form(lower,violet,[[.116,.046,.047],[.124,.046,.048]]);
-  const shoe=group(parent);
+  const anklePivot=group(parent),shoe=group(anklePivot,0,-.087);
   shoe.rotation.y=s*(id==="squat"?.3:.13);
   box(shoe,sole,0,.018,.061,.111,.036,.281,.017);
   box(shoe,ink,0,.012,.062,.11,.023,.274,.011);
@@ -111,12 +114,13 @@ function leg(parent,id,s,female) {
   oval(shoe,shorts,0,.086,.011,.052,.044,.086);
   for(let i=0;i<4;i++) rod(shoe,sole,v(-.031,.123-i*.006,.035+i*.018),v(.031,.123-i*.006,.04+i*.018),.0038);
   for(const side of sides) rod(shoe,violet,v(side*.053,.053,-.02),v(side*.055,.084,.065),.006);
-  return ({socket,knee,ankle})=>{
+  return ({socket,knee,ankle,shoe:pitch=0})=>{
     const forward=v(s*.15,0,1);
     // Keep the thigh facing forward even in deep flexion.
     orient(upper,knee,socket,v(1,0,-s*.15).cross(socket.clone().sub(knee)));
     orient(lower,ankle,knee,forward);
-    shoe.position.set(ankle.x,0,ankle.z);
+    anklePivot.position.copy(ankle);
+    anklePivot.rotation.x=pitch;
   };
 }
 
@@ -125,11 +129,11 @@ function arm(parent,id,s,female) {
   const bulk=female?.84:1;
   upper.scale.set(bulk,1,bulk); lower.scale.set(bulk,1,bulk);
   form(upper,porcelain,[[-.033,.026,.027],[.006,.041,.047],[.078,.05,.053],[.182,.059,.063],[.254,.062,.065],[.318,.06,.062]]);
-  oval(upper,porcelain,0,.154,-.029,.058,.121,.049);
+  oval(upper,id==="Triceps"?violet:porcelain,0,.154,-.029,.058,.121,.049);
   oval(upper,id==="curl"?violet:light,0,.144,.04,.051,.115,.045);
-  oval(upper,light,0,.297,.001,.071,.096,.078);
+  oval(upper,id==="Shoulders"?violet:light,0,.297,.001,.071,.096,.078);
   form(lower,porcelain,[[.025,.031,.03],[.082,.03,.029],[.154,.039,.039],[.24,.055,.051],[.296,.049,.048],[.347,.041,.04],[.369,.023,.021]]);
-  oval(lower,light,s*.019,.217,.022,.029,.093,.027);
+  oval(lower,id==="Forearms"?violet:light,s*.019,.217,.022,.029,.093,.027);
   form(lower,ink,[[.073,.034,.034],[.099,.035,.034]]);
   // Fingers wrap around the same grip axis as the bar.
   oval(hand,porcelain,0,-.023,0,.046,.036,.03);
@@ -156,7 +160,7 @@ export function athlete(parent,id,female) {
   const arms=sides.map(s=>arm(parent,id,s,female));
   return p=>{
     g.position.copy(p.hip);
-    g.rotation.x=-p.tilt;
+    g.rotation.set(-p.tilt,p.waistTurn||0,0,"XYZ");
     head.rotation.x=-p.head;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);

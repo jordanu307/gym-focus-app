@@ -23,7 +23,7 @@ export const lengths = {thigh:.438, shin:.432, arm:.314, forearm:.346, torso:.54
 
 // Intersect two spheres. The pole chooses which way the joint bends.
 // Leave out-of-reach poses visible in the length tests instead of stretching a bone.
-function joint(start,end,a,b,pole) {
+export function joint(start,end,a,b,pole) {
   const d = start.distanceTo(end);
   const axis = end.clone().sub(start).normalize();
   const along = (a*a - b*b + d*d)/(2*d);
