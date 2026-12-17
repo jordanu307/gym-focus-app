@@ -141,6 +141,16 @@ export const KEYED_RIGS = [
   ["fx-seated_barbell_twist", ["Barbell", "bbSeated twist"]],
   ["fx-barbell_seated_calf_raise", ["Barbell", "bbSeated calfRaise"]],
   ["fx-weighted_sissy_squat", ["Barbell", "bbSissy plateHold one"]],
+  // Barbell bench work
+  ["fx-jm_press", ["Barbell", "bbLying jm"]],
+  ["fx-barbell_guillotine_bench_press", ["Barbell", "bbLying neck"]],
+  ["fx-neck_press", ["Barbell", "bbLying neck"]],
+  ["fx-front_raise_and_pullover", ["Barbell", "bbLying pullover"]],
+  ["fx-decline_close-grip_bench_to_skull_crusher", ["Barbell", "bbDecline skull"]],
+  ["fx-press_sit-up", ["Barbell", "bbDecline pressSitUp"]],
+  ["fx-lying_cambered_barbell_row", ["Barbell", "bbRows cambered"]],
+  ["fx-straight_bar_bench_mid_rows", ["Barbell", "bbRows standing"]],
+  ["fx-anti-gravity_press", ["Barbell", "bbAntiGravity"]],
   // Bench-supported
   ["fx-dumbbell_incline_row", ["Dumbbell", "benchRow facedown"]],
   ["fx-middle_back_shrug", ["Dumbbell", "benchShrug facedown"]],

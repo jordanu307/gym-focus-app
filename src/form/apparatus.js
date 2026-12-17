@@ -192,7 +192,7 @@ export function apparatus(root,r,female=false){
     }
   }
   // Keyed moves that only hold a plate, or use a landmine, draw their own equipment.
-  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"&&!(p.keyed&&(h("plateHold")||h("landmine")))){
+  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"&&!(p.keyed&&(h("plateHold")||h("landmine")||h("cambered")))){
     if(h("smith"))for(const s of sides){
       const z=p.bar.z;
       base(z,1.39);
@@ -548,6 +548,21 @@ function keyedGear(frame,moving,updates,r,p){
         hold.quaternion.setFromUnitVectors(v(0,-1,0),dir);
       });
     }
+  }
+  if(h("cambered")){
+    // A cambered bar: the middle drops 18 cm below the hands so it can pass under a bench pad.
+    const bar=group(moving),D=.18,X=v(1,0,0);
+    shaft(bar,chrome,0,-D,0,.3,.016);
+    for(const s of sides){
+      rod(bar,chrome,v(s*.15,-D,0),v(s*.32,0,0),.016);rod(bar,chrome,v(s*.32,0,0),v(s*.62,0,0),.016);
+      shaft(bar,chrome,s*.86,0,0,.44,.026);shaft(bar,rubber,s*.72,0,0,.07,.2);
+    }
+    updates.push(q=>{
+      bar.position.copy(q.bar);
+      const d=q.limbs[1].grip.clone().sub(q.limbs[0].grip).normalize();
+      // Along the hands, with the drop toward the floor.
+      bar.quaternion.setFromUnitVectors(X,d);
+    });
   }
   if(h("plateHold")){
     // A weight plate held in the hands, facing the way the chest faces: between both

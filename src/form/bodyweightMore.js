@@ -42,10 +42,10 @@ function hang(r) {
 
 // A decline bench, 20° down from the high end (z 0.45, 0.72 m up) to the low end
 // (z -0.85, 0.25 m up), with a knee roll and an ankle roller past the high end.
-const DECLINE = ["decline", .45, .72, -.85, .25];
-const SLOPE = Math.atan2(.47, 1.3);
+export const DECLINE = ["decline", .45, .72, -.85, .25];
+export const SLOPE = Math.atan2(.47, 1.3);
 // Lying with the head toward the low end: knees over the roll, ankles under the roller.
-const HOOKED = { hip: [.743, .159], tilt: PI / 2 + SLOPE, turn: 0, head: .15, feet: foot(.1, .53, .72, -.5), knee: [.1, 1, .3] };
+export const HOOKED = { hip: [.743, .159], tilt: PI / 2 + SLOPE, turn: 0, head: .15, feet: foot(.1, .53, .72, -.5), knee: [.1, 1, .3] };
 
 // "crunch": hands by the head, the shoulders curl up off the pad. "oblique": from 40°
 // up, crunch higher while turning so the right elbow comes toward the left knee.

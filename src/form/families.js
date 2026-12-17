@@ -8,6 +8,7 @@ import { MEDICINE_BALL } from "./medicineBall.js";
 import { BODYWEIGHT } from "./bodyweight.js";
 import { BODYWEIGHT_MORE } from "./bodyweightMore.js";
 import { BARBELL_BACK } from "./barbellBack.js";
+import { BARBELL_BENCH } from "./barbellBench.js";
 import { BENCHES } from "./benches.js";
 import { JUMPS } from "./jumps.js";
 
@@ -198,6 +199,7 @@ export const FAMILIES = {
   ...BODYWEIGHT,
   ...BODYWEIGHT_MORE,
   ...BARBELL_BACK,
+  ...BARBELL_BENCH,
   ...BENCHES,
   ...JUMPS,
 };
