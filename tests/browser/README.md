@@ -79,3 +79,7 @@ Run `python tests/browser/paper_test.py` on preview to check the feed, illustrat
 With a production preview running, run `python tests/browser/forms_test.py`. It checks the Spotter and YouTube filters, reduced motion, playback speed, seeking, narrow layouts and whether each local exercise and stretch video loads at its expected resolution. The test saves five frames per clip to `v7/review-*.jpg`. Inspect the movement, equipment, hands, feet and camera angle when changing clips. Watch the full rep too. A stand-in for YouTube checks that the player loads only on a tap, stays on the same page and closes. Check real availability and exercise form separately. Use a browser with H.264 support. For example, on a Mac with Chrome installed, run `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" python tests/browser/forms_test.py`.
 
 Run `python tests/browser/session_test.py` against preview. It checks weekly minutes, the hip thrust video, camera preview, record celebrations, returning to busy equipment, switching routines, playing a demo without selecting the exercise, all four recap slides, replay and opening form from the next target. It uses demo data.
+
+### 3D exercise preview
+
+Start `npm run dev` and run `python tests/browser/studio_test.py` with WebGL 2 available. This opens only the five-lift preview, runs each movement with both models, checks playback, seeking and view controls, and saves narrow and wide screenshots to `v7/`. The preview is separate from the production video library.

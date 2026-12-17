@@ -1,0 +1,166 @@
+import { group, oval, form, box, rod, material, orient } from "./shapes.js";
+import { v, sides, lengths } from "./poses.js";
+
+const porcelain=material(0xc3c8d5), light=material(0xd6dbe4), shadow=material(0x919aad);
+const shorts=material(0x252940), seam=material(0x454c6b), sole=material(0xf9f9ff);
+const ink=material(0x1c2034), hair=material(0x343950), violet=material(0x6547ff);
+const highlight=material(0x8571ff);
+
+function head(parent,female) {
+  const g=group(parent,0,.557,0);
+  form(g,porcelain,[[.053,.068,.062],[.117,.058,.056],[.169,.049,.05]]);
+  form(g,light,[
+    [.105,.022,.035,0,.055],[.115,.048,.058,0,.04],[.144,.073,.083,0,.019],
+    [.196,.085,.093,0,.012],[.236,.084,.097,0,.009],[.283,.073,.084],[.318,.025,.041],
+  ]);
+  for(const s of sides) {
+    oval(g,porcelain,.083*s,.184,0,.014,.025,.017);
+    oval(g,shadow,.089*s,.188,.003,.009,.015,.009);
+    oval(g,hair,.034*s,.207,.099,.019,.003,.004).rotation.z=.11*s;
+    oval(g,shadow,.034*s,.195,.099,.011,.003,.004);
+    oval(g,hair,.075*s,.245,-.018,.016,.047,.062);
+  }
+  oval(g,porcelain,0,.178,.106,.015,.03,.015).rotation.x=-.32;
+  oval(g,shadow,0,.148,.105,.018,.002,.002);
+  oval(g,hair,0,.261,-.018,.094,.074,.113);
+  oval(g,hair,0,.217,-.061,.084,.057,.049);
+  oval(g,hair,-.007,.285,.054,.078,.043,.063).rotation.z=.2;
+  if(female) {
+    oval(g,hair,0,.313,-.087,.06,.06,.059);
+    oval(g,ink,0,.281,-.077,.053,.022,.046).rotation.x=-.64;
+  }
+  return g;
+}
+
+function trunk(parent,id,female) {
+  const g=group(parent);
+  const chest=id==="bench"?violet:light;
+  const width=female?.898:1;
+  const core=group(g);
+  core.scale.x=width;
+  const torso=form(core,porcelain,[
+    [-.018,.122,.092],[.067,.142,.098],[.18,.118,.086,0,.006],[.257,.13,.099],
+    [.343,.161,.118],[.433,.184,.119],[.509,.194,.104],[.551,.198,.085],
+    [.579,.163,.074],[.611,.092,.059],[.634,.053,.047],
+  ]);
+  // Sculpt the abdominal lines into the continuous surface of the torso.
+  const vertices=torso.geometry.attributes.position;
+  for(let i=0;i<vertices.count;i++) {
+    const x=vertices.getX(i), y=vertices.getY(i), z=vertices.getZ(i);
+    const bell=(d,r)=>Math.exp(-((d/r)**2));
+    if(z>0) {
+      const abs=bell(y-.284,.108)*bell(x,.089);
+      const ribs=.004*(1+Math.cos((y-.29)*96));
+      vertices.setZ(i,z+abs*(.009+ribs-.009*bell(x,.012)));
+    }
+  }
+  torso.geometry.computeVertexNormals();
+  for(const s of sides) {
+    oval(core,porcelain,s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
+    if(!female) {
+      const pec=oval(core,chest,s*.082,.452,.068,.1,.08,.062);
+      pec.rotation.y=s*.32; pec.rotation.z=.12*s;
+      oval(core,porcelain,s*.058,.495,-.087,.065,.11,.028).rotation.z=-s*.23;
+      oval(core,porcelain,s*.037,.313,-.097,.035,.105,.022);
+    }
+    if(!female || id==="lat") {
+      const lat=oval(core,id==="lat"?violet:porcelain,s*.115,.379,-.063,.066,.147,.053);
+      lat.rotation.z=-s*.36; lat.rotation.y=-s*.42;
+    }
+  }
+  if(female) {
+    const fabric=id==="bench"?violet:shorts;
+    form(core,fabric,[[.34,.164,.121],[.376,.185,.131,0,.004],[.441,.205,.149,0,.017],[.511,.204,.133,0,.016],[.536,.2,.11,0,.009]]);
+    form(core,seam,[[.337,.164,.122],[.355,.176,.128,0,.002]]);
+    for(const s of sides) {
+      const strap=group(core,s*.109,.531,0);
+      form(strap,fabric,[[-.027,.033,.122,0,.009],[.01,.03,.11,0,.006],[.061,.027,.079],[.079,.025,.05],[.085,.02,.029]]);
+    }
+  }
+  const hips=group(g);
+  hips.scale.x=female?1.08:1;
+  form(hips,shorts,[[-.084,.106,.062],[-.041,.149,.109],[.025,.15,.111],[.089,.14,.102],[.117,.131,.095]]);
+  form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
+  for(const s of sides) oval(hips,id==="hip"?violet:shorts,s*.068,-.004,-.044,.083,.098,.088);
+  return {g,head:head(g,female)};
+}
+
+function leg(parent,id,s,female) {
+  const upper=group(parent),lower=group(parent);
+  const skin=id==="squat"?violet:porcelain;
+  const L=lengths.thigh;
+  form(upper,porcelain,[[-.036,.034,.036],[.009,.057,.059],[.088,.065,.074],[.227,.086,.098],[.323,.086,.095],[L,.068,.07]]);
+  oval(upper,skin,0,.173,.046,.068,.148,.053);
+  oval(upper,skin,s*.038,.18,.017,.044,.145,.07);
+  oval(upper,id==="squat"?highlight:light,-s*.024,.102,.042,.038,.069,.034);
+  oval(upper,porcelain,0,0,.016,.05,.06,.043);
+  const hem=female?.295:.254;
+  form(upper,shorts,[[hem,.093,.111],[hem+.081,.095,.108],[L,.074,.082],[L+.04,.04,.041]]);
+  form(upper,seam,[[hem,.094,.112],[hem+.012,.094,.112]]);
+  form(lower,porcelain,[[-.018,.036,.033],[.055,.035,.032],[.141,.041,.042],[.256,.061,.068,0,-.012],[.325,.061,.067,0,-.01],[.411,.052,.052],[.445,.041,.039]]);
+  oval(lower,light,-s*.02,.265,-.043,.042,.098,.038);
+  form(lower,light,[[-.016,.038,.04],[.068,.039,.037],[.133,.046,.048]]);
+  form(lower,shorts,[[.101,.044,.045],[.111,.045,.046]]);
+  form(lower,violet,[[.116,.046,.047],[.124,.046,.048]]);
+  const shoe=group(parent);
+  shoe.rotation.y=s*(id==="squat"?.3:.13);
+  box(shoe,sole,0,.018,.061,.111,.036,.281,.017);
+  box(shoe,ink,0,.012,.062,.11,.023,.274,.011);
+  box(shoe,light,0,.029,.062,.115,.028,.281,.014);
+  box(shoe,shorts,0,.065,.056,.109,.076,.268,.032);
+  oval(shoe,shorts,0,.086,.011,.052,.044,.086);
+  for(let i=0;i<4;i++) rod(shoe,sole,v(-.031,.123-i*.006,.035+i*.018),v(.031,.123-i*.006,.04+i*.018),.0038);
+  for(const side of sides) rod(shoe,violet,v(side*.053,.053,-.02),v(side*.055,.084,.065),.006);
+  return ({socket,knee,ankle})=>{
+    const forward=v(s*.15,0,1);
+    // Keep the thigh facing forward even in deep flexion.
+    orient(upper,knee,socket,v(1,0,-s*.15).cross(socket.clone().sub(knee)));
+    orient(lower,ankle,knee,forward);
+    shoe.position.set(ankle.x,0,ankle.z);
+  };
+}
+
+function arm(parent,id,s,female) {
+  const upper=group(parent),lower=group(parent),hand=group(parent);
+  const bulk=female?.84:1;
+  upper.scale.set(bulk,1,bulk); lower.scale.set(bulk,1,bulk);
+  form(upper,porcelain,[[-.033,.026,.027],[.006,.041,.047],[.078,.05,.053],[.182,.059,.063],[.254,.062,.065],[.318,.06,.062]]);
+  oval(upper,porcelain,0,.154,-.029,.058,.121,.049);
+  oval(upper,id==="curl"?violet:light,0,.144,.04,.051,.115,.045);
+  oval(upper,light,0,.297,.001,.071,.096,.078);
+  form(lower,porcelain,[[.025,.031,.03],[.082,.03,.029],[.154,.039,.039],[.24,.055,.051],[.296,.049,.048],[.347,.041,.04],[.369,.023,.021]]);
+  oval(lower,light,s*.019,.217,.022,.029,.093,.027);
+  form(lower,ink,[[.073,.034,.034],[.099,.035,.034]]);
+  // Fingers wrap around the same grip axis as the bar.
+  oval(hand,porcelain,0,-.023,0,.046,.036,.03);
+  for(let i=0;i<4;i++) {
+    const x=(i-1.5)*.02;
+    oval(hand,light,x,.008,-.016,.011,.029,.016);
+    oval(hand,porcelain,x,.027,.003,.011,.013,.024);
+  }
+  oval(hand,porcelain,-s*.036,0,.02,.016,.034,.017).rotation.z=-s*.55;
+  return limb=>{
+    const {elbow,grip,shoulder,axis}=limb;
+    const upperY=shoulder.clone().sub(elbow).normalize();
+    const bend=grip.clone().sub(elbow).normalize();
+    orient(upper,elbow,shoulder,id==="curl"?v(.09*s,0,1):bend);
+    orient(lower,grip,elbow,upperY);
+    const normal=axis.clone().cross(bend).normalize();
+    orient(hand,grip,grip.clone().add(normal.clone().cross(axis)),normal);
+  };
+}
+
+export function athlete(parent,id,female) {
+  const {g,head}=trunk(parent,id,female);
+  const legs=sides.map(s=>leg(parent,id,s,female));
+  const arms=sides.map(s=>arm(parent,id,s,female));
+  return p=>{
+    g.position.copy(p.hip);
+    g.rotation.x=-p.tilt;
+    head.rotation.x=-p.head;
+    p.limbs.forEach((limb,i)=>{
+      legs[i](limb);
+      arms[i](limb);
+    });
+  };
+}
