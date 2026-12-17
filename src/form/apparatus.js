@@ -552,7 +552,12 @@ function keyedGear(frame,moving,updates,r,p){
     const ball=group(moving);
     oval(ball,rubber,0,0,0,.115,.115,.115);
     shaft(ball,accent,0,0,0,.232,.012);
-    updates.push(q=>ball.position.copy(q.ball||q.bar));
+    updates.push(q=>{
+      if(q.ball){ball.position.copy(q.ball);return;}
+      // Held in one hand, the ball sits in the palm, just past the end of the forearm.
+      if(q.keyed&&h("one")){const l=q.limbs[1];ball.position.copy(l.grip).addScaledVector(l.grip.clone().sub(l.elbow).normalize(),.1);return;}
+      ball.position.copy(q.bar);
+    });
   }
   for(const [type,...a] of props(r)){
     if(type==="blocks")for(const s of sides)box(frame,pad,s*.717,.14,.12,.3,.28,.42,.02);
@@ -575,6 +580,22 @@ function keyedGear(frame,moving,updates,r,p){
       for(const z of [z0+.12,z1-.12]){rod(frame,trim,v(0,top-.08,z),v(0,.06,z),.034);box(frame,rubber,0,.03,z,.4,.06,.09);}
     }
     if(type==="seat"){const [y,z]=a;seat(frame,y,z);}
+    if(type==="rebounder"){
+      // A medicine ball rebounder: an open net of cords in a square frame that leans back,
+      // on two short front feet and two back legs. z is where the middle of the net
+      // stands, y its height, lean its tilt from upright.
+      const [z,y=1.2,lean=.18]=a,c=v(0,y,z),up=v(0,Math.cos(lean),Math.sin(lean)),half=.45;
+      const at=(x,u)=>c.clone().add(v(x,0,0)).addScaledVector(up,u);
+      for(const [a0,b0] of [[[-1,-1],[1,-1]],[[-1,1],[1,1]],[[-1,-1],[-1,1]],[[1,-1],[1,1]]])
+        rod(frame,trim,at(a0[0]*half,a0[1]*half),at(b0[0]*half,b0[1]*half),.02);
+      for(let i=1;i<8;i++){const f=-half+i*2*half/8;rod(frame,chrome,at(f,-half),at(f,half),.004);rod(frame,chrome,at(-half,f),at(half,f),.004);}
+      for(const side of sides){
+        const low=at(side*half,-half),top=at(side*half,half);
+        rod(frame,trim,low,v(low.x,0,low.z),.02);
+        rod(frame,trim,top,v(top.x,0,top.z+.45),.02);
+        box(frame,rubber,side*half,.012,low.z+.25,.06,.024,.62,.005);
+      }
+    }
     if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
     if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}
     if(type==="cone"){const [x,z]=a;mesh(frame,new ConeGeometry(.085,.3,24),accent,x,.15,z);box(frame,accent,x,.01,z,.2,.02,.2,.005);}

@@ -4,6 +4,7 @@
 
 import { KETTLEBELL } from "./kettlebells.js";
 import { KETTLEBELL_FLOWS } from "./kettlebellFlows.js";
+import { MEDICINE_BALL } from "./medicineBall.js";
 import { BENCHES } from "./benches.js";
 import { JUMPS } from "./jumps.js";
 
@@ -190,6 +191,7 @@ export const FAMILIES = {
   dipSquat,
   ...KETTLEBELL,
   ...KETTLEBELL_FLOWS,
+  ...MEDICINE_BALL,
   ...BENCHES,
   ...JUMPS,
 };
