@@ -37,6 +37,15 @@ with sync_playwright() as p:
     tap("Delete")
     tap("Close")
     post.locator(".post-main").click()
+    tap("Play recap")
+    for name, target in [("complete", "Your numbers"), ("numbers","Your grade"), ("grade-slide","For next time"), ("improve","View workout")]:
+        page.wait_for_timeout(950)
+        shot(name)
+        if name == "improve":
+            tip = page.locator(".story-tip").first
+            tip.locator("summary").click()
+            expect(tip.locator("p")).to_be_visible()
+        tap(target)
     page.locator(".read-grade").scroll_into_view_if_needed()
     shot("grade")
     tap("Read more Grade & next targets →")

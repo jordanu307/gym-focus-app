@@ -155,7 +155,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .sheet-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-end; justify-content: center; animation: fade .16s ease-out; }
 .sheet { width: min(480px, 100%); max-height: 88vh; display: flex; flex-direction: column; background: var(--panel); border-radius: 26px 26px 0 0; border: 1px solid var(--line); border-bottom: 0; padding: 8px var(--pad) calc(18px + var(--safe-b)); outline: none; animation: rise .2s cubic-bezier(.2, .8, .2, 1); }
 .sheet.tall { height: 88vh; }
-.grabber { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line-2); margin: 2px auto 10px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .sheet-head h2 { font: 800 20px/1.2 var(--font); }
 .sheet-body { flex: 1; overflow-y: auto; min-height: 0; }

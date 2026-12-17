@@ -1,4 +1,4 @@
-// The animated figure plus a few plain-language cues for the movement.
+// Video access plus a few plain-language cues for the movement.
 import { filmFor } from "../data/films.js";
 import { Targets } from "./Targets.jsx";
 import FormDemo from "./FormDemo.jsx";
@@ -112,14 +112,31 @@ const filmCues = {
   204: ["Rest the bar on the front of your shoulders.", "Keep your elbows high as you squat.", "Drive up through both feet."],
   209: ["Step forward with the weights at your sides.", "Lower with your front foot planted.", "Stand and step through with the other leg."],
   210: ["Balance the bar across your upper back.", "Step forward and lower under control.", "Stand and step through with the other leg."],
-  220: ["Plant both feet on the platform.", "Lower only as far as your hips stay against the pad.", "Press smoothly without snapping your knees straight."],
+  ym20: CUES.pushdown,
+  ym23: ["Plant both feet on the platform.", "Lower only as far as your hips stay against the pad.", "Press smoothly without snapping your knees straight."],
   ym4: ["Keep your palms facing each other.", "Curl without swinging your upper arms.", "Lower slowly."],
   242: ["Hold the bar in front of your thighs.", "Lift your shoulders straight up.", "Pause and lower slowly."],
   243: ["Set the assistance before stepping onto the machine.", "Pull your elbows down toward your sides.", "Lower slowly with the support."],
 };
 
 export function cuesFor(e) {
-  return filmCues[filmFor(e)?.id] || CUES[patternFor(e)] || CUES.hold;
+  const film = filmFor(e);
+  if (film) return filmCues[film.id] || CUES[patternFor(e)] || [];
+  // An inferred pattern can put someone on the floor for a standing exercise.
+  // Only show cues we can match to the setup.
+  if (e.custom) return [];
+  const specific = {
+    "fx-butt_lift_bridge": CUES.floorbridge,
+    "tbar-row": filmCues[100],
+    "chin-up": ["Use an underhand grip.", "Pull your elbows down toward your ribs.", "Lower under control."],
+    "preacher-curl": ["Set your upper arms on the pad.", "Curl the handles without lifting your elbows.", "Return slowly."],
+    "cable-crunch": ["Kneel facing the high pulley.", "Keep your hips still as you curl your ribs toward your pelvis.", "Return slowly."],
+    "jump-rope": ["Keep your elbows near your sides.", "Turn the rope with your wrists.", "Use small, quiet hops."],
+    stairs: ["Start at a comfortable speed.", "Stay upright and take steady steps."],
+    "arnold-press": ["Start with palms facing you at shoulder height.", "Rotate your palms forward as you press.", "Reverse the movement slowly."],
+    "russian-twist": ["Sit with your knees bent.", "Rotate your torso gently from side to side."],
+  };
+  return specific[e.id] || (e.id.startsWith("fx-") ? [] : CUES[patternFor(e)] || []);
 }
 
 export function HowToSheet({ e, onClose }) {

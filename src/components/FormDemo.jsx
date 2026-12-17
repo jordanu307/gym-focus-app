@@ -1,3 +1,4 @@
+import { referenceFor } from "../data/references.js";
 import { useRef, useState } from "react";
 import { fullName } from "../data/exercises.js";
 import { filmFor } from "../data/films.js";
@@ -6,7 +7,15 @@ import "./form-demo.css";
 
 export default function FormDemo({ e }) {
   const film = filmFor(e);
-  if (!film) return <p className="muted">No video for this variation yet.</p>;
+  if (!film) {
+    if (e.custom) return null;
+    const link = referenceFor(e);
+    const query = encodeURIComponent(fullName(e) + " exercise proper form");
+    return <a className="video-link" href={link?.url || "https://www.youtube.com/results?search_query=" + query}
+      target="_blank" rel="noopener noreferrer">
+      <span>{link ? "Watch on YouTube" : "Search YouTube"}<small>{link?.channel || "No matched video yet"}</small></span>↗
+    </a>;
+  }
   return <Player key={e.id} name={fullName(e)} id={film.id} />;
 }
 

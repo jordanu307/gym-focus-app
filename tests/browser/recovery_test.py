@@ -12,11 +12,22 @@ def check(page, width, demo):
         return page.get_by_role("button", name=name, exact=True)
 
     page.locator(".weekly-pace").click()
-    button("Suggest a plan").click()
+    button("Workouts").click()
+    for _ in range(7):
+        if button("Fewer workouts").is_enabled():
+            button("Fewer workouts").click()
+    expect(button("Fewer workouts")).to_be_disabled()
+    for _ in range(3):
+        button("More workouts").click()
+    expect(button("Save 4 workouts")).to_be_enabled()
+    page.wait_for_timeout(300)
+    page.screenshot(path=SHOTS / f"week-{width}.png")
+    button("By time").click()
     page.get_by_label("Available days").select_option("3")
     page.get_by_label("Minutes per workout").select_option("30")
     page.get_by_label("Weekly minutes").fill("120")
     expect(page.locator(".plan-result")).to_contain_text("30 min short")
+    page.screenshot(path=SHOTS / f"by-time-{width}.png")
     button("Save 3 workouts · 90 min").click()
     page.reload()
     expect(page.locator(".weekly-pace")).to_contain_text("/ 90 min")

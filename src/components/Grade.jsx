@@ -1,4 +1,6 @@
+import { HowToSheet } from "./HowTo.jsx";
 import { useState } from "react";
+import { Targets } from "./Targets.jsx";
 import { Screen } from "./Sheet.jsx";
 // The workout grade: a ring with the letter, a one-line summary, and (in full) each part, what would
 // raise it the most, and concrete targets for next time.
@@ -46,12 +48,12 @@ export default function Grade({ g, full = false, find, brief = false }) {
       </>}
       {!brief && find && !!g.next?.length && <button className="next-page" onClick={() => setNext(true)}>For next time <span>→</span></button>}
       {next && <Screen title="For next time" className="feedback" onBack={() => setNext(false)}>
-        <p className="muted">Based on the sets you logged. Adjust for comfort and form.</p>
-        <ul className="next-list">{g.next.map((n,i) => <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b><small className="target-reason">{n.why}</small></li>)}</ul>
+        <div className="next-intro"><GradeRing g={g} size={94} /><div><b>{g.next.length}</b> {g.next.length === 1 ? "target" : "targets"}<p>From your logged sets</p></div></div>
+        <TargetList g={g} find={find} expanded />
       </Screen>}
       {more && <Screen className="feedback" title="Workout review" onBack={() => show(false)}>
-        <div className="grade"><GradeRing g={g} /><b>{summaryFor(g.score)}</b></div>
-      <p className="muted">Percentages show each category’s weight. Scores are out of 100.</p>
+        <div className="next-intro"><GradeRing g={g} size={116} /><div><b>{g.score}</b> / 100<p>{summaryFor(g.score)}</p></div></div>
+      <p className="muted">Share of grade · score out of 100</p>
       {g.parts.length > 0 && (
         <ul className="grade-rows">
           {g.parts.map((p) => (
@@ -76,4 +78,20 @@ export default function Grade({ g, full = false, find, brief = false }) {
       </Screen>}
     </div>
   );
+}
+
+
+export function TargetList({ g, find, expanded = false }) {
+  const [demo, setDemo] = useState(null);
+  return <><ul className="target-list">{g.next.map((n,i) => {
+    const e = find(n.exId);
+    return <li key={i}>
+      <span>{fullName(e)}</span><b>{n.text}</b>
+      {n.why && <p>{n.why}</p>}
+      {expanded && <>
+        <Targets e={e} />
+        {!e.custom && <button className="btn panel wide" onClick={() => setDemo(e)}>Check form</button>}
+      </>}
+    </li>;
+  })}</ul>{demo && <HowToSheet e={demo} onClose={() => setDemo(null)} />}</>;
 }

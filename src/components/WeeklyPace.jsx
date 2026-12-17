@@ -3,7 +3,7 @@ import { updateProfile } from "../lib/store.js";
 import { weeklyPace, weeklySchedule } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { IconNext } from "./icons.jsx";
-import Sheet from "./Sheet.jsx";
+import { Screen } from "./Sheet.jsx";
 import "./weekly.css";
 
 const times = n => n + (n === 1 ? " workout" : " workouts");
@@ -42,32 +42,46 @@ export function Plan({ profile, onClose }) {
     haptic("success");
     onClose();
   };
+  const count = byTime ? sessions : goal;
+  const step = delta => { haptic(); setGoal(goal + delta); };
   return (
-    <Sheet title="Weekly plan" onClose={onClose} foot={<button className="btn accent wide" disabled={byTime && !valid} onClick={save}>
+    <Screen className="week-edit" dismiss title="Weekly plan" onBack={onClose} foot={<button className="btn accent wide" disabled={byTime && !valid} onClick={save}>
       {byTime && !valid ? "Enter weekly minutes" : `Save ${times(byTime ? sessions : goal)}${byTime ? " · " + planned + " min" : ""}`}
     </button>}>
       <div className="plan-mode">
-        <button aria-pressed={!byTime} onClick={() => setByTime(false)}>Set a count</button>
-        <button aria-pressed={byTime} onClick={() => setByTime(true)}>Suggest a plan</button>
+        <button aria-pressed={!byTime} onClick={() => setByTime(false)}>Workouts</button>
+        <button aria-pressed={byTime} onClick={() => setByTime(true)} aria-label="By time">By time</button>
       </div>
-      {!byTime ? <>
-        <Choice label="Workouts per week" value={goal} options={days} change={setGoal} />
-        <p className="small muted">Track workouts only. Choose Suggest a plan to add a time goal and see how often to train.</p>
-      </> : <>
+      {byTime && <div className="plan-fields">
         <Choice label="Available days" value={available} options={days} change={setAvailable} />
         <Choice label="Minutes per workout" value={session} options={[10, 15, 20, 30, 45, 60, 75, 90]} change={setSession} />
         <label className="set-row">Weekly minutes
           <input type="number" min="1" max="630" inputMode="numeric" value={minutes}
             onChange={e => setMinutes(e.target.value)} aria-invalid={!valid} />
         </label>
-        {!valid ? <p className="small">Enter 1–630 whole minutes.</p> : <div className="plan-result" aria-live="polite">
-          <b>Try {times(sessions)} a week</b>
-          <p>{planned} minutes across {sessions} {sessions === 1 ? "day" : "days"}, up to {session} minutes each.</p>
-          {shortfall > 0 && <p>Your schedule is {shortfall} min short of {minutes}. Save the smaller goal or change your availability.</p>}
-        </div>}
-      </>}
-      <p className="small muted plan-note">Sunday to Saturday. On track means you’ve kept up with an evenly spaced plan through yesterday. Today still counts. Time includes rest between sets.</p>
-    </Sheet>
+      </div>}
+      <section className="goal-dial" aria-live="polite">
+        <h2>{byTime ? "Suggested week" : "Workouts per week"}</h2>
+        <div className="goal-step">
+          {!byTime && <button onClick={() => step(-1)} disabled={goal <= 1} aria-label="Fewer workouts">−</button>}
+          <strong key={count}>{byTime && !valid ? "–" : count}</strong>
+          {!byTime && <button onClick={() => step(1)} disabled={goal >= 7} aria-label="More workouts">+</button>}
+        </div>
+        {byTime && !valid ? <p>Enter 1–630 whole minutes.</p> : <>
+          <div className="week-sketch" aria-hidden="true">{days.map(d => {
+            const active = Math.round(d*count/7) > Math.round((d-1)*count/7);
+            return <i key={d} className={active ? "train" : ""} />;
+          })}</div>
+          <div className="plan-result">
+            <b>{times(count)}</b> · {byTime ? planned + " min" : (7-count) + " open " + (count === 6 ? "day" : "days")}
+            {byTime && shortfall > 0 && <p>{shortfall} min short of your goal</p>}
+          </div>
+        </>}
+      </section>
+      <details className="pace-help"><summary>How does “on track” work?</summary>
+        We spread your goal across Sunday to Saturday and check progress through yesterday. Rest between sets counts toward time.
+      </details>
+    </Screen>
   );
 }
 
