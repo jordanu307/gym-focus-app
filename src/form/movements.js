@@ -1,3 +1,4 @@
+import {variationPose} from "./variationPose.js";
 // Movement parameters are in metres and radians. +z is the athlete's front.
 // A rep has two clocks: t for a symmetric stroke, c for alternating limbs.
 import { pose, phaseAt, joint, lengths, v, sides } from "./poses.js";
@@ -11,6 +12,7 @@ const arc=a=>v(0,-cos(a),sin(a));
 export const original=["bench","squat","curl","lat","hip"];
 
 export function sample(r,c,female=false) {
+  if(r.variation)return variationPose(r,c,female);
   const t=phaseAt(c);
   if(!r.motion) return pose(r.id,t,female);
   if(KEYED.has(r.motion)) return keyed(r,c,female);

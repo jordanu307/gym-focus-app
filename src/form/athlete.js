@@ -168,7 +168,8 @@ export function athlete(parent,id,female) {
   return p=>{
     g.position.copy(p.hip);
     // The pelvis tilts and leans; the whole athlete turns about the vertical (yaw).
-    g.rotation.set(-p.tilt,0,p.lean||0,"XYZ");
+    if(p.orientation)g.quaternion.copy(p.orientation);
+    else g.rotation.set(-p.tilt,0,p.lean||0,"XYZ");
     if(p.yaw)g.quaternion.premultiply(turnBy.setFromAxisAngle(UP,p.yaw));
     // The chest twists at the waist about the spine (lean back, twist, lean again). The
     // hips follow 40% of the twist, as they do in life, which keeps the waist closed.

@@ -1,3 +1,4 @@
+export {resolveTiming} from "./catalog.js";
 import * as T from "three";
 import { athlete } from "./athlete.js";
 import { apparatus } from "./apparatus.js";
@@ -95,7 +96,12 @@ export function stage(canvas,{shadows=true}={}) {
     const current=model(lift,female);
     for(const item of cache.values()) item.root.visible=item===current;
     const a=yaw*Math.PI/180,b=pitch*Math.PI/180;
-    current.draw(sample(lift,cycle,female),Math.sin(a)*Math.cos(b));
+    // A released tire cannot roll back into the athlete. The pose curve
+    // reaches the landing halfway through its symmetric cycle. Hold that
+    // landing briefly and cut directly to the next setup.
+    const flip=lift.motion==="combat"&&lift.has("flip");
+    const time=flip?Math.min(.5,cycle*.563):cycle;
+    current.draw(sample(lift,time,female),Math.sin(a)*Math.cos(b));
     const key=[lift.id,female,yaw,pitch,zoom,w,h].join("/");
     if(key!==viewKey) {
       viewKey=key;

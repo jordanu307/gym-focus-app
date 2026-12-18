@@ -78,7 +78,7 @@
 .result-count { display:flex; align-items:center; justify-content:space-between; min-height:40px; font-size:14px; color:var(--mute); }
 .result-count button { min-height:40px; font-weight:650; color:var(--accent); }
 .browser .thumb-btn { display:flex; }
-.video-badge { position:absolute; bottom:-2px; right:-3px; border:2px solid white; background:#222433; border-radius:50%; display:grid; place-items:center; width:23px; height:23px; color:white; font-size:14px; }
+.video-badge { position:absolute; bottom:-2px; right:-3px; border:2px solid white; background:#222433; border-radius:50%; display:grid; place-items:center; width:23px; height:23px; color:white; font-size:10px; font-weight:750; }
 .browser .ex-li { gap:10px; }
 .browser .ex-row { min-height:76px; gap:6px; min-width:0; }
 .browser .ex-row-text b { font-size:16px; overflow-wrap:anywhere; }

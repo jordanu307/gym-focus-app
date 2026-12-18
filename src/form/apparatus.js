@@ -1,3 +1,4 @@
+import {variationGear} from "./variationGear.js";
 // Static equipment is built once. Only handles, cables and articulated parts
 // are updated in the rep loop. All endpoints use the athlete's world coordinates.
 import { TorusGeometry, ConeGeometry } from "three";
@@ -91,6 +92,7 @@ export function apparatus(root,r,female=false){
   const frame=group(root),moving=group(root),updates=[];
   frame.name="stationary";
   const p=sample(r,0,female);
+  if(r.variation)return variationGear(frame,moving,r,p,{seat,support,link,bell});
   const base=(z,w=.65)=>box(frame,rubber,0,.035,z,w,.07,.101);
   if(m==="lat"&&!h("single")&&!h("twin")){
     const apply=pulldown(frame,moving,h("vee")?"vee":h("narrow")?"narrow":null);

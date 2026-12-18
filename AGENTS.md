@@ -29,7 +29,7 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 
 - `npm install`: first time only
 - `npm run dev`: run locally. Add `?demo` for sample workouts, sample friends and a fake camera (kept separate from real data). `/dev/patterns.html` shows sample exercise thumbnails by pattern.
-- `npm test`: tests for the workout math and the grade (`tests/`)
+- `npm test`: tests for workout math, grades, the exercise catalog, 3D joint paths and equipment (`tests/`)
 - [Browser tests](tests/browser/README.md): run the Python Playwright scripts against `npm run dev` for accounts, friends and clips, or a fresh build with `npx vite preview` for camera, video and demo checks.
 - `npm run build`: production build into `dist/`
 - `npm run import-exercises`: rebuild `src/data/library.js` from free-exercise-db
@@ -137,16 +137,16 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Exercise demonstrations
 
-- Profile → Exercises and Add exercise have All, 3D, Spotter and YouTube filters. Tapping the thumbnail plays the demo in a sheet. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. Thumb uses shared BodyMap symbols to highlight the target on the same figure throughout the app. Local posters come from the clips. Keep the video available alongside each 3D model. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery uses still position guides for unmatched stretches and a still during filmed holds.
+- Profile → Exercises and Add exercise have All, 3D, Spotter and YouTube filters. Tapping a built-in exercise thumbnail opens a 3D preview. The video filters describe the alternate source. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. Thumb uses shared BodyMap symbols to highlight the target on the same figure throughout the app. Local posters come from the clips. Keep the video available alongside each 3D model. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery uses still position guides for unmatched stretches and a still during filmed holds.
 - Local H.264 clips and thumbnails in public/forms use separate terms. Numeric IDs are Goulart via wger (CC BY-SA 4.0), ym IDs are Your Move (required attribution link, no standalone distribution), d IDs are public domain via DVIDS (keep disclaimer and check individual restrictions). Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Keep these assets local.
-- The 796 built-in exercises each have one source by ID and equipment. 98 use local video and 698 use YouTube. FormDemo mounts the official youtube-nocookie.com player only after a labeled Play tap. Never prefetch, download YouTube clips, add a player script to Spotter or pass workout data, custom names or search terms to the frame. The provider can show ads and links (public/privacy.html). Close by unmounting. IDs and creator names in src/data/references.js were checked with YouTube oEmbed and titles compared against exercise variants. Playback availability, form and duration can vary. Many IDs came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt).
+- The 796 built-in exercises each have one alternate video source by ID and equipment. 98 use local video and 698 use YouTube. FormDemo mounts the official youtube-nocookie.com player only after a labeled Play tap. Never prefetch, download YouTube clips, add a player script to Spotter or pass workout data, custom names or search terms to the frame. The provider can show ads and links (public/privacy.html). Close by unmounting. IDs and creator names in src/data/references.js were checked with YouTube oEmbed and titles compared against exercise variants. Playback availability, form and duration can vary. Many IDs came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt).
 - Run the browser forms test with an H.264-capable browser against a new build. Inspect the review-*.jpg strips and watch the full rep when adding or replacing a clip. Check the visible joints, grip, bench, equipment and cues. Automated decoding cannot confirm form.
 
 ## 3D exercise demos
 
-- In Profile → Exercises, use the 3D filter for the 452 mapped entries. In Add exercise, tap the thumbnail to preview and the name to select. How to also offers a 3D view where available. Keep the separate video option for every built-in exercise. The remaining 344 video-only entries need individual movement and equipment work. Never guess a pose from a name, muscle or unrelated variation.
+- All 796 built-in exercises open in 3D in the library, previews and workout instructions. In Add exercise, tap the thumbnail to preview and the name to select. Keep Video available as a second option, including when WebGL fails. Respect reduced motion. Custom exercises stay available for logging without a generated demo. Never guess a pose from a name, muscle or unrelated variation.
 - Run `npm run dev` and open `/dev/form/` for the five original shortcuts and the full demo selector. Both viewers start from the local model preference. Switching models in the viewer does not change the profile.
-- The original geometry and movement code lives in `src/form/`. Match the stable exercise ID and equipment in `catalog.js`. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
+- The original geometry and movement code lives in `src/form/`. Use `registry.js` for lightweight ID and equipment checks. It combines the original 452 entries, 190 from `keyedCatalog.js` and 154 from `variations.js`. The renderer loads `catalog.js` for detailed timing. Keep Three.js out of the initial bundle. For keyed movements see `sequences.js` and `families.js`. Additional poses use `skeleton.js`, `variationPose.js` and `variationGear.js`. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
 - Run `npm test` for joint paths, floor and bench clearance checks, equipment and fixed frames. See the browser test guide for `studio_test.py`, `rig_review.py` and `rigs_test.py`. Check each new motion against the specific exercise, including both athletes, grip, moving equipment, contacts, timing and side views. Rendering and geometry tests cannot certify technique.
 
 ## Session review
@@ -159,6 +159,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude added 190 exercise animations. ChatGPT integrated them, added the last 154 and made 3D the first view for all 796 exercises, with additional clearance and browser tests.
 
 - ChatGPT brought the 3D viewer into Spotter for 452 exercises and added a library filter, motion tests and a browser review sheet for every mapped entry.
 

@@ -5,6 +5,7 @@ import { EXERCISES } from "../src/data/exercises.js";
 import { referenceFor } from "../src/data/references.js";
 import { filmFor } from "../src/data/films.js";
 import { rigFor } from "../src/form/catalog.js";
+import { variations } from "../src/form/variations.js";
 import { KEYED_RIGS } from "../src/form/keyedCatalog.js";
 import { sample } from "../src/form/movements.js";
 import { apparatus } from "../src/form/apparatus.js";
@@ -16,7 +17,8 @@ function close(a,b,message){
   assert.ok(Math.abs(a-b)<1e-6,message+" "+a+" vs "+b);
 }
 test("Exact IDs, equipment and a video option across the full library",()=>{
-  assert.equal(catalog.length,452+KEYED_RIGS.length);
+  assert.equal(catalog.length,452+KEYED_RIGS.length+variations.size);
+  assert.equal(catalog.length,EXERCISES.length);
   for(const e of EXERCISES){
     assert.ok(filmFor(e)||referenceFor(e),e.id);
     assert.equal(rigFor({...e,custom:true}),undefined);
@@ -84,8 +86,8 @@ test("Every rig renders finite transforms and keeps stationary equipment fixed",
       const initial=new Map();
       root.updateMatrixWorld(true);
       fixed.traverse(o=>initial.set(o,o.matrixWorld.clone()));
-      // These two bodyweight entries are labeled Other in the imported library.
-      if(e.equipment!=="Bodyweight"&&!["fx-bodyweight_walking_lunge","fx-mountain_climbers"].includes(e.id)){
+      // Some bodyweight entries are labeled Other in the imported library.
+      if(e.equipment!=="Bodyweight"&&!(r.motion==="drills"&&r.has("free"))&&!["fx-bodyweight_walking_lunge","fx-mountain_climbers"].includes(e.id)){
         let meshes=0;
         root.traverse(o=>{if(o.isMesh)meshes++;});
         assert.ok(meshes>0,e.id+" missing equipment");

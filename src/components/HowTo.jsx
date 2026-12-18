@@ -139,10 +139,10 @@ export function cuesFor(e) {
   return specific[e.id] || (e.id.startsWith("fx-") ? [] : CUES[patternFor(e)] || []);
 }
 
-export function HowToSheet({ e, onClose, start3D, playRequested = false }) {
+export function HowToSheet({ e, onClose, playRequested = false }) {
   return (
     <Sheet title={fullName(e)} onClose={onClose}>
-      <FormDemo e={e} start3D={start3D} playRequested={playRequested} />
+      <FormDemo e={e} playRequested={playRequested} />
       <p className="ex-tags">
         <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
         {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}

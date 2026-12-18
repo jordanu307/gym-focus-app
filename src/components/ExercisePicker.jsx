@@ -1,4 +1,4 @@
-import { rigFor } from "../form/catalog.js";
+import { hasRig } from "../form/registry.js";
 import { referenceFor } from "../data/references.js";
 import { useMemo, useState } from "react";
 import Sheet, { Screen } from "./Sheet.jsx";
@@ -37,7 +37,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = (e) => {
-    if (videos === "3d" && !rigFor(e)) return false;
+    if (videos === "3d" && !hasRig(e)) return false;
     if (videos === "local" && !filmFor(e)) return false;
     if (videos === "external" && !referenceFor(e)) return false;
     if (muscle !== "all" && (muscle.startsWith("t:") ? e.target !== muscle.slice(2) : e.muscle !== muscle)) return false;
@@ -60,14 +60,14 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
     return (
       <li key={e.id} className={"ex-li" + (on ? " on" : "")}>
         <button className="thumb-btn" onClick={() => { haptic(); setHow(e); }}
-          aria-label={videos === "3d" ? "Preview " + fullName(e) + " in 3D" : `${film || link ? "Play" : "How to do"} ${fullName(e)}${link ? " via YouTube" : ""}`}>
+          aria-label={hasRig(e) ? "Preview " + fullName(e) + " in 3D" : `${film || link ? "Play" : "How to do"} ${fullName(e)}${link ? " via YouTube" : ""}`}>
           <Thumb e={e} size={52} badge={false}/>
-          <span className="video-badge">{film || link ? <IconPlay size={16}/> : <IconInfo size={14}/>}</span>
+          <span className="video-badge">{hasRig(e) ? "3D" : film || link ? <IconPlay size={16}/> : <IconInfo size={14}/>}</span>
         </button>
         <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); if (mode === "browse" && videos === "3d") setHow(e); else onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
-            <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}{videos === "all" && link && " · YouTube"}</span>
+            <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
           </span>
           {mode === "pick"
             ? <span className={"pick-mark" + (on ? " on" : "")}>{on && <IconCheck size={16} />}</span>
@@ -110,7 +110,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
       ))}
       {!list.length && <p className="muted small pad">No matches. Clear filters or tap Create.</p>}
 
-      {how && <HowToSheet e={how} start3D={videos === "3d"} playRequested={videos !== "3d"} onClose={() => setHow(null)} />}
+      {how && <HowToSheet e={how} playRequested={!hasRig(how)} onClose={() => setHow(null)} />}
       {filter && (
         <Sheet title={filter === "muscle" ? "Muscle" : "Equipment"} onClose={() => setFilter(null)} tall={filter === "muscle"}>
           <ul className="menu">
