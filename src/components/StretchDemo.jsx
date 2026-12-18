@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from "react";
+import Form3D from "./Form3D.jsx";
+import { stretchRig } from "../data/stretchRigs.js";
 import { Player } from "./FormDemo.jsx";
 import { stretchFilms } from "../data/films.js";
 import { Arm, Leg, Athlete } from "./Motion.jsx";
@@ -30,11 +33,30 @@ function StretchPose({ id, t }) {
 export default function StretchDemo({ id, side, holding }) {
   const clip = stretchFilms[id];
   const name = library[id].name;
-  if (clip) return <div className="stretch-demo filmed">
-    {holding ? <img src={`./forms/stretch/${clip}.jpg`} alt={name} />
-      : <Player key={clip} name={name} id={clip} stretch />}
-    {side && !library[id].both && <small>Follow the side shown on your timer.</small>}
+  const ref = useRef(null);
+  const [near,setNear] = useState(!!side);
+  const [video,setVideo] = useState(false);
+  // A long routine can have 13 previews. Only keep WebGL contexts near the screen.
+  useEffect(() => {
+    if (side) return;
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {rootMargin:"160px"});
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [side]);
+  const rig = stretchRig(id,side);
+  const fallback = <Guide id={id} side={side} />;
+  return <div className="stretch-demo filmed" ref={ref}>
+    {clip && !holding && <div className="demo-choice" role="group" aria-label={name}>
+      <button aria-pressed={!video} onClick={()=>setVideo(false)}>3D view</button>
+      <button aria-pressed={video} onClick={()=>setVideo(true)}>Video</button>
+    </div>}
+    {!near ? <div className="stretch-placeholder"/> : video && !holding ?
+      <Player key={clip} name={name} id={clip} stretch /> :
+      <Form3D key={rig.id} rig={rig} holding={holding} fallback={fallback} />}
   </div>;
+}
+
+function Guide({id,side}) {
   const mirror = (side === "Right") !== ["shoulders","triceps","biceps","sides","chairsides","crescent","shift"].includes(id);
   return <div className="stretch-demo">
     <svg className="motion" viewBox="0 -24 220 198" role="img" aria-label={library[id].name}>

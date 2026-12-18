@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
+import { workoutPace, fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
@@ -132,10 +132,12 @@ export default function Home({ nav, onStart, onOpenActive }) {
 function PostMetrics({ w, unit }) {
   const { seconds, miles } = timedTotals(w);
   const onlyTime = timedOnly(w);
+  const pace = workoutPace(w);
   const volume = workoutVolume(w, unit);
   return <>
     <div><dt>{onlyTime ? "Timed sets" : "Time"}</dt><dd>{onlyTime ? fmtClock(seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
     {miles != null && <div><dt>Miles</dt><dd>{fmtMiles(miles)}</dd></div>}
+    {pace && <div><dt>Avg pace</dt><dd>{pace}/mi</dd></div>}
     {(!seconds || volume > 0) && <div><dt>Volume</dt><dd>{fmtNum(volume)} {unit}</dd></div>}
   </>;
 }

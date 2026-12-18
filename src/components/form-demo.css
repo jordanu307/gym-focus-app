@@ -46,3 +46,6 @@
 .rig-tools button:nth-child(3) { margin-left:auto; }
 .form-rig .film-controls { margin-bottom:6px; }
 .form-rig .film-info { font-size:13px; }
+.stretch-demo .rig-stage canvas { height:clamp(218px,32dvh,334px); }
+.stretch-placeholder { height:calc(clamp(218px,32dvh,334px) + 156px); }
+.rec-hold .rig-stage canvas { height:clamp(164px,23dvh,280px); }

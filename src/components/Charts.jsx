@@ -83,7 +83,7 @@ export function WeekBars({ values, axis = (v) => v }) {
 }
 
 // Line over sessions, oldest to newest. points: [{ at, value }]
-export function ProgressLine({ points, format = (v) => v }) {
+export function ProgressLine({ points, format = (v) => v, lowerIsBetter = false }) {
   if (points.length < 2) return <p className="muted small chart-empty">Log this exercise a couple more times to see a chart.</p>;
   const W = 330, H = 150, pad = 10;
   const vs = points.map((p) => p.value);
@@ -91,7 +91,10 @@ export function ProgressLine({ points, format = (v) => v }) {
   const x = (i) => pad + (i * (W - pad * 2)) / (points.length - 1);
   const y = (v) => pad + (1 - (v - lo) / span) * (H - pad * 2 - 10);
   const d = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
-  const best = points.reduce((b, p) => (p.value > b.value ? p : b), points[0]);
+  const best = points.reduce((b, p) => {
+    const better = lowerIsBetter ? p.value < b.value : p.value > b.value;
+    return better ? p : b;
+  }, points[0]);
   const bi = points.indexOf(best);
   return (
     <figure className="chart-fig">

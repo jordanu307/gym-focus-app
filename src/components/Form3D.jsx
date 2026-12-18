@@ -3,7 +3,7 @@ import { useStore } from "../lib/store.js";
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
-export default function Form3D({ rig:initialRig, onVideo }) {
+export default function Form3D({ rig:initialRig, onVideo, holding=false, fallback }) {
   const [rig,setRig]=useState(initialRig);
   const preferred=useStore(s=>s.profile.coach?.metrics?.gender==="female");
   const [female,setFemale]=useState(preferred);
@@ -11,13 +11,14 @@ export default function Form3D({ rig:initialRig, onVideo }) {
   const [slow,setSlow]=useState(false);
   const [status,setStatus]=useState("loading");
   const canvas=useRef(null), slider=useRef(null);
-  const view=useRef({yaw:rig.angle,pitch:rig.pitch,zoom:1,cycle:.25,dirty:true});
+  const stretch=rig.motion==="stretch";
+  const view=useRef({yaw:rig.angle,pitch:rig.pitch,zoom:1,cycle:stretch?(playing?.04:.5):.25,dirty:true});
   const drag=useRef(null);
   const id=rig.id;
   function change(fields){
     Object.assign(view.current,fields,{dirty:true});
   }
-  useEffect(()=>{change({playing,slow,female});},[playing,slow,female]);
+  useEffect(()=>{change({playing:playing&&!holding,slow,female,...(holding?{cycle:.5}:{})});},[playing,slow,female,holding]);
 
   useEffect(()=>{
     let active=initialRig;
@@ -34,7 +35,7 @@ export default function Form3D({ rig:initialRig, onVideo }) {
         try{
           render(active,v.female,v.cycle,v.yaw,v.pitch,v.zoom,w,h);
         }catch{fail();return;}
-        slider.current.value=Math.round(v.cycle*1000);
+        if(slider.current)slider.current.value=Math.round(v.cycle*1000);
         v.dirty=false;
       }
       last=now;
@@ -62,6 +63,7 @@ export default function Form3D({ rig:initialRig, onVideo }) {
   useEffect(()=>{
     if(status==="error")view.current.playing=false;
   },[status]);
+  if(status==="error"&&fallback)return fallback;
   if(status==="error")return <div className="form-demo">
     <p>3D isn’t available on this device.</p>
     <button className="filter-btn" onClick={onVideo}>Show video</button>
@@ -94,9 +96,10 @@ export default function Form3D({ rig:initialRig, onVideo }) {
         <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset</button>
       </div>
     </div>
+    {!holding&&<>
     <div className="film-controls">
-      <button onClick={()=>setPlaying(!playing)}>{playing?"Pause":"Play"}</button>
-      <input ref={slider} type="range" min="0" max="1000" defaultValue="250" aria-label="Rep position"
+      <button aria-label={stretch?(playing?"Pause demo":"Play demo"):undefined} onClick={()=>setPlaying(!playing)}>{playing?"Pause":"Play"}</button>
+      <input ref={slider} type="range" min="0" max="1000" defaultValue="250" aria-label={stretch?"Stretch position":"Rep position"}
         onChange={e=>{setPlaying(false);change({cycle:e.target.valueAsNumber/1000,playing:false});}}/>
       <button aria-pressed={slow} onClick={()=>setSlow(!slow)}>½× Slow</button>
     </div>
@@ -107,5 +110,6 @@ export default function Form3D({ rig:initialRig, onVideo }) {
         <button aria-pressed={female} onClick={()=>setFemale(true)}>Female</button>
       </div>
     </div>
+    </>}
   </div>;
 }

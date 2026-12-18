@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import TimedTotals from "../components/TimedTotals.jsx";
-import { timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtNum, fmtWeight } from "../lib/stats.js";
+import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtNum, fmtWeight } from "../lib/stats.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -450,6 +450,7 @@ function TimedFields({ set, previous, index, change }) {
   // Preserve the typed digits until blur, including "05" and legacy entries
   // such as "90" seconds. Persist the combined value on every keystroke.
   const [draft, setDraft] = useState(null);
+  const pace = milePace(set);
   const parts = timeParts(set.seconds ?? 0);
   const hint = timeParts(set.seconds == null ? previous?.seconds ?? 0 : 0);
   function edit(field, raw) {
@@ -468,7 +469,9 @@ function TimedFields({ set, previous, index, change }) {
         onChange={event => edit(field, event.target.value)} onBlur={() => setDraft(null)} /></td>
     ))}
     <td><DecimalField distance value={set.miles} aria-label={`Set ${index} miles`}
-      placeholder="—" change={miles => change({ miles })} /></td>
+      placeholder="—" change={miles => change({ miles })} />
+      {pace && <small className="interval-pace">{pace}/mi</small>}
+    </td>
   </>;
 }
 

@@ -56,7 +56,7 @@ def check(page, width, demo):
     expect(page.locator(".rec-move")).to_have_count(2)
     expect(page.get_by_role("checkbox")).to_have_count(6)
     button("Preview Goalpost opener").click()
-    expect(page.get_by_role("img", name="Goalpost opener")).to_be_visible()
+    expect(page.locator('canvas[aria-label^="Goalpost opener in 3D"]')).to_be_visible()
     goal = page.get_by_role("checkbox", name="Goalpost opener")
     goal.click()
     expect(button("Start routine · 1:15")).to_be_enabled()

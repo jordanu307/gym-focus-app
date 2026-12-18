@@ -41,6 +41,8 @@ export function curve(t,keys){
 
 export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,legs,arms,...extras}){
   const orientation=new Quaternion().setFromEuler(new Euler(-tilt,twist,roll,"ZXY"));
+  // Raise the upper trunk over the supporting arm when lying on one side.
+  if(extras.sideLying)orientation.premultiply(new Quaternion().setFromAxisAngle(v(1),-.119));
   const up=v(0,1).applyQuaternion(orientation),front=v(0,0,1).applyQuaternion(orientation);
   const side=v(1).applyQuaternion(orientation);
   const local=(y,z=0,x=0)=>along(along(along(hip,up,y),front,z),side,x);
@@ -48,7 +50,7 @@ export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,
   const width=female?.181:.206;
   const info={hip,tilt,up,front,side,local,orientation,head,shoulder,width,c,t:phaseAt(c),...extras};
   const limbs=sides.map(s=>{
-    const socket=at(hip,s*(female?.107:.096));
+    const socket=along(hip,extras.sideLying?side:v(1),s*(female?.107:.096));
     const lower=legs?.(s,socket,info)||leg(plant(s*.151,.041));
     const {shoe=0}=lower;
     let {ankle}=lower,knee;

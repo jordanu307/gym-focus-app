@@ -34,16 +34,16 @@ const pins = {
 };
 
 // Reuse the very same anatomy for recovery, targets and the exercise list.
-function Figure({ rear, state, compact, toggle }) {
-  const regions = rear ? back : front;
+export function Figure({ rear, state, compact, toggle, detail }) {
+  const regions = detail || (rear ? back : front);
   return <>
     <path className="map-base" d="M162 26 Q161 6 180 6 Q199 6 198 26 L195 39 Q189 53 180 53 Q171 53 165 39 Z" />
     {[false, true].map(mirror => (
       <g key={String(mirror)} transform={mirror ? "translate(360 0) scale(-1 1)" : undefined}>
         <path className="map-base" d="M180 48 L169 42 L166 58 L144 65 Q121 65 119 98 L114 140 Q103 150 101 174 L94 194 L85 205 L85 216 L91 207 L87 225 Q95 234 103 219 L108 200 L127 150 L141 109 L150 145 L149 171 Q135 201 142 241 L148 281 Q137 314 142 337 L148 364 L146 376 L137 387 Q134 396 158 392 L162 378 L161 358 L170 318 L169 286 L177 231 L180 204 Z" />
-        {!rear && [111,128,145].map(y => <rect className={compact ? "map-region " + state("sides") : "map-detail"} key={y} x="161" y={y} width="17" height="14" rx="4" />)}
+        {!detail && !rear && [111,128,145].map(y => <rect className={compact ? "map-region " + state("sides") : "map-detail"} key={y} x="161" y={y} width="17" height="14" rx="4" />)}
         {Object.entries(regions).map(([id, d]) => (
-          <path key={id} data-area={compact ? undefined : id} d={d} className={"map-region " + state(id)} onClick={compact ? undefined : () => toggle(id)} />
+          <path key={id} data-area={compact ? undefined : id} data-muscle={detail ? id : undefined} d={detail ? d[1] : d} className={"map-region " + state(id)} onClick={compact ? undefined : () => toggle(id)} />
         ))}
         <path className="map-detail" d="M151 282 Q159 278 167 282 L164 292 Q158 296 153 292 Z" />
       </g>

@@ -88,7 +88,18 @@ function trunk(parent,id,female) {
   form(hips,shorts,[[-.084,.106,.062],[-.041,.149,.109],[.025,.15,.111],[.089,.14,.102],[.117,.131,.095]]);
   form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
   for(const s of sides) oval(hips,id==="hip"?violet:shorts,s*.068,-.004,-.044,.083,.098,.088);
-  return {g,upper,hips,head:head(upper,female)};
+  // Bend the trunk smoothly in local coordinates, keeping the neck and pelvis joined.
+  let rest;
+  function arch(depth){
+    if(!rest)rest=vertices.array.slice();
+    for(let i=0;i<vertices.count;i++){
+      const y=vertices.getY(i);
+      vertices.setZ(i,rest[3*i+2]-depth*Math.sin(Math.PI*y/.634)**2);
+    }
+    vertices.needsUpdate=true;
+    torso.geometry.computeVertexNormals();
+  }
+  return {g,upper,hips,arch,head:head(upper,female)};
 }
 
 function leg(parent,id,s,female) {
@@ -118,7 +129,7 @@ function leg(parent,id,s,female) {
   oval(shoe,shorts,0,.086,.011,.052,.044,.086);
   for(let i=0;i<4;i++) rod(shoe,sole,v(-.031,.123-i*.006,.035+i*.018),v(.031,.123-i*.006,.04+i*.018),.0038);
   for(const side of sides) rod(shoe,violet,v(side*.053,.053,-.02),v(side*.055,.084,.065),.006);
-  return ({socket,knee,ankle,shoe:pitch=0,yaw=0,roll=0})=>{
+  return ({socket,knee,ankle,shoe:pitch=0,yaw=0,roll=0,lying})=>{
     // yaw turns the whole athlete about the vertical (keyed motions that turn around).
     const up=v(0,1,0),forward=v(s*.15,0,1).applyAxisAngle(up,yaw);
     // Keep the thigh facing forward even in deep flexion.
@@ -126,7 +137,7 @@ function leg(parent,id,s,female) {
     orient(lower,ankle,knee,forward);
     anklePivot.position.copy(ankle);
     // roll tips the shoe onto its side, for a body lying on its side.
-    anklePivot.rotation.set(pitch,yaw,roll,"YXZ");
+    anklePivot.rotation.set(pitch,yaw,roll,lying?"ZXY":"YXZ");
   };
 }
 
@@ -149,12 +160,24 @@ function arm(parent,id,s,female) {
     oval(hand,porcelain,x,.027,.003,.011,.013,.024);
   }
   oval(hand,porcelain,-s*.036,0,.02,.016,.034,.017).rotation.z=-s*.55;
+  let open;
   return limb=>{
     const {elbow,grip,shoulder,axis}=limb;
     const upperY=shoulder.clone().sub(elbow).normalize();
     const bend=grip.clone().sub(elbow).normalize();
     orient(upper,elbow,shoulder,id==="curl"?v(.09*s,0,1):bend);
     orient(lower,grip,elbow,upperY);
+    if(limb.fingers){
+      if(!open){
+        hand.visible=false;
+        open=group(parent);
+        oval(open,porcelain,0,.009,0,.045,.064,.024);
+        for(let i=0;i<4;i++)oval(open,light,(i-1.5)*.019,.073,0,.01,[.04,.049,.047,.037][i],.012);
+        oval(open,porcelain,-s*.042,.02,.006,.014,.043,.017).rotation.z=s*.42;
+      }
+      orient(open,grip,grip.clone().add(limb.fingers),limb.palm);
+      return;
+    }
     const normal=axis.clone().cross(bend).normalize();
     orient(hand,grip,grip.clone().add(normal.clone().cross(axis)),normal);
   };
@@ -162,10 +185,11 @@ function arm(parent,id,s,female) {
 
 const UP=v(0,1,0),FRONT=v(0,0,1),turnBy=new Quaternion(),twist=new Quaternion(),tip=new Quaternion();
 export function athlete(parent,id,female) {
-  const {g,upper,hips,head}=trunk(parent,id,female);
+  const {g,upper,hips,head,arch}=trunk(parent,id,female);
   const legs=sides.map(s=>leg(parent,id,s,female));
   const arms=sides.map(s=>arm(parent,id,s,female));
   return p=>{
+    if(p.arch!=null)arch(p.arch);
     g.position.copy(p.hip);
     // The pelvis tilts and leans; the whole athlete turns about the vertical (yaw).
     if(p.orientation)g.quaternion.copy(p.orientation);
@@ -177,6 +201,7 @@ export function athlete(parent,id,female) {
     upper.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,turn)).multiply(tip.setFromAxisAngle(FRONT,lean));
     hips.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,turn*.4)).multiply(tip.setFromAxisAngle(FRONT,lean));
     head.rotation.x=-p.head;
+    head.rotation.z=p.headRoll||0;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);
       arms[i](limb);
