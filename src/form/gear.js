@@ -4,6 +4,7 @@ import { v, sides, benchTop, outlet, pivot } from "./poses.js";
 
 const rubber=material(0x222534), pad=material(0x393c52), trim=material(0x555a72);
 const chrome=material(0xb2bacc,.26,.57), iron=material(0x838ba4,.38,.35), accent=material(0x7256ff);
+const X=v(1,0,0);
 
 function shaft(g,mat,x,y,z,length,r) {
   return rod(g,mat,v(x-length/2,y,z),v(x+length/2,y,z),r);
@@ -74,6 +75,9 @@ function barbell(g,id) {
   }
   return (p,side)=>{
     bar.position.copy(p.bar);
+    // Keyed moves: the bar lies along the line between the hands (tilting in a side bend,
+    // turning lengthwise when held front and back), or along one hand's grip if only one holds it.
+    if(p.keyed){const [l,r]=p.limbs,d=r.grip.clone().sub(l.grip);bar.quaternion.setFromUnitVectors(X,d.length()<.12?r.axis.clone().normalize():d.normalize());}
     for(const {s,disc,faces} of plates) {
       const fade=T.MathUtils.smoothstep(side*s,.72,.91);
       faces.visible=fade===0;

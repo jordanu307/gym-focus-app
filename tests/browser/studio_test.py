@@ -47,7 +47,7 @@ with sync_playwright() as p:
     page.locator("#speed").click()
     expect(page.locator("#speed")).to_have_attribute("aria-pressed","true")
     selector = page.locator("#library")
-    expect(selector.locator("option")).to_have_count(453)
+    expect(selector.locator("option")).to_have_count(797)
     selector.select_option("chin-up")
     expect(page.locator("#name")).to_have_text("Chin-Up")
     assert "exercise=chin-up" in page.url

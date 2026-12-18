@@ -3,7 +3,8 @@ import { useStore } from "../lib/store.js";
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
-export default function Form3D({ rig, onVideo }) {
+export default function Form3D({ rig:initialRig, onVideo }) {
+  const [rig,setRig]=useState(initialRig);
   const preferred=useStore(s=>s.profile.coach?.metrics?.gender==="female");
   const [female,setFemale]=useState(preferred);
   const [playing,setPlaying]=useState(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -19,6 +20,7 @@ export default function Form3D({ rig, onVideo }) {
   useEffect(()=>{change({playing,slow,female});},[playing,slow,female]);
 
   useEffect(()=>{
+    let active=initialRig;
     let closed=false,render,frame,last=0;
     const el=canvas.current;
     const resize=new ResizeObserver(()=>change({}));
@@ -28,9 +30,9 @@ export default function Form3D({ rig, onVideo }) {
       const v=view.current;
       const w=el.clientWidth,h=el.clientHeight;
       if(w&&h&&(v.dirty||v.playing)){
-        if(v.playing)v.cycle=(v.cycle+Math.min(now-last,80)/(rig.duration*(v.slow?2:1)))%1;
+        if(v.playing)v.cycle=(v.cycle+Math.min(now-last,80)/(active.duration*(v.slow?2:1)))%1;
         try{
-          render(rig,v.female,v.cycle,v.yaw,v.pitch,v.zoom,w,h);
+          render(active,v.female,v.cycle,v.yaw,v.pitch,v.zoom,w,h);
         }catch{fail();return;}
         slider.current.value=Math.round(v.cycle*1000);
         v.dirty=false;
@@ -38,8 +40,11 @@ export default function Form3D({ rig, onVideo }) {
       last=now;
       frame=requestAnimationFrame(tick);
     }
-    import("../form/stage.js").then(({stage})=>{
+    import("../form/stage.js").then(({stage,resolveTiming})=>{
       if(closed)return;
+      active=resolveTiming({...initialRig});
+      setRig(active);
+      change({yaw:active.angle,pitch:active.pitch});
       render=stage(el);
       el.addEventListener("webglcontextlost",fail);
       resize.observe(el);

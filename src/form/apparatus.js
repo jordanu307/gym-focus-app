@@ -1,10 +1,12 @@
+import {variationGear} from "./variationGear.js";
 // Static equipment is built once. Only handles, cables and articulated parts
 // are updated in the rep loop. All endpoints use the athlete's world coordinates.
-import { TorusGeometry } from "three";
+import { TorusGeometry, ConeGeometry } from "three";
 import {group,box,rod,align,oval,mesh} from "./shapes.js";
 import {v,sides,outlet} from "./poses.js";
 import {equipment,shaft,barbell,dumbbell,pulldown,bench,rubber,pad,trim,chrome,iron,accent} from "./gear.js";
 import {sample,original} from "./movements.js";
+import {props} from "./sequences.js";
 
 const at=(p,x,y,z)=>p.clone().add(v(x,y,z));
 function link(root,mat,radius){
@@ -90,6 +92,7 @@ export function apparatus(root,r,female=false){
   const frame=group(root),moving=group(root),updates=[];
   frame.name="stationary";
   const p=sample(r,0,female);
+  if(r.variation)return variationGear(frame,moving,r,p,{seat,support,link,bell});
   const base=(z,w=.65)=>box(frame,rubber,0,.035,z,w,.07,.101);
   if(m==="lat"&&!h("single")&&!h("twin")){
     const apply=pulldown(frame,moving,h("vee")?"vee":h("narrow")?"narrow":null);
@@ -190,14 +193,15 @@ export function apparatus(root,r,female=false){
       updates.push(q=>draw(q.limbs[i]));
     }
   }
-  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"){
+  // Keyed moves that only hold a plate, or use a landmine, draw their own equipment.
+  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"&&!(p.keyed&&(h("plateHold")||h("landmine")||h("cambered")))){
     if(h("smith"))for(const s of sides){
       const z=p.bar.z;
       base(z,1.39);
       rod(frame,chrome,v(s*.592,.06,z),v(s*.592,2,z),.026);
       box(frame,trim,0,2.022,z,1.32,.068,.084);
     }
-    if(gear==="EZ bar"||["skull","biceps","upright","wrist","raise","pullover","extension","preacher"].includes(m)){
+    if(gear==="EZ bar"||["skull","biceps","upright","wrist","raise","pullover","extension","preacher"].includes(m)||p.keyed&&h("light")){
       const bar=group(moving);
       if(gear==="EZ bar"||h("ez")){
         shaft(bar,chrome,0,0,0,.156,.014);
@@ -516,7 +520,171 @@ export function apparatus(root,r,female=false){
     box(frame,trim,0,.375,-.506,.073,.75,.067);
   }
   if(gear==="Machine"||m==="rope") machine(frame,moving,updates,r,p);
+  if(p.keyed)keyedGear(frame,moving,updates,r,p);
   return (q,side)=>{for(const draw of updates)draw(q,side);};
+}
+
+// Equipment for keyed families: kettlebells that hang or rest on the forearm,
+// thrown balls, and fixed props such as blocks and boxes.
+function keyedGear(frame,moving,updates,r,p){
+  const {has:h,gear}=r;
+  if(gear==="Kettlebell"){
+    // "planted": the bell stays on the floor as a prop instead of moving with the hands.
+    const hands=h("planted")?[]:h("pair")?[0,1]:h("one")?[1]:["bar"];
+    for(const i of hands){
+      const hold=group(moving);
+      const update=bell(hold);
+      hold.scale.setScalar(.77);
+      update({bar:v()});
+      updates.push(q=>{
+        // A single bell sits between the hands, or in whichever hand holds it.
+        const h=q.holder??.5, l=i==="bar"?q.limbs[h<.5?0:1]:q.limbs[i];
+        hold.position.copy(i==="bar"?q.limbs[0].grip.clone().lerp(q.limbs[1].grip,h):l.grip);
+        // 0: hangs from the hand along the forearm; 1: rests on the back of the forearm.
+        const along=l.grip.clone().sub(l.elbow).normalize();
+        const out=v(l.s*.45,0,0).addScaledVector(along,-.7);
+        const dir=along.lerp(out.normalize(),l.kb||0).normalize();
+        // Open palm: the ball sits in the hand and the handle points up.
+        if(l.palm>0){dir.lerp(v(0,-1,0),l.palm).normalize();hold.position.addScaledVector(v(0,1,0),.133*l.palm);}
+        if(l.palm<0)dir.lerp(v(0,-1,0),-l.palm).normalize();
+        hold.quaternion.setFromUnitVectors(v(0,-1,0),dir);
+      });
+    }
+  }
+  if(h("cambered")){
+    // A cambered bar: the middle drops 18 cm below the hands so it can pass under a bench pad.
+    const bar=group(moving),D=.18,X=v(1,0,0);
+    shaft(bar,chrome,0,-D,0,.3,.016);
+    for(const s of sides){
+      rod(bar,chrome,v(s*.15,-D,0),v(s*.32,0,0),.016);rod(bar,chrome,v(s*.32,0,0),v(s*.62,0,0),.016);
+      shaft(bar,chrome,s*.86,0,0,.44,.026);shaft(bar,rubber,s*.72,0,0,.07,.2);
+    }
+    updates.push(q=>{
+      bar.position.copy(q.bar);
+      const d=q.limbs[1].grip.clone().sub(q.limbs[0].grip).normalize();
+      // Along the hands, with the drop toward the floor.
+      bar.quaternion.setFromUnitVectors(X,d);
+    });
+  }
+  if(h("plateHold")){
+    // A weight plate held in the hands, facing the way the chest faces: between both
+    // hands, or against the chest in one hand ("one").
+    const disc=group(moving);shaft(disc,rubber,0,0,0,.04,.17);shaft(disc,iron,0,0,0,.045,.03);
+    updates.push(q=>{
+      const c=h("one")?q.limbs[1].grip.clone().addScaledVector(q.front,.03):q.bar.clone();
+      disc.position.copy(c);disc.quaternion.setFromUnitVectors(v(1,0,0),q.front.clone().normalize());
+    });
+  }
+  if(h("slidePlate")){
+    // A weight plate lying flat on the floor, pushed along by a foot (its spot is "ball").
+    const disc=group(moving);shaft(disc,rubber,0,0,0,.045,.225);disc.rotation.z=Math.PI/2;
+    updates.push(q=>{if(q.ball)disc.position.copy(q.ball);});
+  }
+  if(h("towel")){
+    // A towel from the hands to a partner's hand behind, pulled taut.
+    const towel=link(moving,chrome,.022),anchor=v(0,.95,-.8);
+    updates.push(q=>towel(q.bar,anchor));
+  }
+  if(gear==="Medicine ball"||h("ball")&&p.ball!==undefined){
+    const ball=group(moving);
+    oval(ball,rubber,0,0,0,.115,.115,.115);
+    shaft(ball,accent,0,0,0,.232,.012);
+    updates.push(q=>{
+      if(q.ball){ball.position.copy(q.ball);return;}
+      // Held in one hand, the ball sits in the palm, just past the end of the forearm.
+      if(q.keyed&&h("one")){const l=q.limbs[1];ball.position.copy(l.grip).addScaledVector(l.grip.clone().sub(l.elbow).normalize(),.1);return;}
+      ball.position.copy(q.bar);
+    });
+  }
+  for(const [type,...a] of props(r)){
+    if(type==="blocks")for(const s of sides)box(frame,pad,s*.717,.14,.12,.3,.28,.42,.02);
+    if(type==="box"){const [z,y,w=.6,d=.5]=a;box(frame,pad,0,y/2,z,w,y,d,.02);}
+    if(type==="kettlebell"){const [x,z]=a;const g=group(frame,x,.233,z);g.scale.setScalar(.77);bell(g)({bar:v()});}
+    if(type==="pad"){
+      // A pad along the torso, on the chest side (1) or the back side (-1), with posts.
+      const [from,to,side]=a,up=p.up,f=p.front.clone().multiplyScalar(side);
+      const c=p.hip.clone().addScaledVector(up,(from+to)/2).addScaledVector(f,.15);
+      box(frame,pad,0,c.y,c.z,.3,.08,to-from,.02).rotation.x=Math.atan2(-up.y,up.z);
+      // Supports sit under the hips and mid-pad, clear of anything hanging from the shoulders.
+      for(const end of [from+.08,Math.min(to-.1,.26)]){
+        const top=p.hip.clone().addScaledVector(up,end).addScaledVector(f,.19);
+        if(top.y>.06){rod(frame,trim,v(0,top.y,top.z),v(0,.06,top.z),.032);box(frame,rubber,0,.03,top.z,.42,.06,.09);}
+      }
+    }
+    if(type==="flat"){
+      const [z0,z1,top]=a;
+      box(frame,pad,0,top-.04,(z0+z1)/2,.26,.08,z1-z0,.02);
+      for(const z of [z0+.12,z1-.12]){rod(frame,trim,v(0,top-.08,z),v(0,.06,z),.034);box(frame,rubber,0,.03,z,.4,.06,.09);}
+    }
+    if(type==="seat"){const [y,z]=a;seat(frame,y,z);}
+    if(type==="rebounder"){
+      // A medicine ball rebounder: an open net of cords in a square frame that leans back,
+      // on two short front feet and two back legs. z is where the middle of the net
+      // stands, y its height, lean its tilt from upright.
+      const [z,y=1.2,lean=.18]=a,c=v(0,y,z),up=v(0,Math.cos(lean),Math.sin(lean)),half=.45;
+      const at=(x,u)=>c.clone().add(v(x,0,0)).addScaledVector(up,u);
+      for(const [a0,b0] of [[[-1,-1],[1,-1]],[[-1,1],[1,1]],[[-1,-1],[-1,1]],[[1,-1],[1,1]]])
+        rod(frame,trim,at(a0[0]*half,a0[1]*half),at(b0[0]*half,b0[1]*half),.02);
+      for(let i=1;i<8;i++){const f=-half+i*2*half/8;rod(frame,chrome,at(f,-half),at(f,half),.004);rod(frame,chrome,at(-half,f),at(half,f),.004);}
+      for(const side of sides){
+        const low=at(side*half,-half),top=at(side*half,half);
+        rod(frame,trim,low,v(low.x,0,low.z),.02);
+        rod(frame,trim,top,v(top.x,0,top.z+.45),.02);
+        box(frame,rubber,side*half,.012,low.z+.25,.06,.024,.62,.005);
+      }
+    }
+    if(type==="rail"){
+      // A bar across two posts: [z, height, width].
+      const [z,h,w=.9]=a;
+      for(const side of sides){rod(frame,trim,v(side*w/2,0,z),v(side*w/2,h,z),.025);box(frame,rubber,side*w/2,.015,z,.08,.03,.4,.005);}
+      rod(frame,chrome,v(-w/2-.05,h,z),v(w/2+.05,h,z),.016);
+    }
+    if(type==="wall"){const [z,h=2.4,w=1.8]=a;box(frame,trim,0,h/2,z,w,h,.06,.004);}
+    if(type==="pullbar"){
+      // A pull-up bar on two uprights: [z, height, width].
+      const [z,h=2.3,w=1.3]=a;
+      for(const side of sides){rod(frame,trim,v(side*w/2,0,z),v(side*w/2,h+.06,z),.03);box(frame,rubber,side*w/2,.015,z,.1,.03,.9,.005);}
+      rod(frame,chrome,v(-w/2,h,z),v(w/2,h,z),.016);
+    }
+    if(type==="decline"){
+      // A decline bench: the pad's top surface runs from the high end [zTop, yTop] down to
+      // [zLow, yLow]; beyond the high end a knee roll and a lower ankle roller.
+      const [zt,yt,zl,yl,knee=[.55,.86],ankle=[.74,.61]]=a,len=Math.hypot(zt-zl,yt-yl),ang=Math.atan2(yt-yl,zt-zl);
+      const p=box(frame,pad,0,(yt+yl)/2-.04*Math.cos(ang),(zt+zl)/2+.04*Math.sin(ang),.3,.08,len,.02);p.rotation.x=-ang;
+      for(const [z,y] of [[zt-.12,yt-.04-.12*Math.tan(ang)],[zl+.12,yl-.04+.12*Math.tan(ang)]]){rod(frame,trim,v(0,y,z),v(0,.03,z),.03);box(frame,rubber,0,.015,z,.46,.03,.08,.005);}
+      rod(frame,trim,v(0,yt-.04,zt),v(0,knee[1],knee[0]),.025);rod(frame,trim,v(0,knee[1],knee[0]),v(0,ankle[1]-.06,ankle[0]),.025);
+      rod(frame,pad,v(-.17,knee[1],knee[0]),v(.17,knee[1],knee[0]),.05);
+      rod(frame,pad,v(-.17,ankle[1],ankle[0]),v(.17,ankle[1],ankle[0]),.045);
+    }
+    if(type==="chains"){
+      // A rack with two chains hanging to where they hold the bar: [z, x, top, bottom].
+      const [z,x,top,low]=a;
+      for(const side of sides){rod(frame,trim,v(side*(x+.25),0,z),v(side*(x+.25),top,z),.03);rod(frame,iron,v(side*x,top,z),v(side*x,low,z),.009);}
+      rod(frame,trim,v(-x-.25,top,z),v(x+.25,top,z),.03);
+    }
+    if(type==="post"){const [x,z,h]=a;rod(frame,trim,v(x,0,z),v(x,h,z),.03);box(frame,rubber,x,.015,z,.1,.03,.4,.005);}
+    if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
+    if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}
+    if(type==="cone"){const [x,z]=a;mesh(frame,new ConeGeometry(.085,.3,24),accent,x,.15,z);box(frame,accent,x,.01,z,.2,.02,.2,.005);}
+    if(type==="hurdle"){
+      const [x,z,h=.45]=a;
+      for(const side of sides){rod(frame,trim,v(x+side*.4,0,z),v(x+side*.4,h,z),.012);box(frame,rubber,x+side*.4,.015,z,.05,.03,.3,.005);}
+      rod(frame,accent,v(x-.4,h,z),v(x+.4,h,z),.02);
+    }
+    if(type==="benchX"){
+      // A flat bench lying across the athlete's path.
+      const [z,top]=a;
+      box(frame,pad,0,top-.04,z,1.2,.08,.3,.02);
+      for(const side of sides){rod(frame,trim,v(side*.45,top-.08,z),v(side*.45,.06,z),.034);box(frame,rubber,side*.45,.03,z,.09,.06,.4);}
+    }
+    if(type==="incline"){
+      // Free-standing incline pad: top end at (topY, topZ), falling away at angle.
+      const [topY,topZ,angle,len]=a,d=v(0,-Math.sin(angle),Math.cos(angle));
+      const c=v(0,topY,topZ).addScaledVector(d,len/2).add(v(0,-.04*Math.cos(angle),-.04*Math.sin(angle)));
+      box(frame,pad,0,c.y,c.z,.3,.08,len,.02).rotation.x=angle;
+      for(const t of [.15,len-.1]){const q=v(0,topY,topZ).addScaledVector(d,t);rod(frame,trim,v(0,q.y-.08,q.z),v(0,.06,q.z),.032);box(frame,rubber,0,.03,q.z,.42,.06,.09);}
+    }
+  }
 }
 
 function machine(frame,moving,updates,r,p){
