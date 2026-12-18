@@ -27,6 +27,39 @@ export const doneSets = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter(
 export const workoutReps = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter(isWork).reduce((m, s) => m + (s.reps || 0), 0), 0);
 export const workoutMs = (w) => (w.endedAt || Date.now()) - w.startedAt;
 
+// Store one duration in seconds so old logs, rest calculations and records
+// keep working. A duration can be longer than an hour, e.g. 75 min 30 sec.
+export function timeParts(seconds) {
+  return { minutes: Math.floor(seconds / 60), seconds: seconds % 60 };
+}
+
+export function setDuration(minutes, seconds) {
+  return Number(minutes) * 60 + Number(seconds);
+}
+
+export const fmtMiles = miles => Number(miles.toFixed(3)).toString();
+
+// A saved timed workout contains only timed sets, unlike mixed training.
+export const timedOnly = w => w.exercises.length > 0 &&
+  w.exercises.every(ex => ex.sets.length > 0 && ex.sets.every(s => s.seconds > 0));
+
+export function timedSetText(set) {
+  const clock = fmtClock((set.seconds || 0) * 1000);
+  return set.miles > 0 ? clock + " · " + fmtMiles(set.miles) + " mi" : clock;
+}
+
+// Logged intervals include warm-ups. Elapsed session time also includes breaks.
+// A missing distance stays distinct from an explicitly logged zero.
+export function timedTotals(w) {
+  let seconds = 0, miles = null;
+  for (const ex of w.exercises) for (const set of ex.sets) {
+    if (!set.done || !(set.seconds > 0)) continue;
+    seconds += set.seconds;
+    if (Number.isFinite(set.miles) && set.miles >= 0) miles = (miles ?? 0) + set.miles;
+  }
+  return { seconds, miles: miles == null ? null : Math.round(miles * 1000) / 1000 };
+}
+
 // The sets you did for this exercise last time (most recent finished workout that has it).
 export function previousSets(workouts, exId, before = Infinity) {
   const past = workouts.filter((w) => w.startedAt < before).sort((a, b) => b.startedAt - a.startedAt);

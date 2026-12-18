@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
+import { useStore, getState, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
@@ -7,12 +7,13 @@ import { restFor } from "../lib/rest.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { IconCamera, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
+import { IconTimer, IconCamera, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
 
 export default function WorkoutTab({ onOpenActive, onReplace }) {
   const { routines, active, customExercises, profile } = useStore();
   const find = (id) => findExercise(id, customExercises);
   const [editing, setEditing] = useState(null);
+  const [timed, setTimed] = useState(false);
   const [menu, setMenu] = useState(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!active) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [active]);
@@ -32,8 +33,20 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
           <span className="mini-resume">Resume</span>
         </button>
       ) : (
-        <button className="btn wide accent start-session" onClick={() => begin(null)}><IconPlus size={24} /> Start empty workout</button>
+        <>
+          <button className="btn wide accent start-session" onClick={() => begin(null)}><IconPlus size={24} /> Start empty workout</button>
+          <button className="btn wide panel timed-start" onClick={() => { haptic(); setTimed(true); }}>
+            <IconTimer size={21} /> Start timed workout
+          </button>
+        </>
       )}
+
+      {timed && <ExercisePicker title="Timed workout" timedOnly multi={false} onClose={() => setTimed(false)}
+        onPick={([exId]) => {
+          const exercise = findExercise(exId, getState().customExercises);
+          setTimed(false);
+          begin({ name: exercise.name, exercises: [{ exId, sets: [{ type: "normal" }] }] });
+        }} />}
 
       <div className="film-tip">
         <IconCamera size={20} />

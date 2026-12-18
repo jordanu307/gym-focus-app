@@ -80,3 +80,26 @@
 .athlete-shape .map-base { fill:#b4bbd0; }
 .athlete-shape .map-region, .athlete-shape .map-detail { fill:#949eb9; stroke:white; stroke-width:2; }
 .athlete-shape .map-region.chosen { fill:#4839de; stroke:#4839de; stroke-width:5; }
+
+/* Timed intervals share the same set and completion controls as lifts. */
+.timed-start { margin-top:10px; }
+.ex-card .sets.k-time th:nth-child(3):not(:last-child),
+.ex-card .sets.k-time th:nth-child(4) { width:16%; }
+.ex-card .sets.k-time th:nth-child(5) { width:22%; }
+.ex-card .sets.k-time :is(th,td).prev { padding-inline:3px; }
+.ex-card .sets.k-time td.prev small { display:block; margin-top:4px; font-size:12px; }
+.ex-card .sets.k-time input:focus { outline:2px solid var(--accent); outline-offset:-2px; }
+.timed-summary { margin:14px 0; padding:14px 16px; border-radius:16px; background:#f0efff; text-align:left; }
+.timed-summary h3 { margin:0 0 10px; font:700 14px/1.2 var(--font); color:var(--accent); }
+.timed-summary dl { display:grid; grid-template-columns:1fr 1fr 1.12fr; }
+.timed-summary dl div + div { border-left:1px solid #d9d8ee; padding-left:12px; }
+.timed-summary dt { font:600 12px/1.2 var(--font); color:#535670; }
+.timed-summary dd { margin-top:3px; font:740 clamp(19px,5.6vw,26px)/1.1 var(--font); font-variant-numeric:tabular-nums; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.story-stage .timed-summary { margin:0; }
+@media (max-width:380px) {
+  .ex-card .sets.k-time :is(th,td):not(:first-child,:last-child) { padding-inline:2px; }
+  .ex-card .sets.k-time input { font-size:16px; }
+  .ex-card .sets.k-time th.prev { font-size:9px; letter-spacing:0; }
+  .ex-card .sets.k-time td.prev, .ex-card .sets.k-time td.prev small { font-size:11px; }
+  .timed-summary { padding:12px; }
+}

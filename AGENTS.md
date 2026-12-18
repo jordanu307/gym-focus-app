@@ -93,13 +93,15 @@ White surfaces, ink type, indigo actions, coral for the second ring and a red re
 ```
 workout = { id, title, startedAt, endedAt, unit: "lb" | "kg", notes, routineId, plannedSets,
   exercises: [{ key, exId, notes, restSec,
-    sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, done, doneAt }] }],
+    sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, miles?, done, doneAt }] }],
   timelapse: { chunks, frames, bytes, step, video?, type?, seconds?,
     clip?: "ready" | "shared" | null, clipPath?, clipUntil? } | null,
   visibility: "friends" | "private" }
 routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ```
 
+- Workout → Start timed workout opens the timed picker and starts one set. Every time-based exercise, including custom ones and routine entries, uses minutes, seconds and optional decimal miles. Save time as total seconds, as before. Distance is always in miles regardless of lifting units. Leave it blank when unknown and never copy it from a past set.
+- `timedTotals` sums checked intervals including warm-ups. `TimedTotals.jsx` displays logged time and distance separately from elapsed workout time. The session clock, weekly minutes and grade still use the original timestamps. The existing workout JSON carries miles through sync. Run `tests/browser/timed_test.py` on preview.
 - Weights are stored in the unit the workout was logged in; `convert()` handles display in the other unit.
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
 - Previous values come from the most recent earlier workout with that exercise. Empty boxes use them when you tick a set.
@@ -159,6 +161,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- ChatGPT added Start timed workout, minutes, seconds and optional miles for timed sets, plus totals in the workout and recap.
 
 - Claude added 190 exercise animations. ChatGPT integrated them, added the last 154 and made 3D the first view for all 796 exercises, with additional clearance and browser tests.
 

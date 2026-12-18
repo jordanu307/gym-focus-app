@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
+import { fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
@@ -129,6 +129,17 @@ export default function Home({ nav, onStart, onOpenActive }) {
   );
 }
 
+function PostMetrics({ w, unit }) {
+  const { seconds, miles } = timedTotals(w);
+  const onlyTime = timedOnly(w);
+  const volume = workoutVolume(w, unit);
+  return <>
+    <div><dt>{onlyTime ? "Timed sets" : "Time"}</dt><dd>{onlyTime ? fmtClock(seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
+    {miles != null && <div><dt>Miles</dt><dd>{fmtMiles(miles)}</dd></div>}
+    {(!seconds || volume > 0) && <div><dt>Volume</dt><dd>{fmtNum(volume)} {unit}</dd></div>}
+  </>;
+}
+
 function Post({ w, profile, workouts, onOpen, onExercise }) {
   const custom = useStore((s) => s.customExercises);
   const find = (id) => findExercise(id, custom);
@@ -147,8 +158,7 @@ function Post({ w, profile, workouts, onOpen, onExercise }) {
         <h2>{w.title}</h2>
         <dl className="post-stats">
           <div><dt>Grade</dt><dd className="accent-text">{g.letter}</dd></div>
-          <div><dt>Time</dt><dd>{fmtDuration(workoutMs(w))}</dd></div>
-          <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, profile.unit))} {profile.unit}</dd></div>
+          <PostMetrics w={w} unit={profile.unit} />
           {prs > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={17} /> {prs}</dd></div>}
         </dl>
       </button>
@@ -183,8 +193,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
         <h2>{w.title}</h2>
         <dl className="post-stats">
           {w.grade != null && <div><dt>Grade</dt><dd className="accent-text">{letterFor(w.grade)}</dd></div>}
-          <div><dt>Time</dt><dd>{fmtDuration(workoutMs(w))}</dd></div>
-          <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, unit))} {unit}</dd></div>
+          <PostMetrics w={w} unit={unit} />
         </dl>
       </button>
       {w.video && <RemoteClip path={w.video} />}

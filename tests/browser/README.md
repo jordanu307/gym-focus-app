@@ -92,3 +92,7 @@ Use a WebGL 2 browser. If needed, set `CHROME_PATH` as described above.
 
 
 For exercise previews, `forms_test.py` and `session_test.py` check that the athlete appears first and no video or external frame is present. They then choose Video and check playback. YouTube checks use a fake player and require a separate Play tap. The local clip checks use the real files. To inspect a particular movement, open the development studio and choose its name. The URL updates so you can share that exact view with someone running the same branch locally.
+
+### Timed workouts
+
+Run `python tests/browser/timed_test.py` against the production preview. It logs two treadmill intervals, checks seconds rolling into minutes, and verifies distance through undo, reload, recap and exercise history. It also tests a plank without miles, a custom timed exercise and the layout at 320 and 390 pixels.
