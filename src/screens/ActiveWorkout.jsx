@@ -2,7 +2,8 @@ import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtNum, fmtWeight } from "../lib/stats.js";
+import TimedTotals from "../components/TimedTotals.jsx";
+import { timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtNum, fmtWeight } from "../lib/stats.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -83,7 +84,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     const e = find(ex.exId);
     const done = ex.sets.filter((s) => s.done);
     const s = done[done.length - 1];
-    const what = s ? (e.kind === "weight" ? `${fmtWeight(s.weight || 0)} ${a.unit} × ${s.reps}` : e.kind === "reps" ? `${s.reps} reps` : `${s.seconds}s`) : "";
+    const what = s ? (e.kind === "weight" ? `${fmtWeight(s.weight || 0)} ${a.unit} × ${s.reps}` : e.kind === "reps" ? `${s.reps} reps` : timedSetText(s)) : "";
     return { title: fullName(e), detail: `Set ${Math.max(1, done.length)} of ${ex.sets.length}${what ? `, ${what}` : ""}`, clock };
   };
   const tl = useTimelapse({
@@ -135,7 +136,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     if (kind !== "time" && set.reps == null && prev?.reps != null) patch.reps = prev.reps;
     if (kind === "time" && set.seconds == null && prev?.seconds != null) patch.seconds = prev.seconds;
     const reps = patch.reps ?? set.reps, secs = patch.seconds ?? set.seconds;
-    if (kind === "time" ? !secs : !reps) { setToast({ title: "Add reps first", body: kind === "time" ? "Type the seconds for this set." : "Type how many reps you did." }); return; }
+    if (kind === "time" && !(secs > 0)) {
+      setToast({ title: "Add time first", body: "Enter minutes or seconds. Miles are optional." });
+      return;
+    }
+    if (kind !== "time" && !reps) { setToast({ title: "Add reps first", body: "Type how many reps you did." }); return; }
     if (kind === "weight" && (patch.weight ?? set.weight) == null) patch.weight = 0;
     if (set.type !== "warmup" && profile.recordAlerts !== false) {
       const updated = { ...ex, sets: ex.sets.map(s => s.key === set.key ? { ...s, ...patch } : s) };
@@ -175,6 +180,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   });
 
   const volume = workoutVolume(w);
+  const hasTimed = w.exercises.some(ex => find(ex.exId).kind === "time");
+  const justTimed = hasTimed && w.exercises.every(ex => find(ex.exId).kind === "time");
   const sets = doneSets(w);
   const muscles = [...new Set(w.exercises.filter((e) => e.sets.some((x) => x.done)).map((e) => find(e.exId).muscle))];
 
@@ -216,8 +223,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       </header>
 
       <div className="active-stats">
-        <div><span>Duration</span><b className="accent-text"><Clock since={w.startedAt} /></b></div>
-        <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>
+        <div><span>{hasTimed ? "Elapsed" : "Duration"}</span><b className="accent-text"><Clock since={w.startedAt} /></b></div>
+        {justTimed ? <div><span>Logged</span><b>{fmtClock(timedTotals(w).seconds * 1000)}</b></div>
+          : <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>}
         <div><span>Sets</span><b>{sets}</b></div>
         <div className="muscle-dots" aria-label={muscles.length ? `Muscles worked: ${muscles.join(", ")}` : "No sets yet"}>
           {muscles.map((m) => <i key={m} className={"bg-" + m} />)}
@@ -226,6 +234,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
       <div className="active-body">
         <CameraPanel tl={tl} startedAt={w.startedAt} />
+        {hasTimed && <TimedTotals workout={w} live />}
 
         {w.exercises.filter(ex => later.includes(ex.key) && ex.sets.some(s => !s.done)).map(ex =>
           <button className="later-row" key={ex.key} onClick={() => {
@@ -424,16 +433,43 @@ function CameraPanel({ tl, startedAt }) {
   );
 }
 
-// Keep the decimal point while typing a fractional load (e.g. 21.25 kg).
-function WeightField({ value, change, ...props }) {
+// Keep decimal points and trailing zeroes while typing weights or miles.
+function DecimalField({ value, change, distance = false, ...props }) {
   const [draft, setDraft] = useState(null);
   return <input {...props} inputMode="decimal" value={draft ?? value ?? ""}
     onChange={event => {
       const raw = event.target.value.replace(",", ".");
       if (!/^\d*\.?\d*$/.test(raw)) return;
+      if (distance && !/^\d{0,5}\.?\d{0,3}$/.test(raw)) return;
       setDraft(raw);
       change(raw === "" || raw === "." ? null : Number(raw));
     }} onBlur={() => setDraft(null)} />;
+}
+
+function TimedFields({ set, previous, index, change }) {
+  // Preserve the typed digits until blur, including "05" and legacy entries
+  // such as "90" seconds. Persist the combined value on every keystroke.
+  const [draft, setDraft] = useState(null);
+  const parts = timeParts(set.seconds ?? 0);
+  const hint = timeParts(set.seconds == null ? previous?.seconds ?? 0 : 0);
+  function edit(field, raw) {
+    if (!/^\d{0,5}$/.test(raw)) return;
+    const next = { ...(draft ?? parts), [field]: raw };
+    const seconds = setDuration(next.minutes, next.seconds);
+    setDraft(next);
+    change({ seconds: raw === "" && !seconds ? null : seconds,
+      ...(set.done && !seconds ? { done: false, doneAt: null } : {}) });
+  }
+  return <>
+    {["minutes", "seconds"].map(field => (
+      <td key={field}><input inputMode="numeric" aria-label={`Set ${index} ${field}`}
+        value={draft?.[field] ?? (set.seconds == null ? "" : parts[field])}
+        placeholder={String(hint[field])} onFocus={event => event.target.select()}
+        onChange={event => edit(field, event.target.value)} onBlur={() => setDraft(null)} /></td>
+    ))}
+    <td><DecimalField distance value={set.miles} aria-label={`Set ${index} miles`}
+      placeholder="—" change={miles => change({ miles })} /></td>
+  </>;
 }
 
 function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
@@ -454,7 +490,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     if (!p) return "–";
     if (e.kind === "weight") return `${fmtWeight(p.weight || 0)} × ${p.reps}`;
     if (e.kind === "reps") return `× ${p.reps}`;
-    return fmtClock((p.seconds || 0) * 1000);
+    return <>{fmtClock((p.seconds || 0) * 1000)}{p.miles > 0 && <small>{p.miles} mi</small>}</>;
   };
   let n = 0;
   const num = (v) => (v === "" ? null : Number.isFinite(+v) ? +v : null);
@@ -475,10 +511,10 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
       <table className={"sets k-" + e.kind}>
         <thead>
           <tr>
-            <th>Set</th><th className="prev">Previous</th>
+            <th>Set</th><th className="prev">{e.kind === "time" ? "Last" : "Previous"}</th>
             {e.kind === "weight" && <th>{unit}</th>}
             {e.kind !== "time" && <th>Reps</th>}
-            {e.kind === "time" && <th>Secs</th>}
+            {e.kind === "time" && <><th aria-label="Minutes">Min</th><th aria-label="Seconds">Sec</th><th>Miles</th></>}
             <th aria-label="Done"><IconCheck size={15} /></th>
           </tr>
         </thead>
@@ -490,9 +526,9 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
               <tr key={s.key} className={s.done ? "done" : ""}>
                 <td><button className={"set-tag t-" + s.type} onClick={() => onSetMenu(s)} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
                 <td className="prev">{prevText(p)}</td>
-                {e.kind === "weight" && <td><WeightField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} aria-label={`Set ${i + 1} weight`} /></td>}
+                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} aria-label={`Set ${i + 1} weight`} /></td>}
                 {e.kind !== "time" && <td><input inputMode="numeric" value={s.reps ?? ""} placeholder={p?.reps ?? ""} onChange={(x) => onSet(s, { reps: num(x.target.value) })} aria-label={`Set ${i + 1} reps`} /></td>}
-                {e.kind === "time" && <td><input inputMode="numeric" value={s.seconds ?? ""} placeholder={p?.seconds ?? ""} onChange={(x) => onSet(s, { seconds: num(x.target.value) })} aria-label={`Set ${i + 1} seconds`} /></td>}
+                {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} change={patch => onSet(s, patch)} />}
                 <td><button className={"check" + (s.done ? " on" : "")} onClick={() => onToggle(ex, s, p)} aria-label={s.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`} aria-pressed={s.done}><IconCheck size={18} /></button></td>
               </tr>
             );
@@ -564,11 +600,13 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
         <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private"); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
       <dl className="facts">
-        <div><dt>Duration</dt><dd>{fmtDuration(Date.now() - w.startedAt)}</dd></div>
-        <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>
+        <div><dt>Elapsed</dt><dd>{fmtClock(preview.endedAt - w.startedAt)}</dd></div>
+        {timedOnly(preview) ? <div><dt>Exercises</dt><dd>{preview.exercises.length}</dd></div>
+          : <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>}
         <div><dt>Sets</dt><dd>{sets}</dd></div>
         <div><dt>Timelapse</dt><dd>{tlFrames ? "Ready" : "None"}</dd></div>
       </dl>
+      <TimedTotals workout={preview} />
       {user && (
         <button className="set-row share-row" role="switch" aria-checked={share} onClick={() => { haptic(); setShare((x) => !x); }}>
           <span>Share with friends<small>{share ? "Your friends can see this workout." : "Only you can see this workout."}</small></span>

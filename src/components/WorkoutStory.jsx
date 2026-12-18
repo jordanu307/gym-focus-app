@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
+import TimedTotals from "./TimedTotals.jsx";
 import { Screen } from "./Sheet.jsx";
 import { GradeRing, TargetList } from "./Grade.jsx";
 import { MuscleChart } from "./Targets.jsx";
 import { IconTrophyFill, IconArrowLeft, IconNext } from "./icons.jsx";
 import { haptic } from "../lib/haptics.js";
-import { doneSets, fmtDuration, fmtNum, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
+import { timedOnly, timedTotals, fmtClock, doneSets, fmtDuration, fmtNum, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
 
 const tips = {
   progress: "Review your next rep targets.",
@@ -24,7 +25,10 @@ export default function WorkoutStory({ w, g, prs, find, unit, close }) {
     haptic();
     setPage(n);
   };
-  const stats = [
+  const stats = timedOnly(w) ? [
+    [fmtClock(timedTotals(w).seconds * 1000), "Logged"], [fmtClock(workoutMs(w)), "Elapsed"],
+    [doneSets(w), "Sets"], [w.exercises.length, "Exercises"],
+  ] : [
     [fmtDuration(workoutMs(w)), "Time"], [fmtNum(workoutVolume(w, unit)), "Volume · " + unit],
     [doneSets(w), "Sets"], [w.exercises.length, "Exercises"],
   ];
@@ -56,6 +60,7 @@ export default function WorkoutStory({ w, g, prs, find, unit, close }) {
       </>}
       {page === 1 && <>
         <dl className="story-stats">{stats.map(([v,k]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <TimedTotals workout={w} />
         <MuscleChart values={g.muscles}/>
         {g.restAvg != null && <div className="story-record">Average rest<b>{fmtDuration(g.restAvg*1000)}</b></div>}
         {prs.map((r,i) => <div className="story-record" key={i}><IconTrophyFill size={20}/><span>{find(r.exId).name}<small>{PR_LABELS[r.kind]}</small></span><b>{prValue(r,w.unit)}</b></div>)}

@@ -1,3 +1,4 @@
+import TimedTotals from "../components/TimedTotals.jsx";
 import WorkoutStory from "../components/WorkoutStory.jsx";
 import { useState } from "react";
 import Sheet, { Screen } from "../components/Sheet.jsx";
@@ -11,13 +12,13 @@ import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setVisibility } from "../lib/store.js";
 import { deleteTimelapse } from "../lib/frames.js";
-import { doneSets, findPRs, fmtDuration, fmtNum, fmtWeight, fmtClock, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
+import { timedOnly, timedSetText, doneSets, findPRs, fmtDuration, fmtNum, fmtWeight, fmtClock, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
 import { IconDots, IconNext, IconTrophyFill } from "../components/icons.jsx";
 
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 
 export function setText(s, kind, unit) {
-  if (kind === "time") return fmtClock((s.seconds || 0) * 1000);
+  if (kind === "time" || s.seconds > 0) return timedSetText(s);
   if (kind === "reps") return `${s.reps} reps`;
   return `${fmtWeight(s.weight || 0)} ${unit} × ${s.reps}`;
 }
@@ -35,6 +36,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
   const prs = findPRs(w, workouts);
+  const justTimed = timedOnly(w);
   // A friend's grade is the one their own phone worked out (with their full history).
   const computed = gradeWorkout(w, workouts, find, mine ? profile : null);
   const g = !mine && w.grade != null ? { ...computed, score: w.grade, letter: letterFor(w.grade) } : computed;
@@ -61,12 +63,14 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       </div>
       <h1 className="display-lg">{w.title}</h1>
       <dl className="post-stats wide">
-        <div><dt>Time</dt><dd>{fmtDuration(workoutMs(w))}</dd></div>
-        <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, profile.unit))} {profile.unit}</dd></div>
+        <div><dt>{justTimed ? "Elapsed" : "Time"}</dt><dd>{justTimed ? fmtClock(workoutMs(w)) : fmtDuration(workoutMs(w))}</dd></div>
+        {justTimed ? <div><dt>Exercises</dt><dd>{w.exercises.length}</dd></div>
+          : <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(w, profile.unit))} {profile.unit}</dd></div>}
         <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>
         {prs.length > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={18} /> {prs.length}</dd></div>}
       </dl>
 
+      <TimedTotals workout={w} />
       {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
       {!mine && w.video && <RemoteClip path={w.video} className="big" />}
       {mine && w.visibility === "private" && <p className="muted small private-note">Only you can see this workout.</p>}
@@ -93,6 +97,9 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       <div className="detail-ex">
         {w.exercises.map((ex) => {
           const e = find(ex.exId);
+          const timed = e.kind === "time" || ex.sets.some(s => s.seconds > 0);
+          const label = timed ? (ex.sets.some(s => s.miles > 0) ? "Time and distance" : "Time")
+            : e.kind === "weight" ? "Weight and reps" : "Reps";
           let n = 0;
           return (
             <section key={ex.key} className="detail-ex-card">
@@ -103,7 +110,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
                 <IconNext size={18} className="chev" />
               </button>
               {ex.notes && <p className="ex-note-text">{ex.notes}</p>}
-              <div className="set-head"><span>Set</span><span>{e.kind === "weight" ? "Weight and reps" : e.kind === "reps" ? "Reps" : "Time"}</span></div>
+              <div className="set-head"><span>Set</span><span>{label}</span></div>
               <ol className="set-lines">
                 {ex.sets.map((s, i) => {
                   if (s.type !== "warmup") n++;

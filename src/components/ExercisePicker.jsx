@@ -18,7 +18,7 @@ const KINDS = [
 ];
 
 // Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
-function ExerciseBrowser({ picked = [], onRow, mode }) {
+function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
   const { customExercises: custom, workouts } = useStore();
   const [videos, setVideos] = useState("all");
   const [q, setQ] = useState("");
@@ -27,7 +27,10 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
   const [filter, setFilter] = useState(null);    // "muscle" | "equipment"
   const [how, setHow] = useState(null);          // exercise to preview
 
-  const all = useMemo(() => [...custom, ...EXERCISES], [custom]);
+  const all = useMemo(() => {
+    const list = [...custom, ...EXERCISES];
+    return timedOnly ? list.filter(e => e.kind === "time") : list;
+  }, [custom, timedOnly]);
   const recentIds = useMemo(() => {
     const seen = [];
     for (const w of [...workouts].sort((a, b) => b.startedAt - a.startedAt))
@@ -138,7 +141,7 @@ function ExerciseBrowser({ picked = [], onRow, mode }) {
 }
 
 // Pick one or more exercises, or make your own.
-export default function ExercisePicker({ onPick, onClose, multi = true, title = "Add exercise" }) {
+export default function ExercisePicker({ onPick, onClose, multi = true, title = "Add exercise", timedOnly = false }) {
   const [picked, setPicked] = useState([]);
   const [creating, setCreating] = useState(false);
   const toggle = (id) => {
@@ -151,8 +154,8 @@ export default function ExercisePicker({ onPick, onClose, multi = true, title = 
       foot={multi && picked.length > 0 && (
         <button className="btn accent wide" onClick={() => onPick(picked)}>Add {picked.length} exercise{picked.length === 1 ? "" : "s"}</button>
       )}>
-      <ExerciseBrowser mode="pick" picked={picked} onRow={(e) => toggle(e.id)} />
-      {creating && <CustomExercise onDone={(ex) => { setCreating(false); if (ex) toggle(ex.id); }} />}
+      <ExerciseBrowser mode="pick" timedOnly={timedOnly} picked={picked} onRow={(e) => toggle(e.id)} />
+      {creating && <CustomExercise timedOnly={timedOnly} onDone={(ex) => { setCreating(false); if (ex) toggle(ex.id); }} />}
     </Screen>
   );
 }
@@ -169,12 +172,12 @@ export function ExercisesScreen({ onBack, onOpen }) {
   );
 }
 
-export function CustomExercise({ onDone }) {
+export function CustomExercise({ onDone, timedOnly = false }) {
   const [name, setName] = useState("");
-  const [muscle, setMuscle] = useState("chest");
-  const [target, setTarget] = useState("Chest");
-  const [equipment, setEquipment] = useState("Machine");
-  const [kind, setKind] = useState("weight");
+  const [muscle, setMuscle] = useState(timedOnly ? "cardio" : "chest");
+  const [target, setTarget] = useState(timedOnly ? "Cardio" : "Chest");
+  const [equipment, setEquipment] = useState(timedOnly ? "Bodyweight" : "Machine");
+  const [kind, setKind] = useState(timedOnly ? "time" : "weight");
   const targets = MUSCLES.find((m) => m.id === muscle).targets;
   return (
     <Sheet title="Create exercise" onClose={() => onDone(null)} tall
@@ -199,7 +202,7 @@ export function CustomExercise({ onDone }) {
           </select>
         </label>
         <label>What you log
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <select disabled={timedOnly} value={kind} onChange={(e) => setKind(e.target.value)}>
             {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
           </select>
         </label>
