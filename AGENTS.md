@@ -66,7 +66,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 ## Recovery and weekly planning
 
 - The Recovery tab opens `screens/Recovery.jsx`. The front and back paths in `components/BodyMap.jsx` have equivalent text controls. Keep muscle selections in memory only. Use the last 72 hours of saved primary-target work sets to highlight areas and order only the user's picks. This is training history, not an injury or readiness score.
-- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each of 13 areas has three selectable moves. Keep area keys separate from movement IDs so history is counted once. Each hold starts manually. Pose coordinates live in src/data/stretchPoses.js. Respect reduced motion and keep equipment fixed. No account or network is needed.
+- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each of 13 areas has three selectable moves. Keep area keys separate from movement IDs so history is counted once. Each hold starts manually. All 39 stretches open in local 3D via `data/stretchRigs.js` and `form/stretch.js`. Each preview eases into a hold. The timer locks the pose at phase 0.5 on the requested side and still allows rotation. Only mount nearby previews. The static fallback lives in `data/stretchPoses.js`. Respect reduced motion and keep equipment fixed. No account or network is needed.
 - Home → Plan (`components/WeeklyPace.jsx`) shows count and optional time pace for Sunday through Saturday. `weeklyPace` in `src/lib/stats.js` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. Saving updates the local profile's `weekGoal`, optional `weekMinutes`, `availableDays` and `sessionMinutes`. No database migration.
 - Run `python tests/browser/recovery_test.py` against a fresh production preview to check both features.
 
@@ -102,6 +102,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 
 - Workout → Start timed workout opens the timed picker and starts one set. Every time-based exercise, including custom ones and routine entries, uses minutes, seconds and optional decimal miles. Save time as total seconds, as before. Distance is always in miles regardless of lifting units. Leave it blank when unknown and never copy it from a past set.
 - `timedTotals` sums checked intervals including warm-ups. `TimedTotals.jsx` displays logged time and distance separately from elapsed workout time. The session clock, weekly minutes and grade still use the original timestamps. The existing workout JSON carries miles through sync. Run `tests/browser/timed_test.py` on preview.
+- Pace uses only intervals with positive time and miles. For the workout average divide their combined seconds by their combined miles, excluding unchecked intervals. Fastest mile and Mile times on exercise Progress count only completed sets of exactly 1 mile. Chart the fastest per session, with lower times winning. There is no GPS or automatic split detection.
 - Weights are stored in the unit the workout was logged in; `convert()` handles display in the other unit.
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
 - Previous values come from the most recent earlier workout with that exercise. Empty boxes use them when you tick a set.
@@ -139,10 +140,15 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Exercise demonstrations
 
-- Profile → Exercises and Add exercise have All, 3D, Spotter and YouTube filters. Tapping a built-in exercise thumbnail opens a 3D preview. The video filters describe the alternate source. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. Thumb uses shared BodyMap symbols to highlight the target on the same figure throughout the app. Local posters come from the clips. Keep the video available alongside each 3D model. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery uses still position guides for unmatched stretches and a still during filmed holds.
+- Profile → Exercises and Add exercise have All, 3D, Spotter and YouTube filters. Tapping a built-in exercise thumbnail opens a 3D preview. The video filters describe the alternate source. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. Thumb uses shared BodyMap symbols to highlight the target on the same figure throughout the app. Local posters come from the clips. Keep the video available alongside each 3D model. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery keeps the five local stretch films as optional alternatives before a timed hold.
 - Local H.264 clips and thumbnails in public/forms use separate terms. Numeric IDs are Goulart via wger (CC BY-SA 4.0), ym IDs are Your Move (required attribution link, no standalone distribution), d IDs are public domain via DVIDS (keep disclaimer and check individual restrictions). Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Keep these assets local.
 - The 796 built-in exercises each have one alternate video source by ID and equipment. 98 use local video and 698 use YouTube. FormDemo mounts the official youtube-nocookie.com player only after a labeled Play tap. Never prefetch, download YouTube clips, add a player script to Spotter or pass workout data, custom names or search terms to the frame. The provider can show ads and links (public/privacy.html). Close by unmounting. IDs and creator names in src/data/references.js were checked with YouTube oEmbed and titles compared against exercise variants. Playback availability, form and duration can vary. Many IDs came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt).
 - Run the browser forms test with an H.264-capable browser against a new build. Inspect the review-*.jpg strips and watch the full rep when adding or replacing a clip. Check the visible joints, grip, bench, equipment and cues. Automated decoding cannot confirm form.
+
+## Exercise muscle maps
+
+- `components/Targets.jsx` uses original front and back paths in `data/muscleRegions.js`. Tap a highlighted region or its label for a close-up. `data/muscleFocus.js` maps the catalog target and movement variation to approximate main and assisting areas. Custom exercises get only their broad group. Keep these separate from Recovery selections, set counting and grading.
+- The maps illustrate emphasis. Avoid percentages or claims of isolating individual heads. See [curl grips](https://pubmed.ncbi.nlm.nih.gov/36976950/), [overhead triceps extensions](https://pubmed.ncbi.nlm.nih.gov/35819335/), [bench inclinations](https://pubmed.ncbi.nlm.nih.gov/33049982/) and [rows and pulldowns](https://pubmed.ncbi.nlm.nih.gov/15228624/). Verify the maps at small widths with `tests/browser/muscles_test.py`.
 
 ## 3D exercise demos
 
@@ -161,6 +167,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- ChatGPT added per-mile pace and mile history, 39 rotatable Recovery demos and detailed muscle maps with tap-to-zoom labels.
 
 - ChatGPT added Start timed workout, minutes, seconds and optional miles for timed sets, plus totals in the workout and recap.
 

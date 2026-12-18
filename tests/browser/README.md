@@ -95,4 +95,10 @@ For exercise previews, `forms_test.py` and `session_test.py` check that the athl
 
 ### Timed workouts
 
-Run `python tests/browser/timed_test.py` against the production preview. It logs two treadmill intervals, checks seconds rolling into minutes, and verifies distance through undo, reload, recap and exercise history. It also tests a plank without miles, a custom timed exercise and the layout at 320 and 390 pixels.
+Run `python tests/browser/timed_test.py` against the production preview. It logs two treadmill intervals, checks seconds rolling into minutes, and verifies distance, per-mile pace and average pace through undo, reload, recap and exercise history. Two saved one-mile sessions check that the faster time wins on Progress. It also tests a plank without miles, a custom timed exercise and the layout at 320 and 390 pixels.
+
+### Muscle diagrams and Recovery demos
+
+- With the production preview running, use `python tests/browser/muscles_test.py` to check muscle names, switching between front and back close-ups and resetting the view at two phone widths.
+- Run `python tests/browser/recovery_test.py` and `python tests/browser/forms_test.py` on preview for 3D stretch selection, the optional video and the hold timer.
+- With the development server running, use `python tests/browser/rig_review.py --stretches` to render four frames for each of the 39 stretches into `v7/stretch-review-*.jpg`. Check the opening position, transition, hold and opposite side against the instructions. Look closely at hand placement, foot contact and fixed supports. The script checks for empty frames. A human still needs to judge technique.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setDuration, timeParts, timedTotals, timedSetText, workoutMs, records, workoutVolume } from "../src/lib/stats.js";
+import { mileTimes, milePace, workoutPace, setDuration, timeParts, timedTotals, timedSetText, workoutMs, records, workoutVolume } from "../src/lib/stats.js";
 
 test("Minutes and seconds keep old second counts, including long sessions", () => {
   assert.equal(setDuration("12", "05"), 725);
@@ -27,4 +27,26 @@ test("Only completed intervals count, without changing elapsed time, lifting vol
   assert.equal(workoutVolume(w), 500);
   assert.equal(records([w], "run", "lb").longest, 85);
   assert.deepEqual(timedTotals({ exercises: w.exercises.slice(1) }), { seconds: 50, miles: null });
+});
+
+test("Per-mile time rounds to the nearest second and averages by distance", () => {
+  assert.equal(milePace({ seconds: 645, miles: 1.25 }), "8:36");
+  assert.equal(milePace({ seconds: 1799, miles: 3 }), "10:00");
+  assert.equal(milePace({ seconds: 120, miles: 0 }), null);
+  assert.equal(milePace({ seconds: 90 }), null);
+  assert.equal(workoutPace({ exercises: [{ sets: [
+    { done: true, seconds: 645, miles: 1.25 },
+    { done: true, seconds: 330, miles: .75 },
+    { done: true, seconds: 60 },
+    { done: false, seconds: 2000, miles: 1 },
+  ] }] }), "8:08");
+});
+
+test("Mile history only includes the fastest completed one-mile set per session", () => {
+  const mile = seconds => ({ done: true, seconds, miles: 1 });
+  assert.deepEqual(mileTimes([
+    { at: 1, sets: [mile(456), mile(429), { ...mile(62), miles: .25 }] },
+    { at: 2, sets: [{ ...mile(380), done: false }, { ...mile(970), miles: 2 }] },
+    { at: 3, sets: [mile(411)] },
+  ]), [{ at: 1, value: 429 }, { at: 3, value: 411 }]);
 });

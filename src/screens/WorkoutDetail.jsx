@@ -12,13 +12,16 @@ import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setVisibility } from "../lib/store.js";
 import { deleteTimelapse } from "../lib/frames.js";
-import { timedOnly, timedSetText, doneSets, findPRs, fmtDuration, fmtNum, fmtWeight, fmtClock, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
+import { milePace, timedOnly, timedSetText, doneSets, findPRs, fmtDuration, fmtNum, fmtWeight, fmtClock, workoutMs, workoutVolume, PR_LABELS, prValue } from "../lib/stats.js";
 import { IconDots, IconNext, IconTrophyFill } from "../components/icons.jsx";
 
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 
 export function setText(s, kind, unit) {
-  if (kind === "time" || s.seconds > 0) return timedSetText(s);
+  if (kind === "time" || s.seconds > 0) {
+    const pace = milePace(s);
+    return <>{timedSetText(s)}{pace && <small className="interval-pace">{pace}/mi</small>}</>;
+  }
   if (kind === "reps") return `${s.reps} reps`;
   return `${fmtWeight(s.weight || 0)} ${unit} × ${s.reps}`;
 }

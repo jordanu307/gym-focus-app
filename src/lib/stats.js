@@ -43,6 +43,32 @@ export const fmtMiles = miles => Number(miles.toFixed(3)).toString();
 export const timedOnly = w => w.exercises.length > 0 &&
   w.exercises.every(ex => ex.sets.length > 0 && ex.sets.every(s => s.seconds > 0));
 
+// A mile pace is meaningful only when the same interval has time and distance.
+export function milePace({ seconds, miles }) {
+  if (!Number.isFinite(seconds) || !Number.isFinite(miles) || miles <= 0 || seconds <= 0) return null;
+  const pace = Math.round(seconds / miles);
+  return pace > 0 ? fmtClock(pace * 1000) : null;
+}
+
+// A short sprint extrapolated to a mile isn't a recorded mile. Chart the
+// fastest actual one-mile interval in each session, in exerciseHistory order.
+export function mileTimes(history) {
+  return history.flatMap(({ at, sets }) => {
+    const seconds = sets.filter(s => s.done && s.miles === 1 && s.seconds > 0).map(s => s.seconds);
+    return seconds.length ? [{ at, value: Math.min(...seconds) }] : [];
+  });
+}
+
+export function workoutPace(w) {
+  let seconds = 0, miles = 0;
+  for (const ex of w.exercises) for (const set of ex.sets) {
+    if (!set.done || !(set.seconds > 0 && set.miles > 0)) continue;
+    seconds += set.seconds;
+    miles += set.miles;
+  }
+  return milePace({ seconds, miles: Math.round(miles * 1000) / 1000 });
+}
+
 export function timedSetText(set) {
   const clock = fmtClock((set.seconds || 0) * 1000);
   return set.miles > 0 ? clock + " · " + fmtMiles(set.miles) + " mi" : clock;

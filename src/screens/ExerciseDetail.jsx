@@ -7,7 +7,7 @@ import { cuesFor } from "../components/HowTo.jsx";
 import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName, muscleName } from "../data/exercises.js";
-import { exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
+import { mileTimes, exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
 import { setText } from "./WorkoutDetail.jsx";
 
 const CHARTS = {
@@ -27,6 +27,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   const u = profile.unit;
   const r = records(workouts, id, u);
   const hist = exerciseHistory(workouts, id, u);
+  const miles = e.kind === "time" ? mileTimes(hist) : [];
   const charts = CHARTS[e.kind];
   const [view, setView] = useState("How to");
   const [metric, setMetric] = useState(charts[0]?.id);
@@ -65,9 +66,14 @@ export default function ExerciseDetail({ id, onBack, nav }) {
             </>}
             {e.kind !== "time" && <div><dt>Most reps</dt><dd>{r.mostReps}</dd></div>}
             {e.kind === "time" && <div><dt>Longest</dt><dd>{fmtClock(r.longest * 1000)}</dd></div>}
+            {miles.length > 0 && <div><dt>Fastest mile</dt><dd>{fmtClock(Math.min(...miles.map(p => p.value)) * 1000)}</dd></div>}
             <div><dt>Workouts</dt><dd>{r.sessions}</dd></div>
           </dl>
 
+          {miles.length > 1 && <div className="card">
+            <h2 className="card-title">Mile times</h2>
+            <ProgressLine points={miles} lowerIsBetter format={seconds => fmtClock(seconds * 1000)} />
+          </div>}
           {charts.length > 0 && (
             <div className="card">
               {charts.length > 1 && (

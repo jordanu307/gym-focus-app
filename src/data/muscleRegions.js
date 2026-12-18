@@ -1,0 +1,43 @@
+// Original schematic surface regions, mirrored by Figure. Names describe
+// the visible area, including muscles that sit underneath that surface.
+export const frontRegions = {
+  neckFront:["Front of neck","M169 49L177 54L175 72L166 59Z"],
+  anterior:["Front delts","M146 65Q132 67 127 92L141 86Z"],
+  lateral:["Side delts","M142 65Q121 66 120 96L127 92Q131 72 142 65Z"],
+  upperPec:["Upper chest","M147 67L179 76V88Q162 79 141 89Z"],
+  pec:["Mid and lower chest","M141 89Q162 79 179 88V103Q158 113 143 100Z"],
+  biLong:["Biceps · long head","M121 96L131 91Q130 117 120 134Q116 127 121 96Z"],
+  biShort:["Biceps · short head","M131 91L140 88Q141 116 122 137Q130 115 131 91Z"],
+  brachialis:["Brachialis","M138 111L128 144L121 139Q134 123 138 111Z"],
+  radial:["Brachioradialis","M115 133Q103 147 102 174L98 192L111 166L121 140Z"],
+  flexors:["Wrist and finger flexors","M122 141L127 148L107 198L99 194Q112 169 122 141Z"],
+  abs:["Rectus abdominis",[108,125,142,159].map((y,i)=>`M${160+i} ${y}h18v15h-${18-i}Z`).join("")],
+  oblique:["Obliques","M145 104L159 110L164 174L150 164Q154 143 145 104Z"],
+  hipFlex:["Hip flexors","M151 166L177 180L176 198L150 177Z"],
+  adductors:["Inner thigh","M155 180L178 199L174 247Q168 208 155 180Z"],
+  quadOuter:["Vastus lateralis","M150 177Q135 207 149 272L156 273Q145 225 150 177Z"],
+  quadMid:["Rectus femoris","M151 176Q173 225 158 268Q146 234 151 176Z"],
+  quadInner:["Vastus medialis","M165 213Q176 252 168 275L158 274Q165 242 165 213Z"],
+  shin:["Tibialis anterior","M149 294Q137 318 151 362L156 363Q152 330 158 305Z"],
+};
+export const backRegions = {
+  neckBack:["Back of neck","M169 49L178 53V69L166 59Z"],
+  trapTop:["Upper traps","M166 58L179 68V87L143 66Z"],
+  rear:["Rear delts","M145 66Q122 68 120 95L140 87Z"],
+  cuff:["Rotator cuff region","M145 68L162 78L145 101L140 87Z"],
+  midBack:["Mid traps and rhomboids","M162 78L179 87V108L145 101Z"],
+  trapLow:["Lower traps","M148 103L179 109V142Z"],
+  lats:["Lats","M143 98L170 133L159 163L150 144Z"],
+  spine:["Spinal erectors","M169 132L179 144V174L162 164Z"],
+  triOuter:["Triceps · lateral head","M121 96L131 91L122 130Q113 126 121 96Z"],
+  triLong:["Triceps · long head","M131 91L139 88Q141 111 124 129Z"],
+  triInner:["Triceps · medial head","M135 115L127 144L116 137L116 125Q124 142 135 115Z"],
+  extensors:["Wrist extensors","M115 142Q104 152 103 171L96 194L107 197Q120 175 126 148Z"],
+  gluteSide:["Gluteus medius","M150 165L169 167Q151 175 145 191Z"],
+  gluteMax:["Gluteus maximus","M145 192Q150 173 169 167L179 175V203Q164 214 144 204Z"],
+  hamOuter:["Biceps femoris","M144 207L158 211L151 275Q143 238 144 207Z"],
+  hamInner:["Inner hamstrings","M159 211L177 206L169 276Q156 263 159 211Z"],
+  gastroc:["Gastrocnemius","M149 292Q139 319 152 331L156 321Q166 341 168 297L158 302Z"],
+  soleus:["Soleus","M146 305Q141 333 153 332L157 324Q164 336 168 309L159 356L151 356Q141 331 146 305Z"],
+};
+export const regions={...frontRegions,...backRegions};

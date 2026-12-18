@@ -90,14 +90,14 @@
 .story-scores small { display:block; color:var(--mute); font-size:12px; }
 .story-scores li { height:55px; }
 .story-stage .radar h2 { font-size:22px; }
-.feedback .target-list li:only-child .targets { grid-template-columns:1fr 1fr minmax(88px,1.25fr); }
+
 .feedback .target-list li:only-child > b { font-size:clamp(34px,10vw,48px); }
 .feedback .target-list li:only-child { padding-top:clamp(20px,4dvh,46px); }
 .feedback .target-list li:only-child .targets svg { height: auto; max-height:30dvh; }
 .feedback .target-list li:only-child .targets { margin:24px 0; padding:22px 12px; }
 .sheet-head h2 { overflow-wrap:anywhere; }
 
-.ex-hero:has(.demo-start) .targets,.first-session .targets { grid-template-columns:1fr 1fr minmax(90px,1.25fr); padding:24px 12px; }
+.ex-hero:has(.demo-start) .targets,.first-session .targets { padding:12px; }
 .ex-hero:has(.demo-start) .target-body svg,.first-session .target-body svg { max-height:32dvh; }
 .first-session { padding-top:7dvh; text-align:center; }
 .first-session .targets { text-align:left; }

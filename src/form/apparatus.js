@@ -13,8 +13,8 @@ function link(root,mat,radius){
   const line=rod(root,mat,v(),v(0,1),radius);
   return (a,b)=>{align(line,a,b); line.scale.y=a.distanceTo(b);};
 }
-function seat(frame,y=.45,z=.05,depth=.39){
-  box(frame,pad,0,y-.04,z,.335,.08,depth,.025);
+function seat(frame,y=.45,z=.05,depth=.39,width=.335){
+  box(frame,pad,0,y-.04,z,width,.08,depth,.025);
   box(frame,trim,0,y/2-.02,z,.11,y-.06,.11);
   box(frame,rubber,0,.033,z,.53,.064,depth+.05);
 }
@@ -92,6 +92,22 @@ export function apparatus(root,r,female=false){
   const frame=group(root),moving=group(root),updates=[];
   frame.name="stationary";
   const p=sample(r,0,female);
+  if(m==="stretch"){
+    if(p.seated)seat(frame,.434,-.02,.35);
+    if(p.wall)box(frame,trim,0,.83,p.wall+.019,.71,1.66,.038,.012);
+    if(r.move==="shelf")seat(frame,.939,1.19,.315,.53);
+    if(r.move!=="towel")return ()=>{};
+    const towel=sides.map(()=>link(moving,accent,.015));
+    const loop=link(moving,accent,.023);
+    return q=>{
+      const ends=q.limbs.map(({grip,s},i)=>{
+        const point=at(q.toes,.066*s,0,0);
+        towel[i](point,grip);
+        return point;
+      });
+      loop(...ends);
+    };
+  }
   if(r.variation)return variationGear(frame,moving,r,p,{seat,support,link,bell});
   const base=(z,w=.65)=>box(frame,rubber,0,.035,z,w,.07,.101);
   if(m==="lat"&&!h("single")&&!h("twin")){
