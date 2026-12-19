@@ -77,7 +77,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
           {charts.length > 0 && (
             <div className="card">
               {charts.length > 1 && (
-                <div className="seg-chips top" role="tablist">
+                <div className="seg-chips" role="tablist">
                   {charts.map((c) => <button key={c.id} role="tab" aria-selected={metric === c.id} className={"chip" + (metric === c.id ? " solid" : "")} onClick={() => setMetric(c.id)}>{c.label}</button>)}
                 </div>
               )}

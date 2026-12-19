@@ -25,6 +25,7 @@
 .radar svg { display:block; max-width:350px; margin:auto; width:100%; }
 .radar p,.radar small { display:block; color:var(--mute); font-size:14px; margin:6px 0; }
 .radar b { color:#4843bd; }
+.radar p { text-wrap:balance; }
 .targets {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
   align-items:center; border-radius:18px; background:#f5f6fb; padding:10px 12px 14px;
