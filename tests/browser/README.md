@@ -102,3 +102,7 @@ Run `python tests/browser/timed_test.py` against the production preview. It logs
 - With the production preview running, use `python tests/browser/muscles_test.py` to check muscle names, switching between front and back close-ups and resetting the view at two phone widths.
 - Run `python tests/browser/recovery_test.py` and `python tests/browser/forms_test.py` on preview for 3D stretch selection, the optional video and the hold timer.
 - With the development server running, use `python tests/browser/rig_review.py --stretches` to render four frames for each of the 39 stretches into `v7/stretch-review-*.jpg`. Check the opening position, transition, hold and opposite side against the instructions. Look closely at hand placement, foot contact and fixed supports. The script checks for empty frames. A human still needs to judge technique.
+
+### Weekly goals and charts
+
+Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, weekly and twelve-week charts, exercise progress and muscle balance at 320, 390 and 1024 pixels. Look at `v7/chart-*.png` for the graph labels and goal layout.

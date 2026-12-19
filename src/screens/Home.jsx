@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { workoutPace, fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
+import { weeklyPace, workoutPace, fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
@@ -19,13 +19,20 @@ import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, 
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function Metric({ label, value, caption, fraction, time }) {
+function Metric({ label, value, target, status, time }) {
+  const progress = Math.min(100, 100 * value / target);
   return <span className={"metric" + (time ? " minutes" : "")}>
-    <svg viewBox="0 0 72 72" aria-hidden="true">
-      <circle cx="36" cy="36" r="31" />
-      <circle cx="36" cy="36" r="31" pathLength="100" strokeDasharray={Math.min(100, 100 * fraction) + " 100"} />
-    </svg>
-    <b>{value}</b><strong>{label}</strong><small>{caption}</small>
+    <strong>{label}</strong>
+    <span className="metric-ring">
+      <svg viewBox="0 0 88 88" aria-hidden="true">
+        <circle cx="44" cy="44" r="40" />
+        {progress > 0 && <circle cx="44" cy="44" r="40" pathLength="100" strokeDasharray={progress + " 100"} />}
+      </svg>
+      <span><b>{value}</b><small>of {target}</small></span>
+    </span>
+    <span className={"metric-status" + (status === "Goal met" ? " met" : "")}>
+      {status === "Goal met" && <IconCheck size={14} />}{status}
+    </span>
   </span>;
 }
 
@@ -44,11 +51,13 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const trained = new Set(workouts.filter((w) => w.startedAt >= start).map((w) => new Date(w.startedAt).getDay()));
   const today = new Date().getDay();
   const week = workouts.filter((w) => w.startedAt >= start);
-  const weekCount = week.length;
+  const pace = weeklyPace(workouts, profile);
+  const minuteTarget = profile.weekMinutes || (profile.sessionMinutes || 45) * profile.weekGoal;
   const duration = week.reduce((sum, w) => sum + workoutMs(w), 0);
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
   const [timeView, showTime] = useState(false);
-  const minutes = Math.floor(duration / 60000);
+  const { minutes, count: weekCount } = pace;
+  const timeStatus = pace.minutesStatus || (minutes >= minuteTarget ? "Plan reached" : "Planned time");
   const { rows } = useBoard("grade");
 
   return (
@@ -65,16 +74,19 @@ export default function Home({ nav, onStart, onOpenActive }) {
       </header>
 
       <div className="week-strip">
-        <h1>This week</h1>
+        <div className="week-heading">
+          <h1>This week</h1>
+          <WeeklyPace profile={profile} />
+        </div>
         <div className="week-summary">
-        <button onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. Open calendar`}>
-          <Metric label="Workouts" value={weekCount} caption={`Goal · ${profile.weekGoal}`} fraction={weekCount / profile.weekGoal} />
-        </button>
-        <button onClick={() => showTime(true)}>
-          <Metric time label="Minutes" value={minutes}
-            caption={profile.weekMinutes ? `Goal · ${profile.weekMinutes}` : `Plan · ${(profile.sessionMinutes || 45)*profile.weekGoal} min`}
-            fraction={profile.weekMinutes ? minutes / profile.weekMinutes : minutes / ((profile.sessionMinutes || 45)*profile.weekGoal)} />
-        </button></div>
+          <button onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. ${pace.workoutsStatus}. Open calendar`}>
+            <Metric label="Workouts" value={weekCount} target={profile.weekGoal} status={pace.workoutsStatus} />
+          </button>
+          <button onClick={() => showTime(true)}>
+            <Metric time label="Minutes" value={minutes} target={minuteTarget}
+              status={timeStatus} />
+          </button>
+        </div>
         {timeView && <Screen title="Training time" onBack={() => showTime(false)}>
           <h2 className="display-lg">{minutes} min this week</h2>
           <p className="muted">{profile.weekMinutes ? Math.max(0,profile.weekMinutes-minutes) + " min left to goal" : "Time from start to finish, including rests."}</p>
@@ -96,7 +108,6 @@ export default function Home({ nav, onStart, onOpenActive }) {
             );
           })}
         </ol>
-        <WeeklyPace profile={profile} workouts={workouts} />
       </div>
 
       <DailyCoach onOpenActive={onOpenActive} />

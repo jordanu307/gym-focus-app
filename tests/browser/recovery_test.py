@@ -11,7 +11,7 @@ def check(page, width, demo):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
-    page.locator(".weekly-pace").click()
+    button("Edit plan").click()
     button("Workouts").click()
     for _ in range(7):
         if button("Fewer workouts").is_enabled():
@@ -30,7 +30,7 @@ def check(page, width, demo):
     page.screenshot(path=SHOTS / f"by-time-{width}.png")
     button("Save 3 workouts · 90 min").click()
     page.reload()
-    expect(page.locator(".weekly-pace")).to_contain_text("/ 90 min")
+    expect(page.locator(".metric.minutes small")).to_have_text("of 90")
     page.screenshot(path=SHOTS / f"plan-{width}.png")
     expect(page.get_by_role("navigation").get_by_role("button", name="Recovery")).to_be_visible()
     button("Recovery").click()

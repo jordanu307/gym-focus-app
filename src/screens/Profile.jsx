@@ -11,10 +11,11 @@ import Cover, { Avatar } from "../components/Cover.jsx";
 import { haptic } from "../lib/haptics.js";
 import { IconBack, IconBody, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconImage, IconMedal, IconNext, IconSettings, IconShare, IconTrend } from "../components/icons.jsx";
 
+const compact = new Intl.NumberFormat("en", { notation:"compact", maximumFractionDigits:1 });
 const METRICS = [
-  { id: "ms", label: "Duration", head: (v) => fmtDuration(v), axis: (v) => (v >= 3600e3 ? `${Math.round(v / 3600e3)} h` : `${Math.round(v / 60e3)} m`) },
-  { id: "volume", label: "Volume", head: (v, u) => `${fmtNum(v)} ${u}`, axis: (v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : fmtNum(v)) },
-  { id: "reps", label: "Reps", head: (v) => `${fmtNum(v)} reps`, axis: (v) => fmtNum(v) },
+  { id: "ms", label: "Duration", head: fmtDuration, axis: fmtDuration },
+  { id: "volume", label: "Volume", head: (v, u) => `${fmtNum(v)} ${u}`, axis: compact.format },
+  { id: "reps", label: "Reps", head: v => `${fmtNum(v)} reps`, axis: compact.format },
 ];
 
 export default function Profile({ nav }) {
@@ -113,33 +114,23 @@ function WeekCard({ workouts, find }) {
   const end = new Date(start + 6 * 864e5);
   const label = offset === 0 ? "This week" : offset === -1 ? "Last week"
     : `${new Date(start).toLocaleDateString(undefined, { month: "short", day: "numeric" })} to ${end.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
-  const changeMin = Math.round(s.change / 60e3);
 
   return (
     <div className="card week-card">
       <div className="week-nav">
-        <button className="round-btn sm ghost" onClick={() => setOffset((o) => o - 1)} aria-label="Previous week"><IconBack size={20} /></button>
         <button className="week-pill" onClick={() => setOffset(0)} disabled={offset === 0}>{label}</button>
-        <button className="round-btn sm ghost" onClick={() => setOffset((o) => Math.min(0, o + 1))} disabled={offset === 0} aria-label="Next week"><IconNext size={20} /></button>
+        <button className="round-btn sm ghost" onClick={() => setOffset(o => o - 1)} aria-label="Previous week"><IconBack size={19} /></button>
+        <button className="round-btn sm ghost" onClick={() => setOffset(o => Math.min(0, o + 1))} disabled={offset === 0} aria-label="Next week"><IconNext size={19} /></button>
       </div>
-      <div className="week-figures">
-        <div>
-          <span className="label">Total time</span>
-          <b className="serif-xl">{s.total ? fmtDuration(s.total) : "0m"}</b>
-          {s.lastTotal > 0 || s.total > 0 ? (
-            <span className={"delta" + (changeMin < 0 ? " down" : "")}>
-              <i aria-hidden="true">{changeMin < 0 ? "▼" : "▲"}</i> {fmtDuration(Math.abs(s.change))} <span>vs last week</span>
-            </span>
-          ) : null}
-        </div>
-        <div className="week-side">
-          <span className="label">Daily average</span>
-          <b className="serif-md">{fmtDuration(s.dailyAvg)}</b>
-          <span className="label">Session average</span>
-          <b className="serif-md">{s.sessions ? fmtDuration(s.sessionAvg) : "0m"}</b>
-        </div>
+      <div className="week-total">
+        <b>{s.total ? fmtDuration(s.total) : "0m"}</b>
+        {(s.lastTotal > 0 || s.total > 0) && <span>{s.change ? (s.change < 0 ? "−" : "+") + fmtDuration(Math.abs(s.change)) : "Even"} vs last week</span>}
       </div>
       <DayStack days={s.days} avg={s.dailyAvg} todayIndex={offset === 0 ? new Date().getDay() : -1} />
+      <dl className="week-averages">
+        <div><dt>Daily avg</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
+        <div><dt>Per workout</dt><dd>{s.sessions ? fmtDuration(s.sessionAvg) : "—"}</dd></div>
+      </dl>
     </div>
   );
 }
@@ -150,12 +141,10 @@ function TrendCard({ workouts, unit }) {
   const wk = weeks(workouts, 12, unit);
   const now = wk[wk.length - 1][metric];
   return (
-    <div className="card">
-      <div className="trend-head">
-        <p><b>{m.head(now, unit)}</b> this week</p>
-        <span className="muted small">Last 12 weeks</span>
-      </div>
-      <WeekBars values={wk.map((w) => ({ label: new Date(w.start).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: w[metric] }))} axis={m.axis} />
+    <div className="card trend-card">
+      <h2 className="card-title">Last 12 weeks</h2>
+      <div className="week-total"><b>{m.head(now, unit)}</b><span>This week</span></div>
+      <WeekBars values={wk.map((w) => ({ label: new Date(w.start).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: w[metric] }))} axis={m.axis} time={metric === "ms"} />
       <div className="seg-chips" role="tablist">
         {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => setMetric(x.id)}>{x.label}</button>)}
       </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { updateProfile } from "../lib/store.js";
-import { weeklyPace, weeklySchedule } from "../lib/stats.js";
+import { weeklySchedule } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { IconNext } from "./icons.jsx";
 import { Screen } from "./Sheet.jsx";
@@ -9,18 +9,11 @@ import "./weekly.css";
 const times = n => n + (n === 1 ? " workout" : " workouts");
 const days = [1, 2, 3, 4, 5, 6, 7];
 
-export default function WeeklyPace({ profile, workouts }) {
+export default function WeeklyPace({ profile }) {
   const [editing, setEditing] = useState(false);
-  const pace = weeklyPace(workouts, profile);
-  const remaining = Math.max(0, profile.weekGoal - pace.count);
   return <>
     <button className="weekly-pace" onClick={() => { haptic(); setEditing(true); }} aria-haspopup="dialog">
-      <span>
-        <b>{pace.workoutsStatus}</b>
-        <small>{remaining ? times(remaining) + " left" : times(pace.count) + " logged"} · {pace.daysLeft === 1 ? "Last day" : pace.daysLeft + " days left"}</small>
-        {pace.minutesStatus && <small>{pace.minutes} / {profile.weekMinutes} min · {pace.minutesStatus}</small>}
-      </span>
-      <strong>Plan <IconNext size={15} /></strong>
+      Edit plan <IconNext size={15} />
     </button>
     {editing && <Plan profile={profile} onClose={() => setEditing(false)} />}
   </>;
