@@ -319,7 +319,7 @@ function pose(prep, r, c, female) {
     if (span > ARM) grip = shoulder.clone().lerp(grip, ARM / span);
     if (span < .04) grip = shoulder.clone().add(v(0, -.04, 0));
     const elbow = joint(shoulder, grip, arm, forearm, safePole(v(x[o + 3] * s, x[o + 4], x[o + 5]), grip.clone().sub(shoulder), s));
-    const code = x[o + 9];
+    const code = Math.min(3, Math.max(0, x[o + 9]));
     const axisOf = g => [v(1, 0, 0), v(0, 0, s), v(-1, 0, 0), v(0, 1, 0)][g];
     const lo = Math.floor(code), named = [keys[i], keys[i + 1]].every(q => !Array.isArray(gripOf(q, j)));
     const axis = named ? axisOf(lo).lerp(axisOf(Math.min(3, lo + 1)), code - lo) : v(x[49 + j * 3], x[50 + j * 3], x[51 + j * 3]);

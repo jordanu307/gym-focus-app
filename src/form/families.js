@@ -11,6 +11,8 @@ import { BARBELL_BACK } from "./barbellBack.js";
 import { BARBELL_BENCH } from "./barbellBench.js";
 import { BARBELL_FLOOR } from "./barbellFloor.js";
 import { DUMBBELLS } from "./dumbbells.js";
+import { CABLES } from "./cables.js";
+import { STATIONS } from "./stations.js";
 import { BENCHES } from "./benches.js";
 import { JUMPS } from "./jumps.js";
 
@@ -204,6 +206,8 @@ export const FAMILIES = {
   ...BARBELL_BENCH,
   ...BARBELL_FLOOR,
   ...DUMBBELLS,
+  ...CABLES,
+  ...STATIONS,
   ...BENCHES,
   ...JUMPS,
 };

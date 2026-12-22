@@ -145,7 +145,7 @@ function lying(r) {
 // Lying on the left side, right side up. e is how steeply the torso rises toward the
 // head, d the way the head points along the room (1 or -1), hip and the ankles are room
 // points; the returned helper turns room points into key fields.
-function onSide(e, d, hip, ankles) {
+export function onSide(e, d, hip, ankles) {
   const up = [0, sin(e), d * cos(e)], front = [d, 0, 0], across = [0, cos(e), -d * sin(e)], yaw = d * PI / 2;
   const add = (a, b, k) => a.map((x, i) => x + b[i] * k);
   const turn = p => [p[0] * cos(yaw) - p[2] * sin(yaw), p[1], p[0] * sin(yaw) + p[2] * cos(yaw)];

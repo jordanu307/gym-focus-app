@@ -85,6 +85,38 @@ function cable(frame,moving,r,start){
   return p=>{handle.position.copy(p.bar);for(const drive of drives)drive(p);};
 }
 
+// A pulley tower standing at (x, z) with its wheel at height y, for keyed moves.
+function tower(frame,moving,start,x,y,z,target,style){
+  const hub=v(x,y,z),post=group(frame,x,0,z);
+  box(post,trim,0,.037,0,.44,.071,.44);
+  for(const j of sides)rod(post,iron,v(j*.125,.05,0),v(j*.125,2.18,0),.018);
+  box(post,trim,0,2.176,0,.324,.061,.119);
+  shaft(post,rubber,0,y,0,.079,.057);
+  const stack=group(moving,x,0,z);
+  for(let i=0;i<12;i++)box(i<5?post:stack,i===5?accent:rubber,0,.095+i*.033,0,.31,.03,.132);
+  const line=link(moving,rubber,.006),over=target==="drape"?link(moving,rubber,.006):null;
+  const hands=target==="left"?[0]:target==="right"?[1]:[0,1],rope=style==="rope";
+  const cords=rope||style==="strap"?[0,1].map(()=>link(moving,rubber,.013)):[];
+  const grips=style==="handle"?hands.map(()=>link(moving,pad,.018)):[];
+  const bar=style==="bar"?link(moving,chrome,.016):null;
+  const vee=style==="vee"?sides.map(()=>[link(moving,rubber,.018),link(moving,iron,.012)]):null;
+  const goal=q=>target==="ankles"?q.limbs[0].ankle.clone().lerp(q.limbs[1].ankle,.5):hands.length===1?q.limbs[hands[0]].grip:q.bar;
+  // Over the left shoulder once the body faces away from the tower.
+  const corner=(q,e)=>{const s=q.limbs[0].shoulder.clone().addScaledVector(q.up,.085),d=hub.clone().sub(s).setY(0).normalize(),w=Math.min(1,Math.max(0,.55-d.dot(q.front)*1.6));return hub.clone().lerp(e,.75).lerp(s,w);};
+  const reach=q=>over?hub.distanceTo(corner(q,goal(q)))+corner(q,goal(q)).distanceTo(goal(q)):hub.distanceTo(goal(q));
+  const rest=reach(start);
+  return q=>{
+    const e=goal(q),from=over?corner(q,e):hub,d=from.distanceTo(e);
+    const end=vee?e.clone().lerp(from,.1/d):cords.length?e.clone().lerp(from,Math.min(over?.12:.28,d*.9)/d):e.clone();
+    if(over){line(hub,from);over(from,end);}else line(hub,end);
+    stack.position.y=Math.max(0,.5*(reach(q)-rest));
+    cords.forEach((c,i)=>c(end,target==="ankles"?q.limbs[i].ankle:q.limbs[i].grip));
+    grips.forEach((g,i)=>{const l=q.limbs[hands[i]];g(l.grip.clone().addScaledVector(l.axis,-.066),l.grip.clone().addScaledVector(l.axis,.066));});
+    if(bar){const a=q.limbs[0].grip,b=q.limbs[1].grip,w=b.clone().sub(a).normalize();bar(a.clone().addScaledVector(w,-.13),b.clone().addScaledVector(w,.13));}
+    if(vee)vee.forEach(([g,arm],i)=>{const l=q.limbs[i];g(l.grip.clone().addScaledVector(l.axis,-.066),l.grip.clone().addScaledVector(l.axis,.066));arm(end,l.grip);});
+  };
+}
+
 export function apparatus(root,r,female=false){
   const {motion:m,has:h,gear}=r;
   if(!m||original.includes(m)&&m!=="lat")return equipment(root,m||r.id);
@@ -177,7 +209,7 @@ export function apparatus(root,r,female=false){
       if(h("one"))handle.position.x-=.099;
     });
   }
-  if(gear==="Cable"&&!["hipband","rotator"].includes(m))updates.push(cable(frame,moving,r,p));
+  if(gear==="Cable"&&!p.keyed&&!["hipband","rotator"].includes(m))updates.push(cable(frame,moving,r,p));
   if(gear==="Kettlebell"&&["swing","knee","extension"].includes(m)){
     const draw=bell(moving);
     updates.push(q=>draw(m==="swing"?q:{bar:q.bar}));
@@ -194,7 +226,7 @@ export function apparatus(root,r,female=false){
     }
   }
   // Keyed moves that only hold a plate, or use a landmine, draw their own equipment.
-  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"&&!(p.keyed&&(h("plateHold")||h("landmine")||h("cambered")))){
+  if((gear==="Barbell"||gear==="Smith Machine"||gear==="EZ bar"||h("axle")||h("smith"))&&m!=="tbar"&&!(p.keyed&&(h("plateHold")||h("landmine")||h("cambered")||h("twoBars")))){
     if(h("smith"))for(const s of sides){
       const z=p.bar.z;
       base(z,1.39);
@@ -305,7 +337,7 @@ export function apparatus(root,r,female=false){
       });
     }
   }
-  if(gear==="Band"&&m!=="hipband"&&m!=="rotator"&&!(m==="apart"&&h("band"))){
+  if(gear==="Band"&&!p.keyed&&m!=="hipband"&&m!=="rotator"&&!(m==="apart"&&h("band"))){
     if(m==="apart"){
       const band=link(moving,accent,.012);
       updates.push(q=>band(q.limbs[0].grip,q.limbs[1].grip));
@@ -589,6 +621,13 @@ function keyedGear(frame,moving,updates,r,p){
       disc.position.copy(c);disc.quaternion.setFromUnitVectors(v(1,0,0),q.front.clone().normalize());
     });
   }
+  if(h("bigBall")){const big=group(moving);oval(big,trim,0,0,0,.27,.27,.27);updates.push(q=>big.position.copy(q.ball));}
+  if(h("twoBars"))for(const i of [0,1]){
+    // Short loaded bars lying front to back, one under each hand.
+    const g=group(moving);shaft(g,chrome,0,0,0,.95,.014);
+    for(const s of sides){shaft(g,rubber,s*.36,0,0,.05,.112);shaft(g,accent,s*.392,0,0,.02,.032);}
+    g.rotation.y=Math.PI/2;updates.push(q=>g.position.copy(q.limbs[i].grip));
+  }
   if(h("slidePlate")){
     // A weight plate lying flat on the floor, pushed along by a foot (its spot is "ball").
     const disc=group(moving);shaft(disc,rubber,0,0,0,.045,.225);disc.rotation.z=Math.PI/2;
@@ -677,6 +716,77 @@ function keyedGear(frame,moving,updates,r,p){
       rod(frame,trim,v(-x-.25,top,z),v(x+.25,top,z),.03);
     }
     if(type==="post"){const [x,z,h]=a;rod(frame,trim,v(x,0,z),v(x,h,z),.03);box(frame,rubber,x,.015,z,.1,.03,.4,.005);}
+    if(type==="pulley")updates.push(tower(frame,moving,p,...a));
+    if(type==="latmachine"){const wide=q=>({bar:at(q.bar,0,.042,0)}),start=wide(p).bar.distanceTo(outlet),apply=pulldown(frame,moving,null);updates.push(q=>{const w=wide(q);apply({...w,stackLift:w.bar.distanceTo(outlet)-start});});}
+    if(type==="neckBand"){
+      // From a low post behind, between the legs, up in front of the body and round the neck.
+      const [y,z]=a,A=v(0,y,z);rod(frame,trim,v(0,0,z),v(0,.7,z),.035);box(frame,rubber,0,.02,z,.4,.04,.4,.005);
+      const strands=sides.map(()=>[0,1,2].map(()=>link(moving,accent,.011))),side=sides.map(()=>link(moving,accent,.011)),loop=link(moving,accent,.011);
+      updates.push(q=>{const w=x=>v(x,0,0),N=[];strands.forEach((l,i)=>{const s=sides[i];
+        const legs=q.limbs[0].knee.clone().lerp(q.limbs[1].knee,.5).sub(q.hip).normalize(),under=q.hip.clone().addScaledVector(legs,.2).add(w(s*.012)),belly=q.hip.clone().addScaledVector(q.up,.02).addScaledVector(q.front,.17).add(w(s*.03));
+        const neck=q.shoulder.clone().addScaledVector(q.up,.075).addScaledVector(q.front,.075).add(w(s*.075));
+        l[0](A.clone().add(w(s*.02)),under);l[1](under,belly);N.push(neck.clone().addScaledVector(q.front,-.15).addScaledVector(q.up,.015));l[2](belly,neck);side[i](neck,N[i]);});loop(N[0],N[1]);});
+    }
+    if(type==="lapBand"){
+      // Across the hips, held down on each side by a heavy dumbbell.
+      const [x,z]=a,parts=[0,1,2].map(()=>link(moving,accent,.016));
+      for(const s of sides){const g=group(frame);dumbbell(g)({grip:v(s*x,.085,z),axis:v(0,0,1)});}
+      updates.push(q=>{const top=sides.map(s=>q.limbs[s>0?1:0].socket.clone().addScaledVector(q.front,.115).add(v(s*.05,0,0)));
+        parts[0](v(-x,.085,z),top[0]);parts[1](top[0],top[1]);parts[2](top[1],v(x,.085,z));});
+    }
+    if(type==="legBands"){
+      const parts=[0,1,2,3].map(()=>link(moving,accent,.012));
+      updates.push(q=>{const [l,m]=q.limbs,F=q.front,o=v(.055,0,0);
+        for(const [i,j] of [[0,"ankle"],[2,"knee"]])for(const k of [0,1]){const d=(k?-1:1)*(j==="knee"?.075:.055),up=j==="knee"?.09:.06;
+          const p=x=>x[j].clone().lerp(j==="knee"?x.socket:x.knee,up/.43).add(v(0,0,d));parts[i+k](p(l).sub(o),p(m).add(o));}});
+    }
+    if(type==="ankleBand"){
+      const [y,z]=a,A=v(0,y,z),parts=[0,1,2].map(()=>link(moving,accent,.011));rod(frame,trim,v(0,0,z),v(0,.7,z),.035);box(frame,rubber,0,.02,z,.4,.04,.4,.005);
+      updates.push(q=>{const p=q.limbs.map((l,i)=>{const d=l.ankle.clone().sub(l.knee).normalize();const b=v(0,d.z,-d.y).multiplyScalar(-1);return l.ankle.clone().addScaledVector(d,-.05).addScaledVector(b,.055).add(v(sides[i]*.05,0,0));});
+        parts[0](A,p[0]);parts[1](p[0],p[1]);parts[2](p[1],A);});
+    }
+    if(type==="ghd"){
+      const [y,z]=a;
+      for(const s of sides){oval(frame,pad,s*.12,y-.13,z+.13,.13,.1,.15);shaft(frame,pad,s*.12,y+.075,z-.4,.2,.045);shaft(frame,pad,s*.12,y-.085,z-.39,.2,.045);rod(frame,trim,v(s*.27,.05,z+.13),v(s*.27,y-.15,z+.13),.03);rod(frame,trim,v(s*.27,.05,z-.56),v(s*.27,y+.1,z-.5),.03);rod(frame,trim,v(s*.27,.05,z+.4),v(s*.27,.05,z-.75),.035);}
+      shaft(frame,iron,0,y-.15,z+.13,.56,.022);shaft(frame,iron,0,y+.075,z-.4,.56,.016);shaft(frame,iron,0,y-.085,z-.39,.56,.016);
+      box(frame,trim,0,y-.02,z-.585,.5,.34,.03,.01);
+      for(const e of [z+.35,z-.7])box(frame,rubber,0,.03,e,.7,.06,.08,.01);
+    }
+    if(type==="reverseHyper"){
+      const [y,z]=a,P=y-.42,Z=z+.2;
+      box(frame,pad,0,y-.165,z+.36,.36,.09,.66,.03);
+      for(const s of sides){for(const e of [z+.2,z+.66])rod(frame,trim,v(s*.3,.05,e),v(s*.3,y-.2,e),.032);rod(frame,trim,v(s*.3,y-.2,z+.08),v(s*.3,y-.2,z+.7),.03);rod(frame,trim,v(s*.3,.05,z-.1),v(s*.3,.05,z+.95),.035);
+        rod(frame,trim,v(s*.3,y-.2,z+.66),v(s*.23,.72,z+.68),.02);rod(frame,rubber,v(s*.23,.72,z+.62),v(s*.23,.84,z+.7),.02);}
+      for(const e of [z+.2,z+.6])shaft(frame,iron,0,y-.215,e,.6,.022);
+      for(const e of [z-.05,z+.9])box(frame,rubber,0,.03,e,.76,.06,.08,.01);
+      const arms=sides.map(()=>link(moving,trim,.022)),cuff=link(moving,pad,.04),plates=sides.map(()=>link(moving,rubber,.14));
+      const pivot=v(0,y-.21,z+.06);
+      updates.push(q=>{const A=q.limbs[0].ankle.clone().lerp(q.limbs[1].ankle,.5),d=A.clone().sub(q.hip).setX(0).normalize(),n=v(0,d.z,-d.y).multiplyScalar(-1);
+        const c=A.clone().addScaledVector(d,-.06).addScaledVector(n,.09);
+        cuff(c.clone().setX(-.22),c.clone().setX(.22));sides.forEach((s,i)=>{arms[i](pivot.clone().setX(s*.24),c.clone().setX(s*.24));const w=pivot.clone().lerp(c,.72);plates[i](w.clone().setX(s*.262),w.clone().setX(s*.31));});});
+    }
+    if(type==="lieSled"){
+      const [z,y]=a,car=group(moving),H=p.hip.z;
+      box(frame,trim,0,y,z+.09,.75,.6,.05,.015);
+      for(const s of sides){rod(frame,iron,v(s*.24,.33,-1.15),v(s*.24,.33,z+.07),.025);rod(frame,trim,v(s*.24,.05,z+.09),v(s*.24,y,z+.11),.035);rod(frame,trim,v(s*.24,.05,-1.1),v(s*.24,.33,-1.1),.035);
+        const S=q=>q.shoulder;rod(car,rubber,v(s*.3,.5,-.19),v(s*.3,.64,-.11),.018);rod(car,trim,v(s*.24,.375,-.2),v(s*.3,.5,-.19),.016);const pads=box(moving,pad,0,0,0,.11,.17,.08,.025);updates.push(q=>pads.position.copy(S(q)).addScaledVector(q.up,.105).addScaledVector(q.front,.0).add(v(s*.16,0,0)));}
+      for(const e of [z+.09,-1.1])box(frame,rubber,0,.03,e,.7,.06,.1,.01);
+      const back=box(car,pad,0,0,0,.36,.07,.95,.025),deck=box(car,trim,0,.375-.0,-.32,.5,.05,.8,.01);
+      const c=p.local(.36,-.16);back.position.copy(c.clone().sub(v(0,0,H)));back.rotation.x=Math.atan2(-p.up.y,p.up.z)+Math.PI;deck.position.y=.375;
+      updates.push(q=>{car.position.z=q.hip.z;});
+    }
+    if(type==="tLever"){
+      // Two arms run under the pad from a floor hinge to a crossbar with upright handles.
+      const [z]=a,arms=sides.map(()=>link(moving,trim,.02)),cross=link(moving,trim,.02),grips=sides.map(()=>link(moving,rubber,.018)),stems=sides.map(()=>link(moving,trim,.014)),nose=link(moving,chrome,.024),plate=link(moving,rubber,.17);
+      box(frame,rubber,0,.03,z,.5,.06,.16,.01);
+      updates.push(q=>{const c=q.bar.clone().addScaledVector(q.front,.2),P=v(0,.09,z),d=c.clone().sub(P).normalize();
+        sides.forEach((s,i)=>{const g=q.limbs[i].grip,X=v(s*.06,0,0);arms[i](P.clone().add(X),c.clone().add(X));grips[i](g.clone().add(v(0,0,-.065)),g.clone().add(v(0,0,.065)));stems[i](g.clone().add(v(0,0,.065)),v(g.x,c.y,c.z));});
+        cross(v(-Math.abs(q.limbs[0].grip.x),c.y,c.z),v(Math.abs(q.limbs[1].grip.x),c.y,c.z));
+        nose(c,c.clone().addScaledVector(d,.22));plate(c.clone().addScaledVector(d,.07),c.clone().addScaledVector(d,.15));});
+    }
+    if(type==="gymball"){const [x,y,z,R]=a;oval(frame,trim,x,y,z,R,R,R);}
+    if(type==="bosu"){const [z]=a;shaft(frame,rubber,0,.03,z,.06,.29).rotation.set(0,0,0);oval(frame,trim,0,.05,z,.27,.17,.27);}
+    if(type==="footplate"){const [z,x]=a;for(const s of sides)box(frame,trim,s*x*.65,.29,z,.14,.05,.32,.01).rotation.x=-.85;rod(frame,trim,v(0,0,z+.02),v(0,.26,z+.02),.03);box(frame,rubber,0,.02,z+.02,.5,.04,.12,.005);}
     if(type==="rollbar"){const [z,y]=a;shaft(frame,chrome,0,y,z,.4,.02);for(const s of sides){shaft(frame,rubber,s*.225,y,z,.05,y);shaft(frame,accent,s*.253,y,z,.006,.03);}}
     if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
     if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}
