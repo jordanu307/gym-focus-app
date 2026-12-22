@@ -58,7 +58,7 @@ function carry(r) {
 
 // Sleds. "push": leaning into tall handles; "sprint" is faster with longer steps.
 // "harness": leaning forward, pulled from a belt. "crawl": the same on hands and feet.
-// "backward": leaning back, pulling with straight arms; "overhead" holds the handles up.
+// "backward": leaning back, pulling with straight arms; "armsUp" holds the handles overhead.
 // "press": facing away, the hands press forward with every step.
 function sled(r) {
   const h = r.has;
@@ -77,7 +77,7 @@ function sled(r) {
     // Opposite hand and foot move together.
     return gait(O, c => ({ hip: [.72, -.13], tilt: -1.6, head: .6, knee: [.3, -.2, 1], hands: [palm(c), palm(c + .5)], elbow: both([.5, 0, -1]), grip: "x" }), { duration: 1500, angle: 65, props: [["sled", -2.1, "waist"]] });
   }
-  if (h("overhead")) {
+  if (h("armsUp")) {
     const O = { S: .36, d: .62, lift: .06, x: .13, heel: .45, back: true };
     return gait(O, c => ({ hip: [.875 + .008 * bob(c, O.d), -.02], tilt: .06, head: 0, hands: both(["o", .16, .63, .02]), elbow: both([1, -.2, .2]) }), { duration: 1250, angle: 60, props: [["sled", 2.1, "hands"]] });
   }
@@ -170,7 +170,7 @@ function drills(r) {
     const K = { hip: [.52, -.1], tilt: -.04, head: 0, feet: [[.13, .087, .33, 0], foot(.13, .21, -.5, 1.05)], knee: [[.12, .5, 1], [.1, -1, .3]], grip: "n" };
     const pose = (t, w, bent) => { const F = mix(["s", .02, -.42, .42], ["s", -.04, -.1, .33], bent), B = mix(["s", .06, -.55, -.26], ["s", .07, -.35, -.2], bent), l = (1 + w) / 2; return at(t, { ...K, hands: [mix(B, F, l), mix(B, F, 1 - l)], elbow: both([.3, -.6, -1]), turn: .08 * w }); };
     const T = [0, .16, .32, .45, .56, .64, .71, .77, .83, .9], n = T.length;
-    return { keys: T.map((t, i) => pose(t, i % 2 ? -1 : 1, min(1, max(0, (i < 8 ? i - 1 : n - i) / 3)))), angle: 65, pitch: 8, duration: 5200, speed: 4 };
+    return { keys: T.map((t, i) => pose(t, i % 2 ? -1 : 1, min(1, max(0, (i < 8 ? i - 1 : n - i) / 3)))), props: [["mat", -.18, 1.1]], angle: 65, pitch: 8, duration: 5200, speed: 4 };
   }
   if (h("wall")) {
     // Body in one line at 50 degrees from the back foot to the head.

@@ -878,6 +878,72 @@ function keyedGear(frame,moving,updates,r,p){
       updates.push(q=>{const t=q.c*Math.PI*2;crank.rotation.x=t;wheels.forEach(w=>{w.rotation.x=t*2;});pedals.forEach((p,i)=>{const s=sides[i];p.position.set(s*.12,cy+s*R*Math.cos(t),cz+s*R*Math.sin(t));});});
     }
     if(type==="startLine"){const [z]=a;box(frame,accent,0,.003,z,1.0,.006,.05,.002);}
+    if(type==="load"){
+      const [kind,R]=a,g=group(moving);
+      if(kind==="stone")oval(g,trim,0,0,0,R,R,R);
+      else if(kind==="trainer"){shaft(g,iron,0,0,0,.52,.03);for(const x of [-.12,-.04,.04,.12])shaft(g,rubber,x,0,0,.07,R);}
+      else if(kind==="keg"){shaft(g,chrome,0,0,0,.36,R*.92);for(const x of [-.18,-.07,.07,.18])shaft(g,chrome,x,0,0,.022,R);for(const s of sides)shaft(g,trim,s*.182,0,0,.012,R*.8);}
+      else if(kind==="bag"){oval(g,pad,0,0,0,.28,R,R);for(const x of [-.12,.12])shaft(g,trim,x,0,0,.03,R*.96);}
+      else{ // a stack of plates with a tall handle; its spot is the bottom of the stack
+        for(let i=0;i<4;i++)rod(g,rubber,v(0,.01+i*.055,0),v(0,.058+i*.055,0),R);rod(g,iron,v(0,.2,0),v(0,.47,0),.02);shaft(g,rubber,0,.47,0,.3,.018);}
+      updates.push(q=>g.position.copy(q.ball));
+    }
+    if(type==="carLift"){
+      // A car on a long lever hinged behind; the handles are at its front end.
+      const [y]=a,Z=-2.75,g=group(moving,0,.12,Z),X=.36;
+      for(const s of sides){rod(g,trim,v(s*.62,0,0),v(s*.62,.06,2.0),.03);rod(g,trim,v(s*.62,.06,2.0),v(s*X,y-.12,2.62),.026);rod(g,rubber,v(s*X,y-.12,2.6),v(s*X,y-.12,2.94),.018);
+        rod(g,trim,v(s*.62,0,0),v(-s*.62,0,0),.03);for(const z of [.32,1.55])shaft(g,rubber,s*.52,.2,z,.14,.17);}
+      for(const z of [.32,1.55])box(g,trim,0,.05,z,1.3,.03,.26,.005);
+      box(g,accent,0,.38,.94,1.0,.3,1.9,.1);box(g,rubber,0,.63,.82,.84,.28,1.0,.12);
+      box(frame,rubber,0,.03,Z,1.5,.06,.2,.01);
+      const start=p.bar.y;updates.push(q=>{g.rotation.x=-Math.asin(Math.max(0,(q.bar.y-start)/2.85));});
+    }
+    if(type==="bigBell"){
+      const g=group(moving);rod(g,iron,v(0,0,-.14),v(0,0,.14),.032);for(const s of sides){rod(g,rubber,v(0,0,s*.1),v(0,0,s*.13),.07);oval(g,rubber,0,0,s*.2,.125,.125,.1);}
+      updates.push(q=>g.position.copy(q.limbs[1].grip));
+    }
+    if(type==="hammers")for(const i of [0,1]){
+      const g=group(moving);rod(g,pad,v(0,0,-.1),v(0,0,.42),.016);box(g,iron,0,0,.44,.07,.17,.07,.01);updates.push(q=>g.position.copy(q.limbs[i].grip));
+    }
+    if(type==="log"){
+      // A log with cut-outs for the hands.
+      const g=group(moving);shaft(g,trim,0,0,0,.32,.15);for(const s of sides){shaft(g,trim,s*.61,0,0,.46,.15);shaft(g,iron,s*.27,.13,0,.24,.018);shaft(g,iron,s*.27,-.13,0,.24,.018);rod(g,rubber,v(s*.27,0,-.08),v(s*.27,0,.08),.017);for(const e of [-.08,.08])rod(g,iron,v(s*.27,-.13,e*.3),v(s*.27,.13,e*.3),.008);
+        shaft(g,rubber,s*.88,0,0,.07,.17);shaft(g,accent,s*.92,0,0,.02,.03);}
+      updates.push(q=>g.position.copy(q.bar));
+    }
+    if(type==="tire"){
+      const [D]=a,H=.28,g=group(moving),t=group(g,0,H/2,-D/2);
+      const ring=mesh(t,new TorusGeometry(D/2-.135,.135,14,44),rubber,0,0,0);ring.rotation.x=Math.PI/2;
+      for(let i=0;i<20;i++){const w=i*Math.PI/10,b=box(t,rubber,(D/2-.03)*Math.sin(w),0,(D/2-.03)*Math.cos(w),.07,.22,.05,.008);b.rotation.y=w;}
+      updates.push(q=>{const w=Math.min(Math.PI,Math.max(0,q.ball.x));g.position.set(0,(1-Math.cos(w))/2*H,q.ball.z);g.rotation.x=w;});
+    }
+    if(type==="floorTire"){
+      const [z,y]=a;const ring=mesh(frame,new TorusGeometry(.33,.13,14,44),rubber,0,y/2,z);ring.rotation.x=Math.PI/2;
+    }
+    if(type==="sledgehammer"){
+      const shaftLine=link(moving,pad,.015),head=group(moving);box(head,iron,0,0,0,.075,.2,.075,.012);
+      updates.push(q=>{const g=q.limbs[0].grip,d=q.ball.clone().sub(g).normalize(),e=g.clone().addScaledVector(d,.82);shaftLine(g.clone().addScaledVector(d,-.05),e);head.position.copy(e);
+        // The head lies across the handle, in the plane of the swing.
+        const n=v(0,d.z,-d.y).normalize();head.quaternion.setFromUnitVectors(v(0,1,0),n);});
+    }
+    if(type==="battleRopes"){
+      const [z]=a,N=14;box(frame,trim,0,.09,z,.34,.18,.12,.02);
+      const ropes=[0,1].map(()=>Array.from({length:N},()=>link(moving,rubber,.021)));
+      updates.push(q=>ropes.forEach((segs,i)=>{const g=q.limbs[i].grip,E=v(sides[i]*.08,.1,z-.06);
+        const at=u=>{const o=g.clone().lerp(E,u),sag=.045+(o.y-.045)*Math.max(0,1-u*1.6)**1.3;o.y=Math.max(.03,sag+Math.sin(u*13-q.c*Math.PI*2+(i?Math.PI/2:-Math.PI/2))*.13*Math.sin(Math.PI*Math.min(1,u*1.05))*(1-u*.6)+.1*Math.sin(Math.PI*u));return o;};
+        segs.forEach((s,j)=>s(at(j/N),at((j+1)/N)));}));
+    }
+    if(type==="heavyBag"){
+      const [z,top,R]=a,g=group(moving,0,top,z+R);rod(g,rubber,v(0,-1.75,0),v(0,-.75,0),R);rod(g,accent,v(0,-.86,0),v(0,-.83,0),R+.002);for(const s of sides)rod(g,iron,v(0,0,0),v(s*R*.8,-.75,0),.007);
+      rod(frame,trim,v(-.85,top+.03,z+R),v(.85,top+.03,z+R),.035);for(const s of sides){rod(frame,trim,v(s*.85,0,z+R),v(s*.85,top+.03,z+R),.035);box(frame,rubber,s*.85,.02,z+R,.12,.04,.9,.005);}
+      updates.push(q=>{g.rotation.x=-q.ball.x;});
+    }
+    if(type==="mat"){const [z,len]=a;box(frame,pad,0,.006,z,.6,.012,len,.004);}
+    if(type==="stand"){
+      // An open platform to load onto: [z, height].
+      const [z,y]=a;box(frame,pad,0,y-.03,z,.8,.06,.46,.01);
+      for(const s of sides)for(const e of [-.2,.2])rod(frame,trim,v(s*.36,0,z+e),v(s*.36,y-.05,z+e),.025);
+    }
     if(type==="gymball"){const [x,y,z,R]=a;oval(frame,trim,x,y,z,R,R,R);}
     if(type==="bosu"){const [z]=a;shaft(frame,rubber,0,.03,z,.06,.29).rotation.set(0,0,0);oval(frame,trim,0,.05,z,.27,.17,.27);}
     if(type==="footplate"){const [z,x]=a;for(const s of sides)box(frame,trim,s*x*.65,.29,z,.14,.05,.32,.01).rotation.x=-.85;rod(frame,trim,v(0,0,z+.02),v(0,.26,z+.02),.03);box(frame,rubber,0,.02,z+.02,.5,.04,.12,.005);}

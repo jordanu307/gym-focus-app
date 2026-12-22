@@ -15,6 +15,7 @@ import { CABLES } from "./cables.js";
 import { STATIONS } from "./stations.js";
 import { HANGING } from "./hanging.js";
 import { GAITS } from "./gaits.js";
+import { STRONGMAN } from "./strongman.js";
 import { BENCHES } from "./benches.js";
 import { JUMPS } from "./jumps.js";
 
@@ -210,6 +211,7 @@ export const FAMILIES = {
   ...DUMBBELLS,
   ...CABLES,
   ...STATIONS,
+  ...STRONGMAN,
   ...GAITS,
   ...HANGING,
   ...BENCHES,
