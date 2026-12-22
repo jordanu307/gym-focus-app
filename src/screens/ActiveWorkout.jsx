@@ -1,3 +1,5 @@
+import { meets, reachedBy } from "../lib/goals.js";
+import "./goals.css";
 import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
@@ -437,6 +439,7 @@ function WeightField({ value, change, ...props }) {
 }
 
 function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
+  const goals = useStore((s) => s.goals);
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const profile = useStore(s => s.profile);
   const { check } = useCheck();
@@ -456,6 +459,9 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     if (e.kind === "reps") return `× ${p.reps}`;
     return fmtClock((p.seconds || 0) * 1000);
   };
+  // Your open goal on this lift, and whether a set you just ticked reaches it.
+  const goal = goals.find((g) => g.exId === e.id && !reachedBy(g, workouts));
+  const hit = goal && ex.sets.some((s) => meets(s, unit, goal));
   let n = 0;
   const num = (v) => (v === "" ? null : Number.isFinite(+v) ? +v : null);
 
@@ -470,6 +476,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
         <button className={"chip" + (ex.restSec ? " on" : "")} onClick={onRest}><IconTimer size={17} /> Rest {ex.restSec ? fmtClock(ex.restSec * 1000) : "off"}</button>
         <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}><IconNote size={17} /> Note</button>
       </div>
+      {goal && <div className={"live-goal" + (hit ? " hit" : "")} role={hit ? "status" : undefined}>{hit ? <><b>Goal reached</b>{fmtWeight(goal.weight)} {goal.unit} × {goal.reps}. Finish the workout to save it.</> : <><b>Goal</b>{fmtWeight(goal.weight)} {goal.unit} × {goal.reps}</>}</div>}
       {target && <div className="lift-target"><b>Target · {target.text}</b>{target.why}</div>}
       {noteOpen && <input className="ex-notes" value={ex.notes} onChange={(x) => onNotes(x.target.value)} placeholder="Seat height, grip, how it felt…" aria-label="Exercise note" autoFocus={!ex.notes} />}
       <table className={"sets k-" + e.kind}>

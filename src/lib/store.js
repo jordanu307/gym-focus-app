@@ -17,6 +17,7 @@ const empty = {
   workouts: [],
   routines: [],
   customExercises: [],
+  goals: [],                                    // lift goals, see goals.js
   active: null,
 };
 
@@ -136,6 +137,15 @@ export function addCustomExercise({ name, muscle, target, equipment, kind }) {
   return ex;
 }
 
+// ---------- Lift goals ----------
+// { id, exId, weight, reps, unit, by, createdAt, startMax }: startMax is your estimated max when you set it.
+export function saveGoal(g) {
+  const goal = { ...g, id: g.id || newId() };
+  write({ ...state, goals: [goal, ...state.goals.filter((x) => x.id !== goal.id)] });
+  return goal;
+}
+export const deleteGoal = (id) => write({ ...state, goals: state.goals.filter((g) => g.id !== id) });
+
 // ---------- Demo data (only with ?demo in the address) ----------
 function demoState() {
   const day = 864e5;
@@ -195,6 +205,8 @@ function demoState() {
     { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
     { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
   ];
-  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts" }, workouts, routines };
+  const goal = (id, exId, weight, reps, startMax, days) => ({ id, exId, weight, reps, unit: "lb", by: null, createdAt: now - days * day, startMax });
+  const goals = [goal("demo-bench", "bench-bb", 185, 5, 190, 24), goal("demo-squat", "squat-bb", 225, 5, 240, 24), goal("demo-dead", "deadlift", 250, 5, 280, 24)];
+  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts" }, workouts, routines, goals };
 }
 export const IS_DEMO = DEMO;

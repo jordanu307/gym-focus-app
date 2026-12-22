@@ -144,10 +144,17 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## 3D exercise demos
 
-- In Profile → Exercises, use the 3D filter for the 452 mapped entries. In Add exercise, tap the thumbnail to preview and the name to select. How to also offers a 3D view where available. Keep the separate video option for every built-in exercise. The remaining 344 video-only entries need individual movement and equipment work. Never guess a pose from a name, muscle or unrelated variation.
+- All 796 built-in exercises have a 3D demo, matched by stable ID and equipment (Profile → Exercises, 3D filter). In Add exercise, tap the thumbnail to preview and the name to select. How to also offers a 3D view where available. Keep the separate video option for every built-in exercise. Custom exercises have none. Never guess a pose from a name, muscle or unrelated variation.
 - Run `npm run dev` and open `/dev/form/` for the five original shortcuts and the full demo selector. Both viewers start from the local model preference. Switching models in the viewer does not change the profile.
-- The original geometry and movement code lives in `src/form/`. Match the stable exercise ID and equipment in `catalog.js`. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
+- The original geometry and movement code lives in `src/form/`. Match the stable exercise ID and equipment in `catalog.js`. Most demos added by Claude are keyed: `sequences.js` explains the key fields, each family file (`dumbbells.js`, `cables.js`, `hanging.js`, `gaits.js`, `strongman.js` and so on) writes the poses, `keyedCatalog.js` links exercises to them, and their equipment is drawn from `props` in `apparatus.js`. A family's option names must not match an `h("...")` name in the equipment code unless the list in `tests/keyed-motions.test.js` says so. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
 - Run `npm test` for joint paths, floor and bench clearance checks, equipment and fixed frames. See the browser test guide for `studio_test.py`, `rig_review.py` and `rigs_test.py`. Check each new motion against the specific exercise, including both athletes, grip, moving equipment, contacts, timing and side views. Rendering and geometry tests cannot certify technique.
+
+## Lift goals
+
+- `src/lib/goals.js` holds the maths (tests in `tests/goals.test.js`): a goal is a weight for a number of reps on one exercise, saved in `goals` in `store.js` on this phone only. Sets are compared by Epley estimated max. The forecast is a straight line through each session's best working set over 12 weeks. It needs three sessions at least two weeks apart and is capped at 1.5% a week. Those limits are Spotter's choices. Keep "estimated" in the wording.
+- A goal counts as reached only when a working set at or above the weight and reps is logged after it was set. Under 18, goals and suggested sets stay at five or more reps.
+- Screens are in `src/screens/Goals.jsx` with `goals.css`. `LoadArt.jsx` draws the bar: solid plates are what you can lift now, outlined ones still have to go on. Goals also show on Home, exercise Progress, the live exercise card, the recap and workout details.
+- Run `goals_test.py` on preview.
 
 ## Session review
 
@@ -159,6 +166,9 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude added lift goals: pick a weight, see the plates left to add, a forecast from logged sets, and a recap slide when it's reached.
+- Claude finished the 3D demos: the 344 exercises without one now have their own motion and equipment, checked for form, contact and clipping.
 
 - ChatGPT brought the 3D viewer into Spotter for 452 exercises and added a library filter, motion tests and a browser review sheet for every mapped entry.
 
