@@ -71,10 +71,10 @@ body button:enabled:active { filter:brightness(.93); }
 .lb-card .card-title { display:flex; gap:8px; align-items:center; font-size:16px; }
 .home .section-title { font-weight:680; margin:26px 0 14px; font-size:22px; }
 @media(min-width:860px) {
- .home:has(.post) { grid-template-rows:auto auto auto auto 1fr; column-gap:36px; }
+ .home:has(.post) { grid-template-rows:auto auto auto auto auto 1fr; column-gap:36px; }
  .home .section-title { margin:0; }
- .home .feed { grid-row:2/6; margin-top:42px; }
- .home .coach-card { grid-column:1; }
+ .home .feed { grid-row:2/7; margin-top:42px; }
+ .home :is(.coach-card,.goal-home,.goal-invite) { grid-column:1; }
 }
 .coach .coach-options button { background:white; border:1px solid var(--line); border-radius:10px; }
 .coach .coach-options button[aria-pressed=true] { color:var(--accent); background:#eeeefe; border-color:var(--accent); box-shadow:none; }
@@ -145,3 +145,6 @@ body button:enabled:active { filter:brightness(.93); }
 .coach .coach-move .ready { font-size:14px; margin-left:0; padding:10px; border-radius:8px; background:var(--accent-dim); }
 .podium-line { display:flex; gap:15px; margin-top:8px; color:var(--mute); font-size:14px; }
 .podium-line span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.toast { color:white; border-color:#ffffff24; }
+.toast small { color:#cfd2e0; }
+.toast svg { color:#b7bfff; }

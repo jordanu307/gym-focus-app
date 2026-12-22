@@ -50,6 +50,8 @@ export const IconDisk = (p) => <S {...p}><ellipse cx="12" cy="6.5" rx="7.5" ry="
 export const IconImage = (p) => <S {...p}><rect x="3.8" y="4.8" width="16.4" height="14.4" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M5 17.5l4.6-4.4 3 2.8 2.4-2.2 4 3.8" /></S>;
 export const IconDim = (p) => <S {...p}><path d="M12 3.8v1.6M12 18.6v1.6M5.5 5.5l1.1 1.1M17.4 17.4l1.1 1.1M3.8 12h1.6M18.6 12h1.6M5.5 18.5l1.1-1.1M17.4 6.6l1.1-1.1" /><path d="M12 8a4 4 0 1 0 0 8z" fill="currentColor" /><circle cx="12" cy="12" r="4" /></S>;
 
+export const IconTarget = (p) => <S {...p}><path d="M2.5 12h4M17.5 12h4" /><rect x="6.5" y="5.5" width="3.4" height="13" rx="1.2" fill="currentColor" /><rect x="13" y="7.5" width="4.5" height="9" rx="1.2" strokeDasharray="2.4 2.6" /></S>;
+
 // Spotter's mark: a record light inside a ring (the camera that spots you).
 export function Logo({ size = 30, word = true }) {
   return (

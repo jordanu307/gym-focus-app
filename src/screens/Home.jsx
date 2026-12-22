@@ -9,6 +9,7 @@ import { findExercise, fullName } from "../data/exercises.js";
 import { weeklyPace, workoutPace, fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
+import { GoalCard } from "./Goals.jsx";
 import { Avatar } from "../components/Cover.jsx";
 import AutoPlayer from "../components/AutoPlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
@@ -127,6 +128,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
       </div>
 
       <DailyCoach onOpenActive={onOpenActive} />
+      <GoalCard nav={nav} />
 
       {(workouts.length > 0 || social.friends.length > 0) && (
         <button className="lb-card" onClick={nav.leaderboard}>

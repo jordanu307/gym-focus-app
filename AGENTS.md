@@ -157,6 +157,13 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - The original geometry and movement code lives in `src/form/`. Use `registry.js` for lightweight ID and equipment checks. It combines the original 452 entries, 190 from `keyedCatalog.js` and 154 from `variations.js`. The renderer loads `catalog.js` for detailed timing. Keep Three.js out of the initial bundle. For keyed movements see `sequences.js` and `families.js`. Additional poses use `skeleton.js`, `variationPose.js` and `variationGear.js`. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
 - Run `npm test` for joint paths, floor and bench clearance checks, equipment and fixed frames. See the browser test guide for `studio_test.py`, `rig_review.py` and `rigs_test.py`. Check each new motion against the specific exercise, including both athletes, grip, moving equipment, contacts, timing and side views. Rendering and geometry tests cannot certify technique.
 
+## Lift goals
+
+- `src/lib/goals.js` holds the maths (tests in `tests/goals.test.js`): a goal is a weight for a number of reps on one exercise, saved in `goals` in `store.js` on this phone only. Sets are compared by Epley estimated max. The forecast is a straight line through each session's best working set over 12 weeks. It needs three sessions at least two weeks apart and is capped at 1.5% a week. Those limits are Spotter's choices. Keep "estimated" in the wording.
+- A goal counts as reached only when a working set at or above the weight and reps is logged after it was set. Under 18, goals and suggested sets stay at five or more reps.
+- Screens are in `src/screens/Goals.jsx` with `goals.css`. `LoadArt.jsx` draws the bar: solid plates are what you can lift now, outlined ones still have to go on. Goals also show on Home, exercise Progress, the live exercise card, the recap and workout details.
+- Run `goals_test.py` on preview.
+
 ## Session review
 
 - Saving opens WorkoutStory.jsx with completion, numbers, grade and next steps. It also replays from personal workout details. Keep it dismissible, support reduced motion, and reuse the saved workout and grade logic. The full-screen weekly planner keeps the same count and time settings. Use the X to close sheets, with Escape for keyboards.
@@ -167,6 +174,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude added lift goals: pick a weight, see the plates left to add, a forecast from logged sets, and a recap slide when it's reached.
 
 - ChatGPT corrected floor poses, bench supports, jumps, step-ups, kettlebell handoffs and ball paths, extended clearance tests and improved phone spacing in the viewer and muscle maps.
 
