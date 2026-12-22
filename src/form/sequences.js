@@ -329,6 +329,7 @@ function pose(prep, r, c, female) {
   });
   let bar = one ? limbs[1].grip.clone() : limbs[0].grip.clone().lerp(limbs[1].grip, .5);
   let ball = Number.isNaN(x[36]) ? null : v(x[36], x[37], x[38]);
+  if (r.has("barSpot") && ball) bar = ball.clone();
   // The body is built facing +z at its own spot; turn it (yaw) and place it in the room.
   const yaw = x[45], place = v(x[46], 0, x[47]), Y = v(0, 1, 0);
   const move = p => p.applyAxisAngle(Y, yaw).add(place), turn = d => d.applyAxisAngle(Y, yaw);
@@ -342,7 +343,7 @@ function pose(prep, r, c, female) {
   }
   if (x[48]) for (const l of limbs) l.roll = x[48];
   const local = (y, z = 0) => hip.clone().addScaledVector(B.up, y).addScaledVector(B.front, z);
-  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, yaw, bar, ball, limbs, holder: x[42], single: r.has("one"),
+  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, yaw, bar, ball, limbs, holder: x[42], single: r.has("one"), level: r.has("barSpot"),
     up: B.up, front: B.front, shoulder: center, local, t: c, c, keyed: true, key: near };
 }
 // A bend pole nearly in line with the limb leaves the joint free to flip sides
