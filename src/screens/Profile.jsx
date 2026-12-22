@@ -9,7 +9,7 @@ import { DayStack, WeekBars } from "../components/Charts.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
 import { haptic } from "../lib/haptics.js";
-import { IconBack, IconBody, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconImage, IconMedal, IconNext, IconSettings, IconShare, IconTrend } from "../components/icons.jsx";
+import { IconBack, IconBody, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconImage, IconMedal, IconNext, IconSettings, IconShare, IconTrend, IconTarget } from "../components/icons.jsx";
 
 const METRICS = [
   { id: "ms", label: "Duration", head: (v) => fmtDuration(v), axis: (v) => (v >= 3600e3 ? `${Math.round(v / 3600e3)} h` : `${Math.round(v / 60e3)} m`) },
@@ -91,6 +91,7 @@ export default function Profile({ nav }) {
           <h2 className="section-title">Dashboard</h2>
           <div className="tiles">
             <button className="tile" onClick={nav.exercises}><IconDumbbell size={22} /> Exercises</button>
+            <button className="tile" onClick={nav.goals}><IconTarget size={22} /> Goals</button>
             <button className="tile" onClick={nav.calendar}><IconCalendar size={22} /> Calendar</button>
             <button className="tile" onClick={nav.leaderboard}><IconMedal size={22} /> Leaderboard</button>
             <button className="tile" onClick={() => setSheet("muscles")}><IconBody size={22} /> Muscles</button>

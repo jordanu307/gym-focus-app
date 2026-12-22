@@ -8,6 +8,9 @@ import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName, muscleName } from "../data/exercises.js";
 import { exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
+import { goalText, headline, useGoals } from "./Goals.jsx";
+import { canSetGoal } from "../lib/goals.js";
+import { IconNext } from "../components/icons.jsx";
 import { setText } from "./WorkoutDetail.jsx";
 
 const CHARTS = {
@@ -27,6 +30,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   const u = profile.unit;
   const r = records(workouts, id, u);
   const hist = exerciseHistory(workouts, id, u);
+  const goal = useGoals().find((x) => x.g.exId === id && x.p.status !== "reached");
   const charts = CHARTS[e.kind];
   const [view, setView] = useState("How to");
   const [metric, setMetric] = useState(charts[0]?.id);
@@ -57,6 +61,9 @@ export default function ExerciseDetail({ id, onBack, nav }) {
         </div>
       ) : view === "Progress" ? (
         <>
+          {canSetGoal(e) && <button className="goal-invite" onClick={() => (goal ? nav.goal(goal.g.id) : nav.newGoal(id))}>
+            <span><b>{goal ? `Goal: ${goalText(goal.g)}` : "Set a goal"}</b><small>{goal ? headline(goal.p, goal.g) : "See when you'd get there."}</small></span><IconNext size={18} />
+          </button>}
           <dl className="stat-grid">
             {e.kind === "weight" && <>
               <div><dt>Heaviest</dt><dd>{fmtWeight(r.heaviest)}<small>{u}</small></dd></div>

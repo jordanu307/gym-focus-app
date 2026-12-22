@@ -9,6 +9,7 @@ import Activity from "./screens/Activity.jsx";
 import Calendar from "./screens/Calendar.jsx";
 import ExerciseDetail from "./screens/ExerciseDetail.jsx";
 import Leaderboard from "./screens/Leaderboard.jsx";
+import GoalsScreen, { GoalForm, GoalScreen } from "./screens/Goals.jsx";
 import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
@@ -44,6 +45,9 @@ export default function App() {
     exercises: () => push("exercises"),
     leaderboard: () => push("leaderboard"),
     settings: () => push("settings"),
+    goals: () => push("goals"),
+    goal: (id) => push("goal", id),
+    newGoal: (exId) => push("newgoal", typeof exId === "string" ? exId : undefined),
     friends: () => push("friends"),
     person: (id) => push("person", id),
     friendWorkout: (owner, id) => push("fworkout", `${owner}/${id}`),
@@ -75,6 +79,10 @@ export default function App() {
         if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
         if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
         if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} nav={nav} />;
+        if (s.type === "goals") return <GoalsScreen key={key} onBack={pop} nav={nav} />;
+        if (s.type === "goal") return <GoalScreen key={key} id={s.id} onBack={pop} nav={nav} />;
+        // A saved goal takes the form's place, so Back returns to where you came from.
+        if (s.type === "newgoal") return <GoalForm key={key} exId={s.id} onBack={pop} onSaved={(g) => setStack((all) => [...all.slice(0, -1), { type: "goal", id: g.id }])} />;
         if (s.type === "settings") return <Settings key={key} onBack={pop} />;
         if (s.type === "friends") return <FriendsScreen key={key} onBack={pop} nav={nav} />;
         if (s.type === "person") return <PersonScreen key={key} id={s.id} onBack={pop} nav={nav} />;
