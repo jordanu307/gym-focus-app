@@ -6,12 +6,16 @@ import { sample } from "./movements.js";
 import { v } from "./poses.js";
 import { group } from "./shapes.js";
 
+export function modelTarget(lift) {
+  return {Chest:"bench",Quads:"squat",Biceps:"curl",Glutes:"hip",Lats:"lat","Upper back":"lat"}[lift.target] || lift.target || lift.id;
+}
+
 // Cache the whole rep, so fitting a new viewpoint never moves the camera
 // during a set. Ignore shadows and project the actual mesh bounds.
-function bounds(root,apply) {
+function bounds(root,apply,steps) {
   const points=[];
-  for(let i=0;i<=10;i++){
-    apply(i/10);
+  for(let i=0;i<=steps;i++){
+    apply(i/steps);
     root.updateMatrixWorld(true);
     root.traverse(obj=>{
       if(!obj.isMesh || !obj.castShadow) return;
@@ -77,16 +81,22 @@ export function stage(canvas,{shadows=true}={}) {
       cache.delete(old);
     }
     const root=group(scene);
-    const target={Chest:"bench",Quads:"squat",Biceps:"curl",Glutes:"hip",Lats:"lat","Upper back":"lat"}[lift.target] || lift.target || lift.id;
-    const move=athlete(root,target,female),gear=apparatus(root,lift,female);
+    const move=athlete(root,modelTarget(lift),female),gear=apparatus(root,lift,female);
     function shadow(x,z,w,d,a){
       const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:a,depthWrite:false}));
       m.rotation.x=-Math.PI/2; m.position.set(x,.002,z);root.add(m);
+      return m;
     }
     if(!lift.motion)for(const {ankle} of sample(lift,0,female).limbs) shadow(ankle.x,ankle.z+.06,.33,.55,.78);
-    shadow(0,lift.id==="lat"?.44:0,1.65,lift.id==="curl"||lift.id==="squat"?1.06:2.1,.48);
-    const item={root,draw(p,side){move(p);gear(p,side);}};
-    item.points=bounds(root,t=>item.draw(sample(lift,t,female),0));
+    const ground=shadow(0,lift.id==="lat"?.44:0,1.65,lift.id==="curl"||lift.id==="squat"?1.06:2.1,.48);
+    const item={root,draw(p,side){
+      move(p);
+      gear(p,side);
+      if(lift.motion==="hopSprint")ground.position.set(p.hip.x,.002,p.hip.z);
+    }};
+    // The farthest reach of the sprint is between strides, just before the turn.
+    const steps=lift.motion==="hopSprint"?40:10;
+    item.points=bounds(root,t=>item.draw(sample(lift,t,female),0),steps);
     cache.set(k,item);
     return item;
   }

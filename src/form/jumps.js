@@ -105,13 +105,69 @@ function lateral(r) {
   return { keys, props: h("cone") ? [["cone", dist / 2, 0]] : h("long") ? [["line", -.25, 0]] : [], angle: 10, pitch: 12, duration: 5000 , speed: 3.5 };
 }
 
+// The outsole extends 9 mm beyond the toe pivot in sequences.js. Keep
+// that extra length above the surface as the heel rolls off it.
+const plantedFoot = (x, y, z, pitch = 0) => [x, .087 + y + .009 * Math.sin(pitch), z, pitch];
+
+// Side Hop-Sprint: clear the cone both ways, then drive forward. A short
+// return run closes the loop without playing the sprint backwards.
+function hopSprint(r) {
+  const a = arms(r), dist = .86;
+  const keys = [at(0, stand(a)), at(.036, dip(a, feet(), .73))];
+  const hop = (t, from, direction) => {
+    const pose = (dt, body, fraction) => keys.push(at(t + dt, body, [from + direction * dist * fraction, 0]));
+    pose(0, drive(a), 0);
+    pose(.018, toesOff(a, plantedFoot(W, 0, 0, .8)), 0);
+    pose(.052, peak(a, .34, "knees"), .5);
+    pose(.086, land(a, feet(), .72), 1);
+  };
+  hop(.058, 0, 1);
+  hop(.179, dist, -1);
+
+  // World-space foot anchors and opposite arm drive. Each stride has
+  // contact, toe-off and a flight phase with the heel recovering behind.
+  const front = ["s", .025, .018, .48], rear = ["s", .065, -.506, -.21];
+  const frontPole = [.19, -1, -.2], rearPole = [.14, -.4, -1];
+  const shoe = (z, lift = 0, pitch = 0) => plantedFoot(.105, lift, z, pitch);
+  const stride = .89, length = 3 * stride;
+  const run = (t, yaw) => {
+    const base = yaw ? length : 0, dir = yaw ? -1 : 1;
+    const key = (dt, body) => keys.push(at(t + dt, body, [0, base], yaw));
+    for (let i = 0; i < 3; i++) {
+      const z = i * stride;
+      const pair = (lead, trail) => i % 2 ? [trail, lead] : [lead, trail];
+      const step = (dt, y, dz, stance, swing, drive) => key(i*.088 + dt, {
+        hip: [y, z + dz], tilt: -.32 + .045*i, head: .15, knee: [.04,.35,1],
+        feet: pair(stance,swing), grip: "n",
+        hands: drive ? pair(front,rear) : pair(rear,front),
+        elbow: drive ? pair(frontPole,rearPole) : pair(rearPole,frontPole),
+      });
+      const plant = z + .16;
+      step(0, .86, 0, shoe(plant), i ? shoe(z-.576,.23,1.12) : shoe(-.14), false);
+      step(.032, .886, .318, shoe(plant,0,.75), shoe(z+.112,.348,1.05), true);
+      step(.058, .953, .589, shoe(z+.161,.094,1.14), shoe(z+.799,.216,.51), true);
+    }
+    key(.264, land(a,feet(0,length),.75));
+    // A small turning hop unloads both feet during the direction change.
+    const turn = (dt, body, angle) => keys.push(at(t+dt,body,[0,base+dir*length],yaw+angle));
+    turn(.287, drive(a), 0);
+    turn(.299, { ...stand(a,feet(.125)), hands: PAST }, 0);
+    turn(.323, { ...stand(a,feet(.226)), hands: PAST }, PI/2);
+    turn(.348, { ...stand(a,feet(.125)), hands: PAST }, PI);
+    turn(.354, land(a, feet(), .48), PI);
+  };
+  run(.272,0);
+  run(.635,PI);
+  return { keys, props: [["cone",dist/2,0]], angle: 48, pitch: 12, duration: 7300, speed: 5.8 };
+}
+
 // Box work: jump up onto a box and step or jump off. "quick" leaps off the far side
 // and turns around, "side" jumps onto a box beside you and off the other side,
-// "seated" starts sitting on a bench holding a dumbbell, "depth" drops off one box
+// "sitting" starts sitting on a bench holding a dumbbell, "depth" drops off one box
 // and jumps onto another.
 function box(r) {
   const h = r.has, a = arms(r);
-  const top = h("side") ? .35 : h("sitting") ? .4 : .5;
+  const top = h("side") ? .35 : .5;
   if (h("side")) {
     const keys = [];
     const hop = (from, to, up, t0) => keys.push(
@@ -144,21 +200,65 @@ function box(r) {
     leap(0, -.05, 0, 1); leap(.5, 1.1, PI, -1);
     return { keys, props: [["block", 0, .5, top, .6, .45]], angle: 70, pitch: 10, duration: 7000 , speed: 3.5 };
   }
-  // Jump onto a box in front, then step back down one foot at a time.
-  const dz = h("sitting") ? .78 : .6;
-  const start = h("sitting") ? { hip: [.55, 0], tilt: -.2, head: 0, feet: feet(0, .42), knee: [.14, .62, 1], hands: a.set || DOWN, elbow: a.el || E.down } : stand(a);
-  const lean = h("sitting") ? { hip: [.58, .08], tilt: -.75, head: .3, feet: feet(0, .42), hands: a.set || BACK, elbow: a.el || E.back } : dip(a);
+  return frontBox(r);
+}
+
+// Absolute foot coordinates keep the stance foot planted while the hips
+// transfer from one leg to the other. A foot clears the edge before it drops.
+function frontBox(r) {
+  const seated = r.has("sitting"), rebound = r.has("rebound");
+  const top = seated ? .36 : .41, z = .65;
+  const foot = (y, atZ, pitch = 0) => plantedFoot(.145, y, atZ, pitch);
+  const floor = foot(0, 0), raised = foot(top, z);
+  const key = (t, y, atZ, tilt, feet, hands, elbow, shift = 0) => at(t, {
+    hip: [y, atZ, shift], tilt, head: -.52 * tilt, feet, knee: [.135, .5, 1],
+    hands: seated ? ["b", -.065, .307, .069] : hands,
+    elbow: seated ? [.6, -1, -.18] : elbow,
+  });
+  const sit = t => key(t, .562, -.42, -.15, floor, DOWN, E.down);
+  const ready = t => key(t, .948, 0, -.025, floor, DOWN, E.down);
+  const dip = t => key(t, .73, -.139, -.46, floor, BACK, E.back);
   const keys = [
-    at(0, start), at(.1, start), at(.22, lean), at(.26, h("sitting") ? { ...lean, hands: a.set || PAST, elbow: a.el || E.down } : drive(a)),
-    at(.3, toesOff(a, h("sitting") ? feet(0, .42) : feet())),
-    at(.38, peak(a, top + .22, "knees"), [0, dz * .55]), at(.46, land(a, feet(top), .7), [0, dz]), at(.56, stand(a, feet(top)), [0, dz]),
-    // Step down: one foot to the floor, then the other.
-    at(.66, { ...stand(a, [[W, .087 + top, 0, 0], [W, .087 + .12, -.3, .3]]), tilt: -.15 }, [0, dz]),
-    at(.74, { ...stand(a, [[W, .087 + top, dz, 0], [W, .087, 0, 0]]), legs: [.15, .3] }, [0, 0]),
-    at(.82, stand(a, h("sitting") ? feet(0, .42) : feet()), [0, 0]),
+    ...(seated ? [sit(0), sit(.06), key(.13, .594, -.288, -.71, floor, DOWN, E.down)] :
+      [ready(0), ready(.045), dip(.13)]),
+    key(.17, .858, -.052, -.29, floor, PAST, E.down),
+    key(.21, 1.039, .075, -.135, foot(0, 0, .61), FWDUP, E.up),
+    key(.245, 1.202, .204, -.14, foot(.275, .106, .63), FWDUP, E.up),
+    key(.285, 1.335, .33, -.19, foot(top+.15, .259, .25), FWDUP, E.up),
+    key(.318, 1.346, .437, -.25, foot(top+.237, .492, .07), FWD, E.fwd),
+    key(.37, top+.818, .572, -.32, raised, FWD, E.fwd),
+    key(.406, top+.735, .528, -.41, raised, FWD, E.fwd),
+    key(.48, top+.948, z, -.025, raised, DOWN, E.down),
   ];
-  if (h("sitting")) keys.push(at(.92, start));
-  return { keys, props: [["block", 0, dz, top, .6, .45], ...(h("sitting") ? [["seat", .45, -.06]] : [])], angle: 70, pitch: 10, duration: 5400 , speed: 3.5 };
+  if (rebound) {
+    // Jump down, absorb the landing, and spring straight back onto the box.
+    keys.push(
+      key(.535, top+.816, .546, -.32, raised, BACK, E.back),
+      key(.59, top+.975, .605, -.065, foot(top, z, .34), PAST, E.down),
+      key(.65, top+1.049, .382, -.095, foot(top+.208, .415, .22), FWD, E.fwd),
+      key(.71, 1.227, .171, -.09, foot(top+.044, .145, .32), FWD, E.fwd),
+      key(.79, .87, -.045, -.185, floor, PAST, E.down),
+      dip(.845), ready(.972)
+    );
+  } else {
+    // Step back and down. The second leg stays loaded until the first lands.
+    const step = (t,y,atZ,f1,f2,shift) => key(t,y,atZ,-.25,[f1,f2],PAST,E.down,shift);
+    keys.push(
+      step(.53, top+.91, .587, raised, raised, -.056),
+      step(.58, top+.875, .519, raised, foot(top+.092,.363,.26), -.082),
+      step(.638, top+.785, .38, raised, foot(top+.06,.133,.19), -.075),
+      step(.715, .915, .189, raised, floor, -.01),
+      step(.754, .88, .093, raised, floor, .05),
+      step(.818, .917, .031, foot(top+.103,.344,.136), floor, .077),
+      step(.856, .944, .006, foot(top+.051,.128,.174), floor, .065),
+      step(.908, .907, -.026, floor, floor, .017)
+    );
+    if (seated) keys.push(key(.958,.686,-.25,-.49,floor,DOWN,E.down),sit(1));
+    else keys.push(ready(.97));
+  }
+  const props = [["block", 0, z, top, .64, .5]];
+  if (seated) props.push(["seat", .436, -.484]);
+  return { keys, props, angle: 68, pitch: 11, duration: rebound ? 3820 : 4920, speed: 4.6 };
 }
 
 // One foot up on a box: "push" pushes off and lands on the same foot, "sprint"
@@ -230,4 +330,4 @@ function skip() {
   return { keys: [at(0, down), at(.25, knee(1)), at(.5, down), at(.75, knee(-1))], angle: 70, pitch: 8, duration: 1800 , speed: 3.5 };
 }
 
-export const JUMPS = { jumpVertical: vertical, jumpScissors: scissors, jumpTravel: travel, jumpLateral: lateral, jumpBox: box, jumpStep: step, jumpKneel: kneelJump, burpee, skipInPlace: skip };
+export const JUMPS = { jumpVertical: vertical, jumpScissors: scissors, jumpTravel: travel, jumpLateral: lateral, hopSprint, jumpBox: box, jumpStep: step, jumpKneel: kneelJump, burpee, skipInPlace: skip };

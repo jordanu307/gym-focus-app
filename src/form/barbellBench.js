@@ -66,20 +66,22 @@ function decline(r) {
 // the pad, so the hands come up beside the chest. "standing": standing on a bench and
 // bent over, rowing a straight bar from hanging to the torso.
 function rows(r) {
-  if (r.has("cambered")) {
-    const body = { hip: [.74, 0], tilt: -PI / 2, turn: 0, head: .55, feet: [.1, .58, -1.13, 1.49], knee: [.1, -1, 0], grip: "x" };
-    const low = both(["s", .07, -.64, .02]), top = both(["b", -.2, .06, .3]);
-    return { keys: [at(0, { ...body, hands: low, elbow: [[.4, -1, -.2], [.4, -1, -.2]] }), at(.1, { ...body, hands: low }),
-      at(.45, { ...body, hands: top, elbow: [[.4, 1, -.5], [.4, 1, -.5]] }), at(.55, { ...body, hands: top })],
-      props: [["flat", -1.05, .34, .63]], angle: 60, pitch: 10, duration: 3600 };
-  }
-  // Standing on a bench 0.45 m high; the plates hang past its end.
-  const TOP = .45, feet = [.16, TOP + .087, -.25, 0];
-  const bent = { hip: [1.27, -.38], tilt: -1.3, turn: 0, head: .4, feet, knee: [.2, .6, 1], grip: "x" };
-  const low = both(["s", .08, -.64, .03]), top = both(["b", -.28, .1, .29]);
-  return { keys: [at(0, { ...bent, hands: low, elbow: [[.4, -1, -.2], [.4, -1, -.2]] }), at(.1, { ...bent, hands: low }),
-    at(.45, { ...bent, hands: top, elbow: [[.4, 1, -.5], [.4, 1, -.5]] }), at(.55, { ...bent, hands: top })],
-    props: [["flat", -.75, .25, TOP]], angle: 75, pitch: 10, duration: 3600 };
+  // Keep the hands on the straight sections of the shaft for the entire pull.
+  const prone = r.has("cambered");
+  const body = prone
+    ? { hip: [.97, 0], tilt: -PI / 2 + .069, head: .16, feet: [.1, .895, -1.127, 1.49], knee: [.1, -1, 0] }
+    : { hip: [1.27, -.38], tilt: -1.24, head: .23, feet: [.14, .537, -.25, 0], knee: [.12, .6, 1] };
+  const grip = prone ? .371 : .304;
+  const low = ["r", grip, .986, .016];
+  const top = ["b", -.19, prone ? .086 : .168, grip];
+  const pull = (t, hands) => at(t, { ...body, hands, elbow: [.52, .45, -1], grip: "x" });
+  return {
+    keys: [pull(0, low), pull(.09, low), pull(.45, top), pull(.55, top), pull(.96, low)],
+    // Raised seal-row pad leaves space below the plates. The standing platform
+    // supports the full width of the shoes, including the turned-out toes.
+    props: [prone ? ["flat", -.45, .48, .833] : ["flat", -.76, .025, .45, .49]],
+    angle: prone ? 55 : 64, pitch: 10, duration: 3600,
+  };
 }
 
 // Anti-gravity press: face down on a 30° incline, the bar curled in near the chest, then

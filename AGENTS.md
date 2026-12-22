@@ -168,6 +168,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Recent changes
 
+- ChatGPT corrected three box jumps, both bench rows and Side Hop-Sprint. `tests/motion-clearance.test.js` checks both models against the equipment and floor at 241 points per rep.
+
 - ChatGPT moved weekly status into the Home rings, put Edit plan in the heading and adjusted spacing, scales and labels across Profile, exercise progress and muscle balance charts.
 
 - ChatGPT added per-mile pace and mile history, 39 rotatable Recovery demos and detailed muscle maps with tap-to-zoom labels.

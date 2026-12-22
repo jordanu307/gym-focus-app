@@ -568,11 +568,11 @@ function keyedGear(frame,moving,updates,r,p){
     }
   }
   if(h("cambered")){
-    // A cambered bar: the middle drops 18 cm below the hands so it can pass under a bench pad.
-    const bar=group(moving),D=.18,X=v(1,0,0);
+    // A cambered bar: the middle drops 20 cm below the hands so it can pass under a bench pad.
+    const bar=group(moving),D=.2,X=v(1,0,0);
     shaft(bar,chrome,0,-D,0,.3,.016);
     for(const s of sides){
-      rod(bar,chrome,v(s*.15,-D,0),v(s*.32,0,0),.016);rod(bar,chrome,v(s*.32,0,0),v(s*.62,0,0),.016);
+      rod(bar,chrome,v(s*.15,-D,0),v(s*.32,0,0),.016);rod(bar,chrome,v(s*.32,0,0),v(s*.65,0,0),.016);
       shaft(bar,chrome,s*.86,0,0,.44,.026);shaft(bar,rubber,s*.72,0,0,.07,.2);
     }
     updates.push(q=>{
@@ -628,9 +628,9 @@ function keyedGear(frame,moving,updates,r,p){
       }
     }
     if(type==="flat"){
-      const [z0,z1,top]=a;
-      box(frame,pad,0,top-.04,(z0+z1)/2,.26,.08,z1-z0,.02);
-      for(const z of [z0+.12,z1-.12]){rod(frame,trim,v(0,top-.08,z),v(0,.06,z),.034);box(frame,rubber,0,.03,z,.4,.06,.09);}
+      const [z0,z1,top,width=.26]=a;
+      box(frame,pad,0,top-.04,(z0+z1)/2,width,.08,z1-z0,.02);
+      for(const z of [z0+.12,z1-(h("cambered")?.35:.12)]){rod(frame,trim,v(0,top-.08,z),v(0,.06,z),.034);box(frame,rubber,0,.03,z,.4,.06,.09);}
     }
     if(type==="seat"){const [y,z]=a;seat(frame,y,z);}
     if(type==="rebounder"){
