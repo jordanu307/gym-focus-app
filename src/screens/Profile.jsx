@@ -42,31 +42,33 @@ export default function Profile({ nav }) {
   const name = profile.name || "You";
 
   return (
-    <section className="page">
+    <section className="page profile-page">
       <header className="top">
         <h1 className="title">Profile</h1>
         <button className="round-btn" onClick={nav.settings} aria-label="Settings"><IconSettings size={22} /></button>
       </header>
 
-      <div className="profile-summary">
-        <Avatar name={name} photo={profile.photo} size={88} />
-        <div className="me-right">
-          <div className="me-name">
-            <b>{name}{profile.username && <span className="muted small" style={{ display: "block", fontWeight: 600, fontStretch: "100%" }}>@{profile.username}</span>}</b>
-            <button className="streak-pill" onClick={nav.calendar} aria-label={`${streak}-week streak, ${thisWeekCount(workouts)} of ${profile.weekGoal} workouts this week. Open calendar`}>
-              <IconFlame size={16} className="pr-text" /><b>{streak}</b><span className="sep" /><span>{thisWeekCount(workouts)}/{profile.weekGoal}</span><IconNext size={14} />
-            </button>
+      <div className="profile-intro">
+        <div className="profile-summary">
+          <Avatar name={name} photo={profile.photo} size={88} />
+          <div className="me-right">
+            <div className="me-name">
+              <b>{name}{profile.username && <span className="muted small" style={{ display: "block", fontWeight: 600, fontStretch: "100%" }}>@{profile.username}</span>}</b>
+              <button className="streak-pill" onClick={nav.calendar} aria-label={`${streak}-week streak, ${thisWeekCount(workouts)} of ${profile.weekGoal} workouts this week. Open calendar`}>
+                <IconFlame size={16} className="pr-text" /><b>{streak}</b><span className="sep" /><span>{thisWeekCount(workouts)}/{profile.weekGoal}</span><IconNext size={14} />
+              </button>
+            </div>
+            <dl className="me-stats">
+              <div><dd>{workouts.length}</dd><dt>Workouts</dt></div>
+              <div><dd>{fmtDuration(totalTime(workouts))}</dd><dt>All time</dt></div>
+              <div><dd>{fmtDuration(longestWorkout(workouts))}</dd><dt>Longest</dt></div>
+            </dl>
           </div>
-          <dl className="me-stats">
-            <div><dd>{workouts.length}</dd><dt>Workouts</dt></div>
-            <div><dd>{fmtDuration(totalTime(workouts))}</dd><dt>All time</dt></div>
-            <div><dd>{fmtDuration(longestWorkout(workouts))}</dd><dt>Longest</dt></div>
-          </dl>
         </div>
-      </div>
-      <div className="two-btns">
-        <button className="btn panel" onClick={() => setSheet("edit")}>Edit profile</button>
-        <button className="btn accent" onClick={nav.friends}>{friendCount ? `Friends (${friendCount})` : "Add friends"}</button>
+        <div className="two-btns">
+          <button className="btn panel" onClick={() => setSheet("edit")}>Edit profile</button>
+          <button className="btn accent" onClick={nav.friends}>{friendCount ? `Friends (${friendCount})` : "Add friends"}</button>
+        </div>
       </div>
       <SignInCard />
       {requests > 0 && <button className="request-banner" onClick={nav.friends}><b>{requests} friend request{requests === 1 ? "" : "s"}</b><span>See</span></button>}
@@ -87,8 +89,10 @@ export default function Profile({ nav }) {
 
       {view === "stats" ? (
         <>
-          <WeekCard workouts={shown} find={find} />
-          <TrendCard workouts={shown} unit={profile.unit} />
+          <div className="profile-graphs">
+            <WeekCard workouts={shown} find={find} />
+            <TrendCard workouts={shown} unit={profile.unit} />
+          </div>
           <h2 className="section-title">Dashboard</h2>
           <div className="tiles">
             <button className="tile" onClick={nav.exercises}><IconDumbbell size={22} /> Exercises</button>
@@ -126,11 +130,13 @@ function WeekCard({ workouts, find }) {
         <b>{s.total ? fmtDuration(s.total) : "0m"}</b>
         {(s.lastTotal > 0 || s.total > 0) && <span>{s.change ? (s.change < 0 ? "−" : "+") + fmtDuration(Math.abs(s.change)) : "Even"} vs last week</span>}
       </div>
-      <DayStack days={s.days} avg={s.dailyAvg} todayIndex={offset === 0 ? new Date().getDay() : -1} />
-      <dl className="week-averages">
-        <div><dt>Daily avg</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
-        <div><dt>Per workout</dt><dd>{s.sessions ? fmtDuration(s.sessionAvg) : "—"}</dd></div>
-      </dl>
+      {s.sessions ? <>
+        <DayStack days={s.days} todayIndex={offset === 0 ? new Date().getDay() : -1} />
+        <dl className="week-averages">
+          <div><dt>Daily avg</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
+          <div><dt>Per workout</dt><dd>{s.sessions ? fmtDuration(s.sessionAvg) : "—"}</dd></div>
+        </dl>
+      </> : <p className="muted small chart-empty">No workouts this week.</p>}
     </div>
   );
 }
@@ -138,16 +144,25 @@ function WeekCard({ workouts, find }) {
 function TrendCard({ workouts, unit }) {
   const [metric, setMetric] = useState("ms");
   const m = METRICS.find((x) => x.id === metric);
-  const wk = weeks(workouts, 12, unit);
-  const now = wk[wk.length - 1][metric];
+  const [range, setRange] = useState(6);
+  const wk = weeks(workouts, range, unit);
   return (
     <div className="card trend-card">
-      <h2 className="card-title">Last 12 weeks</h2>
-      <div className="week-total"><b>{m.head(now, unit)}</b><span>This week</span></div>
-      <WeekBars values={wk.map((w) => ({ label: new Date(w.start).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: w[metric] }))} axis={m.axis} time={metric === "ms"} />
+      <div className="trend-heading">
+        <h2 className="card-title">Weekly trends</h2>
+        <div role="group" aria-label="Chart range">
+          {[6, 12].map(n => <button key={n} aria-label={n + " weeks"} aria-pressed={range === n}
+            onClick={() => setRange(n)}>{n}w</button>)}
+        </div>
+      </div>
       <div className="seg-chips" role="tablist">
         {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => setMetric(x.id)}>{x.label}</button>)}
       </div>
+      {wk.some(w => w.workouts) ? <WeekBars key={range} axis={m.axis} time={metric === "ms"} format={value => m.head(value, unit)}
+        values={wk.map(w => ({
+          label: new Date(w.start).toLocaleDateString(undefined, {month:"short",day:"numeric"}),
+          value: w[metric],
+        }))} /> : <p className="muted small chart-empty">No workouts in the last {range} weeks.</p>}
     </div>
   );
 }
@@ -176,7 +191,7 @@ function Muscles({ workouts, find, onClose }) {
       <p className="muted small">Working sets in the last 30 days.</p>
       {!Object.keys(split).length && <p className="muted">No sets in the last 30 days yet.</p>}
       <ul className="split">
-        {MUSCLES.filter((x) => split[x.id]).map((x) => (
+        {MUSCLES.filter((x) => split[x.id]).sort((a,b) => split[b.id] - split[a.id]).map((x) => (
           <li key={x.id}>
             <span>{x.name}</span>
             <span className="split-bar"><i className={"bg-" + x.id} style={{ width: `${(100 * split[x.id]) / max}%` }} /></span>

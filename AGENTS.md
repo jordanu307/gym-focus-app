@@ -48,7 +48,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
   - `ExerciseDetail.jsx`: video when available, how-to cues, records, progress chart, history
-  - `Profile.jsx`: you, this-week card, 12-week chart, timelapse grid, Edit profile (name, username, photo)
+  - `Profile.jsx`: you, this-week card, interactive 6- and 12-week trends, timelapse grid, Edit profile (name, username, photo)
   - `Settings.jsx`: units, goals, timers, camera, dimming, haptics, storage, export
 - `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
 - `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pattern keys for cues.
@@ -86,7 +86,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Design
 
-White surfaces, ink type, indigo actions, coral for the second ring and a red recording indicator. See `src/paper.css`. Use normal-width Archivo and tabular numbers for timers. The weekly rings show session count and minutes or active days. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
+White surfaces, ink type, indigo actions, coral for the second ring and a red recording indicator. See `src/paper.css`. Use normal-width Archivo and tabular numbers for timers. Home groups workout and minute rings with the week calendar. Profile shows six weeks by default with a twelve-week option. Plot controls in `components/Charts.jsx` use native sliders for touch and keyboard access. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
 
 ## Data model
 
@@ -167,6 +167,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- ChatGPT regrouped the Home goals, redesigned Training time and muscle balance, and made weekly trends and exercise history graphs interactive with more room for labels.
 
 - ChatGPT corrected three box jumps, both bench rows and Side Hop-Sprint. `tests/motion-clearance.test.js` checks both models against the equipment and floor at 241 points per rep.
 

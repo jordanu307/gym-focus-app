@@ -22,10 +22,13 @@
 .record-entry strong,.act-value strong { color:var(--text); font-weight:650; }
 .act-group .act-row { align-items:flex-start; padding:18px 0; }
 .act-group .act-text { min-width:0; text-align:left; line-height:1.4; }
-.radar svg { display:block; max-width:350px; margin:auto; width:100%; }
-.radar p,.radar small { display:block; color:var(--mute); font-size:14px; margin:6px 0; }
-.radar b { color:#4843bd; }
-.radar p { text-wrap:balance; }
+.radar svg { display:block; max-width:360px; margin:14px auto; width:100%; }
+.radar text { font:500 16px var(--font); fill:var(--mute); }
+.radar .trained text { font-weight:680; fill:var(--accent); }
+.radar p { display:flex; flex-wrap:wrap; column-gap:8px; color:var(--mute); font-size:14px; margin:8px 0; }
+.radar b { color:var(--text); font-weight:630; }
+.radar details { border-top:1px solid var(--line); padding-top:12px; }
+.radar summary { font-size:14px; color:var(--mute); font-weight:550; padding:4px 0; cursor:pointer; }
 .targets {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
   align-items:center; border-radius:18px; background:#f5f6fb; padding:10px 12px 14px;
@@ -67,8 +70,21 @@
 .coach .move-line .thumb-wrap { margin:0; }
 .coach .coach-move { padding:14px 0; }
 .week-summary button { width:100%; min-width:0; }
-.day-time { display:grid; grid-template-columns:38px 1fr 70px; align-items:center; gap:12px; padding:13px 0; font-size:14px; font-variant-numeric:tabular-nums; }
-.day-time progress { width:100%; accent-color:#5c57c8; }
+.training-time .week-total { margin:10px 0 18px; }
+.day-time { display:grid; grid-template-columns:32px minmax(0,1fr) 66px; align-items:center; gap:12px; padding:10px 0; font-size:14px; font-variant-numeric:tabular-nums; }
+.day-time b { font-weight:600; color:var(--mute); }
+.day-time[aria-current] b { color:var(--accent); font-weight:720; }
+.day-time span:first-of-type { border-radius:8px; background:var(--panel-2); height:12px; }
+.day-time i { display:block; height:100%; background:#e17c6b; border-radius:inherit; }
+.day-time span:last-child { text-align:right; font-weight:600; }
+.training-time .card p { border-top:1px solid var(--line); margin-top:10px; padding-top:14px; }
+.time-list { padding-block:0; }
+.time-list button { display:flex; width:100%; align-items:center; text-align:left; padding:15px 0; gap:12px; font-weight:640; }
+.time-list button + button { border-top:1px solid var(--line); }
+.time-list span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.time-list small { display:block; color:var(--mute); font-weight:500; margin-top:3px; }
+.time-list b { font-size:15px; font-variant-numeric:tabular-nums; }
+.time-list svg { color:var(--mute); }
 .cam .lens { min-height:44px; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:650; background:#393c55; color:white; }
 .cam.peek video { object-fit:contain; }
 .cam.peek .cam-clock { font-size:24px; }
