@@ -511,7 +511,7 @@ export function sample(r,c,female=false) {
     else if(m==="deadbug"&&h("bicycle")){grip=local(.69,.017);grip.x=s*.116;pole=v(s,0,.15);}
     else if(m==="deadbug"){const a=PI+1.48*phaseAt(c+(s===1?.5:0));bend(sweep(a),sweep(a+.055));}
     else if(m==="leglift"&&h("cocoon")){const b=4.596-2.156*t;bend(sweep(b),sweep(b+.136));}
-    else if(m==="leglift"){grip=at(hip,.265*s,-.057,.016);}
+    else if(m==="leglift"){grip=at(hip,.265*s,-.057,.016);if(!h("vertical"))pole=v(s,.05,0);}
     else if(m==="nordic"){grip=hand(.069,-.244,.374);}
     else if(m==="rope"){bend(sweep(-.113,.202),sweep(.34+.12*sin(phase),.46)); horizontal();}
     else if(m==="kneel"){grip=local(.694,.11);grip.x=s*.128;}
