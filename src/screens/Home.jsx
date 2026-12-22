@@ -21,6 +21,7 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function Metric({ label, value, target, status, time }) {
   const progress = Math.min(100, 100 * value / target);
+  const complete = status === "Goal met" || status === "Plan reached";
   return <span className={"metric" + (time ? " minutes" : "")}>
     <strong>{label}</strong>
     <span className="metric-ring">
@@ -30,8 +31,8 @@ function Metric({ label, value, target, status, time }) {
       </svg>
       <span><b>{value}</b><small>of {target}</small></span>
     </span>
-    <span className={"metric-status" + (status === "Goal met" ? " met" : "")}>
-      {status === "Goal met" && <IconCheck size={14} />}{status}
+    <span className={"metric-status" + (complete ? " met" : "")}>
+      {complete && <IconCheck size={14} />}{status}
     </span>
   </span>;
 }
@@ -53,7 +54,9 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const week = workouts.filter((w) => w.startedAt >= start);
   const pace = weeklyPace(workouts, profile);
   const minuteTarget = profile.weekMinutes || (profile.sessionMinutes || 45) * profile.weekGoal;
-  const duration = week.reduce((sum, w) => sum + workoutMs(w), 0);
+  const daily = DAYS.map((_, i) => week.reduce((ms, w) =>
+    new Date(w.startedAt).getDay() === i ? ms + workoutMs(w) : ms, 0));
+  const longestDay = Math.max(1, ...daily);
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
   const [timeView, showTime] = useState(false);
   const { minutes, count: weekCount } = pace;
@@ -78,36 +81,49 @@ export default function Home({ nav, onStart, onOpenActive }) {
           <h1>This week</h1>
           <WeeklyPace profile={profile} />
         </div>
-        <div className="week-summary">
-          <button onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. ${pace.workoutsStatus}. Open calendar`}>
-            <Metric label="Workouts" value={weekCount} target={profile.weekGoal} status={pace.workoutsStatus} />
-          </button>
-          <button onClick={() => showTime(true)}>
-            <Metric time label="Minutes" value={minutes} target={minuteTarget}
-              status={timeStatus} />
-          </button>
+        <div className="week-overview">
+          <div className="week-summary">
+            <button onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. ${pace.workoutsStatus}. Open calendar`}>
+              <Metric label="Workouts" value={weekCount} target={profile.weekGoal} status={pace.workoutsStatus} />
+            </button>
+            <button onClick={() => showTime(true)}>
+              <Metric time label="Minutes" value={minutes} target={minuteTarget}
+                status={timeStatus} />
+            </button>
+          </div>
+          <ol>
+            {DAYS.map((day, i) => {
+              const date = new Date(start);
+              date.setDate(date.getDate() + i);
+              return (
+                <li key={day} aria-current={i === today ? "date" : undefined}>
+                  <span>{day}</span>
+                  {trained.has(i) ? <b aria-label="Workout logged"><IconCheck size={16} /></b> : <i>{date.getDate()}</i>}
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        {timeView && <Screen title="Training time" onBack={() => showTime(false)}>
-          <h2 className="display-lg">{minutes} min this week</h2>
-          <p className="muted">{profile.weekMinutes ? Math.max(0,profile.weekMinutes-minutes) + " min left to goal" : "Time from start to finish, including rests."}</p>
-          {DAYS.map((day,i) => {
-            const ms = week.filter(w => new Date(w.startedAt).getDay() === i).reduce((n,w) => n + workoutMs(w),0);
-            return <div className="day-time" key={day}><b>{day}</b><progress max={duration || 1} value={ms} />{Math.floor(ms/60000)} min</div>;
-          })}
-          {week.map(w => <button key={w.id} className="set-row" onClick={() => nav.workout(w.id)}>{w.title}<b>{fmtDuration(workoutMs(w))} →</b></button>)}
+        {timeView && <Screen title="Training time" className="training-time" onBack={() => showTime(false)}>
+          <div className="card">
+            <h2 className="card-title">This week</h2>
+            <div className="week-total"><b>{minutes} min</b><span>of {minuteTarget} min {profile.weekMinutes ? "goal" : "planned"}</span></div>
+            {DAYS.map((day, i) => (
+              <div className="day-time" key={day} aria-current={i === today ? "date" : undefined}>
+                <b>{day}</b>
+                <span aria-hidden="true"><i style={{width: daily[i] / longestDay * 100 + "%"}} /></span>
+                <span>{daily[i] ? fmtDuration(daily[i]) : "—"}</span>
+              </div>
+            ))}
+            <p className="muted small">Includes time between sets.</p>
+          </div>
+          <h2 className="section-title">Workouts</h2>
+          {week.length ? <div className="card time-list">{week.map(w =>
+            <button key={w.id} onClick={() => nav.workout(w.id)}>
+              <span>{w.title}<small>{new Date(w.startedAt).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"})}</small></span>
+              <b>{fmtDuration(workoutMs(w))}</b><IconNext size={18}/>
+            </button>)}</div> : <p className="muted">No workouts yet this week.</p>}
         </Screen>}
-        <ol>
-          {DAYS.map((day, i) => {
-            const date = new Date(start);
-            date.setDate(date.getDate() + i);
-            return (
-              <li key={day} aria-current={i === today ? "date" : undefined}>
-                <span>{day}</span>
-                {trained.has(i) ? <b aria-label="Workout logged"><IconCheck size={16} /></b> : <i>{date.getDate()}</i>}
-              </li>
-            );
-          })}
-        </ol>
       </div>
 
       <DailyCoach onOpenActive={onOpenActive} />

@@ -105,4 +105,4 @@ Run `python tests/browser/timed_test.py` against the production preview. It logs
 
 ### Weekly goals and charts
 
-Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, weekly and twelve-week charts, exercise progress and muscle balance at 320, 390 and 1024 pixels. Look at `v7/chart-*.png` for the graph labels and goal layout.
+Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, Training time, weekly totals, six- and twelve-week trends, exercise progress and muscle balance at 320, 390 and 1024 pixels. It taps graph points, uses the keyboard, checks for overlapping labels and checks the wide layout and empty weeks. Look at `v7/chart-*.png` for the graph labels and goal layout.

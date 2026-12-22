@@ -58,6 +58,30 @@ export default function ExerciseDetail({ id, onBack, nav }) {
         </div>
       ) : view === "Progress" ? (
         <>
+          {miles.length > 1 && <div className="card">
+            <h2 className="card-title">Mile times</h2>
+            <ProgressLine points={miles} lowerIsBetter format={seconds => fmtClock(seconds * 1000)} />
+          </div>}
+          {charts.length > 0 && (
+            <div className="card progress-card">
+              {charts.length > 1 && (
+                <div className="seg-chips" role="tablist">
+                  {charts.map((c) => <button key={c.id} role="tab" aria-selected={metric === c.id} className={"chip" + (metric === c.id ? " solid" : "")} onClick={() => setMetric(c.id)}>{c.label}</button>)}
+                </div>
+              )}
+              {e.kind === "reps" && <h2 className="card-title">Most reps per workout</h2>}
+              <ProgressLine points={hist.map((h) => ({ at: h.at, value: h[metric] }))} format={fmt} />
+            </div>
+          )}
+
+          {e.kind === "weight" && metric === "bestE1rm" && <details className="estimate-note">
+            <summary>How is 1RM estimated?</summary>
+            <p>Spotter uses the Epley formula to estimate your one-rep max from each set. Weight × (1 + reps ÷ 30).</p>
+          </details>}
+          <div className="records-heading">
+            <h2>Personal bests</h2>
+            <span>{r.sessions} {r.sessions === 1 ? "workout" : "workouts"}</span>
+          </div>
           <dl className="stat-grid">
             {e.kind === "weight" && <>
               <div><dt>Heaviest</dt><dd>{fmtWeight(r.heaviest)}<small>{u}</small></dd></div>
@@ -67,25 +91,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
             {e.kind !== "time" && <div><dt>Most reps</dt><dd>{r.mostReps}</dd></div>}
             {e.kind === "time" && <div><dt>Longest</dt><dd>{fmtClock(r.longest * 1000)}</dd></div>}
             {miles.length > 0 && <div><dt>Fastest mile</dt><dd>{fmtClock(Math.min(...miles.map(p => p.value)) * 1000)}</dd></div>}
-            <div><dt>Workouts</dt><dd>{r.sessions}</dd></div>
           </dl>
-
-          {miles.length > 1 && <div className="card">
-            <h2 className="card-title">Mile times</h2>
-            <ProgressLine points={miles} lowerIsBetter format={seconds => fmtClock(seconds * 1000)} />
-          </div>}
-          {charts.length > 0 && (
-            <div className="card">
-              {charts.length > 1 && (
-                <div className="seg-chips" role="tablist">
-                  {charts.map((c) => <button key={c.id} role="tab" aria-selected={metric === c.id} className={"chip" + (metric === c.id ? " solid" : "")} onClick={() => setMetric(c.id)}>{c.label}</button>)}
-                </div>
-              )}
-              <ProgressLine points={hist.map((h) => ({ at: h.at, value: h[metric] }))} format={fmt} />
-            </div>
-          )}
-
-          {e.kind === "weight" && <p className="muted small">Est. 1RM is your estimated one-rep max: weight × (1 + reps ÷ 30), the Epley formula.</p>}
         </>
       ) : (
           <ul className="history">

@@ -5,7 +5,7 @@ from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
 with sync_playwright() as p:
     SHOTS.mkdir(exist_ok=True)
     browser = p.chromium.launch(executable_path=CHROME_PATH)
-    page = browser.new_page(viewport={"width":390,"height":844}, timezone_id="America/New_York", reduced_motion="reduce")
+    page = browser.new_page(viewport={"width":390,"height":844}, timezone_id="America/New_York", has_touch=True, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     # Friday afternoon gives the demo three workouts since Sunday.
@@ -31,12 +31,38 @@ with sync_playwright() as p:
           return b.left>=bounds.left-1 && b.right<=bounds.right+1 && b.top>=bounds.top-1 && b.bottom<=bounds.bottom+1;
         })"""), name
 
+        assert panel.evaluate("""el => [...el.querySelectorAll('svg')].every(svg => {
+          const labels = [...svg.querySelectorAll('text')].map(t=>t.getBoundingClientRect());
+          return labels.every((a,i) => labels.slice(i+1).every(b =>
+            a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top));
+        })"""), "Overlapping labels in " + name
+
+    def inspect_points(name, indices):
+        slider = page.get_by_role("slider", name=name)
+        slider.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+        box = slider.bounding_box()
+        last = int(slider.get_attribute("max"))
+        latest = slider.get_attribute("aria-valuetext")
+        for index in indices:
+            point = page.locator(".weekbars rect" if name == "Selected week" else ".chart-fig .pt:not(.selected)").nth(index).bounding_box()
+            page.touchscreen.tap(point["x"]+point["width"]/2, box["y"]+box["height"]/2)
+            expect(slider).to_have_value(str(index))
+        assert slider.get_attribute("aria-valuetext") != latest
+        slider.press("End")
+        expect(slider).to_have_value(str(last))
+        expect(slider).to_have_attribute("aria-valuetext", latest)
+
     expect(page.locator(".week-summary .metric-status").first).to_have_text("Goal met", timeout=30000)
     expect(page.locator(".week-strip")).not_to_contain_text("workouts logged")
     widths = (390, 320, 1024)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".week-strip", f"home-{width}")
+    page.locator(".week-summary button").last.click()
+    for width in widths:
+        page.set_viewport_size({"width":width,"height":844})
+        check(".training-time .card", f"minutes-{width}")
+    tap("Back")
     tap("Profile")
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
@@ -46,8 +72,25 @@ with sync_playwright() as p:
         for metric in ("Duration","Volume","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend-card", f"{metric}-{width}")
+        if width == 1024:
+            check(".profile-graphs", "side-by-side")
+            daily = page.locator(".daystack").bounding_box()
+            trend = page.locator(".weekbars").bounding_box()
+            assert daily["x"] + daily["width"] < trend["x"]
+            assert abs(daily["y"] - trend["y"]) < 2
+        inspect_points("Selected week", [0, 3, 4])
+        tap("12 weeks")
+        check(".trend-card", f"12weeks-{width}")
+        inspect_points("Selected week", [0, 5, 10])
+        tap("6 weeks")
     tap("Previous week")
     expect(page.locator(".week-pill")).to_have_text("Last week")
+    for _ in range(6):
+        tap("Previous week")
+    expect(page.locator(".week-card .chart-empty")).to_be_visible()
+    page.locator(".week-pill").click()
+    expect(page.locator(".daystack")).to_be_visible()
+    tap("Previous week")
     tap("Next week")
     tap("Exercises")
     page.locator(".browser .search input").fill("bench press barbell")
@@ -56,11 +99,16 @@ with sync_playwright() as p:
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".card:has(.chart-fig)", f"progress-{width}")
+        inspect_points("Selected workout", [0, 2])
+        check(".stat-grid", f"bests-{width}")
+        assert page.locator(".stat-grid dd").evaluate_all("nodes => nodes[0].offsetTop === nodes[1].offsetTop && nodes[2].offsetTop === nodes[3].offsetTop")
     page.reload()
     page.locator(".post-main").first.click(timeout=30000)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".recap .radar", f"muscles-{width}")
+    page.get_by_text("How to read this chart", exact=True).click()
+    expect(page.locator(".radar details p")).to_be_visible()
     assert not errors, errors
     browser.close()
     print("Goal status, graph labels, metric tabs, week navigation and muscle balance passed")
