@@ -549,6 +549,20 @@ function keyedGear(frame,moving,updates,r,p){
       });
     }
   }
+  if(h("landmine")){
+    // A landmine: the bar pivots in a sleeve on the floor 2.2 m ahead; the free end is in
+    // the hands with the plates just below them. "jammer" adds a handle across the end.
+    const P=v(0,.05,2.2),X=v(1,0,0),bar=link(moving,chrome,.016),load=group(moving);
+    box(frame,trim,0,.03,P.z,.34,.06,.34,.01);rod(frame,trim,v(0,.06,P.z),v(0,.12,P.z-.05),.04);
+    shaft(load,rubber,0,0,0,.08,.2);shaft(load,chrome,.2,0,0,.4,.026);
+    const handle=h("jammer")?link(moving,trim,.02):null;
+    updates.push(q=>{
+      const end=q.bar.clone(),d=end.clone().sub(P).normalize();
+      bar(P,end.clone().addScaledVector(d,.06));
+      load.position.copy(end).addScaledVector(d,-.26);load.quaternion.setFromUnitVectors(X,d);
+      if(handle)handle(q.limbs[0].grip,q.limbs[1].grip);
+    });
+  }
   if(h("cambered")){
     // A cambered bar: the middle drops 18 cm below the hands so it can pass under a bench pad.
     const bar=group(moving),D=.18,X=v(1,0,0);

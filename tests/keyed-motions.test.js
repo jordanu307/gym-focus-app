@@ -12,8 +12,9 @@ const reserved = new Set([...source.matchAll(/h\("([a-zA-Z]+)"\)/g)].map(m => m[
 // Options keyed families use on purpose to pick the equipment.
 // Options that are meant to change the equipment: "planted" leaves a kettlebell on the floor,
 // "towel" draws a towel from the hands, "plateHold" a plate held in the hands instead of a
-// barbell, "slidePlate" a plate on the floor pushed by a foot, "cambered" a bar that dips in the middle.
-const intended = new Set(["one", "pair", "smith", "light", "shared", "planted", "towel", "plateHold", "slidePlate", "cambered"]);
+// barbell, "slidePlate" a plate on the floor pushed by a foot, "cambered" a bar that dips in the middle,
+// "landmine" a bar pivoting on the floor, "jammer" a cross handle on its end.
+const intended = new Set(["one", "pair", "smith", "light", "shared", "planted", "towel", "plateHold", "slidePlate", "cambered", "landmine", "jammer"]);
 
 test("Keyed family names never take over an existing motion", () => {
   const keyedIds = new Set(KEYED_RIGS.map(([id]) => id));

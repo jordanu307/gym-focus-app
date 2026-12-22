@@ -77,7 +77,7 @@ function barbell(g,id) {
     bar.position.copy(p.bar);
     // Keyed moves: the bar lies along the line between the hands (tilting in a side bend,
     // turning lengthwise when held front and back), or along one hand's grip if only one holds it.
-    if(p.keyed){const [l,r]=p.limbs,d=r.grip.clone().sub(l.grip);bar.quaternion.setFromUnitVectors(X,d.length()<.12?r.axis.clone().normalize():d.normalize());}
+    if(p.keyed){const [l,r]=p.limbs,d=r.grip.clone().sub(l.grip);bar.quaternion.setFromUnitVectors(X,p.single||d.length()<.12?r.axis.clone().normalize():d.normalize());}
     for(const {s,disc,faces} of plates) {
       const fade=T.MathUtils.smoothstep(side*s,.72,.91);
       faces.visible=fade===0;

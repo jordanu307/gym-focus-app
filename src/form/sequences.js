@@ -331,7 +331,7 @@ function pose(prep, r, c, female) {
   }
   if (x[48]) for (const l of limbs) l.roll = x[48];
   const local = (y, z = 0) => hip.clone().addScaledVector(B.up, y).addScaledVector(B.front, z);
-  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, yaw, bar, ball, limbs, holder: x[42],
+  return { id: r.id, hip, tilt: k.tilt, head: k.head, lean: k.lean, waistTurn: k.turn, yaw, bar, ball, limbs, holder: x[42], single: r.has("one"),
     up: B.up, front: B.front, shoulder: center, local, t: c, c, keyed: true, key: near };
 }
 // A bend pole nearly in line with the limb leaves the joint free to flip sides
