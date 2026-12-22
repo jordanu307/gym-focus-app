@@ -10,6 +10,7 @@ import { BODYWEIGHT_MORE } from "./bodyweightMore.js";
 import { BARBELL_BACK } from "./barbellBack.js";
 import { BARBELL_BENCH } from "./barbellBench.js";
 import { BARBELL_FLOOR } from "./barbellFloor.js";
+import { DUMBBELLS } from "./dumbbells.js";
 import { BENCHES } from "./benches.js";
 import { JUMPS } from "./jumps.js";
 
@@ -202,6 +203,7 @@ export const FAMILIES = {
   ...BARBELL_BACK,
   ...BARBELL_BENCH,
   ...BARBELL_FLOOR,
+  ...DUMBBELLS,
   ...BENCHES,
   ...JUMPS,
 };

@@ -28,7 +28,8 @@ const mixArr = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 //          shoulder, ["b", up, front, out] from the middle of the shoulders along the
 //          torso, ["o", out, height, z] above the shoulders, ["h", x, y, z] from the hips,
 //          ["r", x, fraction, z] hanging below the shoulder with the arm at that fraction of full reach.
-//   elbow  pole each elbow bends toward. grip "x" overhand, "u" underhand, "n" neutral.
+//   elbow  pole each elbow bends toward. grip "x" overhand, "u" underhand, "n" neutral,
+//          "z" upright, or the direction of the handle as [x out, y, z].
 //   kb     kettlebell: 0 continues past the hand along the forearm (hanging, or bottoms-up
 //          when the forearm points up), 1 rests on the back of the forearm.
 //   palm   1 when the ball of the kettlebell sits in the open palm, handle up; -1 when the
@@ -166,7 +167,7 @@ function flatten(k, female) {
     const n = v(np[0] * s, np[1], np[2]); // knees keep a bend direction (forward); legs are rarely folded tight
     const kb = Array.isArray(k.kb) ? k.kb[j] : k.kb;
     out.push(g.x * s, g.y, g.z, e.x * s, e.y, e.z, n.x * s, n.y, n.z);
-    out.push(axisCode(Array.isArray(k.grip) ? k.grip[j] : k.grip), kb);
+    out.push(axisCode(gripOf(k, j)), kb);
   });
   out.push(...(k.ball || [NaN, NaN, NaN]));
   out.push(hip.x, ...sides.map((_, j) => Array.isArray(k.palm) ? k.palm[j] : k.palm || 0));
@@ -174,8 +175,17 @@ function flatten(k, female) {
   out.push(scap[0], scap[1]);
   out.push(k.yaw || 0, ...(k.place || [0, 0]));
   out.push(k.footRoll || 0);
+  // Handle directions: a grip given as [x out, y, z], or the direction its letter stands for.
+  // The left hand mirrors the right, turned end for end so it matches the letters.
+  sides.forEach((s, j) => {
+    const g = gripOf(k, j), u = Array.isArray(g) ? g : GRIP_AXES[g] || GRIP_AXES.x;
+    out.push(u[0], g === "z" ? 1 : u[1] * s, u[2] * s);
+  });
   return out;
 }
+// A grip is a letter, a handle direction [x out, y, z], or a pair of either (left, right).
+const gripOf = (k, j) => Array.isArray(k.grip) && typeof k.grip[0] !== "number" ? k.grip[j] : k.grip;
+const GRIP_AXES = { x: [1, 0, 0], n: [0, 0, 1], u: [-1, 0, 0], z: [0, 1, 0] };
 const axisCode = g => ({ x: 0, n: 1, u: 2, z: 3 })[g] ?? 0;
 function tangents(ts, ys) {
   // Weighted harmonic mean of the neighbouring slopes (Fritsch-Butland): zero where
@@ -311,7 +321,8 @@ function pose(prep, r, c, female) {
     const elbow = joint(shoulder, grip, arm, forearm, safePole(v(x[o + 3] * s, x[o + 4], x[o + 5]), grip.clone().sub(shoulder), s));
     const code = x[o + 9];
     const axisOf = g => [v(1, 0, 0), v(0, 0, s), v(-1, 0, 0), v(0, 1, 0)][g];
-    const lo = Math.floor(code), axis = axisOf(lo).lerp(axisOf(Math.min(3, lo + 1)), code - lo);
+    const lo = Math.floor(code), named = [keys[i], keys[i + 1]].every(q => !Array.isArray(gripOf(q, j)));
+    const axis = named ? axisOf(lo).lerp(axisOf(Math.min(3, lo + 1)), code - lo) : v(x[49 + j * 3], x[50 + j * 3], x[51 + j * 3]);
     if (axis.length() < 1e-3) axis.set(0, 0, s);
     axis.normalize();
     return { s, ankle, knee, socket, shoulder, elbow, grip, axis, shoe, kb: Math.min(1, Math.max(0, x[o + 10])), palm: Math.min(1, Math.max(-1, x[40 + j])) };

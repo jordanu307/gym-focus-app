@@ -185,8 +185,10 @@ export function apparatus(root,r,female=false){
   if(gear==="Dumbbell"){
     if(h("goblet")||h("plie")||h("shared")||m==="pullover"){
       const draw=dumbbell(moving);
-      updates.push(q=>draw({grip:at(q.bar,0,-.094,0),axis:v(0,1)}));
-    }else for(const i of h("one")||m==="concentration"?[1]:[0,1]){
+      // Held by one end in both hands: it hangs down, or ("inLine") swings in line with the forearms.
+      if(h("inLine"))updates.push(q=>{const d=v();for(const l of q.limbs)d.add(l.grip).sub(l.elbow);d.normalize();draw({grip:q.bar.clone().addScaledVector(d,.094),axis:d});});
+      else updates.push(q=>draw({grip:at(q.bar,0,-.094,0),axis:v(0,1)}));
+    }else if(!h("planted"))for(const i of h("one")||m==="concentration"?[1]:[0,1]){
       const draw=dumbbell(moving);
       updates.push(q=>draw(q.limbs[i]));
     }
@@ -675,6 +677,7 @@ function keyedGear(frame,moving,updates,r,p){
       rod(frame,trim,v(-x-.25,top,z),v(x+.25,top,z),.03);
     }
     if(type==="post"){const [x,z,h]=a;rod(frame,trim,v(x,0,z),v(x,h,z),.03);box(frame,rubber,x,.015,z,.1,.03,.4,.005);}
+    if(type==="rollbar"){const [z,y]=a;shaft(frame,chrome,0,y,z,.4,.02);for(const s of sides){shaft(frame,rubber,s*.225,y,z,.05,y);shaft(frame,accent,s*.253,y,z,.006,.03);}}
     if(type==="line"){const [x,z]=a;box(frame,accent,x,.003,z,.05,.006,.7,.002);}
     if(type==="block"){const [x,z,h,w=.6,d=.5]=a;box(frame,pad,x,h/2,z,w,h,d,.02);}
     if(type==="cone"){const [x,z]=a;mesh(frame,new ConeGeometry(.085,.3,24),accent,x,.15,z);box(frame,accent,x,.01,z,.2,.02,.2,.005);}
