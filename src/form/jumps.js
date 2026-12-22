@@ -123,15 +123,16 @@ function box(r) {
   }
   if (h("depth")) {
     // Stand on the first box, drop off, land, rebound onto the second box, turn around.
-    const keys = [];
-    const run = (t0, from, to, yaw) => keys.push(
-      at(t0, stand(a, feet(.45)), [0, from], yaw), at(t0 + .05, { ...stand(a, feet(.45)), tilt: -.1 }, [0, from], yaw),
-      at(t0 + .12, { ...stand(a, feet(.2, 0, .5)), hands: UP, elbow: E.up }, [0, from + (to - from) * .3], yaw),
+    // "leap" makes the second box higher than the first.
+    const keys = [], low = h("leap") ? .35 : .45, tall = h("leap") ? .6 : .45;
+    const run = (t0, from, to, yaw) => { const A = from ? tall : low, B = to ? tall : low; keys.push(
+      at(t0, stand(a, feet(A)), [0, from], yaw), at(t0 + .05, { ...stand(a, feet(A)), tilt: -.1 }, [0, from], yaw),
+      at(t0 + .12, { ...stand(a, feet(A - .25, 0, .5)), hands: UP, elbow: E.up }, [0, from + (to - from) * .3], yaw),
       at(t0 + .18, land(a, feet(), 1.1), [0, (from + to) / 2], yaw), at(t0 + .24, toesOff(a), [0, (from + to) / 2], yaw),
-      at(t0 + .3, peak(a, .7, "knees"), [0, from + (to - from) * .78], yaw), at(t0 + .36, land(a, feet(.45), .7), [0, to], yaw),
-      at(t0 + .42, stand(a, feet(.45)), [0, to], yaw), at(t0 + .48, stand(a, feet(.45)), [0, to], yaw + PI));
+      at(t0 + .3, peak(a, B + .25, "knees"), [0, from + (to - from) * .78], yaw), at(t0 + .36, land(a, feet(B), .7), [0, to], yaw),
+      at(t0 + .42, stand(a, feet(B)), [0, to], yaw), at(t0 + .48, stand(a, feet(B)), [0, to], yaw + PI)); };
     run(0, 0, 1.3, 0); run(.5, 1.3, 0, PI);
-    return { keys, props: [["block", 0, 0, .45, .55, .5], ["block", 0, 1.3, .45, .55, .5]], angle: 70, pitch: 10, duration: 7200 , speed: 3.5 };
+    return { keys, props: [["block", 0, 0, low, .55, .5], ["block", 0, 1.3, tall, .55, .5]], angle: 70, pitch: 10, duration: 7200 , speed: 3.5 };
   }
   if (h("quick")) {
     const keys = [];

@@ -809,6 +809,75 @@ function keyedGear(frame,moving,updates,r,p){
       const [y,z]=a,parts=[0,1,2].map(()=>link(moving,trim,.017));box(frame,trim,0,y+.03,z,1.0,.06,.06,.01);
       updates.push(q=>{const [l,m]=q.limbs.map(b=>b.grip.clone().setX(0)).sort((g,k)=>k.y-g.y);parts[0](v(0,y,z),l);parts[1](l,m);parts[2](m,v(0,Math.max(.03,m.y-(.12+.5*Math.max(0,1-q.tilt))),m.z));});
     }
+    if(type==="track"){
+      // Marks on the floor sliding under someone moving in place, once round per rep.
+      const [dist,way]=a,gap=Math.abs(dist)/Math.max(2,Math.ceil(Math.abs(dist)/.42)),marks=group(moving);
+      for(let i=-2;i<=2;i++)if(way==="side")box(marks,trim,i*gap,.002,-.42,.03,.004,.22,.001);else for(const s of sides)box(marks,trim,s*.42,.002,i*gap,.22,.004,.03,.001);
+      updates.push(q=>{const o=((-q.c*dist)%gap);if(way==="side")marks.position.x=o;else marks.position.z=o;});
+    }
+    if(type==="trail"){
+      const [dist]=a,gap=dist/2,g=group(moving);
+      for(let i=-1;i<=1;i++){for(const [x,z,k] of [[-.36,.1,.07],[.4,.3,.09],[-.5,.5,.05],[.3,.62,.04]])oval(g,trim,x,.0,i*gap+z,k*1.4,k*.7,k);}
+      updates.push(q=>{g.position.z=(-q.c*dist)%gap;});
+    }
+    if(type==="farmerBars")for(const i of [0,1]){
+      const g=group(moving);rod(g,rubber,v(0,0,-.09),v(0,0,.09),.017);
+      for(const e of [-.12,.12])rod(g,trim,v(0,0,e),v(0,-.17,e*1.6),.014);
+      rod(g,trim,v(0,-.17,-.68),v(0,-.17,.68),.026);
+      for(const e of [-.5,.5]){rod(g,rubber,v(0,-.17,e-.05),v(0,-.17,e+.05),.17);rod(g,accent,v(0,-.17,e-.056),v(0,-.17,e+.056),.03);}
+      updates.push(q=>g.position.copy(q.limbs[i].grip));
+    }
+    if(type==="loadFrame"){
+      // A rectangular frame held at the sides, with plates on all four corners.
+      const g=group(moving),X=.36;
+      for(const s of sides){rod(g,trim,v(s*X,-.06,-.72),v(s*X,-.06,.72),.022);rod(g,rubber,v(s*X,0,-.09),v(s*X,0,.09),.017);for(const e of [-.1,.1])rod(g,trim,v(s*X,0,e),v(s*X,-.06,e),.013);
+        for(const e of [-.72,.72]){shaft(g,iron,s*(X+.1),-.06,e,.24,.022);shaft(g,rubber,s*(X+.12),-.06,e,.1,.17);shaft(g,accent,s*(X+.12),-.06,e,.112,.03);}}
+      for(const e of [-.72,.72])shaft(g,trim,0,-.06,e,2*X,.022);
+      updates.push(q=>g.position.set(0,q.bar.y,q.bar.z));
+    }
+    if(type==="yoke"){
+      const g=group(moving),X=.62,H=1.24;shaft(g,pad,0,0,0,2*X,.045);
+      for(const s of sides){rod(g,trim,v(s*X,.12,0),v(s*X,-H,0),.032);rod(g,trim,v(s*X,-H,-.5),v(s*X,-H,.5),.032);rod(g,trim,v(s*X,-.4,0),v(s*X,-H,.4),.018);rod(g,trim,v(s*X,-.4,0),v(s*X,-H,-.4),.018);
+        for(const e of [-.42,.42]){shaft(g,rubber,s*(X+.09),-H+.17,e,.1,.17);rod(g,iron,v(s*X,-H+.17,e),v(s*(X+.18),-H+.17,e),.02);}}
+      updates.push(q=>g.position.copy(q.shoulder).addScaledVector(q.up,.075).addScaledVector(q.front,-.115));
+    }
+    if(type==="conansWheel"){
+      const [x]=a,bar=link(moving,trim,.03),load=group(moving);rod(frame,trim,v(x,0,.12),v(x,1.3,.12),.05);shaft(frame,rubber,x,.03,.12,.5,.03);box(frame,rubber,x,.02,.12,.6,.04,.6,.01);
+      for(const e of [0,.12,.24])shaft(load,rubber,e,0,0,.09,.2);
+      updates.push(q=>{const e=q.limbs[0].elbow.clone().lerp(q.limbs[1].elbow,.5).addScaledVector(q.front,.085).add(v(0,.045,0));bar(v(x,1.12,.12),v(.9,e.y,e.z));load.position.set(.62,e.y,e.z);});
+    }
+    if(type==="sled"){
+      // A loaded sled at z, pushed by its posts or dragged on a line from the "waist" or "hands".
+      const [z,how]=a,g=group(frame,0,0,z);
+      for(const s of sides){box(g,trim,s*.27,.035,0,.05,.07,1.0,.01);rod(g,trim,v(s*.27,.07,0),v(-s*.27,.07,0),.02);}
+      box(g,trim,0,.09,0,.56,.03,.5,.005);rod(g,iron,v(0,.1,0),v(0,.55,0),.025);
+      for(let i=0;i<4;i++)rod(g,i===3?pad:rubber,v(0,.108+i*.055,0),v(0,.155+i*.055,0),.21);
+      if(how==="push")for(const s of sides){rod(g,trim,v(s*.24,.07,-.42),v(s*.24,1.15,-.5),.024);rod(g,trim,v(s*.24,.07,.42),v(s*.24,.62,.46),.024);rod(g,trim,v(s*.24,.45,-.45),v(s*.24,.1,-.05),.016);}
+      else{const lines=[0,1].map(()=>link(moving,rubber,.01)),belt=how==="waist"?[0,1,2,3].map(()=>link(moving,rubber,.022)):null,near=z-Math.sign(z)*.5,grips=belt?null:[0,1].map(()=>link(moving,pad,.017));
+        updates.push(q=>sides.forEach((s,i)=>{const l=q.limbs[i];
+          const from=belt?q.hip.clone().addScaledVector(q.up,.1).addScaledVector(q.front,-.13).add(v(s*.05,0,0)):l.grip;
+          lines[i](from,v(s*.2,.09,near));
+          if(belt){const c=q.hip.clone().addScaledVector(q.up,.1),A=v(s*.165,0,0);belt[i*2](from,c.clone().add(A));belt[i*2+1](c.clone().add(A),c.clone().addScaledVector(q.front,.135).add(v(s*.02,0,0)));}
+          else grips[i](l.grip.clone().addScaledVector(l.axis,-.065),l.grip.clone().addScaledVector(l.axis,.065));}));}
+    }
+    if(type==="skates")for(const i of [0,1]){
+      const g=group(moving);for(const e of [-.055,.03,.115,.2])shaft(g,accent,0,-.13,e,.03,.036);box(g,trim,0,-.1,.07,.035,.03,.27,.005);
+      updates.push(q=>{const l=q.limbs[i];g.position.copy(l.ankle);g.rotation.set(l.shoe||0,0,0);});
+    }
+    if(type==="bicycle"){
+      const [cy,cz,R]=a,W=.335,rear=cz-.42,front=cz+.62,g=group(frame),C=v(0,cy,cz),S=v(0,.86,cz-.27),H=v(0,.84,cz+.42),crank=group(moving,0,cy,cz),wheels=[rear,front].map(z=>group(moving,0,W,z));
+      wheels.forEach(w=>{mesh(w,new TorusGeometry(W-.018,.018,10,40),rubber,0,0,0).rotation.y=Math.PI/2;for(let i=0;i<8;i++){const t=i*Math.PI/4;rod(w,iron,v(0,0,0),v(0,Math.cos(t)*(W-.03),Math.sin(t)*(W-.03)),.003);}shaft(w,iron,0,0,0,.09,.02);});
+      for(const [p1,p2] of [[C,S],[C,v(0,.76,cz+.45)],[v(0,.8,cz-.25),v(0,.82,cz+.43)]])rod(g,accent,p1,p2,.018);
+      for(const s of sides){rod(g,accent,C.clone().add(v(s*.03,0,0)),v(s*.05,W,rear),.01);rod(g,accent,v(s*.02,.8,cz-.25),v(s*.05,W,rear),.009);rod(g,accent,v(s*.035,.7,cz+.47),v(s*.05,W,front),.012);}
+      rod(g,trim,v(0,.68,cz+.47),v(0,1.0,cz+.38),.016);rod(g,trim,v(0,1.0,cz+.38),v(0,1.02,.5),.014);shaft(g,trim,0,1.02,.55,.56,.013);rod(g,trim,v(0,1.02,.5),v(0,1.02,.55),.014);
+      rod(g,trim,S,v(0,.925,cz-.29),.014);oval(g,rubber,0,.935,cz-.27,.07,.03,.13);
+      shaft(crank,iron,.045,0,0,.012,.085);
+      const pedals=sides.map(()=>group(moving));
+      for(const s of sides)rod(crank,iron,v(s*.06,0,0),v(s*.07,s*R,0),.011);
+      pedals.forEach(p=>box(p,rubber,0,0,0,.09,.02,.07,.004));
+      updates.push(q=>{const t=q.c*Math.PI*2;crank.rotation.x=t;wheels.forEach(w=>{w.rotation.x=t*2;});pedals.forEach((p,i)=>{const s=sides[i];p.position.set(s*.12,cy+s*R*Math.cos(t),cz+s*R*Math.sin(t));});});
+    }
+    if(type==="startLine"){const [z]=a;box(frame,accent,0,.003,z,1.0,.006,.05,.002);}
     if(type==="gymball"){const [x,y,z,R]=a;oval(frame,trim,x,y,z,R,R,R);}
     if(type==="bosu"){const [z]=a;shaft(frame,rubber,0,.03,z,.06,.29).rotation.set(0,0,0);oval(frame,trim,0,.05,z,.27,.17,.27);}
     if(type==="footplate"){const [z,x]=a;for(const s of sides)box(frame,trim,s*x*.65,.29,z,.14,.05,.32,.01).rotation.x=-.85;rod(frame,trim,v(0,0,z+.02),v(0,.26,z+.02),.03);box(frame,rubber,0,.02,z+.02,.5,.04,.12,.005);}
