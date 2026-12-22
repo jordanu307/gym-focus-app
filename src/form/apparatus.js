@@ -784,6 +784,31 @@ function keyedGear(frame,moving,updates,r,p){
         cross(v(-Math.abs(q.limbs[0].grip.x),c.y,c.z),v(Math.abs(q.limbs[1].grip.x),c.y,c.z));
         nose(c,c.clone().addScaledVector(d,.22));plate(c.clone().addScaledVector(d,.07),c.clone().addScaledVector(d,.15));});
     }
+    if(type==="straps"){
+      // Straps from an overhead beam: [half spacing, height, z, "hands" | "feet" | "leftFoot", "handle" | "ring"].
+      const [x,y,z,target,style]=a;
+      rod(frame,trim,v(-.75,y+.03,z),v(.75,y+.03,z),.028);
+      for(const s of sides){rod(frame,trim,v(s*.75,0,z),v(s*.75,y+.03,z),.032);box(frame,rubber,s*.75,.015,z,.1,.03,.9,.005);}
+      for(const i of target==="leftFoot"?[0]:[0,1]){
+        const s=sides[i],feet=target!=="hands",line=link(moving,rubber,.009);
+        if(style==="ring"){const hoop=group(moving);mesh(hoop,new TorusGeometry(.105,.015,10,32),iron,0,-0,0).rotation.y=Math.PI/2;updates.push(q=>{const g=q.limbs[i].grip;hoop.position.copy(g).add(v(0,.105,0));line(v(s*x,y,z),g.clone().add(v(0,.21,0)));});}
+        else{const bar=link(moving,pad,.018),legs=[link(moving,rubber,.007),link(moving,rubber,.007)];
+          updates.push(q=>{const l=q.limbs[i],g=feet?l.ankle.clone():l.grip,ax=feet?v(1,0,0):l.axis.clone().normalize(),A=v(s*x,y,z),d=A.clone().sub(g).normalize(),n=g.clone().addScaledVector(d,feet?.2:.16);
+            if(feet)g.addScaledVector(d,-.075);const e=[g.clone().addScaledVector(ax,-.07),g.clone().addScaledVector(ax,.07)];
+            bar(e[0],e[1]);legs[0](e[0],n);legs[1](e[1],n);line(n,A);});}
+      }
+    }
+    if(type==="towelLoop"){const [x,y]=a,strands=[link(moving,chrome,.018),link(moving,chrome,.018),link(moving,chrome,.02)];updates.push(q=>{const g=q.limbs[0].grip;strands[0](v(x,y+.02,-.02),g);strands[1](v(x,y+.02,.02),g);strands[2](g,g.clone().add(v(0,-.16,0)));});}
+    if(type==="climbRope"){
+      // The rope runs down past the climber; its marks are 0.25 m apart so the loop joins up.
+      const [z]=a,rope=group(moving);rod(frame,trim,v(0,.3,z),v(0,3.05,z),.017);box(frame,trim,0,3.07,z,1.2,.06,.06,.01);
+      for(let i=0;i<10;i++)rod(rope,accent,v(0,.55+i*.25,z),v(0,.575+i*.25,z),.0185);
+      updates.push(q=>{rope.position.y=-(((q.ball.y)%.25)+.25)%.25;});
+    }
+    if(type==="handRope"){
+      const [y,z]=a,parts=[0,1,2].map(()=>link(moving,trim,.017));box(frame,trim,0,y+.03,z,1.0,.06,.06,.01);
+      updates.push(q=>{const [l,m]=q.limbs.map(b=>b.grip.clone().setX(0)).sort((g,k)=>k.y-g.y);parts[0](v(0,y,z),l);parts[1](l,m);parts[2](m,v(0,Math.max(.03,m.y-(.12+.5*Math.max(0,1-q.tilt))),m.z));});
+    }
     if(type==="gymball"){const [x,y,z,R]=a;oval(frame,trim,x,y,z,R,R,R);}
     if(type==="bosu"){const [z]=a;shaft(frame,rubber,0,.03,z,.06,.29).rotation.set(0,0,0);oval(frame,trim,0,.05,z,.27,.17,.27);}
     if(type==="footplate"){const [z,x]=a;for(const s of sides)box(frame,trim,s*x*.65,.29,z,.14,.05,.32,.01).rotation.x=-.85;rod(frame,trim,v(0,0,z+.02),v(0,.26,z+.02),.03);box(frame,rubber,0,.02,z+.02,.5,.04,.12,.005);}
