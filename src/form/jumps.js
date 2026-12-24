@@ -74,7 +74,10 @@ function travel(r) {
   const leg = (lift = 0) => single ? ONE(lift) : feet(lift);
   const fly = (from, to, yaw) => [
     at(0, stand(a, f0), [0, from], yaw), at(.06, dip(a, leg(), single ? .6 : 1), [0, from], yaw), at(.09, drive(a, leg()), [0, from], yaw),
-    at(.12, toesOff(a, single ? ONE(0, .25, .45) : feet()), [0, from], yaw),
+    at(.12, toesOff(a, single ? ONE(0, .25, .45) : feet(h("overBench") ? .004 : 0)), [0, from], yaw),
+    // Tuck the feet before the toes reach the near edge of the bench.
+    ...(h("overBench") ? [at(.162, { ...peak(a, .38, "knees"), feet: feet(.61, -.05, .45) },
+      [0, from + (to - from)*.19], yaw)] : []),
     at(.2, { ...peak(a, height, shape), ...(single ? { feet: [[.13, .95 + height - .6, .25, .5], [W, .087 + height, -.05, .75]] } : {}) }, [0, (from + to) / 2], yaw),
     at(.28, land(a, leg(), single ? .6 : 1), [0, to], yaw), at(.36, stand(a, f0), [0, to], yaw)];
   const first = fly(0, dist, 0), back = fly(dist, 0, PI);
@@ -90,7 +93,7 @@ function travel(r) {
 // "bound" lands on the outside leg; "cone" puts a cone in between.
 function lateral(r) {
   const h = r.has, a = arms(r);
-  const dist = h("bound") ? 1.1 : h("long") ? 1.0 : .65;
+  const dist = h("bound") ? 1.1 : h("long") ? 1.0 : h("cone") ? .88 : .65;
   const height = h("long") || h("bound") ? .25 : .3;
   const right = [[W, .087 + .3, .1, .4], [W, .087, 0, 0]], left = [[W, .087, 0, 0], [W, .087 + .3, .1, .4]];
   // One-leg hops land on the same leg; bounds land on the leading leg.
@@ -98,7 +101,7 @@ function lateral(r) {
   const go = (from, to, t0, side) => [
     at(t0, stand(a, f(side)), [from, 0]), at(t0 + .06, { ...dip(a, f(side), .7), lean: side * .18 }, [from, 0]),
     at(t0 + .095, { ...drive(a, f(side)), lean: side * .05 }, [from, 0]), at(t0 + .13, { ...toesOff(a, f(side)), lean: -side * .1 }, [from, 0]),
-    at(t0 + .22, { ...peak(a, height, h("oneLeg") || h("bound") ? "straight" : "knees"), lean: 0 }, [(from + to) / 2, 0]),
+    at(t0 + .22, { ...peak(a, h("oneLeg") ? .42 : height, h("bound") ? "straight" : "knees"), lean: 0 }, [(from + to) / 2, 0]),
     at(t0 + .3, { ...land(a, f(-side), .7), lean: -side * .15 }, [to, 0]), at(t0 + .4, stand(a, f(-side)), [to, 0])];
   const keys = [...go(0, dist, 0, 1), ...go(dist, 0, .5, -1)];
   // A takeoff line marks the start of a standing long jump.
@@ -172,9 +175,13 @@ function box(r) {
     const keys = [];
     const hop = (from, to, up, t0) => keys.push(
       at(t0, stand(a, feet(up ? 0 : top)), [from, 0]), at(t0 + .06, dip(a, feet(up ? 0 : top), .8), [from, 0]),
-      at(t0 + .095, drive(a, feet(up ? 0 : top)), [from, 0]), at(t0 + .13, toesOff(a, feet(up ? 0 : top)), [from, 0]), at(t0 + .19, peak(a, top + .25, "knees"), [(from + to) / 2, 0]),
+      at(t0 + .095, drive(a, feet(up ? 0 : top)), [from, 0]),
+      at(t0 + .13, toesOff(a, feet((up ? 0 : top)+.007)), [from, 0]),
+      at(t0 + .166, { ...peak(a, .24, "knees"), feet: feet(top+.068, .01, .19) }, [up ? from : (from+to)/2, 0]),
+      at(t0 + .188, peak(a, top + .14, "knees"), [(from + to) / 2, 0]),
+      at(t0 + .21, { ...peak(a, .24, "knees"), feet: feet(top+.068, .01, .19) }, [to, 0]),
       at(t0 + .23, land(a, feet(up ? top : 0), .7), [to, 0]));
-    hop(0, .5, true, 0); hop(.5, 1, false, .25); hop(1, .5, true, .5); hop(.5, 0, false, .75);
+    hop(-.13, .5, true, 0); hop(.5, 1.13, false, .25); hop(1.13, .5, true, .5); hop(.5, -.13, false, .75);
     return { keys, props: [["block", .5, 0, top, .5, .6]], angle: 10, pitch: 14, duration: 6400 , speed: 3.5 };
   }
   if (h("depth")) {
@@ -182,9 +189,11 @@ function box(r) {
     const keys = [];
     const run = (t0, from, to, yaw) => keys.push(
       at(t0, stand(a, feet(.45)), [0, from], yaw), at(t0 + .05, { ...stand(a, feet(.45)), tilt: -.1 }, [0, from], yaw),
+      at(t0 + .094, { ...stand(a, feet(.51, 0, .18)), hands: FWD, elbow: E.fwd }, [0, from + (to - from) * .285], yaw),
       at(t0 + .12, { ...stand(a, feet(.2, 0, .5)), hands: UP, elbow: E.up }, [0, from + (to - from) * .3], yaw),
-      at(t0 + .18, land(a, feet(), 1.1), [0, (from + to) / 2], yaw), at(t0 + .24, toesOff(a), [0, (from + to) / 2], yaw),
-      at(t0 + .3, peak(a, .7, "knees"), [0, from + (to - from) * .78], yaw), at(t0 + .36, land(a, feet(.45), .7), [0, to], yaw),
+      at(t0 + .18, land(a, feet(), 1.1), [0, (from + to) / 2], yaw), at(t0 + .24, toesOff(a, feet(.007)), [0, (from + to) / 2], yaw),
+      at(t0 + .274, peak(a, .397, "knees"), [0, from + (to - from) * .525], yaw),
+      at(t0 + .3, peak(a, .56, "knees"), [0, from + (to - from) * .78], yaw), at(t0 + .36, land(a, feet(.45), .7), [0, to], yaw),
       at(t0 + .42, stand(a, feet(.45)), [0, to], yaw), at(t0 + .48, stand(a, feet(.45)), [0, to], yaw + PI));
     run(0, 0, 1.3, 0); run(.5, 1.3, 0, PI);
     return { keys, props: [["block", 0, 0, .45, .55, .5], ["block", 0, 1.3, .45, .55, .5]], angle: 70, pitch: 10, duration: 7200 , speed: 3.5 };
@@ -192,9 +201,11 @@ function box(r) {
   if (h("quick")) {
     const keys = [];
     const leap = (t0, from, yaw, dir) => keys.push(
-      at(t0, stand(a), [0, from], yaw), at(t0 + .05, dip(a, feet(), .7), [0, from], yaw), at(t0 + .075, drive(a), [0, from], yaw), at(t0 + .1, toesOff(a), [0, from], yaw),
-      at(t0 + .16, peak(a, top + .25, "knees"), [0, from + dir * .3], yaw), at(t0 + .21, land(a, feet(top), .7), [0, from + dir * .55], yaw),
-      at(t0 + .26, toesOff(a, feet(top)), [0, from + dir * .55], yaw), at(t0 + .32, peak(a, top + .35), [0, from + dir * .85], yaw),
+      at(t0, stand(a), [0, from], yaw), at(t0 + .05, dip(a, feet(), .7), [0, from], yaw), at(t0 + .075, drive(a), [0, from], yaw), at(t0 + .1, toesOff(a, feet(.007)), [0, from], yaw),
+      at(t0 + .134, { ...peak(a, .33, "knees"), feet: feet(top+.086,-.04,.39) }, [0, from + dir * .108], yaw),
+      at(t0 + .16, peak(a, top + .155, "knees"), [0, from + dir * .3], yaw), at(t0 + .21, land(a, feet(top), .7), [0, from + dir * .55], yaw),
+      at(t0 + .26, toesOff(a, feet(top+.007)), [0, from + dir * .55], yaw), at(t0 + .32, peak(a, top + .18), [0, from + dir * .85], yaw),
+      at(t0 + .343, { ...peak(a, .35), feet: feet(top+.04,0,.26) }, [0, from + dir * 1.036], yaw),
       at(t0 + .38, land(a), [0, from + dir * 1.15], yaw), at(t0 + .44, stand(a), [0, from + dir * 1.15], yaw),
       at(t0 + .48, stand(a), [0, from + dir * 1.15], yaw + PI));
     leap(0, -.05, 0, 1); leap(.5, 1.1, PI, -1);
@@ -271,7 +282,7 @@ function step(r) {
     const onRight = [[W, .087, 0, 0], [W, .087 + top, 0, 0]], onLeft = [[W, .087 + top, 0, 0], [W, .087, 0, 0]];
     const pos = (x, f) => ({ legs: [.2, .3], tilt: -.08, head: 0, feet: f, knee: [.14, .62, 1], hands: DOWN, elbow: E.down });
     // A shuffle stays low and quick; a crossover drives up high.
-    const air = { hip: [h("shuffle") ? 1.1 : 1.32, 0], tilt: 0, head: 0, feet: [[.13, h("shuffle") ? .38 : .5, .22, .5], [.12, h("shuffle") ? .42 : .55, -.05, .7]], knee: [.1, .5, 1], hands: h("shuffle") ? FWD : UP, elbow: h("shuffle") ? E.fwd : E.up };
+    const air = { hip: [h("shuffle") ? 1.1 : 1.32, 0], tilt: 0, head: 0, feet: [[.13, h("shuffle") ? .574 : .5, .22, .5], [.12, h("shuffle") ? .583 : .55, -.05, .7]], knee: [.1, .5, 1], hands: h("shuffle") ? FWD : UP, elbow: h("shuffle") ? E.fwd : E.up };
     const keys = h("cross")
       ? [at(0, pos(0, onRight), [-.05, 0]), at(.1, { ...pos(0, onRight), legs: [.4, .6] }, [-.05, 0]), at(.25, air, [.2, 0]),
         at(.4, pos(0, onLeft), [.45, 0]), at(.5, { ...pos(0, onLeft), legs: [.4, .6] }, [.45, 0]), at(.65, air, [.2, 0]), at(.8, pos(0, onRight), [-.05, 0])]
@@ -284,8 +295,14 @@ function step(r) {
   const pos = f => ({ legs: [.25, .35], tilt: -.1, head: 0, feet: f, knee: [.14, .62, 1], hands: DOWN, elbow: E.down });
   const air = (f) => ({ hip: [1.3, .2], tilt: 0, head: 0, feet: f, knee: [.1, .5, 1], hands: UP, elbow: E.up });
   const keys = h("sprint")
-    ? [at(0, pos(upR)), at(.12, { ...pos(upR), legs: [.45, .6] }), at(.25, air([[W, .45, .25, .6], [W, .45, .1, .6]])), at(.38, pos(upL)),
-      at(.5, { ...pos(upL), legs: [.45, .6] }), at(.63, air([[W, .45, .1, .6], [W, .45, .25, .6]])), at(.76, pos(upR))]
+    ? [at(0, pos(upR)), at(.08, { ...pos(upR), legs: [.45, .6] }),
+      at(.17, air([[W,.49,.026,.22],[W,.501,.36,.28]])),
+      at(.25, air([[W,.55,.26,.24],[W,.55,.164,.3]])),
+      at(.33, air([[W,.501,.36,.28],[W,.49,.026,.22]])), at(.42, pos(upL)),
+      at(.5, { ...pos(upL), legs: [.45, .6] }),
+      at(.59, air([[W,.501,.36,.28],[W,.49,.026,.22]])),
+      at(.67, air([[W,.55,.164,.3],[W,.55,.26,.24]])),
+      at(.75, air([[W,.49,.026,.22],[W,.501,.36,.28]])), at(.84, pos(upR))]
     : [at(0, pos(upR)), at(.22, { ...pos(upR), legs: [.45, .6] }), at(.5, air([[W, .35, -.05, .7], [W, .5, .3, .6]])), at(.8, pos(upR))];
   return { keys, props: [["block", 0, .5, top, .55, .4]], angle: 70, pitch: 10, duration: h("sprint") ? 3400 : 3000 , speed: 3.5 };
 }
@@ -296,15 +313,15 @@ function kneelJump(r) {
   const a = arms(r);
   // Kneeling: shins and the tops of the feet on the floor.
   // Knees on the floor just ahead of the hips, shins and feet flat behind.
-  const kneel = (hipY, hipZ, tilt) => ({ hip: [hipY, hipZ], tilt, head: .1, feet: [.14, .345, -.435, -1.35], knee: [.1, -.25, 1], hands: a.set, elbow: a.el });
+  const kneel = (hipY, hipZ, tilt) => ({ hip: [hipY, hipZ], tilt, head: .1, feet: [.14, .364, -.435, -1.35], knee: [.1, -.25, 1], hands: a.set, elbow: a.el });
   return {
-    keys: [at(0, kneel(.53, .06, -.08)), at(.1, kneel(.53, .06, -.08)), at(.24, kneel(.34, -.3, -.45)),
+    keys: [at(0, kneel(.53, .06, -.08)), at(.1, kneel(.53, .06, -.08)), at(.24, kneel(.414, -.3, -.45)),
       at(.36, { hip: [.72, -.15], tilt: -.35, head: .1, feet: [.14, .22, -.15, .4], knee: [.14, .62, 1], hands: a.set, elbow: a.el }),
       at(.46, { legs: [.55, 1.4], tilt: -.4, head: .2, feet: feet(), hands: a.set, elbow: a.el }), at(.62, stand(a)), at(.7, stand(a)),
       at(.8, { legs: [.55, 1.4], tilt: -.4, head: .2, feet: feet(), hands: a.set, elbow: a.el }),
       // Feet lift as they turn over to lie flat behind the knees.
       at(.86, { hip: [.62, -.05], tilt: -.25, head: .15, feet: [.14, .274, -.29, -.7], knee: [.1, -.4, 1], hands: a.set, elbow: a.el }),
-      at(.93, kneel(.48, .02, -.15))],
+      at(.93, kneel(.515, .02, -.15))],
     angle: 70, pitch: 8, duration: 5200, speed: 3.5,
   };
 }
@@ -316,8 +333,8 @@ function burpee() {
   const squat = { legs: [.6, null], reach: .97, tilt: -1.0, head: .35, feet: feet(), knee: [.14, .62, 1], hands: ["w", .21, .05, .42], elbow: [.4, -.2, -1] };
   return {
     keys: [at(0, stand({})), at(.1, squat), at(.17, { ...plank, hip: [.62, -.2], feet: [.12, .2, -.6, .9] }), at(.24, plank),
-      at(.34, { ...plank, hip: [.3, -.12], tilt: -1.4 }), at(.44, plank), at(.51, { ...plank, hip: [.62, -.2], feet: [.12, .2, -.6, .9] }),
-      at(.58, squat), at(.66, toesOff({})), at(.74, peak({}, .3)), at(.82, land({})), at(.9, stand({}))],
+      at(.34, { ...plank, hip: [.336, -.12], tilt: -1.4 }), at(.44, plank), at(.51, { ...plank, hip: [.62, -.2], feet: [.12, .2, -.6, .9] }),
+      at(.58, squat), at(.66, toesOff({}, feet(.005))), at(.74, peak({}, .3)), at(.82, land({})), at(.9, stand({}))],
     angle: 70, pitch: 10, duration: 6000, speed: 3.5,
   };
 }

@@ -99,6 +99,7 @@ export function Player({ name, id, stretch = false }) {
     <div className="film-controls">
       <button onClick={() => playing ? ref.current.pause() : play()}>{playing ? "Pause" : "Play"}</button>
       <input type="range" aria-label="Video position" min="0" max={length} step="0.01"
+        style={{"--played":length ? 100*time/length+"%" : "0%"}}
         value={time} disabled={!length} onChange={event => seek(event.target.valueAsNumber)} />
       <button aria-label="Slow motion" aria-pressed={slow} onClick={() => {
         ref.current.playbackRate = slow ? 1 : 0.5;

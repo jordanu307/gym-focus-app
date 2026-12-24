@@ -103,3 +103,100 @@ for (const id of demos) test(id + " clears equipment through a full rep", () => 
     if (id === "fx-side_hop-sprint") assert.ok(sprinted, "hop across, hop back, sprint forward");
   }
 });
+
+const obstacles = new Set([
+  "fx-barbell_step_ups", "fx-dumbbell_step_ups", "fx-step-up_with_knee_raise",
+  "fx-bench_sprint", "fx-bench_jump", "fx-lateral_box_jump", "fx-linear_depth_jump",
+  "fx-quick_leap", "fx-side_to_side_box_shuffle", "fx-single-leg_lateral_hop",
+]);
+const floorMoves = new Set([
+  "fx-burpees", "fx-drop_push", "fx-hip_extension_with_bands", "fx-one-legged_cable_kickback",
+  "fx-mountain_climbers", "fx-push_up_to_side_plank", "fx-rocking_standing_calf_raise",
+  "fx-single_leg_butt_kick", "fx-kneeling_jump_squat", "fx-hyperextensions_with_no_hyperextension_bench",
+  "fx-side_jackknife", "fx-spider_crawl", "fx-platform_hamstring_slides", "fx-hip_lift_with_band",
+]);
+const passes = new Set([
+  "fx-lunge_pass_through", "fx-kettlebell_pass_between_the_legs", "fx-kettlebell_sumo_high_pull",
+]);
+const throws = new Set(["mbKneelPush", "mbBackward", "mbOverhead", "mbSlam", "mbTwist", "mbSupine"]);
+const floorFamilies = new Set(["leglift", "kbFloorPress", "kbGetUp"]);
+
+// A box around a ball would report spurious contacts at the corners.
+// Check the rendered sphere against the athlete, except the hands catching it.
+function checkBall(person, ball, pose, label) {
+  const point = new Vector3(), bounds = new Box3();
+  const sphere = ball.geometry.boundingSphere.clone().applyMatrix4(ball.matrixWorld);
+  // Kettlebells are ellipsoids. Use the world sphere only to reject
+  // distant meshes, then check the actual hull in its own coordinates.
+  const inverse = ball.matrixWorld.clone().invert();
+  const local = new Vector3();
+  const radius = ball.geometry.boundingSphere.radius * (1 - tolerance / sphere.radius);
+  person.traverseVisible(mesh => {
+    if (!mesh.isMesh || !mesh.castShadow) return;
+    const { geometry, matrixWorld } = mesh;
+    if (!bounds.copy(geometry.boundingBox).applyMatrix4(matrixWorld).intersectsSphere(sphere)) return;
+    const vertices = geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      point.fromBufferAttribute(vertices, i).applyMatrix4(matrixWorld);
+      if (local.copy(point).applyMatrix4(inverse).lengthSq() >= radius * radius) continue;
+      if (pose.limbs.some(l => l.grip.distanceTo(point) < .08)) continue;
+      assert.fail(label + " inside load at " + point.toArray().map(x => x.toFixed(3)));
+    }
+  });
+}
+
+for (const exercise of EXERCISES) {
+  const { id } = exercise;
+  const rig = rigFor(exercise);
+  const obstacle = obstacles.has(id), throwing = throws.has(rig.motion), passing = passes.has(id);
+  if (!obstacle && !throwing && !passing && !floorMoves.has(id) && !floorFamilies.has(rig.motion)) continue;
+  test(id + " clears " + (obstacle ? "obstacle" : throwing ? "medicine ball" : passing ? "kettlebell" : "floor"), () => {
+    for (const female of [false, true]) {
+      const person = new Group(), equipment = new Group();
+      const move = athlete(person, modelTarget(rig), female), draw = apparatus(equipment, rig, female);
+      const frame = equipment.getObjectByName("stationary");
+      const fixed = obstacle ? solids(frame).map(box => box.expandByScalar(-tolerance)) : [];
+      if (obstacle) assert.ok(fixed.length, "missing obstacle");
+      let ball;
+      if (throwing || passing) {
+        equipment.children.find(g => g !== frame).traverseVisible(mesh => {
+          if (mesh.geometry?.type === "SphereGeometry") ball = mesh;
+        });
+        assert.ok(ball, "missing load");
+        ball.geometry.computeBoundingSphere();
+      }
+      for (let i = 0; i <= 120; i++) {
+        const pose = sample(rig, i / 120, female);
+        move(pose);
+        draw(pose, 0);
+        person.updateMatrixWorld(true);
+        equipment.updateMatrixWorld(true);
+        const label = [id, female ? "female" : "male", i].join(" ");
+        checkSurface(person, fixed, [], pose, label);
+        if (ball) checkBall(person, ball, pose, label);
+      }
+    }
+  });
+}
+
+test("Power Stairs lifts the plates clear and sets them on the step", () => {
+  const rig = rigFor(EXERCISES.find(e => e.id === "fx-power_stairs"));
+  for (const female of [false, true]) {
+    const equipment = new Group(), draw = apparatus(equipment, rig, female);
+    const frame = equipment.getObjectByName("stationary");
+    const steps = solids(frame).map(box => box.expandByScalar(-tolerance));
+    assert.equal(steps.length, 2);
+    const load = equipment.children.find(g => g !== frame);
+    for (let i = 0; i <= 120; i++) {
+      const pose = sample(rig, i / 120, female);
+      draw(pose, 0);
+      equipment.updateMatrixWorld(true);
+      checkSurface(load, steps, [], pose, "Power Stairs " + i);
+      if (i === 60) {
+        const base = new Box3().setFromObject(load, true);
+        assert.ok(Math.abs(base.min.y - steps[0].max.y) < .001);
+        assert.ok(base.min.z >= steps[0].min.z && base.max.z <= steps[0].max.z);
+      }
+    }
+  }
+});

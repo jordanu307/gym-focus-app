@@ -63,15 +63,22 @@ export function lowerGear({motion:m,has:h},{frame,moving,p,updates,seat,link,pai
   }
   if(m==="hamBench"){
     const rev=h("reverse");
-    seat(frame,rev?.994:.709,rev?.314:0,rev?.584:.34);
+    seat(frame,rev?.947:.709,rev?.376:0,rev?.554:.34);
     if(rev){
       for(const {grip} of p.limbs)rod(frame,trim,at(grip,0,0,-.223),at(grip,0,0,.089),.021);
-      const lever=link(moving,iron,.023);
+      // Side arms leave the space between the thighs clear.
+      const levers=sides.map(()=>link(moving,iron,.018));
+      shaft(frame,iron,0,.888,.177,.454,.019);
       const axle=shaft(moving,pad,0,0,0,.478,.065);
       updates.push(q=>{
-        const point=at(q.limbs[1].ankle,-.096,-.064,.048);
+        // Track the back of the lower calf as the leg rotates.
+        const {ankle,knee}=q.limbs[1];
+        const axis=knee.clone().sub(ankle).normalize();
+        const point=along(ankle,axis,.129);
+        point.x=0;
+        point.addScaledVector(v(0,axis.z,-axis.y),.134);
         axle.position.copy(at(point,-.239));
-        lever(at(p.hip,0,-.134),point);
+        levers.forEach((arm,i)=>arm(v(.22*sides[i],.888,.177),at(point,.22*sides[i])));
       });
     }else{
       box(frame,iron,0,.423,-.51,.475,.846,.058);

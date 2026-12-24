@@ -9,11 +9,12 @@ const X=v(1,0,0);
 function shaft(g,mat,x,y,z,length,r) {
   return rod(g,mat,v(x-length/2,y,z),v(x+length/2,y,z),r);
 }
-function bench(g,hip) {
+function bench(g,hip,compression=0) {
   const center=hip?pivot.z-.157:-.123;
   const b=group(g,0,0,center);
   if(hip) b.rotation.y=Math.PI/2;
-  box(b,pad,0,benchTop-.04,0,.312,.08,1.21,.026);
+  // A supported torso sits lower than the unoccupied hip-thrust bench.
+  box(b,pad,0,benchTop-.04-compression/2,0,.312,.08-compression,1.21,.02);
   box(b,rubber,0,.337,0,.286,.036,1.18);
   box(b,trim,0,.298,0,.084,.064,1.16);
   for(const s of sides) {
@@ -162,7 +163,7 @@ function pulldown(frame,moving,handle) {
 export function equipment(parent,id) {
   const frame=group(parent),moving=group(parent);
   frame.name="stationary";
-  if(id==="bench"||id==="hip") bench(frame,id==="hip");
+  if(id==="bench"||id==="hip") bench(frame,id==="hip",id==="bench"?.036:0);
   if(id==="curl"){
     const weights=sides.map(()=>dumbbell(moving));
     return p=>p.limbs.forEach((limb,i)=>weights[i](limb));

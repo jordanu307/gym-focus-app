@@ -60,7 +60,7 @@ function assisted(c,female,{has:h}){
   const t=phaseAt(c);
   if(h("slide")){
     const a=.207+.394*t;
-    return skeleton(c,female,{hip:v(0,.127+.545*sin(a),.545*(cos(a)-1)),tilt:PI/2+a,head:-a,
+    return skeleton(c,female,{hip:v(0,.156+.545*sin(a),.545*(cos(a)-1)),tilt:PI/2+a,head:-a,
       legs:s=>leg(plant(.134*s,.825-.517*t,-.463),-.463),arms:(s,sh)=>hand(at(sh,.231*s,-.058,.61),v(s,.046,0))});
   }
   if(h("partner"))return skeleton(c,female,{hip:v(0,.184,0),tilt:-PI/2,
@@ -85,7 +85,7 @@ function bounce(c,female,{has:h}){
   const base=raised?.489:.197;
   const a=Math.acos((y-base)/1.401);
   return skeleton(c,female,{hip:v(0,base+.856*cos(a),.856*sin(a)),tilt:-a,
-    legs:s=>leg(plant(.13*s,0,1.531,raised?.292:0),1.531),
+    legs:s=>leg(plant(.13*s,0,1.531,raised?.292:.01),1.531),
     arms:s=>hand(v(x*s,z,1.315),v(s,-.27,-1))});
 }
 

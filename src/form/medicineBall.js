@@ -10,7 +10,7 @@ const B = (x, y, z) => [["w", .12 - x, y, z], ["w", .12 + x, y, z]];
 // Both hands on the ball at [up, front] from the middle of the shoulders, along the torso.
 const T = (up, front) => [["b", up, front, .12], ["b", up, front, .12]];
 const STANCE = [.16, .087, 0, 0], WIDE = [.24, .087, 0, 0];
-const TOES = [.13, .087, -.6, 1.25];          // kneeling foot behind, on the ball, heel up
+const TOES = [.13, .096, -.6, 1.25];          // kneeling foot behind, on the ball, heel up
 const FLAT = (x, z) => [x, .087, z, 0];
 const E_CHEST = [.8, -.6, -.4], E_REACH = [.6, -.8, 0], E_UP = [.7, .2, -.3], E_BEHIND = [.6, .7, .6];
 
@@ -39,13 +39,13 @@ function kneelingPush(r) {
   const D = 2.0, feet = [TOES, TOES], knee = [.1, -.25, 1];
   const kneel = (hip, tilt, hands, elbow, extra = {}) => ({ hip, tilt, turn: 0, head: .1, feet, knee, hands, elbow, grip: "n", ball: null, ...extra });
   const chest = kneel([.53, -.06], -.05, T(-.22, .27), E_CHEST);
-  const load = kneel([.46, -.2], -.32, T(-.22, .27), E_CHEST);
+  const load = kneel([.47, -.2], -.32, T(-.22, .27), E_CHEST);
   const push = kneel([.5, .1], -.55, B(0, .86, .74), E_REACH, { ball: [0, .86, .74] });
-  const down = kneel([.45, .2], -1.2, [["w", .26, .05, .74], ["w", .26, .05, .74]], [.6, 0, -1]);
+  const down = kneel([.465, .2], -1.2, [["w", .26, .05, .74], ["w", .26, .05, .74]], [.6, 0, -1]);
   const ready = kneel([.53, -.04], -.06, B(0, .92, .46), E_REACH);
   const hold = r.has("pause") ? .1 : 0;
   return {
-    keys: [{ t: 0, ...chest }, { t: .1, ...load }, { t: .22, ...push }, { t: .34, ...down, ball: [0, .92, 1.2] },
+    keys: [{ t: 0, ...chest }, { t: .1, ...load }, { t: .22, ...push }, { t: .34, ...down, ball: [0, 1.08, 1.48] },
       { t: .42 + hold / 2, ...down, ball: [0, .96, D - .14] }, { t: .6 + hold, ...ready, ball: [0, .94, 1.1] },
       { t: .74 + hold / 2, ...ready, ball: [0, .92, .46] }, { t: .88, ...chest }],
     props: net(D, 1.0), angle: 65, pitch: 8, duration: r.has("pause") ? 5600 : 4400, speed: 4.5,
@@ -87,10 +87,15 @@ function stepPush(r) {
 // bent knees and a lean back first.
 function overheadThrow(r) {
   const D = 2.0, deep = r.has("deep");
-  const back = deep ? stand(B(0, 1.66, -.3), E_BEHIND, { legs: [.28, .36], tilt: .26, head: .25 })
-    : stand(B(0, 1.8, -.12), E_BEHIND, { tilt: .08, head: .15 });
+  // Guide the ball in front of the face, then over the crown in both directions.
+  const back = deep ? stand(B(0, 1.837, -.565), E_BEHIND, { legs: [.28, .36], tilt: .26, head: .15 })
+    : stand(B(0, 1.935, -.316), E_BEHIND, { tilt: .08, head: .12 });
   return {
-    keys: [{ t: 0, ...stand(B(0, 1.24, .28), E_CHEST) }, { t: .16, ...back }, { t: .24, ...back },
+    keys: [{ t: 0, ...stand(B(0, 1.24, .32), E_CHEST) },
+      { t: .057, ...stand(B(0, 1.71, .45), E_REACH) },
+      { t: .109, ...stand(B(0, 2.04, .04), E_UP) },
+      { t: .18, ...back }, { t: .24, ...back },
+      { t: .295, ...stand(B(0, 2.05, -.035), E_UP) },
       { t: .34, ...stand(B(0, 1.98, .36), E_UP, { tilt: -.22, ball: [0, 1.98, .36] }) },
       { t: .42, ...stand(B(0, 1.25, .58), E_REACH, { tilt: deep ? -.6 : -.42, legs: deep ? [.2, .5] : [.03, .2], ball: [0, 1.85, 1.0] }) },
       { t: .5, ...stand(B(0, 1.3, .55), E_REACH, { tilt: -.15, ball: [0, 1.55, D - .14] }) },
@@ -104,13 +109,15 @@ function overheadThrow(r) {
 // the ball on the side of the back leg, wound up overhead.
 function slam(r) {
   if (r.has("one")) {
-    const feet = [FLAT(.15, .2), [.17, .087, -.25, .55]];
+    const feet = [FLAT(.15, .2), [.17, .091, -.25, .55]];
     const body = (hands, elbow, extra = {}) => ({ legs: [.05, .08], tilt: -.04, turn: 0, head: 0, feet, knee: [.15, .6, 1], hands, elbow, grip: "n", ball: null, ...extra });
     const low = ["s", .06, -.48, .22], up = ["s", .02, .6, -.1], SWING = [.9, -.2, -.3];
     return {
       // Released at head height mid-swing; the hand follows through and meets the bounce.
       keys: [{ t: 0, ...body([["s", .05, -.55, .1], low], E_REACH) },
-        { t: .2, ...body([["s", .3, -.2, .3], up], [[.6, -.8, 0], SWING], { tilt: .1, turn: .3, feet: [FLAT(.15, .2), [.17, .087, -.25, .9]] }) },
+        { t: .103, ...body([["s", .22, -.39, .24], ["s", .205, .05, .422]], [E_REACH, SWING]) },
+        { t: .2, ...body([["s", .3, -.2, .3], up], [[.6, -.8, 0], SWING], { tilt: .1, turn: .3, feet: [FLAT(.15, .2), [.17, .092, -.25, .9]] }) },
+        { t: .248, ...body([["s", .27, -.3, .3], ["s", .105, .37, .43]], [E_REACH, SWING]) },
         { t: .28, ...body([["s", .25, -.4, .3], ["w", .14, 1.42, .46]], [E_REACH, SWING], { legs: [.15, .3], tilt: -.3, ball: [.14, 1.36, .55] }) },
         { t: .34, ...body([["s", .2, -.6, .2], ["w", .14, .7, .46]], [E_REACH, SWING], { legs: [.45, .95], tilt: -.85, turn: -.25, ball: [.12, .115, .72] }) },
         { t: .46, ...body([["s", .2, -.6, .2], ["w", .15, .68, .5]], [E_REACH, SWING], { legs: [.4, .85], tilt: -.75, turn: -.15, ball: [.15, .6, .57] }) },
@@ -125,7 +132,9 @@ function slam(r) {
     // Released at head height on the way down; the body follows into a squat and
     // catches the ball as it bounces back up.
     keys: [{ t: 0, ...body(B(0, 1.0, .32), E_REACH) },
-      { t: .2, ...body(B(0, 2.06, .05), E_UP, { feet: [.2, .087, 0, .45], tilt: .06 }) },
+      { t: .115, ...body(B(0, 1.74, .48), E_REACH) },
+      { t: .2, ...body(B(0, 2.06, .05), E_UP, { feet: [.2, .09, 0, .45], tilt: .06 }) },
+      { t: .242, ...body(B(0, 1.89, .435), E_UP) },
       { t: .29, ...body(B(0, 1.4, .44), E_REACH, { legs: [.15, .28], tilt: -.32, ball: [0, 1.4, .44] }) },
       { t: .35, ...body(B(0, .64, .5), E_REACH, { ...squat, ball: [0, .115, .66] }) },
       { t: .47, ...body(B(0, .66, .5), E_REACH, { ...squat, legs: [.4, .85], ball: [0, .66, .5] }) },
@@ -143,11 +152,14 @@ function backwardThrow(r) {
   const pick = body(B(0, .13, .2), E_REACH, { legs: [.5, null], reach: .96, tilt: -.85, head: .3 });
   const loaded = scoop ? body(B(0, .3, .24), E_REACH, { legs: [.5, null], reach: .97, tilt: -.7, head: .3 })
     : body(B(0, .45, .22), E_REACH, { legs: [.6, 1.3], tilt: -.6, head: .3 });
-  const start = scoop ? loaded : body(B(0, .72, .2), E_REACH);
-  const airFeet = scoop ? { feet: [.24, .28, -.02, .8] } : { feet: [.24, .087, 0, .5] };
-  const release = body(B(0, 2.04, -.06), E_UP, { tilt: .18, head: .3, ...airFeet, ...(scoop ? { hip: [1.12, 0], legs: undefined } : {}), ball: [0, 2.04, -.06] });
+  const start = scoop ? loaded : body(B(0, .94, .34), E_REACH);
+  const airFeet = scoop ? { feet: [.24, .28, -.02, .8] } : { feet: [.24, .09, 0, .5] };
+  const release = body(B(0, scoop ? 2.23 : 2.13, -.06), E_UP, { tilt: .18, head: .3, ...airFeet, ...(scoop ? { hip: [1.12, 0], legs: undefined } : {}), ball: [0, scoop ? 2.23 : 2.13, -.06] });
   return {
-    keys: [{ t: 0, ...start }, { t: .12, ...loaded }, { t: .26, ...release },
+    keys: [{ t: 0, ...start }, { t: .12, ...loaded },
+      { t: .18, ...body(B(0, 1.24, .613), E_REACH, { legs: [.22,.45], tilt: -.16 }) },
+      { t: .222, ...body(B(0, 1.83, .45), E_UP) },
+      { t: .26, ...release },
       { t: .36, ...body(["s", .1, .45, -.15], E_UP, { tilt: .1, ball: [0, 2.7, -.9] }) },
       { t: .5, ...body(SIDES, E_HANG, { ball: [0, .115, -2.0] }) }, { t: .62, ...body(SIDES, E_HANG, { ball: [0, .115, -1.4] }) },
       { t: .8, ...pick, ball: [0, .115, -.2] }, { t: .88, ...pick, ball: [0, .13, .2] }],
@@ -160,14 +172,14 @@ const SIDES = [["s", .03, -.6, .06], ["s", .03, -.6, .06]], E_HANG = [.3, -1, .2
 // and caught on the way down. "over": arms stretched behind the head, thrown forward
 // while sitting up, the rebound caught sitting, then back down ("one": one hand).
 function supine(r) {
-  const h = r.has, lie = { hip: [.123, 0], tilt: PI / 2, turn: 0, head: .3, feet: [FLAT(.16, .42), FLAT(.16, .42)], knee: [[.12, .9, .4], [.12, .9, .4]], grip: "n", ball: null };
+  const h = r.has, lie = { hip: [.151, 0], tilt: PI / 2, turn: 0, head: -.11, feet: [FLAT(.16, .42), FLAT(.16, .42)], knee: [[.12, .9, .4], [.12, .9, .4]], grip: "n", ball: null };
   if (h("chest")) {
     return {
-      keys: [{ t: 0, ...lie, hands: B(0, .37, -.36), elbow: [.7, -.4, .3] }, { t: .1, ...lie, hands: B(0, .37, -.36), elbow: [.7, -.4, .3] },
+      keys: [{ t: 0, ...lie, hands: B(0, .427, -.36), elbow: [.7, -.4, .3] }, { t: .1, ...lie, hands: B(0, .427, -.36), elbow: [.7, -.4, .3] },
         { t: .22, ...lie, hands: B(0, .8, -.5), elbow: [.7, -.4, .3], ball: [0, .8, -.5] },
         { t: .45, ...lie, hands: B(0, .76, -.5), elbow: [.7, -.4, .3], ball: [0, 1.9, -.5] },
         { t: .68, ...lie, hands: B(0, .78, -.5), elbow: [.7, -.4, .3], ball: [0, .78, -.5] },
-        { t: .85, ...lie, hands: B(0, .37, -.36), elbow: [.7, -.4, .3] }],
+        { t: .85, ...lie, hands: B(0, .427, -.36), elbow: [.7, -.4, .3] }],
       angle: 70, pitch: 20, duration: 3600, speed: 4.5,
     };
   }
@@ -192,19 +204,27 @@ function fullTwist() {
   // the athlete is written in the turned body's own frame.
   const reachBack = side => {
     // A positive turn faces the athlete toward +x, the side of the hand-off.
-    const yaw = .7 * side, x = .5 * side, z = -.3;
+    const yaw = .7 * side, x = .43 * side, z = .16;
     return { yaw, turn: .6 * side, at: [x * Math.cos(yaw) - z * Math.sin(yaw), 1.1, x * Math.sin(yaw) + z * Math.cos(yaw)] };
   };
   const L = reachBack(-1), Rt = reachBack(1);
   const body = (hands, extra = {}) => ({ legs: [.1, .15], tilt: -.04, turn: 0, yaw: 0, head: 0, feet: [.2, .087, 0, 0], knee: [.2, .6, 1], hands, elbow: E_REACH, grip: "n", ball: null, ...extra });
   // Away from the hand-offs the hands stay in front of the chest as it turns.
   const front = T(-.33, .36), held = (yaw, turn) => body(front, { yaw, turn }), empty = (yaw, turn) => body(T(-.36, .26), { yaw, turn });
-  const twisted = (P, free) => body(B(...P.at), { yaw: P.yaw, turn: P.turn, ...(free ? { ball: P.at } : {}) });
+  const twisted = (P, free) => {
+    // Face the palms across the ball in the direction of the handoff.
+    const [x, y, z] = P.at, angle = Math.atan2(x, z);
+    const palms = [-1, 1].map(s => ["w", x*s + .12*Math.cos(angle), y, z - s*.12*Math.sin(angle)]);
+    return body(palms, { yaw: P.yaw, turn: P.turn, ...(free ? { ball: P.at } : {}) });
+  };
   return {
     // Handed off on the left; the partner brings it round behind to the right.
     keys: [{ t: 0, ...held(0, 0) }, { t: .1, ...held(L.yaw / 2, L.turn / 2) }, { t: .2, ...twisted(L, false) }, { t: .26, ...twisted(L, true) },
-      { t: .33, ...empty(L.yaw / 2, L.turn / 2), ball: [0, 1.1, -.62] }, { t: .4, ...empty(0, 0), ball: [0, 1.1, -.7] },
-      { t: .46, ...empty(Rt.yaw / 2, Rt.turn / 2), ball: [.1, 1.1, -.66] }, { t: .52, ...twisted(Rt, true) }, { t: .58, ...twisted(Rt, false) },
+      { t: .29, ...empty(L.yaw, L.turn), ball: [-.515, 1.1, .57] },
+      { t: .33, ...empty(L.yaw / 2, L.turn / 2), ball: [-.64, 1.1, -.36] }, { t: .4, ...empty(0, 0), ball: [0, 1.1, -.7] },
+      { t: .46, ...empty(Rt.yaw / 2, Rt.turn / 2), ball: [.64, 1.1, -.36] },
+      { t: .495, ...empty(Rt.yaw, Rt.turn), ball: [.515, 1.1, .57] },
+      { t: .52, ...twisted(Rt, true) }, { t: .58, ...twisted(Rt, false) },
       { t: .68, ...held(Rt.yaw / 2, Rt.turn / 2) }, { t: .78, ...held(0, 0) }],
     angle: 30, pitch: 10, duration: 5200,
   };

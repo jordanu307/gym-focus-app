@@ -1,3 +1,5 @@
+import { stepUp } from "./stepUp.js";
+
 // Barbell moves with the bar on the back or held overhead, seated barbell work and the
 // weighted sissy squat (key fields are explained in sequences.js). The bar sits across
 // the upper back just below the neck: hands wide, 4 cm above and 9 cm behind the line
@@ -34,50 +36,44 @@ function back(r) {
     const low = { ...wide, hip: [.66, -.05, .22], tilt: -.25, head: .15, knee: [[.3, .5, 1], [.7, .4, 1]] };
     return { keys: [at(0, wide), at(.1, wide), at(.45, low), at(.55, low), at(.9, wide)], angle: 10, pitch: 8, duration: 3800 };
   }
-  if (h("stepUp")) {
-    // Feet are given where they stand in the room; the body's spot moves under them.
-    const BOX = .4, top = BOX + .087, onBox = .42, floor = -.12;
-    const k = (t, place, l, rt, hip) => ({ t, ...base, legs: undefined, hip, place: [0, place], feet: [l(place), rt(place)] });
-    const fl = (p, heel = 0) => [.12, .087, floor - p, heel], bx = (p, x = .12) => [x, top, onBox - p, 0];
-    return {
-      keys: [k(0, 0, fl, fl, [.93, -.08]), k(.15, .12, p => fl(p, .4), bx, [.92, 0]), k(.32, onBox, bx, bx, [1.33, 0]), k(.42, onBox, bx, bx, [1.33, 0]),
-        k(.58, .12, p => fl(p, .4), bx, [.92, 0]), k(.75, 0, fl, fl, [.93, -.08])],
-      props: [["box", .45, BOX]], angle: 75, pitch: 8, duration: 5200,
-    };
-  }
+  if (h("stepUp")) return stepUp(base);
   if (h("pressBehind")) {
     // The bar travels up and down round the back of the head, not through it.
     const up = stand(OVER(.38, .62, -.02), E_OVER), clear = stand(OVER(.38, .3, -.2), E_OVER);
     return { keys: [at(0, base), at(.1, base), at(.26, clear), at(.42, up), at(.52, up), at(.7, clear), at(.88, base)], angle: 30, pitch: 8, duration: 3600 };
   }
   if (h("rockCalf")) {
-    const soft = { ...base, legs: [.06, .08] };
+    const soft = { ...base, legs: [.06, .08], feet: [.16, .094, 0, 0] };
     // Rocking back, the foot turns about the heel, so the ankle rises a little on the way.
-    const toes = { ...soft, feet: [.16, .087, 0, .55] }, heels = { ...soft, feet: foot(.16, .1, 0, -.3) }, half = { ...soft, feet: foot(.16, .096, 0, -.15) };
+    const toes = { ...soft, feet: [.16, .09, 0, .55] }, heels = { ...soft, feet: foot(.16, .108, 0, -.3) }, half = { ...soft, feet: foot(.16, .101, 0, -.15) };
     return { keys: [at(0, soft), at(.2, toes), at(.3, toes), at(.48, soft), at(.56, half), at(.65, heels), at(.75, heels), at(.83, half), at(.9, soft)], angle: 75, pitch: 6, duration: 4400 };
   }
   if (h("elevLunge")) {
     const P = .15, onTop = FLAT(.13, 0, .087 + P);
     const up = { ...base, legs: undefined, hip: [1.08, -.02], feet: [onTop, onTop] };
     const split = s => {
-      const rear = foot(.13, .21, -.72, 1.0), front = FLAT(.13, .05, .087 + P);
+      const rear = foot(.13, .22, -.846, 1.0), front = FLAT(.13, .05, .087 + P);
       return { feet: s < 0 ? [rear, front] : [front, rear], knee: s < 0 ? [[.1, -1, .3], [.12, .5, 1]] : [[.12, .5, 1], [.1, -1, .3]] };
     };
-    const step = s => ({ ...up, hip: [.85, -.15], tilt: -.08, ...split(s) }), low = s => ({ ...up, hip: [.5, -.25], tilt: -.12, ...split(s) });
+    const clear = s => {
+      const rear = foot(.13, .371, -.432, .62);
+      return { ...up, hip: [1, -.088], feet: s < 0 ? [rear, onTop] : [onTop, rear] };
+    };
+    const step = s => ({ ...up, hip: [.85, -.15], tilt: -.08, ...split(s) }), low = s => ({ ...up, hip: [.58, -.29], tilt: -.18, ...split(s) });
     return {
-      keys: [at(0, up), at(.1, step(-1)), at(.24, low(-1)), at(.3, low(-1)), at(.42, step(-1)), at(.5, up), at(.6, step(1)), at(.74, low(1)),
-        at(.8, low(1)), at(.92, step(1))],
-      props: [["block", 0, 0, P, .9, .7]], angle: 80, pitch: 8, duration: 6400,
+      keys: [at(0, up), at(.055, clear(-1)), at(.126, step(-1)), at(.24, low(-1)), at(.3, low(-1)), at(.39, step(-1)), at(.45, clear(-1)), at(.5, up), at(.555, clear(1)), at(.626, step(1)), at(.74, low(1)),
+        at(.8, low(1)), at(.89, step(1)), at(.95, clear(1))],
+      props: [["block", 0, .078, P, .72, .4]], angle: 80, pitch: 8, duration: 6400,
     };
   }
   if (h("kneel")) {
     // Shins flat on the floor, knees just ahead of the hips; sitting back keeps the
     // knee planted while the hips fold down onto the calves.
-    const feet = foot(.13, .085, -.42, 2.9);
-    const tall = { ...base, legs: undefined, hip: [.5, .01], tilt: -.04, feet, knee: [.1, -.25, 1] };
-    const sit = { ...tall, hip: [.29, -.36], tilt: -.45, head: .15 };
+    const feet = foot(.13, .101, -.42, 2.9);
+    const tall = { ...base, legs: undefined, hip: [.519, .01], tilt: -.04, feet, knee: [.1, -.25, 1] };
+    const sit = { ...tall, hip: [.31, -.36], tilt: -.45, head: .15 };
     // On the way the hips swing on an arc round the planted knee (20° and 40° back).
-    const arc = (a, tilt) => ({ ...tall, hip: [.06 + .438 * cos(a), .01 - .438 * sin(a)], tilt, head: .1 });
+    const arc = (a, tilt) => ({ ...tall, hip: [.079 + .438 * cos(a), .01 - .438 * sin(a)], tilt, head: .1 });
     const a1 = arc(.35, -.15), a2 = arc(.7, -.3);
     return { keys: [at(0, tall), at(.1, tall), at(.22, a1), at(.34, a2), at(.45, sit), at(.55, sit), at(.66, a2), at(.78, a1), at(.9, tall)], angle: 80, pitch: 8, duration: 3600 };
   }

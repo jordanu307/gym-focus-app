@@ -168,6 +168,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Recent changes
 
+- ChatGPT corrected floor poses, bench supports, jumps, step-ups, kettlebell handoffs and ball paths, extended clearance tests and improved phone spacing in the viewer and muscle maps.
+
 - ChatGPT regrouped the Home goals, redesigned Training time and muscle balance, and made weekly trends and exercise history graphs interactive with more room for labels.
 
 - ChatGPT corrected three box jumps, both bench rows and Side Hop-Sprint. `tests/motion-clearance.test.js` checks both models against the equipment and floor at 241 points per rep.

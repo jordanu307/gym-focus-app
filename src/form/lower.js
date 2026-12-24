@@ -4,12 +4,12 @@ import {skeleton,arc,at,along,hand,reach,leg,stride,plant,relax,PI,sin,cos,curve
 function rollers(c,female,{has:h}){
   const t=phaseAt(c),bench=h("bench"),fly=h("fly");
   const a=bench?.039+1.359*t:fly?1.18+.23*t:1.128-.58*t;
-  const hip=bench?v(0,.412+.438*cos(a),.438*sin(a)):v(0,.196+.864*cos(a),.864*sin(a));
+  const hip=bench?v(0,.412+.438*cos(a),.438*sin(a)):v(0,.207+.864*cos(a),.864*sin(a));
   const tilt=bench?-1.612-.261*t:fly?-a:-1.07-.93*t;
   return skeleton(c,female,{hip,tilt,
-    legs:s=>bench?stride(arc(-a),arc(-PI/2),1.247):leg(plant(.131*s,0,1.569),1.569),
+    legs:s=>bench?stride(arc(-a),arc(-PI/2),1.247):leg(plant(.131*s,0,1.569,.011),1.569),
     arms:(s,sh)=>{
-      const y=fly?.112:.221;
+      const y=fly?.138:.221;
       const span=sqrt(.648**2-(sh.y-y)**2);
       const x=fly?.049+span*.893:.049;
       return hand(at(sh,x*s,y-sh.y,fly?.019:sqrt(span**2-x**2)),v(s,-.36,-1),fly?v(0,0,1):v(1));
