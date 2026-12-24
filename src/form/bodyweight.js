@@ -16,7 +16,7 @@ const ON_TOES = foot(.12, .23, -.87, 1.12);
 const HIGH = { hip: [.52, -.06], tilt: -1.23, turn: 0, lean: 0, head: .35, feet: ON_TOES, knee: [.1, -1, .3],
   hands: [["w", .22, .05, .45], ["w", .22, .05, .45]], elbow: [STRAIGHT, STRAIGHT] };
 const LOW = { ...HIGH, hip: [.3, -.01], tilt: -1.5, elbow: [[.8, .2, -.6], [.8, .2, -.6]] };
-const FOREARM = { hip: [.298, -.291], tilt: -1.457, turn: 0, lean: 0, head: .3, feet: foot(.12, .209, -1.151, 1.2), knee: [.1, -1, .3],
+const FOREARM = { hip: [.298, -.291], tilt: -1.457, turn: 0, lean: 0, head: .3, feet: foot(.12, .219, -1.151, 1.2), knee: [.1, -1, .3],
   hands: [["w", .17, .06, .6], ["w", .17, .06, .6]], elbow: [[0, -.3, -1], [0, -.3, -1]] };
 
 // A straight-arm plank rolled about its own length onto one hand (side -1: the left hand,
@@ -94,9 +94,9 @@ function plank(r) {
     return { keys: [k(0, top), k(.1, top), k(.45, bottom), k(.52, bottom), k(.9, top)], angle: 25, pitch: 15, duration: 4400 };
   }
   // Spider: low on bent arms; one leg turns out and the knee comes up to its elbow.
-  const low = { ...FOREARM, hip: [.31, -.3], tilt: -1.45, hands: [["w", .3, .05, .55], ["w", .3, .05, .55]], elbow: [[.8, .2, -.6], [.8, .2, -.6]],
-    feet: foot(.1, .209, -1.16, 1.2), knee: [.1, -1, .3] };
-  const out = foot(.55, .32, -.4, .4), still = foot(.1, .209, -1.16, 1.2), KNEE_OUT = [1, .2, .3], KNEE_DOWN = [.1, -1, .3];
+  const low = { ...FOREARM, hip: [.37, -.3], tilt: -1.45, hands: [["w", .3, .05, .55], ["w", .3, .05, .55]], elbow: [[.8, .2, -.6], [.8, .2, -.6]],
+    feet: foot(.1, .22, -1.16, 1.2), knee: [.46, -.4, .3] };
+  const out = foot(.55, .32, -.4, .4), still = foot(.1, .22, -1.16, 1.2), KNEE_OUT = [1, .2, .3], KNEE_DOWN = [.46, -.4, .3];
   const knee = s => ({ ...low, feet: s < 0 ? [out, still] : [still, out], knee: s < 0 ? [KNEE_OUT, KNEE_DOWN] : [KNEE_DOWN, KNEE_OUT] });
   return { keys: [k(0, low), k(.2, knee(-1)), k(.28, knee(-1)), k(.5, low), k(.7, knee(1)), k(.78, knee(1))], angle: 20, pitch: 25, duration: 4400 };
 }
@@ -128,7 +128,7 @@ function kickback() {
 // Jackknife sit-up: lying flat, arms stretched back past the head; legs and arms lift
 // to meet over the hips, legs about 40° off the floor, arms parallel to them.
 function jackknife() {
-  const lie = { hip: [.123, 0], tilt: PI / 2, turn: 0, head: .1, feet: [heel(.12, .84), heel(.12, .84)], knee: [.1, .6, .2],
+  const lie = { hip: [.151, 0], tilt: PI / 2, turn: 0, head: -.11, feet: [heel(.12, .84), heel(.12, .84)], knee: [.1, .6, .2],
     // Arms swing in a plane from the floor overhead to the legs; bending out keeps the elbow steady.
     hands: [["w", .2, .08, -1.15], ["w", .2, .08, -1.15]], elbow: [[1, .1, 0], [1, .1, 0]] };
   const v = { ...lie, tilt: .75, head: .2, feet: [foot(.1, .66, .64, -.4), foot(.1, .66, .64, -.4)], hands: [["w", .18, .9, .15], ["w", .18, .9, .15]] };
@@ -148,7 +148,7 @@ function onSide(r) {
     return { keys: [{ t: 0, ...base(.42, 1.295) }, { t: .25, ...base(.38, 1.22) }, { t: .5, ...base(.42, 1.295) }, { t: .75, ...base(.45, 1.35) }],
       angle: 90, pitch: 10, duration: 6000 };
   }
-  const lie = { hip: [.16, 0, 0], tilt: 0, turn: 0, lean: 1.39, footRoll: 1.39, head: .1,
+  const lie = { hip: [.198, 0, 0], tilt: 0, turn: 0, lean: 1.39, footRoll: 1.39, head: .1,
     feet: [[-.84, .095, 0, 0], [.84, .26, 0, 0]], knee: [.1, .6, 1],
     // The bottom arm lies forward along the floor; the top hand is behind the head.
     hands: [["w", .42, .07, .5], ["b", .18, -.1, -.15]], elbow: [[.2, 1, .3], [.6, .6, -.3]] };

@@ -42,7 +42,7 @@ export function sample(r,c,female=false) {
     if(m==="wrist"||bent) tilt=-.82;
   }
   if(lying) {
-    hip=v(0,floor?.123:.535,.142);toe=floor?.78:.62;foot=.211;
+    hip=v(0,floor?.151:.535,.142);toe=floor?.78:.62;foot=.211;
     tilt=incline?1.03:decline?1.845:PI/2;
     if(decline){hip.y=.787;legMotion=()=>({k:2.012,l:.072});footPitch=-.19;}
   }
@@ -92,10 +92,10 @@ export function sample(r,c,female=false) {
     if(h("climber"))hip.y+=.005;
   }
   if(m==="bridge"||m==="abs"||m==="twist"||m==="heel"){
-    hip=v(0,.124,0);foot=.152;toe=.636;
+    hip=v(0,.151,0);foot=.152;toe=.636;
     if(m==="bridge"){
       tilt=PI/2+.795*t;
-      hip=v(0,.124+.545*sin(.795*t),-.545+.545*cos(.795*t));toe=.313;
+      hip=v(0,.156+.545*sin(.795*t),-.545+.545*cos(.795*t));toe=.313;
       if(gear==="Barbell")bar=at(hip,0,.178,-.067);
     } else if(m==="heel"){
       tilt=1.278;toe=.42;head=-.21;
@@ -144,7 +144,7 @@ export function sample(r,c,female=false) {
   if(m==="bike"){hip=v(0,.893,-.137);tilt=-.49;}
   if(m==="leglift"||m==="deadbug"){
     tilt=PI/2+(h("reverse")?.23*t:0);
-    hip=v(0,(h("bench")?.535:.124)+(h("reverse")?.545*sin(.23*t):0),h("bench")?.338:0);
+    hip=v(0,(h("bench")?.573:.151)+(h("reverse")?.545*sin(.23*t):0),h("bench")?.338:0);
     legMotion=s=>{
       const lift=h("flutter")?.369+.236*s*sin(phase):.145+1.379*t;
       const k=m==="deadbug"?1.6-1.394*phaseAt(c+(s===1?0:.5)):
@@ -172,7 +172,7 @@ export function sample(r,c,female=false) {
     if(!seated)hip.y=.867;
   }
   if(m==="superman"){
-    hip=v(0,.131,0);tilt=-PI/2+.315*t;legMotion=()=>({k:-PI/2-.225*t,l:-PI/2-.261*t});footPitch=2.237;
+    hip=v(0,.168,0);tilt=-PI/2+.315*t;legMotion=()=>({k:-PI/2-.225*t,l:-PI/2-.261*t});footPitch=2.237;
   }
   if(m==="proneCurl"||h("prone")){
     hip=v(0,.714,0);tilt=-PI/2+(h("prone")?.521:.105);footPitch=1.49;
@@ -359,7 +359,7 @@ export function sample(r,c,female=false) {
       pole=v(s*.4,-1,-.11);
     } else if(m==="press") {
       const span=h("squeeze")?.086:h("close")?.238:h("wide")?.497:db?.181+.223*u:.383;
-      const y=.628-Math.max(0,span-width)*.156-(floor?.302:h("pins")?.337:h("board")?.34:.441)*u;
+      const y=.628-Math.max(0,span-width)*.156-(floor?.302:h("pins")?.337:h("board")?.34:decline?.402:.441)*u;
       grip=hand(span-width,y,(incline?.107:.012)+(h("smith")?0:.132*u));
       if(h("smith"))grip.z=sh.z+.119;
       pole=h("squeeze")?v(.72*s,-.4,1):v(.183*s,-1,.23);
@@ -515,7 +515,12 @@ export function sample(r,c,female=false) {
     else if(m==="deadbug"&&h("bicycle")){grip=local(.69,.017);grip.x=s*.116;pole=v(s,0,.15);}
     else if(m==="deadbug"){const a=PI+1.48*phaseAt(c+(s===1?.5:0));bend(sweep(a),sweep(a+.055));}
     else if(m==="leglift"&&h("cocoon")){const b=4.596-2.156*t;bend(sweep(b),sweep(b+.136));}
-    else if(m==="leglift"){grip=at(hip,.265*s,-.057,.016);}
+    else if(m==="leglift"){
+      // Support the lift with the arms flat beside the body. Point the elbow
+      // outwards so the bent arm cannot fold underneath the floor or pad.
+      grip=at(sh,.085*s,-.087,.607);
+      pole=v(s,0,0);
+    }
     else if(m==="nordic"){grip=hand(.069,-.244,.374);}
     else if(m==="rope"){bend(sweep(-.113,.202),sweep(.34+.12*sin(phase),.46)); horizontal();}
     else if(m==="kneel"){grip=local(.694,.11);grip.x=s*.128;}

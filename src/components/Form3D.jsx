@@ -35,7 +35,10 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
         try{
           render(active,v.female,v.cycle,v.yaw,v.pitch,v.zoom,w,h);
         }catch{fail();return;}
-        if(slider.current)slider.current.value=Math.round(v.cycle*1000);
+        if(slider.current){
+          slider.current.value=Math.round(v.cycle*1000);
+          slider.current.style.setProperty("--played", (v.cycle*100)+"%");
+        }
         v.dirty=false;
       }
       last=now;

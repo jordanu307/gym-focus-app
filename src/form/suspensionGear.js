@@ -72,8 +72,8 @@ export function suspensionGear({motion:m,has:h},{frame,moving,p,updates,link,pul
     // The assistant kneels behind the athlete and follows the heels.
     const move=athlete(group(moving),"default",false);
     updates.push(q=>move(skeleton(q.c,false,{
-      hip:v(0,.492,-1.272),tilt:-.986+.172*q.t,
-      legs:()=>stride(arc(-.098),arc(-1.557),.308),
+      hip:v(0,.508,-1.272),tilt:-.986+.172*q.t,
+      legs:()=>stride(arc(-.098),arc(-1.938),1.31),
       arms:(s,sh)=>hand(at(q.limbs[s<0?0:1].ankle,0,.074,-.033),v(s,-.611,-1))})));
   }else if(h("slide")){
     const towel=box(moving,accent,0,0,0,.493,.022,.322);

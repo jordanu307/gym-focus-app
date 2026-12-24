@@ -20,7 +20,7 @@ const togetherAt = (x, y, z, gap = .045) => [["w", gap - x, y, z], ["w", gap + x
 const foot = (x, y, z, p = 0) => [x, y + .087 - .087 * cos(p) - .192 * sin(p), z - .192 + .192 * cos(p) - .087 * sin(p), p];
 const heel = (x, z, y = .1) => foot(x, y, z, -1.3);
 const FLAT = (x, z) => [x, .087, z, 0];
-const TOES = [.13, .087, -.6, 1.25];           // kneeling foot behind, on the ball, heel up
+const TOES = [.13, .096, -.6, 1.25];           // kneeling foot behind, on the ball, heel up
 
 // Windmill: feet turned 45° away from the bell arm, the bell locked out overhead.
 // The hips push out toward the bell while the torso folds down over the front foot,
@@ -66,7 +66,7 @@ function windmill(r) {
 function getUp(r) {
   const kb = 1, base = { turn: 0, kb, grip: "x" };
   const bell = OVER;
-  const lie = { ...base, hip: [.123, 0], tilt: PI / 2, lean: 0, head: .35, feet: [heel(.14, .83), FLAT(.17, .42)],
+  const lie = { ...base, hip: [.152, 0], tilt: PI / 2, lean: 0, head: -.11, feet: [heel(.14, .83, .104), FLAT(.17, .42)],
     knee: [[.1, .6, .4], [.15, .9, .5]], hands: [["w", .66, .08, -.12], bell], elbow: [[.2, 1, .2], E_OVER] };
   const elbowUp = { ...lie, tilt: 1.0, lean: .3, head: .2, hands: [["w", .42, .085, -.08], bell], elbow: [[.3, -.7, -.7], E_OVER] };
   const handUp = { ...lie, tilt: .5, lean: .38, head: .1, hands: [["w", .52, .05, -.5], bell], elbow: [[.3, -.3, -1], E_OVER] };
@@ -79,15 +79,15 @@ function getUp(r) {
     const squat = { ...base, legs: [.62, 1.5], tilt: -.2, lean: 0, head: .1, feet: squatFeet, knee: squatKnee, hands: [["s", .35, -.3, .2], bell], elbow: [[.6, -1, .2], E_OVER] };
     const stand = { ...base, legs: [.03, .03], tilt: -.02, lean: 0, head: .05, feet: [FLAT(.17, .33), FLAT(.17, .33)], knee: [.14, .6, 1], hands: [["s", .25, -.45, .1], bell], elbow: [[.6, -1, .2], E_OVER] };
     // The straight left leg bends and the foot slides in on its heel before it plants flat.
-    const slide = { ...handUp, feet: [foot(.17, .125, .56, -.65), FLAT(.17, .4)], knee: [[.1, .9, .4], [.15, .9, .5]] };
+    const slide = { ...handUp, feet: [foot(.17, .14, .56, -.65), FLAT(.17, .4)], knee: [[.1, .9, .4], [.15, .9, .5]] };
     out.push({ t: .25, ...slide }, { t: .3, ...posted }, { t: .38, ...squat }, { t: .47, ...stand }, { t: .53, ...stand }, { t: .62, ...squat },
       { t: .7, ...posted }, { t: .75, ...slide });
   } else {
     // High bridge on the left hand and right foot, then the left knee goes down behind.
-    const bridge = { ...handUp, hip: [.42, .1], tilt: .62, lean: .58, head: .05, feet: [heel(.14, .83), FLAT(.17, .42)], hands: [["w", .46, .05, -.24], bell] };
+    const bridge = { ...handUp, hip: [.42, .1], tilt: .62, lean: .58, head: .05, feet: [heel(.14, .83, .104), FLAT(.17, .42)], hands: [["w", .46, .05, -.24], bell] };
     const kneelFeet = [TOES, FLAT(.17, .38)], kneelKnee = [[.1, -.25, 1], [.15, .6, 1]];
-    const posted = { ...base, hip: [.53, -.08], tilt: -.42, lean: .86, head: .05, feet: kneelFeet, knee: kneelKnee, hands: [["w", .46, .05, .06], bell], elbow: [[.3, -.3, -1], E_OVER] };
-    const tall = { ...posted, hip: [.5, -.07], tilt: -.04, lean: 0, hands: [SIDE, bell], elbow: [E_HANG, E_OVER] };
+    const posted = { ...base, hip: [.538, -.08], tilt: -.42, lean: .86, head: .05, feet: kneelFeet, knee: kneelKnee, hands: [["w", .46, .05, .06], bell], elbow: [[.3, -.3, -1], E_OVER] };
+    const tall = { ...posted, hip: [.525, -.07], tilt: -.04, lean: 0, hands: [SIDE, bell], elbow: [E_HANG, E_OVER] };
     const stand = { ...base, legs: [.03, .03], tilt: -.02, lean: 0, head: .05, feet: [FLAT(.15, -.02), FLAT(.17, .3)], knee: [.14, .6, 1], hands: [SIDE, bell], elbow: [E_HANG, E_OVER] };
     out.push({ t: .26, ...bridge }, { t: .33, ...posted }, { t: .4, ...tall }, { t: .48, ...stand }, { t: .54, ...stand }, { t: .62, ...tall },
       { t: .68, ...posted }, { t: .74, ...bridge });
@@ -102,7 +102,7 @@ function getUp(r) {
 // the left, the free arm lies out to the side, and the elbow lowers to touch the floor.
 function floorPress(r) {
   const h = r.has;
-  const lie = { hip: [.123, 0], tilt: PI / 2, head: .3, kb: 1, grip: "x" };
+  const lie = { hip: [.158, 0], tilt: PI / 2, head: -.11, kb: 1, grip: "x" };
   // At the bottom the upper arm lies about 45° from the body, the forearm upright.
   let feet, knee, free, turn = 0, top = OVER, bottom = ["w", .43, .4, -.3];
   if (h("legOver")) {

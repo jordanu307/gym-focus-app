@@ -1,3 +1,5 @@
+import { stepUp } from "./stepUp.js";
+
 // More bodyweight work (key fields are explained in sequences.js): hanging from a pull-up
 // bar, crunches on a decline bench, and standing moves. Heights come from the limb
 // lengths (arm 0.66 m, torso 0.545 m, leg 0.87 m): hanging from a 2.3 m bar puts the hips
@@ -134,31 +136,15 @@ function standing(r) {
   const air = (y) => foot(.1, y, .25, -PI / 2);
   const top = { hip: [1.242, .085], tilt: PI - .1, turn: 0, yaw: PI, head: 0, feet: air(2.08), knee: [.1, 0, -1], hands: [["w", .25, .05, 0], ["w", .25, .05, 0]],
     elbow: [[.4, 0, .6], [.4, 0, .6]], grip: "x" };
-  const low = { ...top, hip: [.902, .085], feet: air(1.74), elbow: [[.6, 0, .6], [.6, 0, .6]] };
-  return { keys: [{ t: 0, ...top }, { t: .1, ...top }, { t: .45, ...low }, { t: .52, ...low }], props: [["wall", -.36, 2.4, 1.3]], angle: 80, pitch: 8, duration: 4400 };
+  const low = { ...top, hip: [.94, .085], feet: air(1.778), elbow: [[.6, 0, .6], [.6, 0, .6]] };
+  return { keys: [{ t: 0, ...top }, { t: .1, ...top }, { t: .45, ...low }, { t: .52, ...low }], props: [["wall", -.368, 2.4, 1.3]], angle: 80, pitch: 8, duration: 4400 };
 }
 
 // Step-up with knee raise onto a 0.45 m box: step up with one foot, stand on it while the
 // other knee drives up, step back down; then lead with the other foot. Feet are given
 // where they stand in the room, the body's spot moving under them.
 function stepKnee() {
-  const BOX = .45, top = BOX + .087, onBox = .42, floor = -.1;
-  const k = (t, place, lf, rf, hip, knee) => ({ t, place: [0, place], hip, tilt: -.04, turn: 0, head: 0, hands: [SIDE, SIDE], elbow: [E_HANG, E_HANG],
-    feet: [lf(place), rf(place)], knee: knee || [.14, .6, 1] });
-  const floorFoot = (p, heel = 0) => [.12, .087, floor - p, heel], boxFoot = p => [.12, top, onBox - p, 0];
-  const raised = () => foot(.12, .96, .46, .3);
-  const side = (t0, lead) => {
-    const L = lead < 0, f = (a, b) => L ? [a, b] : [b, a];
-    const [lf1, rf1] = f(boxFoot, p => floorFoot(p, .4)), [lf2, rf2] = f(boxFoot, () => raised());
-    return [
-      k(t0, 0, floorFoot, floorFoot, [.93, -.1]),
-      k(t0 + .12, .1, lf1, rf1, [.9, 0]),
-      k(t0 + .25, onBox, lf2, rf2, [1.39, 0], L ? [[.14, .6, 1], [.12, .4, 1]] : [[.12, .4, 1], [.14, .6, 1]]),
-      k(t0 + .32, onBox, lf2, rf2, [1.39, 0], L ? [[.14, .6, 1], [.12, .4, 1]] : [[.12, .4, 1], [.14, .6, 1]]),
-      k(t0 + .42, .1, lf1, rf1, [.9, 0]),
-    ];
-  };
-  return { keys: [...side(0, -1), ...side(.5, 1)], props: [["box", .45, BOX]], angle: 75, pitch: 8, duration: 6400 };
+  return stepUp({ hands: SIDE, elbow: E_HANG, grip: "n", drive: true });
 }
 
 // Single-leg butt kick: standing on the right leg with the left knee up; dip, jump off

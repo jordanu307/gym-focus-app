@@ -60,7 +60,7 @@ function assisted(c,female,{has:h}){
   const t=phaseAt(c);
   if(h("slide")){
     const a=.207+.394*t;
-    return skeleton(c,female,{hip:v(0,.127+.545*sin(a),.545*(cos(a)-1)),tilt:PI/2+a,head:-a,
+    return skeleton(c,female,{hip:v(0,.156+.545*sin(a),.545*(cos(a)-1)),tilt:PI/2+a,head:-a,
       legs:s=>leg(plant(.134*s,.825-.517*t,-.463),-.463),arms:(s,sh)=>hand(at(sh,.231*s,-.058,.61),v(s,.046,0))});
   }
   if(h("partner"))return skeleton(c,female,{hip:v(0,.184,0),tilt:-PI/2,

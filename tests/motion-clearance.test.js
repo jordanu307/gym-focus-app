@@ -103,3 +103,67 @@ for (const id of demos) test(id + " clears equipment through a full rep", () => 
     if (id === "fx-side_hop-sprint") assert.ok(sprinted, "hop across, hop back, sprint forward");
   }
 });
+
+const obstacles = new Set([
+  "fx-barbell_step_ups", "fx-dumbbell_step_ups", "fx-step-up_with_knee_raise",
+  "fx-bench_sprint", "fx-bench_jump", "fx-lateral_box_jump", "fx-linear_depth_jump",
+  "fx-quick_leap", "fx-side_to_side_box_shuffle", "fx-single-leg_lateral_hop",
+]);
+const floorMoves = new Set([
+  "fx-kneeling_jump_squat", "fx-hyperextensions_with_no_hyperextension_bench",
+  "fx-side_jackknife", "fx-spider_crawl", "fx-platform_hamstring_slides", "fx-hip_lift_with_band",
+]);
+const throws = new Set(["mbBackward", "mbOverhead", "mbSlam", "mbTwist", "mbSupine"]);
+const floorFamilies = new Set(["leglift", "kbFloorPress", "kbGetUp"]);
+
+// A box around a ball would report spurious contacts at the corners.
+// Check the rendered sphere against the athlete, except the hands catching it.
+function checkBall(person, ball, pose, label) {
+  const point = new Vector3(), bounds = new Box3();
+  const sphere = ball.geometry.boundingSphere.clone().applyMatrix4(ball.matrixWorld);
+  sphere.radius -= tolerance;
+  person.traverseVisible(mesh => {
+    if (!mesh.isMesh || !mesh.castShadow) return;
+    const { geometry, matrixWorld } = mesh;
+    if (!bounds.copy(geometry.boundingBox).applyMatrix4(matrixWorld).intersectsSphere(sphere)) return;
+    const vertices = geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      point.fromBufferAttribute(vertices, i).applyMatrix4(matrixWorld);
+      if (sphere.containsPoint(point) && !pose.limbs.some(l => l.grip.distanceTo(point) < .08)) assert.fail(label + " inside ball at " + point.toArray().map(x => x.toFixed(3)));
+    }
+  });
+}
+
+for (const exercise of EXERCISES) {
+  const { id } = exercise;
+  const rig = rigFor(exercise);
+  const obstacle = obstacles.has(id), throwing = throws.has(rig.motion);
+  if (!obstacle && !throwing && !floorMoves.has(id) && !floorFamilies.has(rig.motion)) continue;
+  test(id + " clears " + (obstacle ? "obstacle" : throwing ? "medicine ball" : "floor"), () => {
+    for (const female of [false, true]) {
+      const person = new Group(), equipment = new Group();
+      const move = athlete(person, modelTarget(rig), female), draw = apparatus(equipment, rig, female);
+      const frame = equipment.getObjectByName("stationary");
+      const fixed = obstacle ? solids(frame).map(box => box.expandByScalar(-tolerance)) : [];
+      if (obstacle) assert.ok(fixed.length, "missing obstacle");
+      let ball;
+      if (throwing) {
+        equipment.children.find(g => g !== frame).traverseVisible(mesh => {
+          if (mesh.geometry?.type === "SphereGeometry") ball = mesh;
+        });
+        assert.ok(ball, "missing ball");
+        ball.geometry.computeBoundingSphere();
+      }
+      for (let i = 0; i <= 120; i++) {
+        const pose = sample(rig, i / 120, female);
+        move(pose);
+        draw(pose, 0);
+        person.updateMatrixWorld(true);
+        equipment.updateMatrixWorld(true);
+        const label = [id, female ? "female" : "male", i].join(" ");
+        checkSurface(person, fixed, [], pose, label);
+        if (ball) checkBall(person, ball, pose, label);
+      }
+    }
+  });
+}
