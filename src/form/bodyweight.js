@@ -37,7 +37,7 @@ function rolled(roll, side) {
   const body = p => V(p.x * cos(yaw) - p.z * sin(yaw), p.y, p.x * sin(yaw) + p.z * cos(yaw));
   const pitch = 1.12 * (1 - roll / (PI / 2));
   const feet = [-1, 1].map(s => {
-    const a = add(add(hip, across, .096 * s), up, -.86), b = body(V(a.x, Math.max(a.y, .095), a.z));
+    const a = add(add(hip, across, .096 * s), up, -.86), b = body(V(a.x, Math.max(a.y, .109*cos(pitch) + .204*sin(pitch)), a.z));
     return foot(b.x * s, b.y, b.z, pitch);
   });
   // The free arm sweeps from straight down (along the chest) to straight up at the ceiling.

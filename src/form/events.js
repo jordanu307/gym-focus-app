@@ -8,14 +8,22 @@ function loading(c,female,{has:h}){
     [.429,.524,-.212,-.363,.729,.221],[.618,.743,-.127,-.129,1.027,.206],
     [.813,.928,0,.101,1.307,.245],[1,.899,.072,-.266,1.277,.623]
   ]);
-  const stairs=h("stairs"),center=v(0,height,depth);
+  // Keep the bulky load in front of the chest as the hips extend.
+  const stairs=h("stairs"),bulk=h("stone")||h("sandbag")||h("keg");
+  const offset=bulk ? (h("stone")?.128:.123)*step(t,.12,.577)*step(t,.98,.88) : 0;
+  const center=v(0,height,depth+offset);
   if(stairs){
-    center.y=.226+.52*t;
-    center.z=.273+.168*t;
+    // Lift clear of the step before advancing, then set the plates down.
+    center.y=.207+.535*step(t,0,.67)-.069*step(t,.91,1);
+    center.z=.235+.344*step(t,.605,.965);
   }
-  return skeleton(c,female,{hip:stairs?v(0,.499+.41*t,-.233+.301*t):v(0,y,z),tilt:stairs?-.878+.787*t:tilt,center,
+  const width=stairs ? .107 : h("trainer") ? .102 : h("stone") ? .235 : h("sandbag") ? .22 : .194;
+  const handle=at(center,0,stairs ? .244 : bulk ? -.043 : -.066,stairs ? 0 : bulk ? -.02 : .044);
+  return skeleton(c,female,{
+    hip:stairs?v(0,.499+.366*t,-.233+.301*t):v(0,y,z),
+    tilt:stairs?-.878+.566*t+.18*sin(PI*t):tilt,center,
     legs:s=>leg(plant(.289*s,.083),0,v(s*.83,.1,1)),
-    arms:s=>hand(at(center,(stairs?.107:h("trainer")?.102:.182)*s,stairs?.244:-.066,.044),
+    arms:s=>hand(at(handle,width*s),
       v(s,-.319,-1),stairs?v(1):v(0,0,1))});
 }
 
@@ -28,16 +36,28 @@ function overheadLog(c,female,{has:h}){
     [.897,.804,-.124,-.46,.758,.309],[1,.452,-.213,-.816,.239,.258]
   ]);
   const bell=h("bell"),one=step(height,.83,1.32);
-  const center=v(bell?.347*one:0,height,depth);
-  return skeleton(c,female,{hip:v(0,y,z),tilt,center,
-    legs:s=>leg(plant(.246*s,.062)),
+  // Bring the wide log past the shins before pulling it into the lap.
+  const rack=one*step(height,1.84,1.46);
+  const clearKnees=.092*step(height,.17,.445)*step(height,.76,.532);
+  const swing=.23*step(height,.56,1.01)*step(height,1.31,1.03);
+  const center=bell ? v(.347*one+.092*rack,height,depth-.13*rack+clearKnees+swing)
+    : v(0,height,depth+.108*step(height,.876,.702)+.045*rack);
+  const pose=skeleton(c,female,{hip:v(0,y,z),tilt,center,
+    legs:s=>leg(plant(.246*s,.062),0,bell?v(.42*s,.5,1):undefined),
     arms:(s,sh)=>{
       if(bell&&s<0){
         const free=at(sh,-.216,-.547,.129);
         return hand(at(center,-.055).lerp(free,step(height,.584,1.23)),v(s,-1,.31));
       }
-      return hand(at(center,bell?.055*(1-one):.318*s),v(1.4*s,-.047,.508),v(0,0,1));
+      return hand(at(center,bell?.055*(1-one):.318*s),bell?v(1,-.15-1.25*one,.124):v(1.4*s,-.047,.508),v(0,0,1));
     }});
+  if(bell){
+    // Keep the handle perpendicular to the lifting forearm as the wrist turns.
+    const arm=pose.limbs[1],axis=arm.grip.clone().sub(arm.elbow).normalize();
+    arm.axis.y=-1.25*step(height,.78,1.105)*step(height,1.895,1.38);
+    arm.axis.addScaledVector(axis,-axis.dot(arm.axis)*step(height,.64,1.08)).normalize();
+  }
+  return pose;
 }
 
 function weightedChain(c,female,{has:h}){

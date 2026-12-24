@@ -40,7 +40,10 @@ function load({has:h},{frame,moving,updates}){
       for(const d of sides)shaft(g,iron,s*.318,0,d*.109,.238,.017);
     }
   }
-  updates.push(q=>g.position.copy(q.center));
+  updates.push(q=>{
+    g.position.copy(q.center);
+    if(h("bell"))g.quaternion.setFromUnitVectors(v(0,0,1),q.limbs[1].axis);
+  });
 }
 
 function chains({has:h},{frame,moving,p,updates,incline,seat,link}){

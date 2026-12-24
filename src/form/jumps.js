@@ -333,8 +333,8 @@ function burpee() {
   const squat = { legs: [.6, null], reach: .97, tilt: -1.0, head: .35, feet: feet(), knee: [.14, .62, 1], hands: ["w", .21, .05, .42], elbow: [.4, -.2, -1] };
   return {
     keys: [at(0, stand({})), at(.1, squat), at(.17, { ...plank, hip: [.62, -.2], feet: [.12, .2, -.6, .9] }), at(.24, plank),
-      at(.34, { ...plank, hip: [.3, -.12], tilt: -1.4 }), at(.44, plank), at(.51, { ...plank, hip: [.62, -.2], feet: [.12, .2, -.6, .9] }),
-      at(.58, squat), at(.66, toesOff({})), at(.74, peak({}, .3)), at(.82, land({})), at(.9, stand({}))],
+      at(.34, { ...plank, hip: [.336, -.12], tilt: -1.4 }), at(.44, plank), at(.51, { ...plank, hip: [.62, -.2], feet: [.12, .2, -.6, .9] }),
+      at(.58, squat), at(.66, toesOff({}, feet(.005))), at(.74, peak({}, .3)), at(.82, land({})), at(.9, stand({}))],
     angle: 70, pitch: 10, duration: 6000, speed: 3.5,
   };
 }

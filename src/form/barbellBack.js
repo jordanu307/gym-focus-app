@@ -43,9 +43,9 @@ function back(r) {
     return { keys: [at(0, base), at(.1, base), at(.26, clear), at(.42, up), at(.52, up), at(.7, clear), at(.88, base)], angle: 30, pitch: 8, duration: 3600 };
   }
   if (h("rockCalf")) {
-    const soft = { ...base, legs: [.06, .08] };
+    const soft = { ...base, legs: [.06, .08], feet: [.16, .094, 0, 0] };
     // Rocking back, the foot turns about the heel, so the ankle rises a little on the way.
-    const toes = { ...soft, feet: [.16, .087, 0, .55] }, heels = { ...soft, feet: foot(.16, .1, 0, -.3) }, half = { ...soft, feet: foot(.16, .096, 0, -.15) };
+    const toes = { ...soft, feet: [.16, .09, 0, .55] }, heels = { ...soft, feet: foot(.16, .108, 0, -.3) }, half = { ...soft, feet: foot(.16, .101, 0, -.15) };
     return { keys: [at(0, soft), at(.2, toes), at(.3, toes), at(.48, soft), at(.56, half), at(.65, heels), at(.75, heels), at(.83, half), at(.9, soft)], angle: 75, pitch: 6, duration: 4400 };
   }
   if (h("elevLunge")) {

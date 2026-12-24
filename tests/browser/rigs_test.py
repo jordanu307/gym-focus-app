@@ -44,6 +44,10 @@ with sync_playwright() as p:
     for width in [320, 390, 768]:
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        controls = page.locator(".rig-tools button, .film-controls button, .rig-model button")
+        expect(controls).to_have_count(8)
+        assert controls.evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)")
+        assert page.locator(".form-rig").evaluate("el => el.scrollWidth <= el.clientWidth")
         page.screenshot(path=SHOTS / f"rig-{width}.png")
     tap("Video")
     expect(canvas).to_have_count(0)

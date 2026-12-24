@@ -230,7 +230,7 @@ export function sample(r,c,female=false) {
       const step=phaseAt(c+(s===1?0:.5));
       knee=add(socket,arc(-1.245+2.46*step),thigh);
       ankle=add(knee,arc(-1.282-.177*step-.51*sin(PI*step)),shin);
-      shoe=.86;
+      shoe=.695;
     }
     if(h("bicycle")){
       const step=phaseAt(c+(s===1?0:.5));
@@ -273,9 +273,9 @@ export function sample(r,c,female=false) {
       ankle=at(knee,0,-shin,0);
     }
     if(m==="hipband"&&s===1){
-      const a=.074+.498*t;
+      const a=.126+.446*t;
       const dir=h("adduct")?v(sin(.49-.64*t),-cos(.49-.64*t),.14).normalize():arc(h("back")?-a:a);
-      knee=add(socket,dir,thigh);ankle=add(knee,dir,shin);shoe=h("back")?.26*a:0;
+      knee=add(socket,dir,thigh);ankle=add(knee,dir,shin);shoe=h("back")?.13*a:0;
     }
     if(m==="elliptical"){ankle=v(s*.123,.346+.093*cos(a),.069+.298*sin(a));}
     if(m==="bike"){
@@ -467,7 +467,8 @@ export function sample(r,c,female=false) {
       const y=sh.y-sqrt(.656**2-(span-width)**2-(sh.z-z)**2);
       grip=fixed(span,y,z);pole=v(s*.28,0,-1);
     } else if(m==="row"||m==="tbar"){
-      grip=hand(m==="tbar"?-.102:h("high")?.218:.053,-.615+.444*u,h("smith")?-.12:-.066-.309*u);
+      const offset=gear==="Kettlebell"?.354-width:m==="tbar"?-.102:h("high")?.218:.053;
+      grip=hand(offset,-.615+.444*u,h("smith")?-.12:-.066-.309*u);
       pole=v(s*(h("high")?1:.144),.6,-1);
       if(m==="tbar")grip.z=-1.19+sqrt(1.484**2-(grip.y-.067)**2);
       if(h("neutral")||h("one")||m==="tbar")horizontal();

@@ -10,7 +10,7 @@ const B = (x, y, z) => [["w", .12 - x, y, z], ["w", .12 + x, y, z]];
 // Both hands on the ball at [up, front] from the middle of the shoulders, along the torso.
 const T = (up, front) => [["b", up, front, .12], ["b", up, front, .12]];
 const STANCE = [.16, .087, 0, 0], WIDE = [.24, .087, 0, 0];
-const TOES = [.13, .087, -.6, 1.25];          // kneeling foot behind, on the ball, heel up
+const TOES = [.13, .096, -.6, 1.25];          // kneeling foot behind, on the ball, heel up
 const FLAT = (x, z) => [x, .087, z, 0];
 const E_CHEST = [.8, -.6, -.4], E_REACH = [.6, -.8, 0], E_UP = [.7, .2, -.3], E_BEHIND = [.6, .7, .6];
 
@@ -39,13 +39,13 @@ function kneelingPush(r) {
   const D = 2.0, feet = [TOES, TOES], knee = [.1, -.25, 1];
   const kneel = (hip, tilt, hands, elbow, extra = {}) => ({ hip, tilt, turn: 0, head: .1, feet, knee, hands, elbow, grip: "n", ball: null, ...extra });
   const chest = kneel([.53, -.06], -.05, T(-.22, .27), E_CHEST);
-  const load = kneel([.46, -.2], -.32, T(-.22, .27), E_CHEST);
+  const load = kneel([.47, -.2], -.32, T(-.22, .27), E_CHEST);
   const push = kneel([.5, .1], -.55, B(0, .86, .74), E_REACH, { ball: [0, .86, .74] });
-  const down = kneel([.45, .2], -1.2, [["w", .26, .05, .74], ["w", .26, .05, .74]], [.6, 0, -1]);
+  const down = kneel([.465, .2], -1.2, [["w", .26, .05, .74], ["w", .26, .05, .74]], [.6, 0, -1]);
   const ready = kneel([.53, -.04], -.06, B(0, .92, .46), E_REACH);
   const hold = r.has("pause") ? .1 : 0;
   return {
-    keys: [{ t: 0, ...chest }, { t: .1, ...load }, { t: .22, ...push }, { t: .34, ...down, ball: [0, .92, 1.2] },
+    keys: [{ t: 0, ...chest }, { t: .1, ...load }, { t: .22, ...push }, { t: .34, ...down, ball: [0, 1.08, 1.48] },
       { t: .42 + hold / 2, ...down, ball: [0, .96, D - .14] }, { t: .6 + hold, ...ready, ball: [0, .94, 1.1] },
       { t: .74 + hold / 2, ...ready, ball: [0, .92, .46] }, { t: .88, ...chest }],
     props: net(D, 1.0), angle: 65, pitch: 8, duration: r.has("pause") ? 5600 : 4400, speed: 4.5,

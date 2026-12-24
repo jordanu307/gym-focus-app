@@ -3,6 +3,7 @@
 // Options: "one" one bell in the working hand, "pair" a bell in each hand,
 // neither: one bell held in both hands.
 
+const DOUBLE_SWING = { feet: [.34, .087, 0, 0], knee: [.9, .35, .5] };
 const STANCE = [.2, .087, 0, 0];
 const WIDE = [.31, .087, -.01, 0];
 const SPLIT = [[.13, .087, -.5, .9], [.15, .087, .38, 0]];
@@ -50,35 +51,42 @@ function handsFor(r) {
 // palm, "alternate" cleans one bell of a pair at a time.
 function clean(r) {
   const h = r.has, H = handsFor(r);
-  const start = h("dead") ? dead(H.floor) : backswing(H.back);
-  let top = { hands: H.rack, elbow: ELBOW_RACK, kb: 1 };
+  // The double clean needs room for two bells between the knees.
+  const stance = h("pair") ? DOUBLE_SWING : {};
+  const swing = () => ({ ...backswing(H.back), ...stance });
+  const rise = (hands, elbow, kb) => ({ ...stand(hands, elbow, kb), ...stance });
+  const ready = rise(0, 0, 0);
+  const pairRack = ["b", .03, .206, .12];
+  const start = h("dead") ? dead(H.floor) : swing();
+  let top = { hands: h("pair") ? both(pairRack) : H.rack, elbow: ELBOW_RACK, kb: 1 };
   if (h("bottoms")) top = { hands: one(SIDE, upright), elbow: [.1, -1, .35], kb: 0 };
   if (h("palm")) top = { hands: h("one") ? one(SIDE, palmUp(.08)) : both(palmUp(.06)), elbow: [.15, -1, .4], kb: 0, palm: 1 };
   if (h("alternate")) {
-    // Work side first, then the other side; the resting bell hangs at the side.
-    const hangL = ["s", .02, -.62, .05];
+    // Work side first, then the other side; the resting bell hangs in front of the hips.
+    const hangL = ["w", .137, .899, .261];
     const k = (t, body, hands, kb, elbow = ELBOW_HANG) => ({ t, ...body, hands, kb, elbow });
     if (h("swap")) return {
       // One bell comes down as the other goes up, in one motion.
       keys: [
-        { t: 0, ...backswing(both(back(.11))) },
-        k(.14, stand(0, 0, 0), [hangL, front(.11)], 0), k(.22, stand(0, 0, 0), [hangL, pull(.1)], [0, .3], [ELBOW_HANG, ELBOW_PULL]),
-        k(.3, stand(0, 0, 0), [hangL, rack(.11)], [0, 1], [ELBOW_HANG, ELBOW_RACK]), k(.38, stand(0, 0, 0), [hangL, rack(.11)], [0, 1], [ELBOW_HANG, ELBOW_RACK]),
-        k(.46, stand(0, 0, 0), [front(.11), pull(.1)], [0, .3], [ELBOW_HANG, ELBOW_PULL]),
-        k(.54, stand(0, 0, 0), [pull(.1), front(.11)], [.3, 0], [ELBOW_PULL, ELBOW_HANG]),
-        k(.62, stand(0, 0, 0), [rack(.11), hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]), k(.72, stand(0, 0, 0), [rack(.11), hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]),
-        k(.82, stand(0, 0, 0), [front(.11), hangL], 0),
+        { t: 0, ...swing() },
+        k(.14, ready, [hangL, front(.11)], 0), k(.22, ready, [hangL, pull(.1)], [0, .3], [ELBOW_HANG, ELBOW_PULL]),
+        k(.3, ready, [hangL, pairRack], [0, 1], [ELBOW_HANG, ELBOW_RACK]), k(.38, ready, [hangL, pairRack], [0, 1], [ELBOW_HANG, ELBOW_RACK]),
+        k(.46, ready, [front(.11), pull(.1)], [0, .3], [ELBOW_HANG, ELBOW_PULL]),
+        k(.54, ready, [pull(.1), front(.11)], [.3, 0], [ELBOW_PULL, ELBOW_HANG]),
+        k(.62, ready, [pairRack, hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]), k(.72, ready, [pairRack, hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]),
+        k(.82, ready, [front(.11), hangL], 0),
       ],
       angle: 30, pitch: 8, duration: 5600,
     };
     return {
       keys: [
-        { t: 0, ...backswing(both(back(.11))) },
-        k(.14, stand(0, 0, 0), [hangL, front(.11)], 0), k(.22, stand(0, 0, 0), [hangL, pull(.1)], [0, .3], [ELBOW_HANG, ELBOW_PULL]),
-        k(.3, stand(0, 0, 0), [hangL, rack(.11)], [0, 1], [ELBOW_HANG, ELBOW_RACK]), k(.4, stand(0, 0, 0), [hangL, rack(.11)], [0, 1], [ELBOW_HANG, ELBOW_RACK]),
-        k(.5, stand(0, 0, 0), [hangL, front(.11)], 0), { t: .58, ...backswing(both(back(.11))) },
-        k(.68, stand(0, 0, 0), [front(.11), hangL], 0), k(.76, stand(0, 0, 0), [pull(.1), hangL], [.3, 0], [ELBOW_PULL, ELBOW_HANG]),
-        k(.84, stand(0, 0, 0), [rack(.11), hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]), k(.92, stand(0, 0, 0), [rack(.11), hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]),
+        { t: 0, ...swing() },
+        k(.14, ready, [hangL, front(.11)], 0), k(.22, ready, [hangL, pull(.1)], [0, .3], [ELBOW_HANG, ELBOW_PULL]),
+        k(.3, ready, [hangL, pairRack], [0, 1], [ELBOW_HANG, ELBOW_RACK]), k(.4, ready, [hangL, pairRack], [0, 1], [ELBOW_HANG, ELBOW_RACK]),
+        k(.5, ready, [hangL, front(.11)], 0), { t: .58, ...swing() },
+        k(.68, ready, [front(.11), hangL], 0), k(.76, ready, [pull(.1), hangL], [.3, 0], [ELBOW_PULL, ELBOW_HANG]),
+        k(.84, ready, [pairRack, hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]), k(.92, ready, [pairRack, hangL], [1, 0], [ELBOW_RACK, ELBOW_HANG]),
+        k(.96, ready, [front(.11), hangL], 0),
       ],
       angle: 30, pitch: 8, duration: 6400,
     };
@@ -86,12 +94,12 @@ function clean(r) {
   const keys = [
     { t: 0, ...start },
     ...(h("dead") ? [{ t: .1, ...start }] : []),
-    { t: .2, ...stand(H.front, ELBOW_HANG, 0) },
-    { t: .3, ...stand(H.pull, ELBOW_PULL, .3) },
-    { t: .4, ...stand(top.hands, top.elbow, top.kb), palm: top.palm || 0 },
-    { t: .58, ...stand(top.hands, top.elbow, top.kb), palm: top.palm || 0 },
-    { t: .7, ...stand(H.front, ELBOW_HANG, 0), palm: 0 },
-    { t: .86, ...(h("dead") ? dead(H.floor) : backswing(H.back)) },
+    { t: .2, ...rise(H.front, ELBOW_HANG, 0) },
+    { t: .3, ...rise(H.pull, ELBOW_PULL, .3) },
+    { t: .4, ...rise(top.hands, top.elbow, top.kb), palm: top.palm || 0 },
+    { t: .58, ...rise(top.hands, top.elbow, top.kb), palm: top.palm || 0 },
+    { t: .7, ...rise(H.front, ELBOW_HANG, 0), palm: 0 },
+    { t: .86, ...(h("dead") ? dead(H.floor) : swing()) },
   ];
   return { keys, angle: 40, pitch: 8, duration: h("dead") ? 4400 : 4000 };
 }
@@ -110,6 +118,7 @@ function snatch(r) {
     { t: .6, ...stand(H.over, ELBOW_OVER, 1) }, { t: .66, ...stand(H.over, ELBOW_OVER, 1) },
     { t: .78, ...stand(out, [.3, -.4, -.6], 0) }, { t: .9, ...start },
   ];
+  if (h("pair")) keys.forEach(key => Object.assign(key, DOUBLE_SWING));
   return { keys, angle: 40, pitch: 8, duration: 4600 };
 }
 
@@ -170,9 +179,9 @@ function highPull() {
   const body = (hands, legs, tilt, elbow) => ({ legs: legs, tilt, head: .2, feet: WIDE, knee: [.6, .5, 1], hands, elbow, kb: 0 });
   return {
     keys: [{ t: 0, ...body(low, [.42, null], -.62, ELBOW_HANG), reach: .93 }, { t: .08, ...body(low, [.42, null], -.62, ELBOW_HANG), reach: .93 },
-      { t: .3, ...body(both(["w", .04, .78, .14]), [.05, .05], -.04, ELBOW_HANG) },
-      { t: .42, ...body(both(["b", .12, .17, .05]), [.05, .05], -.02, [1, .6, -.3]) }, { t: .5, ...body(both(["b", .12, .17, .05]), [.05, .05], -.02, [1, .6, -.3]) },
-      { t: .64, ...body(both(["w", .04, .78, .14]), [.05, .05], -.04, ELBOW_HANG) }],
+      { t: .3, ...body(both(["w", .04, .842, .251]), [.05, .05], -.04, ELBOW_HANG) },
+      { t: .42, ...body(both(["b", .055, .305, .05]), [.05, .05], -.02, [1, .6, -.3]) }, { t: .5, ...body(both(["b", .055, .305, .05]), [.05, .05], -.02, [1, .6, -.3]) },
+      { t: .64, ...body(both(["w", .04, .842, .251]), [.05, .05], -.04, ELBOW_HANG) }],
     angle: 30, pitch: 8, duration: 3600,
   };
 }

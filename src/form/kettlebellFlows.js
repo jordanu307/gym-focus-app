@@ -38,7 +38,10 @@ function windmill(r) {
   });
   let freeLow = ["w", .1, .09, .14], freeUp = SIDE, freeElbow = E_HANG;
   if (h("advanced")) freeLow = freeUp = ["b", -.42, -.13, .1], freeElbow = [.6, -.3, -1];
-  if (h("pair")) freeLow = ["w", .2, .233, .3];
+  if (h("pair")) {
+    freeUp = ["w", .345, .913, .1];
+    freeLow = ["w", .295, .233, .323];
+  }
   const top = [freeUp, OVER], low = [freeLow, OVER], elbows = [freeElbow, E_OVER];
   if (h("bent")) {
     // The bell stays about where it is while the body bends away under it, so the arm
@@ -175,17 +178,22 @@ function around(r) {
     // Lunge forward on the left leg, the right hand passes the bell under the left thigh
     // to the left hand, stand; then the same on the other leg.
     const STAND = [FLAT(.15, 0), FLAT(.15, 0)];
-    const lungeFeet = front => front ? [FLAT(.13, .5), [.14, .087, -.48, .9]] : [[.14, .087, -.48, .9], FLAT(.13, .5)];
+    const lungeFeet = front => front ? [FLAT(.13, .5), [.14, .092, -.48, .9]] : [[.14, .092, -.48, .9], FLAT(.13, .5)];
     const lungeKnee = front => front ? [[.12, .5, 1], [.1, -1, .3]] : [[.1, -1, .3], [.12, .5, 1]];
-    const stand = (hold) => ({ legs: [.03, .03], tilt: -.02, head: 0, feet: STAND, knee: [.14, .6, 1], hands: [SIDE, SIDE], elbow: [E_HANG, E_HANG], kb: 0, grip: "n", hold });
-    const lunge = (leftFront, hand, hold) => ({ hip: [.5, -.02], tilt: -.42, head: .25, feet: lungeFeet(leftFront), knee: lungeKnee(leftFront),
+    const stand = (hold) => ({ legs: [.03, .03], tilt: -.02, head: 0, feet: STAND, knee: [.14, .6, 1], hands: ["s", .162, -.6, .09], elbow: [E_HANG, E_HANG], kb: 0, grip: "n", hold });
+    const lunge = (leftFront, hand, hold) => ({ hip: [.5, -.02], tilt: -.641, head: .25, feet: lungeFeet(leftFront), knee: lungeKnee(leftFront),
       hands: hand, elbow: [[.3, -1, .4], [.3, -1, .4]], kb: 0, grip: "n", hold });
     // The hands meet under the front thigh, on the line of the front leg.
     const meet = s => s < 0 ? [["w", .17, .26, .2], ["w", -.09, .26, .2]] : [["w", -.09, .26, .2], ["w", .17, .26, .2]];
+    // Lower beside the front knee before moving the weight across.
+    const outside = ["w", .358, .374, .285], inside = ["w", .317, .34, .327];
+    const beside = (left, hold) => lunge(left, left ? [outside, inside] : [inside, outside], hold);
     return {
-      keys: [{ t: 0, ...stand(1) }, { t: .08, ...stand(1) }, { t: .22, ...lunge(true, meet(-1), 1) }, { t: .3, ...lunge(true, meet(-1), 0) },
-        { t: .44, ...stand(0) }, { t: .52, ...stand(0) }, { t: .66, ...lunge(false, meet(1), 0) }, { t: .74, ...lunge(false, meet(1), 1) },
-        { t: .88, ...stand(1) }],
+      keys: [{ t: 0, ...stand(1) }, { t: .055, ...stand(1) }, { t: .175, ...beside(true, 1) },
+        { t: .223, ...lunge(true, meet(-1), 1) }, { t: .27, ...lunge(true, meet(-1), 0) },
+        { t: .33, ...beside(true, 0) }, { t: .45, ...stand(0) }, { t: .52, ...stand(0) },
+        { t: .635, ...beside(false, 0) }, { t: .683, ...lunge(false, meet(1), 0) },
+        { t: .73, ...lunge(false, meet(1), 1) }, { t: .79, ...beside(false, 1) }, { t: .91, ...stand(1) }],
       angle: 50, pitch: 8, duration: 7000,
     };
   }
@@ -210,7 +218,7 @@ function around(r) {
     };
   }
   // "between": side to side in a W, the hands meeting under the hips.
-  const sideR = [["w", .02, .5, .14], ["w", .4, .6, .2]], sideL = [["w", .4, .6, .2], ["w", .02, .5, .14]];
+  const sideR = [["w", .02, .5, .14], ["w", .195, .539, .385]], sideL = [["w", .195, .539, .385], ["w", .02, .5, .14]];
   const meet = [["w", .035, .4, .02], ["w", .035, .4, .02]];
   return {
     keys: [{ t: 0, ...bend(sideR, 1) }, { t: .2, ...bend(meet, 1) }, { t: .28, ...bend(meet, 0) }, { t: .5, ...bend(sideL, 0) },

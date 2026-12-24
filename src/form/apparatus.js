@@ -27,6 +27,15 @@ function support(frame,p){
   rod(frame,trim,p.local(.64,-.233),joint,.031);
   rod(frame,trim,joint,v(0,.223,.04),.031);
 }
+// In a rack the bell rests on the outside of the forearm. Project
+// outwards first, then tilt toward the elbow without burying the bell.
+function bellDirection(l,rack){
+  const along=l.grip.clone().sub(l.elbow).normalize();
+  const out=v(l.s,0,-.24).applyAxisAngle(v(0,1,0),l.yaw||0);
+  out.addScaledVector(along,-out.dot(along)).normalize();
+  const angle=rack*2.01;
+  return along.multiplyScalar(Math.cos(angle)).addScaledVector(out,Math.sin(angle));
+}
 function bell(root){
   const b=group(root);
   shaft(b,iron,0,0,0,.206,.018);
@@ -321,7 +330,8 @@ export function apparatus(root,r,female=false){
       updates.push(q=>{
         const l=q.limbs[i];
         hold.position.copy(l.grip);
-        hold.rotation.set(.06,0,l.s*(m==="row"?.076:.93));
+        if(m==="row")hold.rotation.set(.06,0,l.s*.076);
+        else hold.quaternion.setFromUnitVectors(v(0,-1,0),bellDirection(l,1));
       });
     }
   }
@@ -561,13 +571,11 @@ function keyedGear(frame,moving,updates,r,p){
         const h=q.holder??.5, l=i==="bar"?q.limbs[h<.5?0:1]:q.limbs[i];
         hold.position.copy(i==="bar"?q.limbs[0].grip.clone().lerp(q.limbs[1].grip,h):l.grip);
         // 0: hangs from the hand along the forearm; 1: rests on the back of the forearm.
-        const along=l.grip.clone().sub(l.elbow).normalize();
-        // In a rack the bell rests on the outside of the forearm. Project
-        // outwards first, then tilt toward the elbow without burying the bell.
-        const out=v(l.s,0,-.24);
-        out.addScaledVector(along,-out.dot(along)).normalize();
-        const angle=(l.kb||0)*2.01;
-        const dir=along.multiplyScalar(Math.cos(angle)).addScaledVector(out,Math.sin(angle));
+        const dir=bellDirection(l,l.kb||0);
+        // A bell being passed under a leg hangs from the handle, even as
+        // two hands exchange it. Switching forearms used to flip it sideways.
+        if (r.has("between") || r.has("passLunge") || (r.motion==="kbWindmill" && i===0)
+          || r.motion==="kbHighPull") dir.set(0,-1,0);
         // Open palm: the ball sits in the hand and the handle points up.
         if(l.palm>0){dir.lerp(v(0,-1,0),l.palm).normalize();hold.position.addScaledVector(v(0,1,0),.133*l.palm);}
         if(l.palm<0)dir.lerp(v(0,-1,0),-l.palm).normalize();

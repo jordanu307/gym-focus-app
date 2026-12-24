@@ -85,7 +85,7 @@ function bounce(c,female,{has:h}){
   const base=raised?.489:.197;
   const a=Math.acos((y-base)/1.401);
   return skeleton(c,female,{hip:v(0,base+.856*cos(a),.856*sin(a)),tilt:-a,
-    legs:s=>leg(plant(.13*s,0,1.531,raised?.292:0),1.531),
+    legs:s=>leg(plant(.13*s,0,1.531,raised?.292:.01),1.531),
     arms:s=>hand(v(x*s,z,1.315),v(s,-.27,-1))});
 }
 

@@ -119,7 +119,7 @@ async def main():
         await post.get_by_role("button", name="Props", exact=True).wait_for()
         assert responses == []
         print("Props and comments passed")
-        await pg.click(".tab >> nth=2"); await pg.wait_for_timeout(600)
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.wait_for_timeout(600)
         print("3. request banner on Profile:", await pg.locator(".request-banner").count() == 1, "| button:", await pg.locator(".two-btns .btn.accent").inner_text())
         await pg.click(".request-banner"); await pg.wait_for_timeout(1200)
         txt = await pg.locator(".screen").inner_text()

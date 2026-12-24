@@ -71,7 +71,10 @@ def check(page, width, demo):
     expect(page.locator(".coach-move").first).to_contain_text("2 sets")
     assert page.locator(".screen-body").evaluate("el => el.scrollWidth <= el.clientWidth")
     tap("Start suggested workout")
-    expect(page.get_by_text("Duration", exact=True).first).to_be_visible()
+    # Suggested sessions may include timed movements, which use the Elapsed label.
+    expect(page.locator(".active-stats")).to_be_visible()
+    timer = "Elapsed" if page.locator(".active-body [aria-label='Set 1 minutes']").count() else "Duration"
+    expect(page.locator(".active-stats").get_by_text(timer, exact=True)).to_be_visible()
     print("Passed", width)
 
 

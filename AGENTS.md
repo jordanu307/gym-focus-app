@@ -168,7 +168,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Recent changes
 
-- ChatGPT adjusted floor poses, bench supports, box jumps, step-ups and ball paths, extended the clearance tests, and gave the phone demo controls and muscle maps more space.
+- ChatGPT corrected floor poses, bench supports, jumps, step-ups, kettlebell handoffs and ball paths, extended clearance tests and improved phone spacing in the viewer and muscle maps.
 
 - ChatGPT regrouped the Home goals, redesigned Training time and muscle balance, and made weekly trends and exercise history graphs interactive with more room for labels.
 
