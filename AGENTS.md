@@ -14,7 +14,7 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 - Saved on the phone for now: workouts, routines, custom exercises and settings in localStorage (`src/lib/store.js`); timelapses in IndexedDB (`src/lib/frames.js`): photos while filming, then one short video, a small clip for friends and a cover picture once the workout is saved
 - Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`
 - Installable to the home screen as a web app (`public/manifest.webmanifest`)
-- Runtime packages: react, react-dom, the Archivo font (Fontsource, SIL Open Font License, bundled into the app) and @supabase/supabase-js (Supabase's official library, MIT; all its dependencies are Supabase's own). The only server the app talks to is Spotter's Supabase project, and only after you sign in.
+- Runtime packages: react, react-dom, Three.js (loaded locally on request), the Archivo font (Fontsource, SIL Open Font License, bundled into the app) and @supabase/supabase-js (Supabase's official library, MIT; all its dependencies are Supabase's own). The 3D viewer runs locally. The video player can load an isolated YouTube frame on a tap.
 - Accounts: Supabase Auth with Sign in with Google (Google Cloud project "Spotter", client "Spotter web"). Database tables and their rules (row level security) are in `supabase/migrations/`. Free plan, no card on file, so it can never bill: at its limits it restricts instead.
 - Shared clips: Supabase Storage bucket `clips` (private, 3 MB per file, mp4/webm only). Each file lives at `<user id>/<workout id>.mp4`. Friends can watch it for 7 days after the workout; after that, or when the workout is made private or deleted, the app removes it. You keep at most 10 online, and the Storage rules allow at most 12.
 
@@ -28,8 +28,8 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 ## Commands
 
 - `npm install`: first time only
-- `npm run dev`: run locally. Add `?demo` for sample workouts, sample friends and a fake camera (kept separate from real data). `/dev/patterns.html` shows every exercise animation.
-- `npm test`: tests for the workout math and the grade (`tests/`)
+- `npm run dev`: run locally. Add `?demo` for sample workouts, sample friends and a fake camera (kept separate from real data). `/dev/patterns.html` shows sample exercise thumbnails by pattern.
+- `npm test`: tests for workout math, grades, the exercise catalog, 3D joint paths and equipment (`tests/`)
 - [Browser tests](tests/browser/README.md): run the Python Playwright scripts against `npm run dev` for accounts, friends and clips, or a fresh build with `npx vite preview` for camera, video and demo checks.
 - `npm run build`: production build into `dist/`
 - `npm run import-exercises`: rebuild `src/data/library.js` from free-exercise-db
@@ -38,20 +38,20 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Files
 
-- `src/App.jsx`: three tabs (Home, Workout, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
+- `src/App.jsx`: four tabs (Home, Workout, Recovery, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
 - `src/screens/`
   - `Home.jsx`: this week, leaderboard card, feed of workouts with grades; timelapses autoplay in the feed (`AutoPlayer`)
   - `Leaderboard.jsx`: weekly board by grade, volume, workouts or focus
   - `Activity.jsx`: your records and streak
   - `Calendar.jsx`: month view of the days you trained
   - `WorkoutTab.jsx`: start a workout, routines, routine editor
-  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, screen dimming after 10 seconds, finish with grade and next-time targets
+  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
-  - `ExerciseDetail.jsx`: animation, how-to cues, records, progress chart, history
-  - `Profile.jsx`: you, this-week card, 12-week chart, timelapse grid, Edit profile (name, username, photo)
+  - `ExerciseDetail.jsx`: video when available, how-to cues, records, progress chart, history
+  - `Profile.jsx`: you, this-week card, interactive 6- and 12-week trends, timelapse grid, Edit profile (name, username, photo)
   - `Settings.jsx`: units, goals, timers, camera, dimming, haptics, storage, export
-- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (animated exercise figure, side or front view, with the right equipment drawn: barbell, dumbbell, kettlebell, cable tower, weight stack, band) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
-- `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and holds the two poses the figure animates between.
+- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
+- `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pattern keys for cues.
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
 - `src/lib/grade.js`: the workout grade, tips worth the most points, and next-time targets (double progression); the research is in the comments
 - `src/lib/rest.js`: suggested rest per exercise (heaviest lifts 3:00, heavy compounds 2:30, other compounds 2:00, isolation 1:30, small muscles 1:15, holds 1:00, abs 0:45) and `restFor`, which uses the user's own pick first
@@ -63,22 +63,46 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - `src/lib/social.js`: friends (requests, accept, remove), username search, and friends' last 30 days of workouts for the feed and leaderboard. `src/screens/Friends.jsx`: the Friends screen, someone's profile, and a friend's workout (read-only, shown with their own grade). Each workout can be shared with friends (default) or kept private (finish screen switch, or the workout's menu).
 - `src/lib/clips.js`: uploads the small clip of each shared workout once the workout itself is online, takes it down when the workout goes private, gets too old (7 days) or is deleted, and tidies leftovers. `clipUrl` gives a link that works for one hour. `src/components/RemoteClip.jsx`: plays a friend's clip in the feed and on their workout, loading it only when it scrolls into view.
 
+## Recovery and weekly planning
+
+- The Recovery tab opens `screens/Recovery.jsx`. The front and back paths in `components/BodyMap.jsx` have equivalent text controls. Keep muscle selections in memory only. Use the last 72 hours of saved primary-target work sets to highlight areas and order only the user's picks. This is training history, not an injury or readiness score.
+- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each of 13 areas has three selectable moves. Keep area keys separate from movement IDs so history is counted once. Each hold starts manually. All 39 stretches open in local 3D via `data/stretchRigs.js` and `form/stretch.js`. Each preview eases into a hold. The timer locks the pose at phase 0.5 on the requested side and still allows rotation. Only mount nearby previews. The static fallback lives in `data/stretchPoses.js`. Respect reduced motion and keep equipment fixed. No account or network is needed.
+- Home → Edit plan (`components/WeeklyPace.jsx`) opens the weekly planner. The Home rings show Sunday–Saturday progress and status inside each card. Minutes use a planned estimate until a time goal is set. `weeklyPace` in `src/lib/stats.js` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. Saving updates the local profile's `weekGoal`, optional `weekMinutes`, `availableDays` and `sessionMinutes`. No database migration.
+- Run `python tests/browser/recovery_test.py` against a fresh production preview to check both features.
+
+## Daily workout suggestions
+
+- Optional step 3 (`components/Metrics.jsx`) saves age in years, height, weight and optional space and user limits in `profile.coach.metrics` in the selected units. Keep them local and omit coach from exports. No birth date, BMI or load estimates. Age is entered manually. Under 18, cap suggestions at one set and three moves with supervision. Compare height with available floor length and weight with the entered machine user limit. Missing measurements never block setup.
+
+- Home → Today’s workout opens `components/DailyCoach.jsx`. Optional setup saves goal, equipment, experience and push-up comfort to local `profile.coach`. The planner uses the same weekly settings as Home → Plan. Clear preferences via Edit.
+- `components/CheckIn.jsx` shares soreness with Recovery and holds sleep, resting pulse comparisons and pain in memory until reload or local date change. Never sync these answers, include them in workout names or persist them.
+- `dailyPlan` in stats.js ranks a small movement list by goal and completed sets in the past 72 hours. Exclude sore areas and yesterday’s primary targets including when they assist a proposed move. Offer rest after training today, at the weekly count, with pain or when nothing fits. These are planning rules, not clinical thresholds. Working targets use exercise history only. Start through the existing routine logger.
+- Run `python tests/browser/coach_test.py` against the production preview.
+
+## Workout builder
+- Time today, refresh and swaps are temporary. Store gear and optional adult phase in local coach preferences. Equipment presets and specific machines use the same filter for replacements. Budget five minutes to warm up, one per setup and set, plus rest.
+- `exerciseTarget` in stats.js powers the plan, live cards and personalized next targets. Compare normal sets on the exact lift within 28 days. Only suggest a load increase for regular adults after two different days at the top of the range, at least two sets each at the same weight. Never auto-log a suggestion. Coach phases are training preferences only.
+- Research: [ACSM review](https://pubmed.ncbi.nlm.nih.gov/41843416/), [progression](https://pubmed.ncbi.nlm.nih.gov/11828249/), [energy deficit](https://pubmed.ncbi.nlm.nih.gov/34623696/). The exact rep windows, volume limits and readiness rules are product choices. Run `python tests/browser/builder_test.py` against preview.
+
 ## Design
 
-Graphite and chalk with one violet signal color (`--accent`); amber for records, green for finished sets, red only for the record button. Archivo for everything: stretched wide and heavy (`font-stretch: 125%`) for titles and big numbers, normal width for the rest. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
+White surfaces, ink type, indigo actions, coral for the second ring and a red recording indicator. See `src/paper.css`. Use normal-width Archivo and tabular numbers for timers. Home groups workout and minute rings with the week calendar. Profile shows six weeks by default with a twelve-week option. Plot controls in `components/Charts.jsx` use native sliders for touch and keyboard access. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
 
 ## Data model
 
 ```
 workout = { id, title, startedAt, endedAt, unit: "lb" | "kg", notes, routineId, plannedSets,
   exercises: [{ key, exId, notes, restSec,
-    sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, done, doneAt }] }],
+    sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, miles?, done, doneAt }] }],
   timelapse: { chunks, frames, bytes, step, video?, type?, seconds?,
     clip?: "ready" | "shared" | null, clipPath?, clipUntil? } | null,
   visibility: "friends" | "private" }
 routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ```
 
+- Workout → Start timed workout opens the timed picker and starts one set. Every time-based exercise, including custom ones and routine entries, uses minutes, seconds and optional decimal miles. Save time as total seconds, as before. Distance is always in miles regardless of lifting units. Leave it blank when unknown and never copy it from a past set.
+- `timedTotals` sums checked intervals including warm-ups. The live header, finish sheet, recap and workout page show that time with miles and pace, and leave out any number that wasn't logged.
+- Pace uses only intervals with positive time and miles. For the workout average divide their combined seconds by their combined miles, excluding unchecked intervals. Fastest mile and Mile times on exercise Progress count only completed sets of exactly 1 mile. Chart the fastest per session, with lower times winning. There is no GPS or automatic split detection.
 - Weights are stored in the unit the workout was logged in; `convert()` handles display in the other unit.
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
 - Previous values come from the most recent earlier workout with that exercise. Empty boxes use them when you tick a set.
@@ -86,7 +110,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ## Rules for changes
 
 - Keep math in `src/lib/stats.js` or `src/lib/grade.js` and add a test in `tests/` when you change it.
-- Safety: don't add a package, script or data file from the internet without checking who made it, its license, and what it does. Prefer writing a few lines yourself. Never load scripts from other sites at runtime.
+- Safety: don't add a package, script or data file from the internet without checking who made it, its license, and what it does. Prefer writing a few lines yourself. Never load external scripts into Spotter. Jordan approved one isolated frame for tap-to-load YouTube videos (see below).
 - Run `npm test` and `npm run build` before pushing.
 - Explain the plan before editing, and keep changes small.
 - I'm a high school student learning as I build. Explain anything new in plain words.
@@ -101,13 +125,110 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ## Roadmap
 
 1. Workout tracker with timelapses (v0.8)
-2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Next: props. Friends can tap to say “nice workout” (“Maya gave you props”, “12 props”).
+2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Props and comments are ready for database setup.
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
-The upcoming UI redesign is a separate task. Wait for Jordan to start it. Give Spotter its own look and names, avoiding generic designs and copying Latent or Hevy.
+Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables remain a future project.
+
+## Feed, review and timelapses
+
+- `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses require the NEW migration `20261215220000_workout_responses.sql`. Jordan and Claude should apply it once before deploying, then verify access as owner, friend and outsider. Do not reapply earlier migrations.
+- Settings controls record badges and optional browser rest alerts while the page is running. Grade → Read more shows component scores and next targets. Exercise rows use local posters or equipment icons. Sample clips render the corresponding exercise.
+- Use `playbackFps` for photo playback, export and duration metadata. From 36 frames onward, aim for about 12 seconds. Shorter captures play at 3 fps. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
+
+## Exercise demonstrations
+
+- Profile → Exercises and Add exercise have All, 3D, Spotter and YouTube filters. Tapping a built-in exercise thumbnail opens a 3D preview. The video filters describe the alternate source. In the picker the name selects the exercise. FormDemo.jsx uses films.js to match stable IDs and equipment in the library and live how-to sheet. Thumb uses shared BodyMap symbols to highlight the target on the same figure throughout the app. Local posters come from the clips. Keep the video available alongside each 3D model. Keep unmatched exercises available for logging. Never infer setup from a broad body region. Use exercise-specific cues when available. Recovery keeps the five local stretch films as optional alternatives before a timed hold.
+- Local H.264 clips and thumbnails in public/forms use separate terms. Numeric IDs are Goulart via wger (CC BY-SA 4.0), ym IDs are Your Move (required attribution link, no standalone distribution), d IDs are public domain via DVIDS (keep disclaimer and check individual restrictions). Keep credits.txt, original links, license and modification notes with them. Verify the actual motion, grip, machine and cues before adding matches. Keep these assets local.
+- The 796 built-in exercises each have one alternate video source by ID and equipment. 98 use local video and 698 use YouTube. FormDemo mounts the official youtube-nocookie.com player only after a labeled Play tap. Never prefetch, download YouTube clips, add a player script to Spotter or pass workout data, custom names or search terms to the frame. The provider can show ads and links (public/privacy.html). Close by unmounting. IDs and creator names in src/data/references.js were checked with YouTube oEmbed and titles compared against exercise variants. Playback availability, form and duration can vary. Many IDs came from Kinetic.place exercises-db (MIT, public/forms/kinetic-license.txt).
+- Run the browser forms test with an H.264-capable browser against a new build. Inspect the review-*.jpg strips and watch the full rep when adding or replacing a clip. Check the visible joints, grip, bench, equipment and cues. Automated decoding cannot confirm form.
+
+## Exercise muscle maps
+
+- `components/Targets.jsx` uses original front and back paths in `data/muscleRegions.js`. Tap a highlighted region or its label for a close-up. `data/muscleFocus.js` maps the catalog target and movement variation to approximate main and assisting areas. Custom exercises get only their broad group. Keep these separate from Recovery selections, set counting and grading.
+- The maps illustrate emphasis. Avoid percentages or claims of isolating individual heads. See [curl grips](https://pubmed.ncbi.nlm.nih.gov/36976950/), [overhead triceps extensions](https://pubmed.ncbi.nlm.nih.gov/35819335/), [bench inclinations](https://pubmed.ncbi.nlm.nih.gov/33049982/) and [rows and pulldowns](https://pubmed.ncbi.nlm.nih.gov/15228624/). Verify the maps at small widths with `tests/browser/muscles_test.py`.
+
+## 3D exercise demos
+
+- All 796 built-in exercises open in 3D in the library, previews and workout instructions. In Add exercise, tap the thumbnail to preview and the name to select. Keep Video available as a second option, including when WebGL fails. Respect reduced motion. Custom exercises stay available for logging without a generated demo. Never guess a pose from a name, muscle or unrelated variation.
+- Run `npm run dev` and open `/dev/form/` for the five original shortcuts and the full demo selector. Both viewers start from the local model preference. Switching models in the viewer does not change the profile.
+- The original geometry and movement code lives in `src/form/`. Use `registry.js` for lightweight ID and equipment checks. It combines the original 452 entries, 190 from `keyedCatalog.js` and 154 from `variations.js`. The renderer loads `catalog.js` for detailed timing. Keep Three.js out of the initial bundle. For keyed movements see `sequences.js` and `families.js`. Additional poses use `skeleton.js`, `variationPose.js` and `variationGear.js`. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
+- Run `npm test` for joint paths, floor and bench clearance checks, equipment and fixed frames. See the browser test guide for `studio_test.py`, `rig_review.py` and `rigs_test.py`. Check each new motion against the specific exercise, including both athletes, grip, moving equipment, contacts, timing and side views. Rendering and geometry tests cannot certify technique.
+
+## Workout grade
+
+- `src/lib/grade.js` explains the system at the top (tests in `tests/grade.test.js`). Each category is quality × fullness, so a tiny workout scores low in every category. Full is 15 working sets or 45 minutes. Lifting uses sets, weight, reps, time, rest and progress. Cardio uses time, pace and progress. Mixed workouts share the points by how much of each was done.
+- Set times are taps, so they can be late. `setClusters` in `stats.js` groups sets ticked together, rest is averaged from the first to the last tap of an exercise, and rest is estimated from the workout length when everything was ticked at once. Keep the late-tap tests passing.
+- `workoutMs` is training time. It leaves out long stretches where a workout was left open. Use it everywhere a duration is shown, never `endedAt - startedAt`.
+- Before changing a number, run the calibration tests: 1 set is an F, about 9 good sets a B-, 12 an A-, 15 or more an A+.
+
+## Recap and muscles
+
+- `WorkoutStory.jsx` and `recap.css`: one idea per slide, each slide owns a color. The bars are the real sets (three-minute bars for cardio) and faded bars show what a full workout adds. Advice is always visible: no dropdowns, no "+points". Respect reduced motion through `useCountUp.js` and the media query.
+- `MuscleMap.jsx` colors the body using `trainedMuscles` in `lib/muscles.js`. It is used in the recap, the workout page, Profile and the Muscles page (`screens/Muscles.jsx`).
+- Writing: plain words, sentence case, body text 15px or more and nothing under 12px. Say "Lifted", not "Volume"; "Strongest set", not "Best est. 1RM". Show each number once.
+
+## Lift goals
+
+- `src/lib/goals.js` holds the maths (tests in `tests/goals.test.js`): a goal is a weight for a number of reps on one exercise, saved in `goals` in `store.js` on this phone only. Sets are compared by Epley estimated max. The forecast is a straight line through each session's best working set over 12 weeks. It needs three sessions at least two weeks apart and is capped at 1.5% a week. Those limits are Spotter's choices. Keep "estimated" in the wording.
+- A goal counts as reached only when a working set at or above the weight and reps is logged after it was set. Under 18, goals and suggested sets stay at five or more reps.
+- Screens are in `src/screens/Goals.jsx` with `goals.css`. `LoadArt.jsx` draws the bar: solid plates are what you can lift now, outlined ones still have to go on. Goals also show on Home, exercise Progress, the live exercise card, the recap and workout details.
+- Run `goals_test.py` on preview.
+
+## Session review
+
+- Saving opens WorkoutStory.jsx with the workout picture, records, muscles, grade and next steps. It also replays from personal workout details. Keep it dismissible, support reduced motion, and reuse the saved workout and grade logic. The full-screen weekly planner keeps the same count and time settings. Use the X to close sheets, with Escape for keyboards.
+
+- Preview and flip the camera before capture. Only offer 0.5× when the camera exposes zoom support or a named ultra-wide lens. Keep the recorder mounted across exercise changes and minimizing.
+- Keep optional measurements and gender on this device. Gender affects illustrations only. Targets.jsx draws exercise targets and a relative workout chart. Each secondary group gets half credit. StretchDemo.jsx shares the athlete drawing with Motion.jsx.
+- Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
 
+- Claude rebuilt the grade so it counts the whole workout, redesigned the recap, workout page and Muscles page, stopped idle hours counting as training time, and raised small text across the app.
+
+- Claude added lift goals: pick a weight, see the plates left to add, a forecast from logged sets, and a recap slide when it's reached.
+
+- ChatGPT corrected floor poses, bench supports, jumps, step-ups, kettlebell handoffs and ball paths, extended clearance tests and improved phone spacing in the viewer and muscle maps.
+
+- ChatGPT regrouped the Home goals, redesigned Training time and muscle balance, and made weekly trends and exercise history graphs interactive with more room for labels.
+
+- ChatGPT corrected three box jumps, both bench rows and Side Hop-Sprint. `tests/motion-clearance.test.js` checks both models against the equipment and floor at 241 points per rep.
+
+- ChatGPT moved weekly status into the Home rings, put Edit plan in the heading and adjusted spacing, scales and labels across Profile, exercise progress and muscle balance charts.
+
+- ChatGPT added per-mile pace and mile history, 39 rotatable Recovery demos and detailed muscle maps with tap-to-zoom labels.
+
+- ChatGPT added Start timed workout, minutes, seconds and optional miles for timed sets, plus totals in the workout and recap.
+
+- Claude added 190 exercise animations. ChatGPT integrated them, added the last 154 and made 3D the first view for all 796 exercises, with additional clearance and browser tests.
+
+- ChatGPT brought the 3D viewer into Spotter for 452 exercises and added a library filter, motion tests and a browser review sheet for every mapped entry.
+
+- ChatGPT added an isolated, rotatable five-lift 3D preview with two athlete models, playback controls and motion tests.
+
+- ChatGPT brought YouTube demos into Spotter, filled the 16 video gaps and standardized muscle thumbnails across the exercise library.
+- ChatGPT added a four-slide workout recap, full-screen weekly goals and targets, exercise tabs, clearer play controls, six wider videos and 682 external YouTube references.
+
+- ChatGPT replaced moving sketches with video-only playback, expanded coverage to 98 exercise entries and five stretches, and added playback and daily-plan checks.
+
+- ChatGPT added the Recovery tab, 39 selectable stretching demos and smoother workout animations with updated equipment and joint positions.
+
+- ChatGPT updated demonstrations and stretch poses, added muscle maps, camera preview, busy equipment and routine switching, clarified plans and corrected effort scoring in workout reviews.
+
+- ChatGPT added local exercise videos, thumbnails, slow motion, frame seeking, a Videos filter and setup-specific cues.
+
+- ChatGPT rebuilt the interface in white, added compact grade reviews, exercise illustrations, longer short clips, notifications, props and comments.
+
+- ChatGPT added exercise targets, equipment selection, time-based routines, swaps and adult training phases.
+
+- ChatGPT added optional age, height and weight, unit conversion, shorter youth plans and space and machine checks.
+
+- ChatGPT added opt-in training setup and daily workout suggestions using recent sets and a private check-in shared with Recovery.
+
+- ChatGPT added a front/back Recovery map, guided stretches, weekly pace and a time-based schedule planner.
+
 - ChatGPT added Claude’s six browser tests and setup guide, documented services and collaboration rules, and named the next social feature props.
+- ChatGPT redesigned Home, Workout and Profile, updated press feedback and limited gradual dimming to idle rests while recording.

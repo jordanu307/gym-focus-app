@@ -5,10 +5,10 @@ import { weekStart, workoutVolume } from "./stats.js";
 import { IS_DEMO } from "./store.js";
 
 export const METRICS = [
-  { id: "grade", label: "Grade", note: "Average workout grade: volume, rest, progress and focus together.", fmt: (v) => (v ? letterFor(v) : "–") },
-  { id: "volume", label: "Volume", note: "Total weight lifted this week.", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
+  { id: "grade", label: "Grade", note: "Your average workout grade this week.", fmt: (v) => (v ? letterFor(v) : "–") },
+  { id: "volume", label: "Lifted", note: "Total weight lifted this week.", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
   { id: "workouts", label: "Workouts", note: "Workouts finished this week.", fmt: (v) => String(v) },
-  { id: "focus", label: "Focus", note: "How well you kept rest on track and the phone down.", fmt: (v) => (v ? `${Math.round(v)}` : "–") },
+  { id: "focus", label: "Rest", note: "How close your rests were to the suggested time.", fmt: (v) => (v ? `${Math.round(v)}` : "–") },
 ];
 
 const SAMPLE = [
@@ -28,8 +28,7 @@ export function myWeek(workouts, find, unit) {
     volume: week.reduce((n, w) => n + workoutVolume(w, unit), 0),
     workouts: week.length,
     focus: Math.round(avg(grades.map((g) => {
-      const parts = g.parts.filter((p) => p.id === "rest" || p.id === "focus");
-      return parts.length ? avg(parts.map((p) => p.score)) : null;
+      return g.parts.find((p) => p.id === "rest")?.score ?? null;
     }).filter((x) => x != null))),
   };
 }

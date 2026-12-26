@@ -8,11 +8,18 @@ import { saveChunk, thinTimelapse } from "./frames.js";
 import { drawGymScene } from "./scene.js";
 
 const LONG_SIDE = 1080;     // pixels on the long side of each photo (1080 × 608 for 16:9)
-const QUALITY = 0.78;       // JPEG quality
+const QUALITY = 0.9;       // JPEG quality
 const CHUNK = 20;           // photos per saved chunk
 export const MAX_FRAMES = 450;   // 450 photos = a 15 second video at 30 fps (about 30 MB while filming)
-export const VIDEO_FPS = 30;
+// Give short sequences up to twelve seconds, with a floor of three distinct images per second.
+export const playbackFps = frames => Math.max(3, frames / 12);
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
+
+// Slow down previously encoded short clips only during playback. Keep the original file.
+export function paceVideo(video) {
+  if (Number.isFinite(video.duration) && video.duration > 0)
+    video.playbackRate = Math.min(1, Math.max(.25, video.duration / 12));
+}
 
 // Seconds between photos: half a second, doubled once for every time the photos were thinned.
 export const paceFor = (step = 0) => 0.5 * 2 ** step;
@@ -64,44 +71,84 @@ export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
     busyRef.current = false;
   }, [flush, workoutId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const request = useRef(0);
+  const [preview, setPreview] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [lens, setLens] = useState(null);
+  const [wide, setWide] = useState(false);
+
   const stopStream = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
+    request.current++;
+    streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
   };
 
-  const start = useCallback(async (face = facing) => {
-    setError("");
+  // Opening the viewfinder never starts the frame timer. Ignore stale camera
+  // requests when someone closes, flips or minimizes before permission returns.
+  const view = async (face = facing, device = null) => {
+    stopStream();
+    const token = request.current;
+    setError(""); setOpening(true); setPreview(false); setWide(false); setLens(null);
     try {
-      stopStream();
       const stream = DEMO ? demoStream() : await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: face, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
+        video: { ...(device ? { deviceId: { exact: device } } : { facingMode: face }),
+          width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
       });
+      if (token !== request.current || !videoRef.current) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       streamRef.current = stream;
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
-      setOn(true);
-      // Ask the browser to keep these photos even when the phone runs low on space, and warn early.
-      navigator.storage?.persist?.().catch(() => {});
-      const est = await navigator.storage?.estimate?.().catch(() => null);
-      if (est?.quota && est.quota - est.usage < 150e6) setWarning("Space is getting low. Free some up in Settings > Storage so the timelapse can keep going.");
+      if (token !== request.current) return;
+      const track = stream.getVideoTracks()[0];
+      const actual = track.getSettings().facingMode || face;
+      setFacing(actual);
+      setPreview(true);
+      const range = track.getCapabilities?.().zoom;
+      if (actual === "environment" && !DEMO) {
+        if (range?.min <= 0.5 && range.max >= 1) setLens({ zoom: true });
+        else {
+          const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+          const ultra = devices.find(d => d.kind === "videoinput" && /ultra[ -]?wide|0[.,]5[x×]/i.test(d.label) && !/front|facetime/i.test(d.label));
+          if (ultra && token === request.current) {
+            setLens({ device: ultra.deviceId });
+            setWide(track.getSettings().deviceId === ultra.deviceId);
+          }
+        }
+      }
     } catch (e) {
-      setError(e?.name === "NotAllowedError"
-        ? "Camera access is off. Allow it for this site in Settings, then try again."
-        : "Couldn't start the camera. Close other apps using it and try again.");
-    }
-  }, [facing]);
-
+      if (request.current !== token) return;
+      stopStream(); setOpening(false); setPreview(false);
+      setError(e.name === "NotAllowedError" ? "Allow camera access in your browser settings." : "Camera unavailable. Close other camera apps and try again.");
+    } finally { if (token === request.current) setOpening(false); }
+  };
+  const zoom = async () => {
+    if (!lens || on || opening) return;
+    if (lens.device) return view("environment", wide ? null : lens.device);
+    const track = streamRef.current?.getVideoTracks()[0];
+    const value = wide ? 1 : 0.5;
+    try {
+      await track.applyConstraints({ advanced: [{ zoom: value }] });
+      if (track.getSettings().zoom !== value) throw Error();
+      setWide(!wide); setError("");
+    } catch { setError("This camera couldn’t change zoom."); }
+  };
+  const start = async () => {
+    if (!preview || opening || !streamRef.current) return;
+    setOn(true); setPreview(false);
+    navigator.storage?.persist?.().catch(() => {});
+    const est = await navigator.storage?.estimate?.().catch(() => null);
+    if (est?.quota && est.quota - est.usage < 150e6) setWarning("Storage is running low.");
+  };
   const stop = useCallback(async () => {
-    setOn(false);
+    setOn(false); setPreview(false); setOpening(false); setLens(null);
     stopStream();
     await flush();
   }, [flush]);
-
-  const flip = () => {
-    const f = facing === "user" ? "environment" : "user";
-    setFacing(f);
-    if (on) start(f);
-  };
+  const flip = () => view(facing === "user" ? "environment" : "user");
 
   // Take photos at the current pace while filming.
   useEffect(() => {
@@ -137,7 +184,7 @@ export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
   // Stop filming if this screen goes away.
   useEffect(() => () => { stopStream(); flush(); }, [flush]);
 
-  return { videoRef, on, start, stop, flip, facing, frames, step, pace: paceFor(step), error, warning, flush };
+  return { videoRef, preview, opening, view, lens, zoom, wide, on, start, stop, flip, facing, frames, step, pace: paceFor(step), error, warning, flush };
 }
 
 export function drawStamp(g, w, h, s) {
@@ -172,15 +219,15 @@ function demoStream() {
   const t0 = performance.now();
   let live = true;
   const draw = () => {
-    if (!live) return;
+    if (!live || stream?.getVideoTracks()[0]?.readyState === "ended") return;
     const t = (performance.now() - t0) / 1000;
     g.save(); g.scale(2, 2);
     drawGymScene(g, 360, 640, "squat", (1 - Math.cos(t * 2.4)) / 2, 0);
     g.restore();
     requestAnimationFrame(draw);
   };
-  draw();
   const stream = c.captureStream(30);
+  draw();
   stream.getTracks()[0].addEventListener("ended", () => { live = false; });
   return stream;
 }
@@ -193,7 +240,7 @@ export const canMakeVideo = () => typeof MediaRecorder !== "undefined" && TYPES.
 // Plays the photos into a recorder in real time (a 15 s video takes 15 s to make).
 // stop() is checked between photos: if it returns true the video is abandoned (for example when the
 // app goes to the background, where browsers slow timers down and the video would stutter).
-export async function makeVideo(blobs, { fps = VIDEO_FPS, bitrate = 8_000_000, onProgress, stop } = {}) {
+export async function makeVideo(blobs, { fps = playbackFps(blobs.length), bitrate = 8_000_000, onProgress, stop } = {}) {
   const [video] = await record(blobs, [{ bitrate }], { fps, onProgress, stop });
   return video;
 }
@@ -201,7 +248,7 @@ export async function makeVideo(blobs, { fps = VIDEO_FPS, bitrate = 8_000_000, o
 // Makes several sizes in the same pass, for example the full video and a small one to share.
 // sizes: [{ bitrate, longSide? }]; a size without longSide keeps the photos' own size.
 export async function makeVideos(blobs, sizes, opts = {}) {
-  return record(blobs, sizes, { fps: VIDEO_FPS, ...opts });
+  return record(blobs, sizes, { fps: playbackFps(blobs.length), ...opts });
 }
 
 async function record(blobs, sizes, { fps, onProgress, stop }) {
@@ -215,7 +262,7 @@ async function record(blobs, sizes, { fps, onProgress, stop }) {
     c.height = Math.round((first.height * scale) / 2) * 2;
     const g = c.getContext("2d");
     g.drawImage(first, 0, 0, c.width, c.height);
-    const stream = c.captureStream(fps);
+    const stream = c.captureStream(30);
     const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate });
     const parts = [];
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);

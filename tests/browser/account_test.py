@@ -58,7 +58,7 @@ async def main():
         await pg.goto(DEV_URL)
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps(local))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
-        await pg.click(".tab >> nth=2"); await pg.wait_for_timeout(800)
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.wait_for_timeout(800)
         print("1. signed out, profile shows sign-in card:", await pg.locator(".signin-card").count() == 1)
         await pg.screenshot(path=SHOTS / "a1-signin-card.png")
         # Sign in (the test stands in for Google).
@@ -82,6 +82,7 @@ async def main():
         # Deleting a workout deletes it online.
         await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('spotter.v4')); return s.workouts.length }""")
         await pg.click(".tab >> nth=0"); await pg.wait_for_timeout(600)
+        await pg.get_by_role("button", name="Skip setup").click()
         await pg.click("text=Push day >> nth=0"); await pg.wait_for_timeout(700)
         await pg.click(".screen button[aria-label='Workout options']")
         await pg.wait_for_timeout(300)
@@ -97,7 +98,7 @@ async def main():
         else:
             print("8. (skipped: delete button not found)")
         # Settings shows the account and can sign out.
-        await pg.click(".tab >> nth=2"); await pg.click("button[aria-label='Settings']"); await pg.wait_for_timeout(700)
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.click("button[aria-label='Settings']"); await pg.wait_for_timeout(700)
         txt = await pg.locator(".screen").inner_text()
         print("9. settings shows the signed-in email:", "tester@example.com" in txt)
         await pg.screenshot(path=SHOTS / "a3-settings.png")

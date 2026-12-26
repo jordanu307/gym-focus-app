@@ -8,7 +8,7 @@
 // another try. Making a video plays the photos in real time, so 15 seconds of video take 15 seconds.
 import { useSyncExternalStore } from "react";
 import { deleteChunks, loadFrames, saveClip, saveCover, saveVideo } from "./frames.js";
-import { canMakeVideo, makeVideos, VIDEO_FPS } from "./timelapse.js";
+import { canMakeVideo, makeVideos, playbackFps } from "./timelapse.js";
 import { getState, IS_DEMO, setTimelapse } from "./store.js";
 import { uploadPendingClips } from "./clips.js";
 
@@ -50,7 +50,7 @@ async function makeOne(w) {
     const [video, clip] = await makeVideos(blobs, [{ bitrate: BITRATE }, CLIP], { stop: () => document.hidden });
     if (!video.size) throw new Error("the recorder returned an empty video");
     // Only delete the photos once the new video opens and has a picture.
-    if (!(await playable(video, blobs.length / VIDEO_FPS))) throw new Error("the new video didn't open");
+    if (!(await playable(video, blobs.length / playbackFps(blobs.length)))) throw new Error("the new video didn't open");
     const cover = blobs[Math.min(blobs.length - 1, 6)];
     // Save the new files before deleting the photos, so nothing is lost if this stops halfway.
     await saveVideo(w.id, video);
@@ -59,7 +59,7 @@ async function makeOne(w) {
     if (hasClip) await saveClip(w.id, clip);
     setTimelapse(w.id, {
       video: true, type: video.type, chunks: 0, frames: blobs.length, clip: hasClip ? "ready" : null,
-      seconds: Math.round((blobs.length / VIDEO_FPS) * 10) / 10, bytes: video.size + cover.size,
+      seconds: Math.round((blobs.length / playbackFps(blobs.length)) * 10) / 10, bytes: video.size + cover.size,
     });
     await deleteChunks(w.id, t.chunks);
     if (hasClip) uploadPendingClips();

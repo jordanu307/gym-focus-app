@@ -1,6 +1,5 @@
-// The workout grade: a ring with the letter, a one-line summary, and (in full) each part, what would
-// raise it the most, and concrete targets for next time.
-import { summaryFor } from "../lib/grade.js";
+// The workout grade: a ring with the letter, one plain sentence, a row for each category, and what to do next time.
+import "./recap.css";
 import { fullName } from "../data/exercises.js";
 
 export function GradeRing({ g, size = 96 }) {
@@ -16,38 +15,46 @@ export function GradeRing({ g, size = 96 }) {
   );
 }
 
-// brief: just the ring and summary (for a friend's workout, whose tips are theirs, not yours).
-export default function Grade({ g, full = false, find, brief = false }) {
+export function GradeRows({ g }) {
+  return <ul className="score-rows">{g.parts.map((p, i) => (
+    <li key={p.id} style={{ "--d": `${900 + i * 110}ms` }}>
+      <span><b>{p.label}</b>{p.detail}</span><strong aria-label={`${p.score} out of 100`}>{p.score}</strong>
+      <i aria-hidden="true"><i style={{ width: `${p.score}%` }} /></i>
+    </li>
+  ))}</ul>;
+}
+
+export function TipList({ tips }) {
+  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><b>{t.title}</b><p>{t.text}</p></li>)}</ul>;
+}
+
+export function TargetList({ g, find }) {
+  // Say a shared reason once instead of under every exercise.
+  const same = g.next.length > 1 && g.next.every((n) => n.why === g.next[0].why);
+  return <>
+    {same && !g.tips.some((t) => t.part === "progress") && <p className="aim-why">{g.next[0].why}</p>}
+    <ul className="aim-list">{g.next.map((n, i) => (
+      <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b>{!same && n.why && <p>{n.why}</p>}</li>
+    ))}</ul>
+  </>;
+}
+
+// brief: a friend's workout. Their advice is theirs, so only the grade and its categories show.
+export default function Grade({ g, find, brief = false }) {
   return (
-    <div className="grade-card">
-      <div className="grade">
-        <GradeRing g={g} />
-        <div className="grade-text">
-          <b>{summaryFor(g.score)}</b>
-          <p>{g.score} out of 100.{brief ? "" : " Harder sets, good rest and beating last time raise it."}</p>
+    <>
+      <section className="card grade-card">
+        <div className="grade">
+          <GradeRing g={g} size={92} />
+          <div className="grade-text"><b>{g.score}<small> out of 100</small></b>{!brief && <p>{g.summary}</p>}</div>
         </div>
-      </div>
-      {full && (
-        <ul className="grade-rows">
-          {g.parts.map((p) => (
-            <li key={p.id}>
-              <span>{p.label}</span><b>{p.score}</b>
-              <span className="bar"><i style={{ width: `${p.score}%` }} /></span>
-              <small>{p.detail}</small>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!brief && g.tips.length > 0 && <>
-        <h3 className="grade-sub">To raise your grade</h3>
-        <ul className="tips">{g.tips.map((t) => <li key={t.text}><span>{t.text}</span><b className="gain">+{t.gain}</b></li>)}</ul>
-      </>}
-      {!brief && find && g.next?.length > 0 && <>
-        <h3 className="grade-sub">Next time</h3>
-        <ul className="next-list">
-          {g.next.map((n) => <li key={n.exId}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>)}
-        </ul>
-      </>}
-    </div>
+        {!brief && g.parts.length > 0 && <GradeRows g={g} />}
+      </section>
+      {!brief && (g.tips.length > 0 || g.next.length > 0) && <section className="card next-card">
+        <h2 className="card-title">Next time</h2>
+        <TipList tips={g.tips} />
+        {g.next.length > 0 && <TargetList g={g} find={find} />}
+      </section>}
+    </>
   );
 }

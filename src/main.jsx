@@ -2,7 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
+import { FigureSymbols } from "./components/BodyMap.jsx";
 import App from "./App.jsx";
+import "./paper.css";
+import "./session.css";
+import "./story.css";
 import { IS_DEMO, getState } from "./lib/store.js";
 import { unlockAudio } from "./lib/haptics.js";
 
@@ -13,6 +17,7 @@ document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: 
 
 const render = () => createRoot(document.getElementById("root")).render(
   <StrictMode>
+    <FigureSymbols />
     <App />
   </StrictMode>,
 );

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form studio · Spotter</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M3 16 12 2h10l-9 14H3Zm12 0L24 2h9l-9 14h-9ZM3 30l8-12h10l-8 12H3Zm12 0 8-12h9l-8 12h-9Z"/></svg>Spotter</div>
+    <div class="divider"></div><h1>Form studio</h1>
+    <div class="toggle" role="group" aria-label="Athlete">
+      <button id="male">Male</button><button id="female">Female</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav aria-label="Exercises" id="lifts"></nav>
+    <article>
+      <select id="library" aria-label="Browse 3D exercises"></select>
+      <section class="stage">
+        <div class="heading">
+          <div><h2 id="name"></h2><p><span id="gear"></span><span class="target" id="target"></span></p></div>
+          <button class="reset" id="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 9.5A8 8 0 1 1 5 16"/></svg></button>
+        </div>
+        <canvas id="studio" aria-label="3D exercise. Drag to rotate or use the arrow keys." tabindex="0"></canvas>
+        <div class="tools">
+          <div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+          <button class="hint" id="turn"><svg viewBox="0 0 24 24"><path d="M9 8C-3 9 0 16 12 16s15-7 3-8m-6 5 3 3-3 3"/></svg>Drag to rotate</button>
+          <button id="side">Side view</button>
+        </div>
+        <p id="error" hidden>3D needs WebGL. Open this preview in a browser with hardware acceleration enabled.</p>
+      </section>
+      <div class="controls">
+        <button id="play" aria-label="Pause"></button>
+        <input type="range" id="progress" min="0" max="1000" value="0" aria-label="Rep position">
+        <button id="speed" aria-label="Half speed" aria-pressed="false">1×</button>
+      </div>
+      <footer><strong id="phase"></strong><span id="cue"></span></footer>
+    </article>
+  </div>
+</main>
+<script type="module" src="./studio.js"></script>
+</body>
+</html>

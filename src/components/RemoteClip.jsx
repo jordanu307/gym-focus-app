@@ -1,3 +1,4 @@
+import { paceVideo } from "../lib/timelapse.js";
 import { useEffect, useRef, useState } from "react";
 import { clipUrl } from "../lib/clips.js";
 import { IconPlay } from "./icons.jsx";
@@ -37,7 +38,7 @@ export default function RemoteClip({ path, className = "" }) {
   return (
     <div ref={boxRef} className={"cover post auto clip " + className} onClick={(e) => { e.stopPropagation(); setPaused((p) => !p); }}
       role="button" aria-label={paused ? "Play timelapse" : "Pause timelapse"}>
-      {url && <video ref={vidRef} src={url} muted playsInline loop preload="metadata"
+      {url && <video onLoadedMetadata={e => paceVideo(e.currentTarget)} ref={vidRef} src={url} muted playsInline loop preload="metadata"
         onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setPos(v.currentTime / v.duration); }} />}
       {paused && <span className="player-big"><IconPlay size={28} /></span>}
       {url && <span className="auto-bar"><i style={{ width: `${100 * pos}%` }} /></span>}

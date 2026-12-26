@@ -1,8 +1,10 @@
+import { meets, reachedBy } from "../lib/goals.js";
+import "./goals.css";
+import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useStore, updateActive, updateProfile, newExercise, finishActive, discardActive, newId } from "../lib/store.js";
+import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtNum, fmtWeight } from "../lib/stats.js";
-import { gradeWorkout } from "../lib/grade.js";
+import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, workoutMs, workoutPace } from "../lib/stats.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -13,15 +15,14 @@ import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
-import Grade from "../components/Grade.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCamera, IconCheck, IconDim, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
+import { IconCamera, IconCheck, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 const TYPE_NAME = { normal: "Normal set", warmup: "Warm-up set", drop: "Drop set", failure: "Failure set" };
 
-export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
+export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacement, clearReplacement }) {
   const { active: w, workouts, profile, customExercises } = useStore();
   const find = (id) => findExercise(id, customExercises);
   const [picker, setPicker] = useState(null);
@@ -29,12 +30,13 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
   const [exMenu, setExMenu] = useState(null);     // exKey
   const [howTo, setHowTo] = useState(null);       // exercise id
   const [rest, setRest] = useState(null);         // { endsAt, total }
+  const [switching, setSwitching] = useState(false);
+  const [later, defer] = useState([]);
   const [finishing, setFinishing] = useState(false);
   const [restFor, setRestFor] = useState(null);
   const [manualRest, setManualRest] = useState(false);
   const [settings, setSettings] = useState(false);
   const [dimmed, setDimmed] = useState(false);
-  const [dimSoon, setDimSoon] = useState(false);
   const [toast, setToast] = useState(null);
   const [flash, setFlash] = useState(0);
   const lastDoneRef = useRef(null);
@@ -49,22 +51,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     return () => { document.removeEventListener("visibilitychange", onVis); lock?.release?.(); };
   }, []);
 
-  // ---------- Dim when nobody touches the phone ----------
-  useEffect(() => {
-    const ms = (profile.dimSec ?? 10) * 1000;
-    if (hidden || !ms || dimmed) { setDimSoon(false); return; }
-    let t1, t2;
-    const arm = () => {
-      clearTimeout(t1); clearTimeout(t2); setDimSoon(false);
-      t1 = setTimeout(() => setDimSoon(true), Math.max(0, ms - 3000));
-      t2 = setTimeout(() => { setDimSoon(false); setDimmed(true); }, ms);
-    };
-    arm();
-    const evs = ["pointerdown", "keydown", "scroll", "input"];
-    evs.forEach((ev) => document.addEventListener(ev, arm, { capture: true, passive: true }));
-    return () => { clearTimeout(t1); clearTimeout(t2); evs.forEach((ev) => document.removeEventListener(ev, arm, { capture: true })); };
-  }, [hidden, profile.dimSec, dimmed]);
-
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); }, [toast]);
 
   // ---------- Rest timer: light up 5 seconds before the end, then sound and buzz ----------
@@ -74,13 +60,17 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     const t1 = setTimeout(() => setDimmed(false), Math.max(0, left - 5000));
     const t2 = setTimeout(() => {
       chime();
+      if (profile.restAlerts && window.Notification?.permission === "granted") {
+        try { new Notification("Spotter", { body: "Rest complete", tag: "spotter-rest" }); }
+        catch { /* Some mobile browsers support only in-app alerts. */ }
+      }
       haptic("alert");
       setFlash(Date.now());
       setRest(null);
       setToast({ title: "Rest is over", body: "Time for your next set." });
     }, Math.max(0, left));
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [rest]);
+  }, [rest, profile.restAlerts]);
 
   // ---------- Timelapse ----------
   const wRef = useRef(w);
@@ -95,15 +85,44 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     const e = find(ex.exId);
     const done = ex.sets.filter((s) => s.done);
     const s = done[done.length - 1];
-    const what = s ? (e.kind === "weight" ? `${fmtWeight(s.weight || 0)} ${a.unit} × ${s.reps}` : e.kind === "reps" ? `${s.reps} reps` : `${s.seconds}s`) : "";
+    const what = s ? (e.kind === "weight" ? `${fmtWeight(s.weight || 0)} ${a.unit} × ${s.reps}` : e.kind === "reps" ? `${s.reps} reps` : timedSetText(s)) : "";
     return { title: fullName(e), detail: `Set ${Math.max(1, done.length)} of ${ex.sets.length}${what ? `, ${what}` : ""}`, clock };
   };
   const tl = useTimelapse({
     workoutId: w.id,
     stamp,
     initial: w.timelapse,
-    onSaved: (t) => updateActive((a) => ({ ...a, timelapse: t })),
+    onSaved: (t) => updateActive((a) => a.id === w.id ? { ...a, timelapse: t } : a),
   });
+
+  useEffect(() => { if (hidden && !tl.on) tl.stop(); }, [hidden, tl.on, tl.stop]);
+
+  // Start fading after idle time only during a recorded rest. A tap on the
+  // overlay wakes it without activating a control behind it.
+  const busy = Boolean(replacement || picker || setMenu || exMenu || howTo || finishing || restFor || manualRest || settings);
+  const canDim = tl.on && !hidden && !busy && !tl.warning && !!rest;
+  useEffect(() => {
+    const delay = (profile.dimSec ?? 10) * 1000;
+    if (!canDim || !delay) { setDimmed(false); return; }
+    if (dimmed) return;
+    let timer;
+    const arm = () => {
+      clearTimeout(timer);
+      if (document.hidden || document.activeElement?.matches("input, textarea, select")) return;
+      // Leave room for the three-second fade and five bright seconds before the chime.
+      if (rest.endsAt - Date.now() <= delay + 8000) return;
+      timer = setTimeout(() => {
+        if (rest.endsAt - Date.now() > 8000) setDimmed(true);
+      }, delay);
+    };
+    arm();
+    const events = ["pointerdown", "pointerup", "keydown", "scroll", "focusin", "focusout", "visibilitychange"];
+    events.forEach((ev) => document.addEventListener(ev, arm, { capture: true, passive: true }));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => document.removeEventListener(ev, arm, true));
+    };
+  }, [canDim, profile.dimSec, dimmed, rest]);
 
   // ---------- Editing ----------
   const editEx = (exKey, fn) => updateActive((a) => ({ ...a, exercises: a.exercises.map((e) => (e.key === exKey ? fn(e) : e)) }));
@@ -118,8 +137,20 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     if (kind !== "time" && set.reps == null && prev?.reps != null) patch.reps = prev.reps;
     if (kind === "time" && set.seconds == null && prev?.seconds != null) patch.seconds = prev.seconds;
     const reps = patch.reps ?? set.reps, secs = patch.seconds ?? set.seconds;
-    if (kind === "time" ? !secs : !reps) { setToast({ title: "Add reps first", body: kind === "time" ? "Type the seconds for this set." : "Type how many reps you did." }); return; }
+    if (kind === "time" && !(secs > 0)) {
+      setToast({ title: "Add time first", body: "Enter minutes or seconds. Miles are optional." });
+      return;
+    }
+    if (kind !== "time" && !reps) { setToast({ title: "Add reps first", body: "Type how many reps you did." }); return; }
     if (kind === "weight" && (patch.weight ?? set.weight) == null) patch.weight = 0;
+    if (set.type !== "warmup" && profile.recordAlerts !== false) {
+      const updated = { ...ex, sets: ex.sets.map(s => s.key === set.key ? { ...s, ...patch } : s) };
+      const before = findPRs({ ...w, exercises: [ex] }, workouts);
+      const hit = findPRs({ ...w, exercises: [updated] }, workouts).find(p =>
+        !before.some(old => old.kind === p.kind && old.value >= p.value));
+      if (hit) setToast({ record: true, title: "Personal record · " + find(ex.exId).name,
+        body: PR_LABELS[hit.kind] + " · " + prValue(hit,w.unit) });
+    }
     editSet(ex.key, set.key, patch);
     lastDoneRef.current = { exKey: ex.key, setKey: set.key };
     const allDone = ex.sets.every((s) => s.key === set.key || s.done);
@@ -149,7 +180,12 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     return { ...a, exercises: list };
   });
 
-  const volume = workoutVolume(w);
+  const volume = workoutVolume(w), timed = timedTotals(w);
+  // Left open for hours: say so instead of showing a clock that has run for days.
+  const lastTap = Math.max(w.startedAt, ...w.exercises.flatMap((ex) => ex.sets.map((s) => s.doneAt || 0)));
+  const stale = Date.now() - lastTap > 3 * 3600e3;
+  const hasTimed = w.exercises.some(ex => find(ex.exId).kind === "time");
+  const justTimed = hasTimed && w.exercises.every(ex => find(ex.exId).kind === "time");
   const sets = doneSets(w);
   const muscles = [...new Set(w.exercises.filter((e) => e.sets.some((x) => x.done)).map((e) => find(e.exId).muscle))];
 
@@ -162,11 +198,15 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
     setTimeout(makePendingVideos, 600);
   };
 
-  const discard = async () => {
-    if (!confirm("Discard this workout? Nothing from it will be saved.")) return;
+  const discard = async (event, switching = false) => {
+    if (!switching && !confirm(`Discard “${w.title}”? All unsaved sets and the recording will be lost.`)) return;
     await tl.stop();
     if (wRef.current?.timelapse?.chunks) deleteTimelapse(w.id, wRef.current.timelapse.chunks).catch(() => {});
     discardActive();
+    if (switching) {
+      startWorkout(replacement);
+      clearReplacement();
+    }
   };
 
   // What the dimmed screen shows: the exercise you're on.
@@ -187,8 +227,10 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
       </header>
 
       <div className="active-stats">
-        <div><span>Duration</span><b className="accent-text"><Clock since={w.startedAt} /></b></div>
-        <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>
+        <div><span>Time</span><b className="accent-text">{stale ? fmtDuration(workoutMs({ ...w, endedAt: lastTap })) : <Clock since={w.startedAt} />}</b></div>
+        {justTimed ? <div><span>Logged</span><b>{fmtClock(timed.seconds * 1000)}</b></div>
+          : <div><span>Lifted</span><b>{fmtNum(volume)} {w.unit}</b></div>}
+        {timed.miles > 0 && <div><span>Miles</span><b>{fmtMiles(timed.miles)}</b></div>}
         <div><span>Sets</span><b>{sets}</b></div>
         <div className="muscle-dots" aria-label={muscles.length ? `Muscles worked: ${muscles.join(", ")}` : "No sets yet"}>
           {muscles.map((m) => <i key={m} className={"bg-" + m} />)}
@@ -197,7 +239,14 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
 
       <div className="active-body">
         <CameraPanel tl={tl} startedAt={w.startedAt} />
+        {stale && <div className="stale" role="status"><p><b>Still working out?</b>This one was left open. Time you weren't training won't count.</p>
+          <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish it</button></div>}
 
+        {w.exercises.filter(ex => later.includes(ex.key) && ex.sets.some(s => !s.done)).map(ex =>
+          <button className="later-row" key={ex.key} onClick={() => {
+            defer(keys => keys.filter(k => k !== ex.key));
+            updateActive(a => ({ ...a, exercises: [ex, ...a.exercises.filter(x => x.key !== ex.key)] }));
+          }}>Waiting · {find(ex.exId).name}<b>Bring to top ↑</b></button>)}
         {w.exercises.map((ex) => (
           <ExerciseCard key={ex.key} ex={ex} e={find(ex.exId)} unit={w.unit} workouts={workouts} startedAt={w.startedAt}
             onSet={(set, patch) => editSet(ex.key, set.key, patch)}
@@ -225,12 +274,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
 
       {rest && <RestBar rest={rest} onChange={(d) => { haptic(); setRest((r) => (r ? { ...r, endsAt: r.endsAt + d * 1000, total: Math.max(1, r.total + d) } : r)); }} onSkip={() => { haptic(); setRest(null); }} />}
 
-      {dimSoon && !dimmed && !hidden && (
-        <div className="toast" role="status"><IconDim size={22} /><div><b>Dimming in 3 seconds</b><small>Tap anywhere to keep the screen on.</small></div></div>
-      )}
-      {toast && !dimmed && !hidden && <div className="toast" role="status"><IconTimer size={22} /><div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
+      {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
-      {dimmed && !hidden && <DimOverlay startedAt={w.startedAt} rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
+      {dimmed && canDim && <DimOverlay rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
 
       {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
       {howTo && <HowToSheet e={find(howTo)} onClose={() => setHowTo(null)} />}
@@ -301,6 +347,12 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
             <ul className="menu">
               <li><button onClick={() => { setExMenu(null); setHowTo(ex.exId); }}>How to do it</button></li>
               <li><button onClick={() => { setExMenu(null); setRestFor(ex.key); }}>Rest timer<span className="muted">{ex.restSec ? fmtClock(ex.restSec * 1000) : "Off"}</span></button></li>
+              {ex.sets.some(s => !s.done) && w.exercises.length > 1 && !later.includes(ex.key) &&
+                <li><button onClick={() => {
+                  updateActive(a => ({ ...a, exercises: [...a.exercises.filter(x => x.key !== ex.key), ex] }));
+                  defer(keys => [...keys, ex.key]);
+                  setExMenu(null);
+                }}>Equipment busy · Come back later</button></li>}
               <li><button onClick={() => { moveEx(ex.key, -1); setExMenu(null); }}>Move up</button></li>
               <li><button onClick={() => { moveEx(ex.key, 1); setExMenu(null); }}>Move down</button></li>
               <li><button className="danger" onClick={() => { updateActive((a) => ({ ...a, exercises: a.exercises.filter((e) => e.key !== ex.key) })); setExMenu(null); }}>Remove exercise</button></li>
@@ -312,17 +364,22 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished }) {
       {settings && (
         <Sheet title="Workout settings" onClose={() => setSettings(false)}>
           <div className="form">
-            <label>Dim the screen after
+            <label>Dim during recorded rests after
               <select value={profile.dimSec ?? 10} onChange={(e) => updateProfile({ dimSec: +e.target.value })}>
                 {[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
           </div>
-          <p className="muted small">The screen stays on during a workout so the timelapse keeps going. When it dims, it goes black to save battery; tap once to bring it back.</p>
+          <p className="muted small">While recording, the screen fades during rest. Tap to wake it, or it brightens five seconds before rest ends.</p>
         </Sheet>
       )}
 
-      {finishing && <FinishSheet w={w} workouts={workouts} find={find} tlFrames={tl.frames} onSave={finish} onClose={() => setFinishing(false)} onDiscard={discard} />}
+      {replacement && <Sheet title="Switch routines?" onClose={() => !switching && clearReplacement()}>
+        <p>Starting “{replacement.name}” will discard your current “{w.title}” workout, including {sets} logged {sets === 1 ? "set" : "sets"} and any recording. Your saved routine stays intact.</p>
+        <button className="btn panel wide" disabled={switching} onClick={clearReplacement}>Keep {w.title}</button>
+        <button className="btn danger wide" disabled={switching} onClick={() => { setSwitching(true); discard(null, true); }}>Discard &amp; start {replacement.name}</button>
+      </Sheet>}
+      {finishing && <FinishSheet w={w} tlFrames={tl.frames} onSave={finish} onClose={() => setFinishing(false)} onDiscard={discard} />}
     </section>
   );
 }
@@ -352,34 +409,87 @@ function CameraPanel({ tl, startedAt }) {
     );
   }
   return (
-    <div className={"cam" + (tl.on ? " on" : "") + (peek ? " peek" : "")}>
+    <div className={"cam" + (tl.on ? " on" : "") + (peek || tl.preview ? " peek" : "")}>
       {/* While filming, the camera keeps running but its picture is hidden off the page.
           The video element can't be removed (pictures are copied from it), so it shrinks to an invisible
           corner instead. It stays "visible" to the browser so the phone keeps feeding it frames. */}
       <video ref={tl.videoRef} className={(tl.facing === "user" ? "mirror" : "") + (tl.on && !peek ? " bg" : "")} playsInline muted />
       <div className="cam-top">
-        <span className="cam-date">{date}</span>
+        <span className="cam-date">{tl.on ? "● Recording" : tl.preview ? (tl.facing === "user" ? "Front camera" : "Back camera") + " · Preview" : date}</span>
         <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
       </div>
-      {!tl.on && <p className={"cam-msg" + (tl.error ? " err" : "")}>{tl.error || (tl.frames ? "Tap record to keep going." : "Prop your phone up where it can see you, then tap record. You'll see the picture for 5 seconds to check your angle, then it hides.")}</p>}
+      {!tl.on && (!tl.preview || tl.error) && <p className="cam-msg">{tl.error || (tl.opening ? "Opening camera…" : "Film a timelapse of your workout")}</p>}
       {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
       <div className="cam-bottom">
+        {tl.preview && tl.facing === "environment" && (tl.lens ?
+          <button className="lens" aria-pressed={tl.wide} onClick={tl.zoom}>{tl.wide ? "0.5× · Switch to 1×" : "1× · Switch to 0.5×"}</button> :
+          <small>0.5× unavailable in this browser</small>)}
         <div className="cam-controls">
-          {tl.on ? <span /> : <button className="cam-hide" onClick={() => setOpen(false)}>Hide camera</button>}
-          <button className={"shutter" + (tl.on ? " live" : "")} onClick={() => { haptic(tl.on ? "tap" : "success"); tl.on ? tl.stop() : tl.start(); }}
+          {tl.on ? <span /> : <button className="cam-hide" onClick={() => { tl.stop(); setOpen(false); }} aria-label="Hide camera">Hide</button>}
+          {!tl.preview && !tl.on ? <button className="lens" disabled={tl.opening} onClick={() => tl.view()}>Preview camera</button> :
+          <button disabled={tl.opening} className={"shutter" + (tl.on ? " live" : "")} onClick={() => { haptic(tl.on ? "tap" : "success"); tl.on ? tl.stop() : tl.start(); }}
             aria-label={tl.on ? "Stop filming" : tl.frames ? "Keep filming" : "Start filming"}>
             <span className="ticks" aria-hidden="true" />
             <span className="knob" aria-hidden="true" />
-          </button>
-          {tl.on ? <span /> : <button className="round-btn glass" onClick={() => { haptic(); tl.flip(); }} aria-label="Flip camera"><IconFlip size={22} /></button>}
+          </button>}
+          {!tl.preview ? <span /> : <button disabled={tl.opening} className="round-btn glass" onClick={() => { haptic(); tl.flip(); }} aria-label="Flip camera"><IconFlip size={22} /></button>}
         </div>
       </div>
     </div>
   );
 }
 
+// Keep decimal points and trailing zeroes while typing weights or miles.
+function DecimalField({ value, change, distance = false, ...props }) {
+  const [draft, setDraft] = useState(null);
+  return <input {...props} inputMode="decimal" value={draft ?? value ?? ""}
+    onChange={event => {
+      const raw = event.target.value.replace(",", ".");
+      if (!/^\d*\.?\d*$/.test(raw)) return;
+      if (distance && !/^\d{0,5}\.?\d{0,3}$/.test(raw)) return;
+      setDraft(raw);
+      change(raw === "" || raw === "." ? null : Number(raw));
+    }} onBlur={() => setDraft(null)} />;
+}
+
+function TimedFields({ set, previous, index, change }) {
+  // Preserve the typed digits until blur, including "05" and legacy entries
+  // such as "90" seconds. Persist the combined value on every keystroke.
+  const [draft, setDraft] = useState(null);
+  const pace = milePace(set);
+  const parts = timeParts(set.seconds ?? 0);
+  const hint = timeParts(set.seconds == null ? previous?.seconds ?? 0 : 0);
+  function edit(field, raw) {
+    if (!/^\d{0,5}$/.test(raw)) return;
+    const next = { ...(draft ?? parts), [field]: raw };
+    const seconds = setDuration(next.minutes, next.seconds);
+    setDraft(next);
+    change({ seconds: raw === "" && !seconds ? null : seconds,
+      ...(set.done && !seconds ? { done: false, doneAt: null } : {}) });
+  }
+  return <>
+    {["minutes", "seconds"].map(field => (
+      <td key={field}><input inputMode="numeric" aria-label={`Set ${index} ${field}`}
+        value={draft?.[field] ?? (set.seconds == null ? "" : parts[field])}
+        placeholder={String(hint[field])} onFocus={event => event.target.select()}
+        onChange={event => edit(field, event.target.value)} onBlur={() => setDraft(null)} /></td>
+    ))}
+    <td><DecimalField distance value={set.miles} aria-label={`Set ${index} miles`}
+      placeholder="—" change={miles => change({ miles })} />
+      {pace && <small className="interval-pace">{pace}/mi</small>}
+    </td>
+  </>;
+}
+
 function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
+  const goals = useStore((s) => s.goals);
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
+  const profile = useStore(s => s.profile);
+  const { check } = useCheck();
+  const easy = check.sleep === "less" || check.pulse === "higher";
+  const target = useMemo(() => profile.coach && !check.pain
+    ? exerciseTarget(e, workouts, { ...profile, unit }, startedAt, easy) : null,
+    [profile, workouts, e, unit, startedAt, easy, check.pain]);
   const prev = useMemo(() => previousSets(workouts, ex.exId, startedAt), [workouts, ex.exId, startedAt]);
   const prevFor = (i) => {
     const p = prev?.sets[i];
@@ -390,8 +500,11 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     if (!p) return "–";
     if (e.kind === "weight") return `${fmtWeight(p.weight || 0)} × ${p.reps}`;
     if (e.kind === "reps") return `× ${p.reps}`;
-    return fmtClock((p.seconds || 0) * 1000);
+    return <>{fmtClock((p.seconds || 0) * 1000)}{p.miles > 0 && <small>{p.miles} mi</small>}</>;
   };
+  // Your open goal on this lift, and whether a set you just ticked reaches it.
+  const goal = goals.find((g) => g.exId === e.id && !reachedBy(g, workouts));
+  const hit = goal && ex.sets.some((s) => meets(s, unit, goal));
   let n = 0;
   const num = (v) => (v === "" ? null : Number.isFinite(+v) ? +v : null);
 
@@ -399,21 +512,23 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     <article className="ex-card">
       <header>
         <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={46} /></button>
-        <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || ""}{e.target ? ", " : ""}tap for how-to</span></button>
+        <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || "How to"}</span></button>
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>
       <div className="ex-chips">
         <button className={"chip" + (ex.restSec ? " on" : "")} onClick={onRest}><IconTimer size={17} /> Rest {ex.restSec ? fmtClock(ex.restSec * 1000) : "off"}</button>
         <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}><IconNote size={17} /> Note</button>
       </div>
+      {goal && <div className={"live-goal" + (hit ? " hit" : "")} role={hit ? "status" : undefined}>{hit ? <><b>Goal reached</b>{fmtWeight(goal.weight)} {goal.unit} × {goal.reps}. Finish the workout to save it.</> : <><b>Goal</b>{fmtWeight(goal.weight)} {goal.unit} × {goal.reps}</>}</div>}
+      {target && <div className="lift-target"><b>Target · {target.text}</b>{target.why}</div>}
       {noteOpen && <input className="ex-notes" value={ex.notes} onChange={(x) => onNotes(x.target.value)} placeholder="Seat height, grip, how it felt…" aria-label="Exercise note" autoFocus={!ex.notes} />}
       <table className={"sets k-" + e.kind}>
         <thead>
           <tr>
-            <th>Set</th><th className="prev">Previous</th>
+            <th>Set</th><th className="prev">Last time</th>
             {e.kind === "weight" && <th>{unit}</th>}
             {e.kind !== "time" && <th>Reps</th>}
-            {e.kind === "time" && <th>Secs</th>}
+            {e.kind === "time" && <><th aria-label="Minutes">Min</th><th aria-label="Seconds">Sec</th><th>Miles</th></>}
             <th aria-label="Done"><IconCheck size={15} /></th>
           </tr>
         </thead>
@@ -425,9 +540,9 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
               <tr key={s.key} className={s.done ? "done" : ""}>
                 <td><button className={"set-tag t-" + s.type} onClick={() => onSetMenu(s)} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
                 <td className="prev">{prevText(p)}</td>
-                {e.kind === "weight" && <td><input inputMode="decimal" value={s.weight ?? ""} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} onChange={(x) => onSet(s, { weight: num(x.target.value) })} aria-label={`Set ${i + 1} weight`} /></td>}
+                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} aria-label={`Set ${i + 1} weight`} /></td>}
                 {e.kind !== "time" && <td><input inputMode="numeric" value={s.reps ?? ""} placeholder={p?.reps ?? ""} onChange={(x) => onSet(s, { reps: num(x.target.value) })} aria-label={`Set ${i + 1} reps`} /></td>}
-                {e.kind === "time" && <td><input inputMode="numeric" value={s.seconds ?? ""} placeholder={p?.seconds ?? ""} onChange={(x) => onSet(s, { seconds: num(x.target.value) })} aria-label={`Set ${i + 1} seconds`} /></td>}
+                {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} change={patch => onSet(s, patch)} />}
                 <td><button className={"check" + (s.done ? " on" : "")} onClick={() => onToggle(ex, s, p)} aria-label={s.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`} aria-pressed={s.done}><IconCheck size={18} /></button></td>
               </tr>
             );
@@ -453,22 +568,29 @@ function RestBar({ rest, onChange, onSkip }) {
   );
 }
 
-// Black screen while the phone sits on the floor. The camera keeps filming underneath.
-function DimOverlay({ startedAt, rest, current, onWake }) {
-  const now = useNow(1000);
+// A modal keeps taps and keyboard focus off the workout while it fades.
+function DimOverlay({ rest, current, onWake }) {
+  const now = useNow(250);
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   return (
-    <div className="dim" onClick={onWake} role="button" tabIndex={0} aria-label="Screen dimmed. Tap to wake" onKeyDown={onWake}>
-      {rest ? <>
+    <dialog className="dim" ref={ref} onCancel={onWake} aria-label="Rest timer">
+      <button onClick={onWake} aria-label="Screen dimmed. Tap to wake">
+        <span className="dim-recording">Recording</span>
         <span className="dim-label">Rest</span>
         <span className="dim-rest">{fmtClock(Math.max(0, rest.endsAt - now))}</span>
-      </> : <span className="dim-clock">{fmtClock(now - startedAt)}</span>}
-      {current && <span className="dim-label">{current}</span>}
-      <span className="dim-tap">Tap to wake</span>
-    </div>
+        {current && <span className="dim-label">{current}</span>}
+        <span className="dim-tap">Tap to wake</span>
+      </button>
+    </dialog>
   );
 }
 
-function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }) {
+function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
   const [saving, setSaving] = useState(false);
   const { user } = useAccount();
   const [share, setShare] = useState(true);
@@ -478,8 +600,6 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     plannedSets: w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.type !== "warmup").length, 0),
     exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length),
   }), [w]);
-  const prs = findPRs(preview, workouts);
-  const g = useMemo(() => (sets ? gradeWorkout(preview, workouts, find) : null), [preview, workouts, sets]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!sets) {
     return (
       <Sheet title="No sets yet" onClose={onClose}
@@ -489,15 +609,16 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     );
   }
   return (
-    <Sheet title="Finish workout" onClose={onClose} tall
+    <Sheet title="Finish workout" onClose={onClose}
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
         <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private"); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
-      <Grade g={g} find={find} />
       <dl className="facts">
-        <div><dt>Duration</dt><dd>{fmtDuration(Date.now() - w.startedAt)}</dd></div>
-        <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>
+        <div><dt>Time</dt><dd>{timedOnly(preview) ? fmtClock(timedTotals(preview).seconds * 1000) : fmtDuration(workoutMs(preview))}</dd></div>
         <div><dt>Sets</dt><dd>{sets}</dd></div>
-        <div><dt>Timelapse</dt><dd>{tlFrames ? "Ready" : "None"}</dd></div>
+        {timedTotals(preview).miles > 0 && <div><dt>Miles</dt><dd>{fmtMiles(timedTotals(preview).miles)}</dd></div>}
+        {workoutPace(preview) && <div><dt>Pace</dt><dd>{workoutPace(preview)}/mi</dd></div>}
+        {workoutVolume(preview) > 0 && <div><dt>Lifted</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>}
+        {tlFrames > 0 && <div><dt>Timelapse</dt><dd>Ready</dd></div>}
       </dl>
       {user && (
         <button className="set-row share-row" role="switch" aria-checked={share} onClick={() => { haptic(); setShare((x) => !x); }}>
@@ -505,14 +626,7 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
           <span className={"switch" + (share ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       )}
-      {prs.length > 0 && (
-        <ul className="prs">
-          {prs.slice(0, 6).map((p, i) => (
-            <li key={i}><IconTrophyFill size={18} className="pr-text" /><span><b>{fullName(find(p.exId))}</b><span className="muted">{PR_LABELS[p.kind]}: {prValue(p, w.unit)}</span></span></li>
-          ))}
-        </ul>
-      )}
-      <p className="muted small">Sets you didn't tick off won't be saved.</p>
+      <p className="muted small">Only the sets you ticked are saved.</p>
     </Sheet>
   );
 }

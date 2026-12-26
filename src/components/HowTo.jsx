@@ -1,5 +1,8 @@
-// The animated figure plus a few plain-language cues for the movement.
-import Motion, { EquipIcon } from "./Motion.jsx";
+// Video access plus a few plain-language cues for the movement.
+import { filmFor } from "../data/films.js";
+import { Targets } from "./Targets.jsx";
+import FormDemo from "./FormDemo.jsx";
+import { EquipIcon } from "./Motion.jsx";
 import Sheet from "./Sheet.jsx";
 import { patternFor } from "../data/patterns.js";
 import { fullName, muscleName } from "../data/exercises.js";
@@ -17,6 +20,8 @@ const CUES = {
   legpress: ["Feet shoulder width in the middle of the platform.", "Lower until the knees are bent past 90 degrees, lower back on the pad.", "Press back up without locking the knees hard."],
   legext: ["Line your knees up with the machine's pivot.", "Straighten your legs and squeeze the quads at the top.", "Lower under control."],
   legcurl: ["Pad just above your heels.", "Curl your heels toward your glutes.", "Lower slowly to a full stretch."],
+  floorbridge: ["Lie on your back with knees bent and feet planted.", "Lift your hips in line with your shoulders and knees.", "Lower slowly."],
+  floorbar: ["Lie on the floor with a padded bar across your hips.", "Steady the bar and push through your feet.", "Raise your hips in line with shoulders and knees, then lower."],
   bridge: ["Upper back on the bench, feet flat.", "Drive the hips up until your body is level from knees to shoulders.", "Squeeze the glutes at the top, then lower."],
   calf: ["Balls of the feet on the edge, heels free.", "Rise as high as you can and pause.", "Lower to a deep stretch."],
   bench: ["Eyes under the bar, shoulder blades pinched, feet planted.", "Lower to mid-chest with elbows a little tucked.", "Press back up over your shoulders."],
@@ -25,7 +30,7 @@ const CUES = {
   fly: ["Slight bend in the elbows, kept the same all the way.", "Open your arms in a wide arc until you feel a chest stretch.", "Hug them back together over your chest."],
   pullover: ["Weight over your chest, arms nearly straight.", "Lower it back behind your head until you feel a stretch.", "Pull it back over your chest."],
   pushup: ["Hands just outside your shoulders, body in one straight line.", "Lower your chest toward the floor.", "Push back up without letting the hips sag."],
-  dip: ["Start with arms straight.", "Lower until your shoulders are just below your elbows.", "Press back up to straight arms."],
+  dip: ["Start with arms straight.", "Lower only through a comfortable range.", "Press back up to straight arms."],
   ohp: ["Bar at your shoulders, glutes and abs tight.", "Press straight up, moving your head back out of the way.", "Finish with the bar over your mid-foot."],
   dbpress: ["Dumbbells at shoulder height.", "Press up until your arms are straight.", "Lower back to your shoulders."],
   raise: ["Slight bend in the elbows.", "Raise the weights to shoulder height, leading with the elbows.", "Lower slowly; don't swing."],
@@ -72,19 +77,78 @@ const CUES = {
   hold: ["Get set in position.", "Brace and breathe.", "Hold for time."],
 };
 
+// Match the setup shown in the film when a generic movement cue would be misleading.
+const filmCues = {
+  86: ["Rest your back on the incline bench.", "Bring the handles together over your chest.", "Open slowly with a soft bend in your elbows."],
+  107: ["Hinge slightly at the hips.", "Sweep the handle toward your thighs with soft elbows.", "Let it rise slowly."],
+  230: ["Rest your upper arms on the pad.", "Curl the cable handle without lifting your elbows.", "Lower slowly."],
+  244: CUES.pullup,
+  246: CUES.bridge,
+  ym3: CUES.lateral,
+  ym6: CUES.goblet,
+  ym7: CUES.swing,
+  ym10: CUES.goblet,
+  ym13: ["Stand sideways to a high pulley.", "Guide the handle across your body toward the opposite hip.", "Return slowly and repeat on both sides."],
+  ym22: CUES.legext,
+  d548443: ["Stand with both feet planted.", "Bend your hips and knees, reaching forward for balance.", "Push through both feet to stand."],
+  d825280: CUES.plank,
+  d877400: CUES.pullup,
+  d590723: CUES.pushup,
+  d639889: CUES.crunch,
+  96: ["Brace your free hand on a stable support.", "Row toward your hip without rotating.", "Lower the dumbbell slowly."],
+  100: ["Keep your chest against the pad.", "Draw your elbows back.", "Return the handles under control."],
+  110: ["Take a wide stance with hands inside your knees.", "Brace and keep the bar close.", "Stand tall, then lower under control."],
+  115: ["Set the handles near shoulder height.", "Press up with your back against the pad.", "Lower the handles slowly."],
+  124: ["Face the pad with your chest supported.", "Open your arms with elbows slightly bent.", "Return slowly."],
+  126: ["Step forward between the high cables.", "Sweep both handles down and together.", "Keep a soft bend in your elbows on the return."],
+  139: ["Face away from the cable and lean forward.", "Extend your elbows with your upper arms steady.", "Bend your elbows slowly to return."],
+  140: CUES.overheadext,
+  155: ["Rest your back foot on a stable bench.", "Lower with your front heel planted.", "Push through your front foot to stand."],
+  157: ["Set your shoulders under the pads.", "Bend your knees while keeping your back supported.", "Press through both feet without snapping your knees straight."],
+  162: ["Keep your back against the incline pad.", "Press the handles up and forward.", "Return slowly."],
+  173: ["Rest your upper arm on the pad.", "Curl without lifting your elbow.", "Lower the dumbbell slowly."],
+  178: ["Sit and hinge forward over your thighs.", "Raise the weights out to your sides.", "Lower without swinging."],
+  183: ["Stand side-on to the low cable.", "Raise the handle out to your side.", "Lower slowly without leaning."],
+  204: ["Rest the bar on the front of your shoulders.", "Keep your elbows high as you squat.", "Drive up through both feet."],
+  209: ["Step forward with the weights at your sides.", "Lower with your front foot planted.", "Stand and step through with the other leg."],
+  210: ["Balance the bar across your upper back.", "Step forward and lower under control.", "Stand and step through with the other leg."],
+  ym20: CUES.pushdown,
+  ym23: ["Plant both feet on the platform.", "Lower only as far as your hips stay against the pad.", "Press smoothly without snapping your knees straight."],
+  ym4: ["Keep your palms facing each other.", "Curl without swinging your upper arms.", "Lower slowly."],
+  242: ["Hold the bar in front of your thighs.", "Lift your shoulders straight up.", "Pause and lower slowly."],
+  243: ["Set the assistance before stepping onto the machine.", "Pull your elbows down toward your sides.", "Lower slowly with the support."],
+};
+
 export function cuesFor(e) {
-  return CUES[patternFor(e)] || CUES.hold;
+  const film = filmFor(e);
+  if (film) return filmCues[film.id] || CUES[patternFor(e)] || [];
+  // An inferred pattern can put someone on the floor for a standing exercise.
+  // Only show cues we can match to the setup.
+  if (e.custom) return [];
+  const specific = {
+    "fx-butt_lift_bridge": CUES.floorbridge,
+    "tbar-row": filmCues[100],
+    "chin-up": ["Use an underhand grip.", "Pull your elbows down toward your ribs.", "Lower under control."],
+    "preacher-curl": ["Set your upper arms on the pad.", "Curl the handles without lifting your elbows.", "Return slowly."],
+    "cable-crunch": ["Kneel facing the high pulley.", "Keep your hips still as you curl your ribs toward your pelvis.", "Return slowly."],
+    "jump-rope": ["Keep your elbows near your sides.", "Turn the rope with your wrists.", "Use small, quiet hops."],
+    stairs: ["Start at a comfortable speed.", "Stay upright and take steady steps."],
+    "arnold-press": ["Start with palms facing you at shoulder height.", "Rotate your palms forward as you press.", "Reverse the movement slowly."],
+    "russian-twist": ["Sit with your knees bent.", "Rotate your torso gently from side to side."],
+  };
+  return specific[e.id] || (e.id.startsWith("fx-") ? [] : CUES[patternFor(e)] || []);
 }
 
-export function HowToSheet({ e, onClose }) {
+export function HowToSheet({ e, onClose, playRequested = false }) {
   return (
     <Sheet title={fullName(e)} onClose={onClose}>
-      <div className={"how mc-" + e.muscle}><Motion e={e} /></div>
+      <FormDemo e={e} playRequested={playRequested} />
       <p className="ex-tags">
         <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
         {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
         <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
       </p>
+      <Targets e={e} />
       <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
     </Sheet>
   );

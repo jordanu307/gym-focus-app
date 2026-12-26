@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadFrames, loadVideo } from "../lib/frames.js";
-import { canMakeVideo, makeVideo, shareOrDownload, VIDEO_FPS } from "../lib/timelapse.js";
+import { canMakeVideo, makeVideo, shareOrDownload, playbackFps, paceVideo } from "../lib/timelapse.js";
 import { haptic } from "../lib/haptics.js";
 import { IconPause, IconPlay, IconShare } from "./icons.jsx";
 
@@ -54,7 +54,7 @@ function VideoPlayer({ workoutId, title = "workout" }) {
     <div className="player">
       <button className="player-view" onClick={toggle} aria-label={playing ? "Pause timelapse" : "Play timelapse"}>
         <video ref={vRef} src={url} muted playsInline loop autoPlay
-          onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
+          onLoadedMetadata={(e) => { paceVideo(e.currentTarget); setDur(e.currentTarget.duration || 0); }}
           onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} />
         <span className="glass-badge tl"><IconPlay size={13} /> Timelapse</span>
         {!playing && <span className="player-big"><IconPlay size={30} /></span>}
@@ -65,7 +65,6 @@ function VideoPlayer({ workoutId, title = "workout" }) {
         <button className="round-btn sm" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? <IconPause size={16} /> : <IconPlay size={16} />}
         </button>
-        <span className="muted small">{dur ? `${Math.round(dur)} s` : ""}</span>
         <button className="btn accent small" onClick={save}><IconShare size={18} /> Save video</button>
       </div>
       {note && <p className="muted small">{note}</p>}
@@ -73,7 +72,7 @@ function VideoPlayer({ workoutId, title = "workout" }) {
   );
 }
 
-// Plays photos at 30 a second on a canvas, decoding one ahead so playback stays smooth.
+// Plays photos at the export cadence on a canvas, decoding one ahead so playback stays smooth.
 function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
   const [blobs, setBlobs] = useState(null);
   const [i, setI] = useState(0);
@@ -104,7 +103,7 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
     let raf, last = 0, busy = false, next = null;
     const tick = (t) => {
       raf = requestAnimationFrame(tick);
-      if (busy || t - last < 1000 / VIDEO_FPS) return;
+      if (busy || t - last < 1000 / playbackFps(blobs.length)) return;
       last = t;
       busy = true;
       const n = (iRef.current + 1) % blobs.length;
@@ -142,7 +141,6 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
     }
     setProgress(null);
   };
-  const secs = Math.max(1, Math.round(blobs.length / VIDEO_FPS));
 
   return (
     <div className="player">
@@ -157,7 +155,6 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
         <button className="round-btn sm" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? <IconPause size={16} /> : <IconPlay size={16} />}
         </button>
-        <span className="muted small">{secs} s</span>
         {canMakeVideo() && (
           <button className="btn accent small" onClick={save} disabled={progress != null}>
             <IconShare size={18} /> {progress != null ? `${Math.round(progress * 100)}%` : "Save video"}

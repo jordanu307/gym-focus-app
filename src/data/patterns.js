@@ -21,8 +21,8 @@ export const PATTERNS = {
   squat: P({ t: 6, ua: 205, fa: 20 }, { t: 40, th: 98, sh: 212 }, { anchor: "feet", props: ["barback"] }),
   frontsquat: P({ t: 2, ua: 120, fa: 0 }, { t: 22, th: 98, sh: 214 }, { anchor: "feet", props: ["bar"] }),
   goblet: P({ t: 3, ua: 160, fa: 20 }, { t: 25, th: 100, sh: 212 }, { anchor: "feet", props: ["db"] }),
-  deadlift: P({ t: 4 }, { t: 72, th: 158, sh: 200 }, { anchor: "feet", props: ["bar"] }),
-  rdl: P({ t: 4 }, { t: 78, th: 172, sh: 188 }, { anchor: "feet", props: ["bar"] }),
+  deadlift: P({ t: 4 }, { t: 64, th: 106, sh: 198 }, { anchor: "feet", props: ["bar"] }),
+  rdl: P({ t: 4 }, { t: 68, th: 134, sh: 183 }, { anchor: "feet", props: ["bar"] }),
   goodmorning: P({ t: 4, ua: 205, fa: 20 }, { t: 80, th: 172, sh: 188 }, { anchor: "feet", props: ["barback"] }),
   swing: P({ t: 62, th: 160, sh: 196, ua: 190, fa: 190 }, { t: 2, th: 180, sh: 180, ua: 92, fa: 92 }, { anchor: "feet", props: ["kb"] }),
   lunge: P({ th2: 180, sh2: 180, ua: 182, fa: 182 }, { th: 102, sh: 182, th2: 205, sh2: 262 }, { anchor: "feet", props: ["db"] }),
@@ -91,7 +91,10 @@ export const PATTERNS = {
   jacks: { view: "front", a: { ua: 6, fa: 6, th: 2, sh: 2 }, b: { ua: 168, fa: 174, th: 20, sh: 20 }, anchor: "feet", props: [] },
 };
 
+PATTERNS.floorbridge = { ...PATTERNS.bridge, props: [] };
+PATTERNS.floorbar = { ...PATTERNS.bridge, props: ["barhip"] };
 const RULES = [
+  [/^butt lift .bridge.$/, "floorbridge"], [/^glute bridge$/, "floorbar"],
   [/\b(treadmill|run|running|jog|jogging|sprint|sprints|elliptical)\b|stair ?climber|stairmaster/, "run"],
   [/\b(bike|cycling|bicycling|spin|airdyne)\b/, "bike"], [/rowing machine|\brower\b|\berg\b|rowing, stationary/, "rower"],
   [/leg raise|knee raise|knee\/hip raise|toes to bar|leg lift/, "legraise"], [/glute.?ham/, "legcurl"],

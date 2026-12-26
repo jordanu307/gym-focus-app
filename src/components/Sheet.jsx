@@ -29,9 +29,8 @@ export default function Sheet({ title, onClose, children, tall = false, foot }) 
   const ref = useRef(null);
   useLayer(ref, onClose);
   return createPortal(
-    <div className="sheet-wrap" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className="sheet-wrap">
       <div className={"sheet" + (tall ? " tall" : "")} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} data-layer>
-        <span className="grabber" aria-hidden="true" />
         <div className="sheet-head">
           <h2>{title}</h2>
           {onClose && <button className="round-btn sm" onClick={onClose} aria-label="Close"><IconClose size={18} /></button>}
@@ -45,13 +44,13 @@ export default function Sheet({ title, onClose, children, tall = false, foot }) 
 }
 
 // Full-screen page that slides over the tabs, with a round back button.
-export function Screen({ title, serif = false, onBack, right, children, foot, label, className = "" }) {
+export function Screen({ title, serif = false, onBack, right, children, foot, label, className = "", dismiss = false }) {
   const ref = useRef(null);
   useLayer(ref, onBack);
   return createPortal(
     <section className={"screen " + className} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} ref={ref} data-layer>
       <header className="screen-head">
-        <button className="round-btn" onClick={onBack} aria-label="Back"><IconArrowLeft size={22} /></button>
+        <button className="round-btn" onClick={onBack} aria-label={dismiss ? "Close" : "Back"}>{dismiss ? <IconClose size={22} /> : <IconArrowLeft size={22} />}</button>
         {serif ? <h1 className="title">{title}</h1> : <h1 className="screen-title">{title}</h1>}
         <div className="screen-right">{right}</div>
       </header>

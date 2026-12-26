@@ -162,7 +162,7 @@ export function PersonScreen({ id, onBack, nav }) {
           <dl className="post-stats wide">
             <div><dt>This week</dt><dd>{list.filter((w) => w.startedAt >= start).length}</dd></div>
             <div><dt>Workouts</dt><dd>{list.length}</dd></div>
-            <div><dt>Volume this week</dt><dd>{fmtNum(list.filter((w) => w.startedAt >= start).reduce((n, w) => n + workoutVolume(w, unit), 0))} {unit}</dd></div>
+            <div><dt>Lifted this week</dt><dd>{fmtNum(list.filter((w) => w.startedAt >= start).reduce((n, w) => n + workoutVolume(w, unit), 0))} {unit}</dd></div>
           </dl>
           <h2 className="list-title">Workouts</h2>
           {rows === null ? <p className="muted small">Loading…</p> : list.length ? (

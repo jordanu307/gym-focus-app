@@ -23,6 +23,7 @@ def wk(uid, wid, title, daysago, w, reps):
     return {"user_id":uid,"id":wid,"title":title,"started_at":time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime((t-3600000)/1000)),"ended_at":None,"grade":88,"volume":w*reps*3,"visibility":"friends","data":data,"video_key":None,"video_expires_at":None}
 W = [wk(MAYA,"m1","Leg day",0,185,5), wk(MAYA,"m2","Squat PR",2,195,3)]
 calls = []
+responses = []
 
 async def handle(route):
     req = route.request; u = urlparse(req.url); path = u.path; q = {k:v[0] for k,v in parse_qs(u.query).items()}
@@ -58,6 +59,18 @@ async def handle(route):
             other = [i for i in ids if i != ME][0]
             links[:] = [l for l in links if not (ME in (l["requester"],l["addressee"]) and other in (l["requester"],l["addressee"]))]
             return await route.fulfill(status=204, body="")
+    if path == "/rest/v1/workout_responses":
+        if req.method == "POST":
+            body = req.post_data_json
+            assert body["owner_id"] == MAYA and body["workout_id"] == "m1"
+            row = {**body, "author_id":ME, "id":str(len(responses)+1)}
+            responses.append(row)
+            return await J(row, 201)
+        if req.method == "DELETE":
+            row = next(x for x in responses if x["id"] == q["id"][3:])
+            responses.remove(row)
+            return await J(row)
+        return await J([x for x in responses if x["workout_id"] == q["workout_id"][3:]])
     if path == "/rest/v1/workouts":
         if req.method == "GET":
             uid = q.get("user_id","")
@@ -84,13 +97,29 @@ async def main():
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps({"profile":{"name":"Jordan","username":"jordan.u","unit":"lb","weekGoal":3},"workouts":[],"routines":[],"customExercises":[],"active":None}))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'me@example.com', password:'x'})")
+        await pg.get_by_role("button", name="Skip setup").click()
         await pg.wait_for_timeout(3500)
         feed = await pg.locator(".feed").inner_text()
         print("1. Maya's workouts in the feed:", "Maya" in feed and "Leg day" in feed and "Squat PR" in feed)
         lb = await pg.locator(".lb-card").inner_text()
         print("2. Maya on the leaderboard:", "Maya" in lb)
         await pg.screenshot(path=SHOTS / "f1-feed.png")
-        await pg.click(".tab >> nth=2"); await pg.wait_for_timeout(600)
+        post = pg.locator("article.post").first
+        await post.get_by_role("button", name="Props", exact=True).click()
+        await post.get_by_role("button", name="1 Prop", exact=True).wait_for()
+        await post.get_by_role("button", name="Comments", exact=True).click()
+        await pg.get_by_label("Write a comment").fill("Great work!")
+        await pg.get_by_role("button", name="Post", exact=True).click()
+        await pg.get_by_text("Great work!", exact=True).wait_for()
+        assert len(responses) == 2
+        await pg.get_by_role("button", name="Delete", exact=True).click()
+        await pg.get_by_text("No comments yet.").wait_for()
+        await pg.get_by_role("button", name="Close", exact=True).click()
+        await post.get_by_role("button", name="1 Prop", exact=True).click()
+        await post.get_by_role("button", name="Props", exact=True).wait_for()
+        assert responses == []
+        print("Props and comments passed")
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.wait_for_timeout(600)
         print("3. request banner on Profile:", await pg.locator(".request-banner").count() == 1, "| button:", await pg.locator(".two-btns .btn.accent").inner_text())
         await pg.click(".request-banner"); await pg.wait_for_timeout(1200)
         txt = await pg.locator(".screen").inner_text()

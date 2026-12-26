@@ -1,3 +1,4 @@
+import { CheckProvider } from "./components/CheckIn.jsx";
 import { useEffect, useState } from "react";
 import Home from "./screens/Home.jsx";
 import WorkoutTab from "./screens/WorkoutTab.jsx";
@@ -8,6 +9,7 @@ import Activity from "./screens/Activity.jsx";
 import Calendar from "./screens/Calendar.jsx";
 import ExerciseDetail from "./screens/ExerciseDetail.jsx";
 import Leaderboard from "./screens/Leaderboard.jsx";
+import GoalsScreen, { GoalForm, GoalScreen } from "./screens/Goals.jsx";
 import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
@@ -15,16 +17,19 @@ import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
 import { useStore } from "./lib/store.js";
 import { fmtClock } from "./lib/stats.js";
-import { IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
+import RecoveryTab from "./screens/Recovery.jsx";
+import { IconBody, IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
 
 const TABS = [
   { id: "home", label: "Home", Icon: IconHome, On: IconHomeFill },
   { id: "workout", label: "Workout", Icon: IconDumbbell, On: IconDumbbellFill },
+  { id: "recovery", label: "Recovery", Icon: IconBody, On: IconBody },
   { id: "profile", label: "Profile", Icon: IconYou, On: IconYouFill },
 ];
 
 export default function App() {
   const active = useStore((s) => s.active);
+  const [replacement, replace] = useState(null);
   const [tab, setTab] = useState("home");
   const [open, setOpen] = useState(active ? "active" : null); // "active" shows the live workout full screen
   const [stack, setStack] = useState([]);                      // screens on top of the tabs: { type, id }
@@ -40,6 +45,9 @@ export default function App() {
     exercises: () => push("exercises"),
     leaderboard: () => push("leaderboard"),
     settings: () => push("settings"),
+    goals: () => push("goals"),
+    goal: (id) => push("goal", id),
+    newGoal: (exId) => push("newgoal", typeof exId === "string" ? exId : undefined),
     friends: () => push("friends"),
     person: (id) => push("person", id),
     friendWorkout: (owner, id) => push("fworkout", `${owner}/${id}`),
@@ -56,19 +64,25 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
   return (
+    <CheckProvider>
     <div className="app">
-      {tab === "home" && <Home nav={nav} onStart={() => setTab("workout")} />}
-      {tab === "workout" && <WorkoutTab onOpenActive={() => setOpen("active")} />}
-      {tab === "profile" && <Profile nav={nav} />}
+        {tab === "home" && <Home nav={nav} onOpenActive={() => setOpen("active")} onStart={() => setTab("workout")} />}
+        {tab === "workout" && <WorkoutTab onReplace={r => { replace(r); setOpen("active"); }} onOpenActive={() => setOpen("active")} />}
+        {tab === "recovery" && <RecoveryTab />}
+        {tab === "profile" && <Profile nav={nav} />}
 
       {stack.map((s, i) => {
         const key = i + s.type + (s.id || "");
-        if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} onBack={pop} nav={nav} />;
+        if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} fresh={s.fresh} onBack={pop} nav={nav} />;
         if (s.type === "exercise") return <ExerciseDetail key={key} id={s.id} onBack={pop} nav={nav} />;
         if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
         if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
         if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
         if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} nav={nav} />;
+        if (s.type === "goals") return <GoalsScreen key={key} onBack={pop} nav={nav} />;
+        if (s.type === "goal") return <GoalScreen key={key} id={s.id} onBack={pop} nav={nav} />;
+        // A saved goal takes the form's place, so Back returns to where you came from.
+        if (s.type === "newgoal") return <GoalForm key={key} exId={s.id} onBack={pop} onSaved={(g) => setStack((all) => [...all.slice(0, -1), { type: "goal", id: g.id }])} />;
         if (s.type === "settings") return <Settings key={key} onBack={pop} />;
         if (s.type === "friends") return <FriendsScreen key={key} onBack={pop} nav={nav} />;
         if (s.type === "person") return <PersonScreen key={key} id={s.id} onBack={pop} nav={nav} />;
@@ -78,10 +92,10 @@ export default function App() {
 
       {/* The live workout stays mounted while minimized, so filming keeps going. */}
       {active && (
-        <ActiveWorkout
+        <ActiveWorkout key={active.id} replacement={replacement} clearReplacement={() => replace(null)}
           hidden={open !== "active"}
           onMinimize={() => setOpen(null)}
-          onFinished={(id) => { setOpen(null); setTab("home"); setStack([{ type: "workout", id }]); }}
+          onFinished={(id) => { setOpen(null); setTab("home"); setStack([{ type: "workout", id, fresh: true }]); }}
         />
       )}
 
@@ -104,5 +118,6 @@ export default function App() {
         </nav>
       )}
     </div>
+    </CheckProvider>
   );
 }

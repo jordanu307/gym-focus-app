@@ -2,7 +2,7 @@
 // and stops when it scrolls away. Tap to pause. Only the post that's mostly on screen plays.
 import { useEffect, useRef, useState } from "react";
 import { loadCover, loadFrames, loadVideo } from "../lib/frames.js";
-import { VIDEO_FPS } from "../lib/timelapse.js";
+import { playbackFps, paceVideo } from "../lib/timelapse.js";
 import { fmtDuration, workoutMs } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { IconPause, IconPlay } from "./icons.jsx";
@@ -62,7 +62,7 @@ export default function AutoPlayer({ w }) {
     let raf, last = 0, busy = false, i = pos, next = null;
     const tick = (t) => {
       raf = requestAnimationFrame(tick);
-      if (busy || t - last < 1000 / VIDEO_FPS) return;
+      if (busy || t - last < 1000 / playbackFps(blobs.length)) return;
       last = t;
       busy = true;
       const n = (i + 1) % blobs.length;
@@ -89,7 +89,7 @@ export default function AutoPlayer({ w }) {
       aria-label={playing ? `Pause the timelapse of ${w.title}` : `Play the timelapse of ${w.title}`}>
       {cover ? <img src={cover} alt="" /> : <span className="cover-blank" />}
       {isVideo
-        ? vidUrl && <video ref={vidRef} src={vidUrl} muted playsInline loop style={{ opacity: started ? 1 : 0 }}
+        ? vidUrl && <video onLoadedMetadata={e => paceVideo(e.currentTarget)} ref={vidRef} src={vidUrl} muted playsInline loop style={{ opacity: started ? 1 : 0 }}
             onPlaying={() => setStarted(true)}
             onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setPos(v.currentTime / v.duration); }} />
         : <canvas ref={canvasRef} style={{ opacity: started ? 1 : 0 }} />}

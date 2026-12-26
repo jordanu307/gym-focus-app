@@ -1,0 +1,143 @@
+/* Training and review use the same text scale and numeric spacing. */
+:is(.recap,.feedback,.coach,.recovery,.act-group,.grade-card,.targets) {
+  font-stretch:100%; font-variant-numeric:tabular-nums; line-height:1.4; letter-spacing:normal;
+}
+:is(.recap,.feedback,.coach,.recovery) :is(.display-md,.display-lg) { font-size:clamp(24px,6vw,30px); letter-spacing:-.03em; line-height:1.15; margin:14px 0; }
+.recap .section-title,.recap .card-title { font-size:19px; font-weight:710; letter-spacing:-.02em; }
+.recap .card,.detail-ex-card { padding:18px; margin:14px 0; border-radius:16px; box-shadow:none; }
+.recap .detail-ex-head { gap:10px; }
+.recap .detail-ex-head h3 { color:var(--text); font-size:16px; font-weight:680; line-height:1.32; }
+.recap .detail-ex-head svg,.record-entry svg { flex:none; }
+.recap .set-lines li { gap:12px; min-height:44px; border-top:1px solid #f0f1f6; font-size:15px; }
+.recap .set-lines .set-tag { border-radius:8px; width:28px; height:28px; }
+.recap .set-head { margin:18px 0 8px; letter-spacing:.06em; }
+.next-page,.later-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#eeefff; color:#3838ab; padding:13px 14px; width:100%; border-radius:10px; font-size:15px; font-weight:650; margin-top:8px; text-align:left; }
+.later-row { margin:10px 0; flex-wrap:wrap; }
+.record-entry b,.prs .record-entry div,.act-value { display:flex; align-items:center; gap:8px; }
+.prs li.record-entry,.act-text b { display:block; width:100%; font-size:16px; }
+.act-text small { color:var(--mute); }
+.prs .record-entry div,.act-value { justify-content:space-between; font-size:14px; font-weight:450; color:var(--mute); padding-top:7px; flex-wrap:wrap; }
+.record-entry strong,.act-value strong { color:var(--text); font-weight:650; }
+.act-group .act-row { align-items:flex-start; padding:18px 0; }
+.act-group .act-text { min-width:0; text-align:left; line-height:1.4; }
+.targets {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
+  align-items:center; border-radius:18px; background:#f5f6fb; padding:10px 12px 14px;
+  margin:14px 0; font-size:14px; text-align:left; container-type:inline-size;
+  --primary-muscle:#4637cc; --assist-muscle:#9b9bee;
+}
+.muscle-heading { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.muscle-heading strong { font-size:17px; line-height:1.15; letter-spacing:-.03em; }
+.muscle-heading button { font-size:14px; min-height:44px; color:var(--primary-muscle); flex-shrink:0; font-weight:650; }
+.muscle-heading button:disabled { opacity:1; color:var(--mute); font-weight:500; }
+.target-body svg { width:100%; max-height:224px; display:block; }
+.target-body .map-region { fill:#c2c8d9; stroke:#f5f6fb; stroke-width:1.1; stroke-linejoin:round; }
+.target-body .map-region.trained { fill:var(--assist-muscle); cursor:zoom-in; }
+.target-body .map-region.chosen { fill:var(--primary-muscle); cursor:zoom-in; }
+.muscle-key { grid-column:span 2; padding-left:6px; }
+.muscle-group + .muscle-group { margin-top:8px; }
+.muscle-group small { display:block; color:var(--mute); font-weight:550; font-size:14px; padding-left:5px; }
+.muscle-group button { display:flex; gap:6px; align-items:center; font-size:13px; line-height:1.22;
+  font-weight:550; text-align:left; width:100%; min-height:44px; padding:6px 5px; overflow-wrap:anywhere; border-radius:8px; }
+.muscle-group button::before { content:""; width:9px; height:9px; border-radius:50%; flex:none; background:var(--primary-muscle); }
+.muscle-group button.trained::before { background:var(--assist-muscle); }
+.muscle-group button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #24276422; }
+/* Give the anatomy and the muscle names their own rows on phones. */
+@container (max-width:400px) {
+  .targets .target-body { grid-column:span 2; padding:0 4px; }
+  .target-body svg { height:clamp(166px,26dvh,222px); }
+  .muscle-key { grid-column:1/-1; margin-top:10px; padding:12px 0 0; border-top:1px solid #dfe2ef; }
+  .muscle-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 6px; }
+  .muscle-group small, .muscle-group button:only-of-type { grid-column:1/-1; }
+  .muscle-group small { font-size:13px; font-weight:630; }
+  .muscle-group button { background:#fff; padding:7px 9px; }
+  .muscle-group button[aria-pressed=true] { background:#eeecff; box-shadow:inset 0 0 0 1.5px var(--primary-muscle); }
+}
+.stretch-demo { --mc:#585cc9; position:relative; background:linear-gradient(#f4f5fd,#eaedf8); border-radius:14px; padding:10px; }
+.stretch-demo svg { height:clamp(150px,25vh,235px); }
+.recovery .rec-clock { width:112px; margin:12px auto; }
+.recovery .rec-clock b { font-size:30px; }
+.recovery .rec-hold { margin-top:0; }
+.coach .why-plan { margin:14px 0; background:#f3f4fa; }
+.coach .coach-move details { margin:0 0 0 54px; padding:0; }
+.coach .coach-move summary { color:var(--mute); font-size:13px; font-weight:550; padding:10px 0 4px; }
+.coach .coach-move p { margin:6px 0; }
+.coach .move-line strong { font-size:16px; line-height:1.28; font-weight:680; }
+.coach .move-line .thumb { display:grid; margin:0; }
+.coach .move-line .thumb-wrap { margin:0; }
+.coach .coach-move { padding:14px 0; }
+.week-summary button { width:100%; min-width:0; }
+.training-time .week-total { margin:10px 0 18px; }
+.day-time { display:grid; grid-template-columns:32px minmax(0,1fr) 66px; align-items:center; gap:12px; padding:10px 0; font-size:14px; font-variant-numeric:tabular-nums; }
+.day-time b { font-weight:600; color:var(--mute); }
+.day-time[aria-current] b { color:var(--accent); font-weight:720; }
+.day-time span:first-of-type { border-radius:8px; background:var(--panel-2); height:12px; }
+.day-time i { display:block; height:100%; background:#e17c6b; border-radius:inherit; }
+.day-time span:last-child { text-align:right; font-weight:600; }
+.training-time .card p { border-top:1px solid var(--line); margin-top:10px; padding-top:14px; }
+.time-list { padding-block:0; }
+.time-list button { display:flex; width:100%; align-items:center; text-align:left; padding:15px 0; gap:12px; font-weight:640; }
+.time-list button + button { border-top:1px solid var(--line); }
+.time-list span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.time-list small { display:block; color:var(--mute); font-weight:500; margin-top:3px; }
+.time-list b { font-size:15px; font-variant-numeric:tabular-nums; }
+.time-list svg { color:var(--mute); }
+.cam .lens { min-height:44px; border-radius:12px; padding:10px 14px; font-size:14px; font-weight:650; background:#393c55; color:white; }
+.cam.peek video { object-fit:contain; }
+.cam.peek .cam-clock { font-size:24px; }
+.cam.peek .cam-bottom { gap:4px; padding-bottom:8px; }
+.cam.peek small { background:#161628ab; padding:4px 8px; border-radius:6px; }
+.cam.on:not(.peek) .cam-date { color:#ff9194; }
+.cam .cam-controls { padding:0 8px; }
+.how .motion-toggle { display:block; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes tally { from {opacity:0;transform:translateY(9px)} to {opacity:1;transform:none} }
+  @keyframes medal { 0% {transform:scale(.5) rotate(-22deg)} 65% {transform:scale(1.22) rotate(8deg)} 100% {transform:none} }
+  @keyframes sweep { from {stroke-dashoffset:264} }
+  .fresh .post-stats div,.sheet .facts div,.fresh .grade-text { animation:tally .5s ease-out both; }
+  :is(.fresh .post-stats,.sheet .facts) div:nth-child(2) { animation-delay:.12s; }
+  :is(.fresh .post-stats,.sheet .facts) div:nth-child(3) { animation-delay:.24s; }
+  .fresh .grade-ring .arc,.sheet .grade-ring .arc { animation:sweep .95s ease-out both; }
+  .fresh .grade-ring b,.sheet .grade-ring b,.prs .pr-text,.act-badge { animation:medal .55s .2s ease-out both; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .record-hit { color:#ffbf61; animation:medal .65s ease-out both; }
+}
+.coach .coach-move details { background:transparent; }
+.coach .coach-move .text-btn { font-size:14px; color:var(--accent); }
+.targets + .cues { margin:12px 0; }
+
+.thumb.athlete-thumb { background:#f2f3fa; box-shadow:none; }
+.athlete { display:block; height:91%; width:100%; pointer-events:none; }
+.athlete-shape .map-base { fill:#b4bbd0; }
+.athlete-shape .map-region, .athlete-shape .map-detail { fill:#949eb9; stroke:white; stroke-width:2; }
+.athlete-shape .map-region.chosen { fill:#4839de; stroke:#4839de; stroke-width:5; }
+
+/* Timed intervals share the same set and completion controls as lifts. */
+.timed-start { margin-top:10px; }
+.ex-card .sets.k-time th:nth-child(3):not(:last-child),
+.ex-card .sets.k-time th:nth-child(4) { width:16%; }
+.ex-card .sets.k-time th:nth-child(5) { width:22%; }
+.ex-card .sets.k-time :is(th,td).prev { padding-inline:3px; }
+.ex-card .sets.k-time td.prev small { display:block; margin-top:4px; font-size:13px; }
+.ex-card .sets.k-time input:focus { outline:2px solid var(--accent); outline-offset:-2px; }
+@media (max-width:380px) {
+  .ex-card .sets.k-time :is(th,td):not(:first-child,:last-child) { padding-inline:2px; }
+  .ex-card .sets.k-time input { font-size:16px; }
+  .ex-card .sets.k-time th.prev { font-size:12px; }
+  .ex-card .sets.k-time td.prev, .ex-card .sets.k-time td.prev small { font-size:12px; }
+}
+.interval-pace { display:block; font:650 13px/1.3 var(--font); color:var(--accent); font-variant-numeric:tabular-nums; }
+.k-time .interval-pace { font-size:13px; }
+.timed-summary { display:flex; gap:28px; margin:14px 0; }
+.timed-summary dt { font-size:15px; color:var(--mute); }
+.timed-summary dd { font-size:24px; font-weight:740; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.record-list li { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:12px 0; }
+.record-list li + li { border-top:1px solid var(--line); }
+.record-list span { font-size:15px; color:var(--mute); min-width:0; }
+.record-list b { display:block; font-size:16px; color:var(--text); }
+.record-list strong { font-size:17px; text-align:right; }
+.trained-card .muscle-map { margin:18px 0 10px; }
+/* Camera closed: one short row. The clock is already at the top of the workout. */
+.cam:not(.peek):not(.on) .cam-top { display:none; }
+.cam:not(.peek):not(.on) .cam-msg { padding:18px 16px 12px; font-size:17px; font-weight:650; color:#fff; }

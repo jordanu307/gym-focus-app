@@ -1,0 +1,42 @@
+.muscle-map { display:flex; justify-content:center; gap:clamp(8px,6vw,36px); }
+.muscle-map svg { height:clamp(210px,38dvh,340px); min-width:0; }
+.muscle-map .map-base { fill:var(--map-body,#dfe3ee); }
+.muscle-map .map-detail,.muscle-map .map-region { fill:var(--map-rest,#c9cfde); stroke:var(--map-line,#fff); stroke-width:1.2; cursor:inherit; }
+.muscle-map .map-region:hover { filter:none; }
+.muscle-map .heat-1 { fill:var(--heat-1,#c3c0fa); }
+.muscle-map .heat-2 { fill:var(--heat-2,#9893f3); }
+.muscle-map .heat-3 { fill:var(--heat-3,#6c63e8); }
+.muscle-map .heat-4 { fill:var(--heat-4,#3f35cf); }
+.muscle-rows { display:grid; }
+.muscle-rows :is(div,button) { display:grid; grid-template-columns:1fr auto 34px; align-items:baseline; gap:6px; width:100%; min-height:52px; padding:14px 2px; text-align:left; font-size:17px; }
+.muscle-rows li + li { border-top:1px solid var(--row-line,var(--line)); }
+.muscle-rows span { font-weight:620; }
+.muscle-rows b { font-size:22px; font-weight:760; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+.muscle-rows small { font-size:15px; color:var(--row-mute,var(--mute)); }
+.muscle-rows button[aria-pressed=true] { color:var(--accent); }
+.muscle-rows button[aria-pressed=true] small { color:inherit; }
+@media (prefers-reduced-motion:no-preference) {
+  .muscle-map .map-region { transition:fill .3s; }
+  .lights .heat-1,.lights .heat-2,.lights .heat-3,.lights .heat-4 { animation:light-up .7s ease-out both; }
+  .lights .heat-3 { animation-delay:.35s; }
+  .lights .heat-2 { animation-delay:.6s; }
+  .lights .heat-1 { animation-delay:.8s; }
+  .lights .heat-4 { animation-delay:.1s; }
+}
+@keyframes light-up { from { fill:var(--map-rest,#c9cfde); } 45% { fill:#fff; } }
+.range-pick { display:flex; padding:4px; border-radius:14px; background:var(--panel-2); }
+.range-pick button { flex:1; min-height:44px; border-radius:11px; font-size:16px; font-weight:620; color:var(--mute); }
+.range-pick button[aria-pressed=true] { background:#fff; color:var(--text); box-shadow:var(--shadow); }
+.muscles-page { background:#fff; }
+.muscles-page .lights { margin:26px 0 16px; }
+.heat-key { display:flex; justify-content:center; align-items:center; gap:5px; margin-bottom:14px; font-size:15px; color:var(--mute); }
+.heat-key span:first-child { margin-right:5px; } .heat-key span:last-child { margin-left:5px; }
+.heat-key i { width:20px; height:12px; border-radius:4px; }
+.heat-key .k1 { background:#c3c0fa; } .heat-key .k2 { background:#9893f3; } .heat-key .k3 { background:#6c63e8; } .heat-key .k4 { background:#3f35cf; }
+.idle-note { margin-top:18px; font-size:16px; line-height:1.4; color:var(--mute); }
+.muscles-card { margin-top:20px; display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; text-align:left; }
+.muscles-card > span { font-size:16px; line-height:1.4; color:var(--mute); }
+.muscles-card .card-title { display:block; margin-bottom:6px; color:var(--text); }
+.muscles-card .muscle-map { gap:4px; flex:none; } .muscles-card .muscle-map svg { height:138px; }
+.stale { margin-top:14px; display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; padding:16px; border-radius:16px; background:#fff3d6; }
+.stale p { font-size:15px; line-height:1.35; color:#5c4409; } .stale b { display:block; font-size:17px; color:#2b2004; } .stale .btn { flex:none; }
