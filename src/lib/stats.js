@@ -25,7 +25,49 @@ export function workoutVolume(w, unit = w.unit) {
 
 export const doneSets = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0);
 export const workoutReps = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter(isWork).reduce((m, s) => m + (s.reps || 0), 0), 0);
-export const workoutMs = (w) => (w.endedAt || Date.now()) - w.startedAt;
+
+// Roughly how long one set takes to do: 3 seconds a rep, plus getting into position.
+export const setSeconds = (s) => (s.seconds || 0) + (s.reps || 0) * 3 + 10;
+export const isCardioSet = (s, e) => s.seconds > 0 && (e?.muscle === "cardio" || s.miles > 0 || s.seconds >= 240);
+
+// Sets are timed by when you tap them. If two taps are closer together than the set could possibly
+// take, the sets were logged together, so they form one group that shares the time before it.
+// Returns [{ at, sets: [{ exId, set }], gap: ms since the group before (or the start), typical, idle }].
+const IDLE = 20 * 60e3;
+export function setClusters(w) {
+  const all = (w.exercises || []).flatMap((ex) => ex.sets.filter((s) => s.done && s.doneAt).map((set) => ({ exId: ex.exId, set })))
+    .sort((a, b) => a.set.doneAt - b.set.doneAt);
+  const out = [];
+  for (const x of all) {
+    const last = out.at(-1);
+    const quickest = (x.set.seconds || 0) * 0.8 + (x.set.reps || 0) * 1.2;
+    if (last && (x.set.doneAt - last.at) / 1000 < Math.max(5, quickest)) { last.sets.push(x); last.at = x.set.doneAt; }
+    else out.push({ at: x.set.doneAt, sets: [x] });
+  }
+  out.forEach((c, i) => {
+    c.gap = Math.max(0, c.at - (i ? out[i - 1].at : w.startedAt));
+    c.typical = c.sets.reduce((n, x) => n + setSeconds(x.set) + 90, 0) * 1000;
+    c.idle = c.gap > IDLE + 2 * c.typical; // left open: far longer than these sets could need
+  });
+  return out;
+}
+
+// What the logged sets would normally take, with 90 seconds of rest each.
+export const typicalMs = (w) => (w.exercises || []).reduce((n, ex) => n + ex.sets.filter((s) => s.done).reduce((m, s) => m + setSeconds(s) + 90, 0), 0) * 1000;
+
+// How long you trained. If the workout was left open (over 20 minutes with nothing logged, on top
+// of twice what the next sets needed), that idle stretch is replaced by what the sets would normally take.
+export function workoutMs(w) {
+  const end = w.endedAt || Date.now(), raw = Math.max(0, end - w.startedAt);
+  if (raw <= IDLE) return raw;
+  const clusters = setClusters(w);
+  // Old workouts have no set times. Only step in when the length can't be real.
+  if (!clusters.length) return raw <= 4 * 3600e3 ? raw : Math.max(IDLE, 2 * typicalMs(w));
+  let ms = 0;
+  for (const c of clusters) ms += c.idle ? c.typical : c.gap;
+  const tail = Math.max(0, end - clusters.at(-1).at);
+  return ms + (tail > IDLE ? 0 : tail);
+}
 
 // Store one duration in seconds so old logs, rest calculations and records
 // keep working. A duration can be longer than an hour, e.g. 75 min 30 sec.
@@ -134,7 +176,21 @@ export function findPRs(w, history) {
   return out;
 }
 
-export const PR_LABELS = { heaviest: "Heaviest weight", e1rm: "Best est. 1RM", volume: "Best set volume", reps: "Most reps", time: "Longest" };
+export const PR_LABELS = { heaviest: "Heaviest ever", e1rm: "Strongest set", volume: "Biggest set", reps: "Most reps", time: "Longest" };
+
+// One set can break several records at once. Show the one that's easiest to understand per exercise,
+// with the set that did it and what it beat.
+export function topRecords(w, history) {
+  const before = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt), prs = findPRs(w, history);
+  return [...new Set(prs.map((p) => p.exId))].map((exId) => {
+    const kind = ["heaviest", "e1rm", "reps", "time", "volume"].find((k) => prs.some((p) => p.exId === exId && p.kind === k));
+    const field = { heaviest: "heaviest", e1rm: "bestE1rm", reps: "mostReps", time: "longest", volume: "bestSetVolume" }[kind];
+    const score = { heaviest: (s) => (s.weight || 0) * 1000 + (s.reps || 0), e1rm: (s) => e1rm(s.weight, s.reps), reps: (s) => s.reps || 0, time: (s) => s.seconds || 0, volume: (s) => (s.weight || 0) * (s.reps || 0) }[kind];
+    const sets = w.exercises.filter((x) => x.exId === exId).flatMap((x) => x.sets.filter(isWork));
+    const set = sets.reduce((a, b) => (score(b) > score(a) ? b : a), sets[0]);
+    return { exId, kind, label: PR_LABELS[kind], set, old: records(before, exId, w.unit)[field] };
+  });
+}
 
 // Per-session history for one exercise, oldest first.
 export function exerciseHistory(workouts, exId, unit) {

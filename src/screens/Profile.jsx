@@ -4,17 +4,20 @@ import { saveProfile } from "../lib/account.js";
 import { useSocial } from "../lib/social.js";
 import { SignInCard } from "../components/Account.jsx";
 import { findExercise, MUSCLES } from "../data/exercises.js";
-import { weeks, weekStreak, weekStart, weekSummary, muscleSplit, longestWorkout, totalTime, thisWeekCount, isWork, workoutMs, fmtDuration, fmtNum, fmtClock } from "../lib/stats.js";
+import Muscles, { listOf } from "./Muscles.jsx";
+import MuscleMap from "../components/MuscleMap.jsx";
+import { trainedMuscles } from "../lib/muscles.js";
+import { weeks, weekStreak, weekStart, weekSummary, longestWorkout, totalTime, isWork, workoutMs, fmtDuration, fmtNum } from "../lib/stats.js";
 import { DayStack, WeekBars } from "../components/Charts.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
 import { haptic } from "../lib/haptics.js";
-import { IconBack, IconBody, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconImage, IconMedal, IconNext, IconSettings, IconShare, IconTrend, IconTarget } from "../components/icons.jsx";
+import { IconBack, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconImage, IconMedal, IconNext, IconSettings, IconTrend, IconTarget } from "../components/icons.jsx";
 
 const compact = new Intl.NumberFormat("en", { notation:"compact", maximumFractionDigits:1 });
 const METRICS = [
-  { id: "ms", label: "Duration", head: fmtDuration, axis: fmtDuration },
-  { id: "volume", label: "Volume", head: (v, u) => `${fmtNum(v)} ${u}`, axis: compact.format },
+  { id: "ms", label: "Time", head: fmtDuration, axis: fmtDuration },
+  { id: "volume", label: "Lifted", head: (v, u) => `${fmtNum(v)} ${u}`, axis: compact.format },
   { id: "reps", label: "Reps", head: v => `${fmtNum(v)} reps`, axis: compact.format },
 ];
 
@@ -39,6 +42,7 @@ export default function Profile({ nav }) {
 
   const used = MUSCLES.filter((m) => workouts.some((w) => w.exercises.some((e) => find(e.exId).muscle === m.id)));
   const streak = weekStreak(workouts);
+  const month = useMemo(() => trainedMuscles(workouts.filter((w) => w.startedAt >= Date.now() - 30 * 864e5), find), [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || "You";
 
   return (
@@ -54,9 +58,7 @@ export default function Profile({ nav }) {
           <div className="me-right">
             <div className="me-name">
               <b>{name}{profile.username && <span className="muted small" style={{ display: "block", fontWeight: 600, fontStretch: "100%" }}>@{profile.username}</span>}</b>
-              <button className="streak-pill" onClick={nav.calendar} aria-label={`${streak}-week streak, ${thisWeekCount(workouts)} of ${profile.weekGoal} workouts this week. Open calendar`}>
-                <IconFlame size={16} className="pr-text" /><b>{streak}</b><span className="sep" /><span>{thisWeekCount(workouts)}/{profile.weekGoal}</span><IconNext size={14} />
-              </button>
+              {streak > 1 && <span className="streak-pill"><IconFlame size={17} />{streak}-week streak</span>}
             </div>
             <dl className="me-stats">
               <div><dd>{workouts.length}</dd><dt>Workouts</dt></div>
@@ -93,13 +95,16 @@ export default function Profile({ nav }) {
             <WeekCard workouts={shown} find={find} />
             <TrendCard workouts={shown} unit={profile.unit} />
           </div>
-          <h2 className="section-title">Dashboard</h2>
+          <button className="card muscles-card" onClick={() => setSheet("muscles")}>
+            <span><b className="card-title">Muscles</b>{month.groups.length ? <>{month.groups[0].name} got the most sets this month{month.idle.length ? `. No ${listOf(month.idle)} yet` : ""}.</> : "See which muscles you've trained."}</span>
+            <MuscleMap regions={month.regions} label="Muscles trained in the last 30 days" />
+          </button>
+          <h2 className="section-title">More</h2>
           <div className="tiles">
             <button className="tile" onClick={nav.exercises}><IconDumbbell size={22} /> Exercises</button>
             <button className="tile" onClick={nav.goals}><IconTarget size={22} /> Goals</button>
             <button className="tile" onClick={nav.calendar}><IconCalendar size={22} /> Calendar</button>
             <button className="tile" onClick={nav.leaderboard}><IconMedal size={22} /> Leaderboard</button>
-            <button className="tile" onClick={() => setSheet("muscles")}><IconBody size={22} /> Muscles</button>
           </div>
         </>
       ) : (
@@ -107,7 +112,7 @@ export default function Profile({ nav }) {
       )}
 
       {sheet === "edit" && <EditProfile onClose={() => setSheet(null)} />}
-      {sheet === "muscles" && <Muscles workouts={workouts} find={find} onClose={() => setSheet(null)} />}
+      {sheet === "muscles" && <Muscles onBack={() => setSheet(null)} />}
     </section>
   );
 }
@@ -134,7 +139,7 @@ function WeekCard({ workouts, find }) {
       {s.sessions ? <>
         <DayStack days={s.days} todayIndex={offset === 0 ? new Date().getDay() : -1} />
         <dl className="week-averages">
-          <div><dt>Daily avg</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
+          <div><dt>Per day</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
           <div><dt>Per workout</dt><dd>{s.sessions ? fmtDuration(s.sessionAvg) : "—"}</dd></div>
         </dl>
       </> : <p className="muted small chart-empty">No workouts this week.</p>}
@@ -181,26 +186,6 @@ function Grid({ workouts, onOpen }) {
         <p className="muted pad">Timelapses you film during workouts collect here. Start a workout and tap record.</p>
       )}
     </>
-  );
-}
-
-function Muscles({ workouts, find, onClose }) {
-  const split = muscleSplit(workouts, find);
-  const max = Math.max(1, ...Object.values(split));
-  return (
-    <Sheet title="Sets per muscle group" onClose={onClose}>
-      <p className="muted small">Working sets in the last 30 days.</p>
-      {!Object.keys(split).length && <p className="muted">No sets in the last 30 days yet.</p>}
-      <ul className="split">
-        {MUSCLES.filter((x) => split[x.id]).sort((a,b) => split[b.id] - split[a.id]).map((x) => (
-          <li key={x.id}>
-            <span>{x.name}</span>
-            <span className="split-bar"><i className={"bg-" + x.id} style={{ width: `${(100 * split[x.id]) / max}%` }} /></span>
-            <b>{split[x.id]}</b>
-          </li>
-        ))}
-      </ul>
-    </Sheet>
   );
 }
 

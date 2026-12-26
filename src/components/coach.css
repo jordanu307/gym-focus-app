@@ -1,7 +1,7 @@
 .coach-card, .coach-check, .coach-move { display:flex; width:100%; align-items:center; text-align:left; gap:14px; }
 .coach-card, .coach-check { background:var(--panel-2); padding:16px 18px; border-radius:20px; margin:14px 0; justify-content:space-between; }
 .coach-card svg, .coach-check svg { flex:none; color:var(--accent); }
-.coach-card small { color:var(--accent); font-size:12px; font-weight:750; text-transform:uppercase; letter-spacing:.08em; }
+.coach-card small { color:var(--accent); font-size:15px; font-weight:650; }
 .coach-card b { display:block; font-size:21px; letter-spacing:-.03em; margin:5px 0; }
 .coach-card span span, .coach-check small, .coach-move small { display:block; color:var(--mute); font-size:14px; line-height:1.4; font-weight:500; }
 .coach .display-md { font-size:32px; letter-spacing:-.04em; margin:10px 0 20px; }

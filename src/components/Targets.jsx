@@ -3,7 +3,6 @@ import { regions, frontRegions, backRegions } from "../data/muscleRegions.js";
 import { muscleFocus } from "../data/muscleFocus.js";
 import { Figure } from "./BodyMap.jsx";
 import { stretches } from "../data/stretches.js";
-import { muscleName } from "../data/exercises.js";
 
 const areas = new Map(Object.entries(stretches).flatMap(([key, area]) =>
   area.targets.map(target => [target, key])
@@ -66,35 +65,4 @@ export function Targets({ e }) {
       {buttons(secondary,"Also works")}
     </div>
   </div>;
-}
-
-export function MuscleChart({ values }) {
-  const keys = ["chest","shoulders","arms","core","legs","back"];
-  const max = Math.max(...keys.map(k => values[k] || 0));
-  if (!max) return null;
-  const point = (i,r) => [180 + Math.sin(i*Math.PI/3)*r, 126 - Math.cos(i*Math.PI/3)*r];
-  const polygon = fn => keys.map((k,i) => point(i,fn(k))).join(" ");
-  const top = keys.filter(k => values[k] === max).map(muscleName).join(", ");
-  return <section className="card radar">
-    <h2 className="card-title">Muscle balance</h2>
-    <p>Most trained <b>{top}</b></p>
-    <svg viewBox="0 0 360 252" role="img" aria-label={keys.map(k => muscleName(k) + " " + (values[k] || 0)).join(", ")}>
-      <polygon points={polygon(() => 84)} fill="#f7f8fd" />
-      {[21,42,63,84].map(r => <polygon key={r} points={polygon(() => r)} fill="none" stroke="#d8dcec" />)}
-      {keys.map((k,i) => <path key={k} d={`M180 126L${point(i,84)}`} stroke="#dfe1ef" />)}
-      <polygon points={polygon(k => 84*(values[k] || 0)/max)} fill="#6865f142" stroke="#544ddd" strokeWidth="2.5" strokeLinejoin="round"/>
-      {keys.map((k,i) => {
-        const middle = i === 0 || i === 3;
-        const [x,y] = point(i, middle ? 108 : 98);
-        const [cx,cy] = point(i,84*(values[k] || 0)/max);
-        return <g key={k} className={values[k] ? "trained" : ""}>
-          {values[k] > 0 && <circle cx={cx} cy={cy} r="5" fill="#544ddd" stroke="white" strokeWidth="2"/>}
-          <text x={x} y={y+4} textAnchor={middle ? "middle" : i < 3 ? "start" : "end"}>{muscleName(k)}</text></g>;
-      })}
-    </svg>
-    <details>
-      <summary>How to read this chart</summary>
-      <p>Farther from the center means more work relative to your most trained group. Assisting muscles count half. Warm-ups and cardio are excluded.</p>
-    </details>
-  </section>;
 }

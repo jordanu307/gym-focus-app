@@ -69,7 +69,7 @@ with sync_playwright() as p:
         check(".week-card", f"days-{width}")
         labels = page.locator(".daystack .axis:not(.day)").all_text_contents()
         assert len({label[-1] for label in labels}) == 1
-        for metric in ("Duration","Volume","Reps"):
+        for metric in ("Time","Lifted","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend-card", f"{metric}-{width}")
         if width == 1024:
@@ -106,9 +106,18 @@ with sync_playwright() as p:
     page.locator(".post-main").first.click(timeout=30000)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".recap .radar", f"muscles-{width}")
-    page.get_by_text("How to read this chart", exact=True).click()
-    expect(page.locator(".radar details p")).to_be_visible()
+        check(".recap .trained-card", f"muscles-{width}")
+    tap("Back")
+    tap("Profile")
+    page.locator(".muscles-card").click()
+    expect(page.locator(".muscles-page .muscle-rows li")).to_have_count(5)
+    page.locator(".muscles-page .muscle-rows button").first.click()
+    expect(page.locator(".muscles-page .muscle-rows button").first).to_have_attribute("aria-pressed", "true")
+    tap("Last 7 days")
+    expect(page.locator(".muscles-page .muscle-rows [aria-pressed=true]")).to_have_count(0)
+    for width in widths:
+        page.set_viewport_size({"width":width,"height":844})
+        check(".muscles-page .screen-body", f"muscles-page-{width}")
     assert not errors, errors
     browser.close()
     print("Goal status, graph labels, metric tabs, week navigation and muscle balance passed")

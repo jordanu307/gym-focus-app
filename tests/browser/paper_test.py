@@ -38,20 +38,16 @@ with sync_playwright() as p:
     tap("Close")
     post.locator(".post-main").click()
     tap("Play recap")
-    for name, target in [("complete", "Your numbers"), ("numbers","Your grade"), ("grade-slide","For next time"), ("improve","View workout")]:
+    for name, title in [("complete", "Workout done"), ("record", "New record"), ("muscles", "What you trained"), ("grade-slide", "Your grade"), ("improve", "Next time")]:
+        expect(page.locator(".story-stage h2")).to_have_text(title)
         page.wait_for_timeout(950)
         shot(name)
         if name == "improve":
-            tip = page.locator(".story-tip").first
-            tip.locator("summary").click()
-            expect(tip.locator("p")).to_be_visible()
-        tap(target)
-    page.locator(".read-grade").scroll_into_view_if_needed()
+            expect(page.locator(".story .tip-list p").first).to_be_visible()
+            expect(page.locator(".story details")).to_have_count(0)
+        tap("See full workout" if name == "improve" else "Next")
+    page.locator(".next-card").scroll_into_view_if_needed()
     shot("grade")
-    tap("Read more Grade & next targets →")
-    expect(page.locator(".feedback")).to_be_visible()
-    shot("review")
-    page.locator(".feedback").get_by_role("button", name="Back").click()
     tap("Back")
     tap("Profile")
     tap("Settings")

@@ -4,8 +4,7 @@ import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import TimedTotals from "../components/TimedTotals.jsx";
-import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtNum, fmtWeight } from "../lib/stats.js";
+import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, workoutMs, workoutPace } from "../lib/stats.js";
 import { recommendedRest, restReason } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -181,7 +180,10 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     return { ...a, exercises: list };
   });
 
-  const volume = workoutVolume(w);
+  const volume = workoutVolume(w), timed = timedTotals(w);
+  // Left open for hours: say so instead of showing a clock that has run for days.
+  const lastTap = Math.max(w.startedAt, ...w.exercises.flatMap((ex) => ex.sets.map((s) => s.doneAt || 0)));
+  const stale = Date.now() - lastTap > 3 * 3600e3;
   const hasTimed = w.exercises.some(ex => find(ex.exId).kind === "time");
   const justTimed = hasTimed && w.exercises.every(ex => find(ex.exId).kind === "time");
   const sets = doneSets(w);
@@ -225,9 +227,10 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       </header>
 
       <div className="active-stats">
-        <div><span>{hasTimed ? "Elapsed" : "Duration"}</span><b className="accent-text"><Clock since={w.startedAt} /></b></div>
-        {justTimed ? <div><span>Logged</span><b>{fmtClock(timedTotals(w).seconds * 1000)}</b></div>
-          : <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>}
+        <div><span>Time</span><b className="accent-text">{stale ? fmtDuration(workoutMs({ ...w, endedAt: lastTap })) : <Clock since={w.startedAt} />}</b></div>
+        {justTimed ? <div><span>Logged</span><b>{fmtClock(timed.seconds * 1000)}</b></div>
+          : <div><span>Lifted</span><b>{fmtNum(volume)} {w.unit}</b></div>}
+        {timed.miles > 0 && <div><span>Miles</span><b>{fmtMiles(timed.miles)}</b></div>}
         <div><span>Sets</span><b>{sets}</b></div>
         <div className="muscle-dots" aria-label={muscles.length ? `Muscles worked: ${muscles.join(", ")}` : "No sets yet"}>
           {muscles.map((m) => <i key={m} className={"bg-" + m} />)}
@@ -236,7 +239,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
       <div className="active-body">
         <CameraPanel tl={tl} startedAt={w.startedAt} />
-        {hasTimed && <TimedTotals workout={w} live />}
+        {stale && <div className="stale" role="status"><p><b>Still working out?</b>This one was left open. Time you weren't training won't count.</p>
+          <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish it</button></div>}
 
         {w.exercises.filter(ex => later.includes(ex.key) && ex.sets.some(s => !s.done)).map(ex =>
           <button className="later-row" key={ex.key} onClick={() => {
@@ -375,7 +379,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         <button className="btn panel wide" disabled={switching} onClick={clearReplacement}>Keep {w.title}</button>
         <button className="btn danger wide" disabled={switching} onClick={() => { setSwitching(true); discard(null, true); }}>Discard &amp; start {replacement.name}</button>
       </Sheet>}
-      {finishing && <FinishSheet w={w} workouts={workouts} find={find} tlFrames={tl.frames} onSave={finish} onClose={() => setFinishing(false)} onDiscard={discard} />}
+      {finishing && <FinishSheet w={w} tlFrames={tl.frames} onSave={finish} onClose={() => setFinishing(false)} onDiscard={discard} />}
     </section>
   );
 }
@@ -414,7 +418,7 @@ function CameraPanel({ tl, startedAt }) {
         <span className="cam-date">{tl.on ? "● Recording" : tl.preview ? (tl.facing === "user" ? "Front camera" : "Back camera") + " · Preview" : date}</span>
         <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
       </div>
-      {!tl.on && (!tl.preview || tl.error) && <p className="cam-msg">{tl.error || (tl.opening ? "Opening camera…" : "Check your framing before recording.")}</p>}
+      {!tl.on && (!tl.preview || tl.error) && <p className="cam-msg">{tl.error || (tl.opening ? "Opening camera…" : "Film a timelapse of your workout")}</p>}
       {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
       <div className="cam-bottom">
         {tl.preview && tl.facing === "environment" && (tl.lens ?
@@ -508,7 +512,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     <article className="ex-card">
       <header>
         <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={46} /></button>
-        <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || ""}{e.target ? ", " : ""}tap for how-to</span></button>
+        <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || "How to"}</span></button>
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>
       <div className="ex-chips">
@@ -521,7 +525,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
       <table className={"sets k-" + e.kind}>
         <thead>
           <tr>
-            <th>Set</th><th className="prev">{e.kind === "time" ? "Last" : "Previous"}</th>
+            <th>Set</th><th className="prev">Last time</th>
             {e.kind === "weight" && <th>{unit}</th>}
             {e.kind !== "time" && <th>Reps</th>}
             {e.kind === "time" && <><th aria-label="Minutes">Min</th><th aria-label="Seconds">Sec</th><th>Miles</th></>}
@@ -586,7 +590,7 @@ function DimOverlay({ rest, current, onWake }) {
   );
 }
 
-function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }) {
+function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
   const [saving, setSaving] = useState(false);
   const { user } = useAccount();
   const [share, setShare] = useState(true);
@@ -596,7 +600,6 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
     plannedSets: w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.type !== "warmup").length, 0),
     exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length),
   }), [w]);
-  const prs = findPRs(preview, workouts);
   if (!sets) {
     return (
       <Sheet title="No sets yet" onClose={onClose}
@@ -610,27 +613,20 @@ function FinishSheet({ w, workouts, find, tlFrames, onSave, onClose, onDiscard }
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
         <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private"); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
       <dl className="facts">
-        <div><dt>Elapsed</dt><dd>{fmtClock(preview.endedAt - w.startedAt)}</dd></div>
-        {timedOnly(preview) ? <div><dt>Exercises</dt><dd>{preview.exercises.length}</dd></div>
-          : <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>}
+        <div><dt>Time</dt><dd>{timedOnly(preview) ? fmtClock(timedTotals(preview).seconds * 1000) : fmtDuration(workoutMs(preview))}</dd></div>
         <div><dt>Sets</dt><dd>{sets}</dd></div>
-        <div><dt>Timelapse</dt><dd>{tlFrames ? "Ready" : "None"}</dd></div>
+        {timedTotals(preview).miles > 0 && <div><dt>Miles</dt><dd>{fmtMiles(timedTotals(preview).miles)}</dd></div>}
+        {workoutPace(preview) && <div><dt>Pace</dt><dd>{workoutPace(preview)}/mi</dd></div>}
+        {workoutVolume(preview) > 0 && <div><dt>Lifted</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>}
+        {tlFrames > 0 && <div><dt>Timelapse</dt><dd>Ready</dd></div>}
       </dl>
-      <TimedTotals workout={preview} />
       {user && (
         <button className="set-row share-row" role="switch" aria-checked={share} onClick={() => { haptic(); setShare((x) => !x); }}>
           <span>Share with friends<small>{share ? "Your friends can see this workout." : "Only you can see this workout."}</small></span>
           <span className={"switch" + (share ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       )}
-      {prs.length > 0 && (
-        <ul className="prs">
-          {prs.slice(0, 6).map((p, i) => (
-            <li key={i}><IconTrophyFill size={18} className="pr-text" /><span><b>{fullName(find(p.exId))}</b><span className="muted">{PR_LABELS[p.kind]}: {prValue(p, w.unit)}</span></span></li>
-          ))}
-        </ul>
-      )}
-      <p className="muted small">Sets you didn't tick off won't be saved.</p>
+      <p className="muted small">Only the sets you ticked are saved.</p>
     </Sheet>
   );
 }

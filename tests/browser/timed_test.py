@@ -18,8 +18,11 @@ with sync_playwright() as p:
     def field(name, number=1):
         return page.get_by_label(f"Set {number} {name}", exact=True).first
 
-    def totals(root, values):
-        expect(page.locator(root + " .timed-summary dd")).to_have_text(values)
+    # Each place shows only the numbers that exist, each with its label.
+    def totals(root, **values):
+        spot = {"active": ".active-stats", "sheet": ".sheet .facts", "recap": ".recap .post-stats"}[root]
+        for label, value in values.items():
+            expect(page.locator(spot + " > div").filter(has_text=label)).to_contain_text(value)
 
     def start(name):
         tap("Workout")
@@ -34,7 +37,7 @@ with sync_playwright() as p:
     field("minutes").fill("10")
     field("seconds").fill("45")
     tap("Complete set 1")
-    totals(".active", ["10", "45", "1.25"])
+    totals("active", Logged="10:45", Miles="1.25")
     tap("Add set")
     expect(field("miles", 2)).to_have_value("")
     field("minutes", 2).fill("4")
@@ -43,29 +46,26 @@ with sync_playwright() as p:
     expect(field("minutes", 2)).to_have_value("5")
     expect(field("seconds", 2)).to_have_value("30")
     tap("Complete set 2")
-    totals(".active", ["16", "15", "2"])
+    totals("active", Logged="16:15", Miles="2")
     expect(page.locator(".active .interval-pace")).to_have_text(["8:36/mi", "7:20/mi"])
-    expect(page.locator(".active .timed-summary strong")).to_have_text("8:08/mi")
     tap("Undo set 2")
-    totals(".active", ["10", "45", "1.25"])
+    totals("active", Logged="10:45", Miles="1.25")
     tap("Complete set 2")
     page.reload()
     page.locator(".active").wait_for(timeout=30000)
-    totals(".active", ["16", "15", "2"])
+    totals("active", Logged="16:15", Miles="2")
     expect(field("miles")).to_have_value("1.25")
     for width in (320, 390):
         page.set_viewport_size({"width": width, "height": 800})
         assert page.locator(".active-body").evaluate("el => el.scrollWidth <= el.clientWidth")
         page.screenshot(path=SHOTS / f"timed-{width}.png")
     tap("Finish")
-    totals(".sheet", ["16", "15", "2"])
+    totals("sheet", Time="16:15", Miles="2", Pace="8:08/mi")
     tap("Save workout")
-    tap("Your numbers")
-    totals(".story", ["16", "15", "2"])
+    expect(page.locator(".story-figures dd")).to_have_text(["16:15", "2", "8:08"])
     tap("Skip")
-    totals(".recap", ["16", "15", "2"])
+    totals("recap", Time="16:15", Miles="2", Pace="8:08/mi")
     expect(page.locator(".recap .set-lines")).to_contain_text("10:45 · 1.25 mi")
-    expect(page.locator(".recap .timed-summary strong")).to_have_text("8:08/mi")
     page.locator(".detail-ex-head").first.click()
     tap("History")
     expect(page.locator(".hist-sets").first).to_contain_text("5:30 · 0.75 mi")
@@ -77,15 +77,15 @@ with sync_playwright() as p:
     expect(field("seconds")).to_have_attribute("placeholder", "45")
     expect(field("miles")).to_have_value("")
     tap("Complete set 1")
-    totals(".active", ["10", "45", "—"])
+    totals("active", Logged="10:45")
+    expect(page.locator(".active-stats")).not_to_contain_text("Miles")
     tap("Add exercise")
     page.get_by_label("Search exercises").fill("Plank")
     page.locator(".picker .ex-row").first.click()
     tap("Add 1 exercise")
     page.get_by_label("Set 1 seconds", exact=True).last.fill("35")
     tap("Complete set 1")
-    totals(".active", ["11", "20", "—"])
-    expect(page.locator(".active .timed-summary strong")).to_have_count(0)
+    totals("active", Logged="11:20")
     tap("Finish")
     tap("Save workout")
     tap("Skip")

@@ -19,7 +19,7 @@
   border:3px solid white; box-shadow:0 1px 5px #25245452;
 }
 @media (forced-colors:active) { .film-controls input[type=range] { appearance:auto; } }
-.film-info { font-size: 12px; font-weight: 500; color: #565c70; flex-wrap: wrap; gap: 4px; }
+.film-info { font-size: 13px; font-weight: 500; color: #565c70; flex-wrap: wrap; gap: 4px; }
 .film-info a { color: inherit; text-underline-offset: 3px; }
 .browser .filter-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
 .browser .filter-btn { font-size: 14px; padding: 0 8px; }

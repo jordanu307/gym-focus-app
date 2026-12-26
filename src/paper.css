@@ -64,7 +64,6 @@ body button:enabled:active { filter:brightness(.93); }
 .week-strip [aria-current] :is(b,i) { outline-color:var(--accent); }
 .home .coach-card { border-radius:16px; margin:18px 0 16px; background:linear-gradient(112deg,#e4e7ff,#f0f0ff); padding:16px; }
 .home .coach-card b { font-weight:690; font-size:20px; }
-.home .coach-card small { font-size:11px; letter-spacing:.09em; }
 .home .coach-card svg { border-radius:50%; background:var(--text); color:white; width:36px; height:36px; padding:8px; }
 .home .lb-card { width:100%; margin:0; padding:14px 16px; border-radius:14px; text-align:left; }
 .home .lb-card .card-head { margin:0; }
@@ -88,8 +87,6 @@ body button:enabled:active { filter:brightness(.93); }
 .coach-time .text-btn { font-size:14px; }
 @media(max-width:370px) { .coach .coach-move p { margin-left:0; } .post { padding:12px; } }
 .screen.feedback { z-index:85; background:white; }
-.short-tips { list-style:disc; margin:14px 0 0 19px; font-size:15px; }
-.short-tips li::marker { color:var(--accent); }
 .read-grade { margin-top:14px; border-top:1px solid var(--line); width:100%; padding-top:10px; min-height:44px; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:6px; font-weight:650; }
 .read-grade span { font-size:13px; color:var(--mute); }
 .feedback .grade { margin-top:14px; }
@@ -132,11 +129,11 @@ body button:enabled:active { filter:brightness(.93); }
 .ex-card .sets :is(td,th):first-child { padding-left:0; width:36px; }
 .ex-card .sets :is(td,th):last-child { padding-right:0; width:46px; }
 .ex-card .sets :is(td,th).prev { padding-left:4px; font-size:13px; }
-.ex-card .sets th.prev { font-size:10px; letter-spacing:.04em; }
+.ex-card .sets th.prev { font-size:13px; }
 .ex-card .sets.k-weight th:nth-child(3) { width:23%; }
 .ex-card .sets.k-weight th:nth-child(4) { width:18%; }
 .ex-card .add-set { background:transparent; color:var(--accent); }
-@media(max-width:360px) { .ex-card .sets th.prev { font-size:9px; letter-spacing:0; } .active .ex-card { padding:9px; } }
+@media(max-width:360px) { .ex-card .sets th.prev { font-size:12px; } .active .ex-card { padding:9px; } }
 .routine .routine-names { font-size:14px; }
 .post.cover { padding:0; border:0; box-shadow:none; margin-bottom:0; }
 .responses { margin-bottom:0; border-bottom:1px solid var(--line); padding:4px 0; }

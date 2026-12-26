@@ -21,6 +21,7 @@ function Thread({ actor, owner, workout }) {
   const [draft, type] = useState("");
   const [busy, lock] = useState(false);
   const [error, report] = useState("");
+  const [missing, setMissing] = useState(false); // the database doesn't have props and comments yet
   const [visible, load] = useState(IS_DEMO);
   const props = rows.filter(x => x.body === null);
   const mine = props.find(x => x.author_id === actor);
@@ -43,7 +44,8 @@ function Thread({ actor, owner, workout }) {
         .select("id,author_id,body,profiles!workout_responses_author_id_fkey(name,username)")
         .eq("owner_id", owner).eq("workout_id", workout).order("created_at");
       if (stale) return;
-      if (error) report("Couldn’t load responses.");
+      if (["PGRST205", "42P01"].includes(error?.code)) setMissing(true);
+      else if (error) report("Couldn’t load responses.");
       else { setRows(data); report(""); }
     };
     refresh();
@@ -70,6 +72,7 @@ function Thread({ actor, owner, workout }) {
     } catch { report("Couldn’t save. Check your connection and workout sharing."); }
     finally { lock(false); }
   };
+  if (missing) return null;
   return <div className="responses" ref={ref}>
     <button aria-pressed={!!mine} disabled={busy} onClick={() => change(null, mine)}>
       <svg viewBox="0 0 24 24" fill={mine ? "currentColor" : "none"} aria-hidden="true">

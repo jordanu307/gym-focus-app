@@ -61,7 +61,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
   const [timeView, showTime] = useState(false);
   const { minutes, count: weekCount } = pace;
-  const timeStatus = pace.minutesStatus || (minutes >= minuteTarget ? "Plan reached" : "Planned time");
+  const timeStatus = pace.minutesStatus || (minutes >= minuteTarget ? "Plan reached" : `${minuteTarget - minutes} min to go`);
   const { rows } = useBoard("grade");
 
   return (
@@ -164,17 +164,17 @@ function PostMetrics({ w, unit }) {
   const pace = workoutPace(w);
   const volume = workoutVolume(w, unit);
   return <>
-    <div><dt>{onlyTime ? "Timed sets" : "Time"}</dt><dd>{onlyTime ? fmtClock(seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
+    <div><dt>Time</dt><dd>{onlyTime ? fmtClock(seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
     {miles != null && <div><dt>Miles</dt><dd>{fmtMiles(miles)}</dd></div>}
-    {pace && <div><dt>Avg pace</dt><dd>{pace}/mi</dd></div>}
-    {(!seconds || volume > 0) && <div><dt>Volume</dt><dd>{fmtNum(volume)} {unit}</dd></div>}
+    {pace && <div><dt>Pace</dt><dd>{pace}/mi</dd></div>}
+    {(!seconds || volume > 0) && <div><dt>Lifted</dt><dd>{fmtNum(volume)} {unit}</dd></div>}
   </>;
 }
 
 function Post({ w, profile, workouts, onOpen, onExercise }) {
   const custom = useStore((s) => s.customExercises);
   const find = (id) => findExercise(id, custom);
-  const prs = findPRs(w, workouts).length;
+  const prs = new Set(findPRs(w, workouts).map((p) => p.exId)).size;
   const g = useMemo(() => gradeWorkout(w, workouts, find), [w, workouts]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <article className="post">

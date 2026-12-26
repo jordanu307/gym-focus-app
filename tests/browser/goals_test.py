@@ -114,7 +114,7 @@ def run(p, width, height, name):
     if save.count():
         save.last.click()
     page.locator(".story").wait_for()
-    page.get_by_role("button", name="Goal reached", exact=False).last.click()
+    page.get_by_role("button", name="Show Goal reached", exact=True).click()
     expect(page.locator(".story-goal .load-art.done")).to_have_count(2)  # 185 x 5 also covers 180 x 4
     shot("celebrate")
     tap("Skip")

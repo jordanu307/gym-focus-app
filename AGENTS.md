@@ -101,7 +101,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ```
 
 - Workout → Start timed workout opens the timed picker and starts one set. Every time-based exercise, including custom ones and routine entries, uses minutes, seconds and optional decimal miles. Save time as total seconds, as before. Distance is always in miles regardless of lifting units. Leave it blank when unknown and never copy it from a past set.
-- `timedTotals` sums checked intervals including warm-ups. `TimedTotals.jsx` displays logged time and distance separately from elapsed workout time. The session clock, weekly minutes and grade still use the original timestamps. The existing workout JSON carries miles through sync. Run `tests/browser/timed_test.py` on preview.
+- `timedTotals` sums checked intervals including warm-ups. The live header, finish sheet, recap and workout page show that time with miles and pace, and leave out any number that wasn't logged.
 - Pace uses only intervals with positive time and miles. For the workout average divide their combined seconds by their combined miles, excluding unchecked intervals. Fastest mile and Mile times on exercise Progress count only completed sets of exactly 1 mile. Chart the fastest per session, with lower times winning. There is no GPS or automatic split detection.
 - Weights are stored in the unit the workout was logged in; `convert()` handles display in the other unit.
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
@@ -157,6 +157,19 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - The original geometry and movement code lives in `src/form/`. Use `registry.js` for lightweight ID and equipment checks. It combines the original 452 entries, 190 from `keyedCatalog.js` and 154 from `variations.js`. The renderer loads `catalog.js` for detailed timing. Keep Three.js out of the initial bundle. For keyed movements see `sequences.js` and `families.js`. Additional poses use `skeleton.js`, `variationPose.js` and `variationGear.js`. The movements use metres and radians. Separate static equipment from moving parts in `gear.js` and `apparatus.js`. Fit the whole rep before playback. Three.js 0.180.0 by the Three.js authors (MIT, `public/three-license.txt`) is bundled locally and loaded when opening a 3D demo.
 - Run `npm test` for joint paths, floor and bench clearance checks, equipment and fixed frames. See the browser test guide for `studio_test.py`, `rig_review.py` and `rigs_test.py`. Check each new motion against the specific exercise, including both athletes, grip, moving equipment, contacts, timing and side views. Rendering and geometry tests cannot certify technique.
 
+## Workout grade
+
+- `src/lib/grade.js` explains the system at the top (tests in `tests/grade.test.js`). Each category is quality × fullness, so a tiny workout scores low in every category. Full is 15 working sets or 45 minutes. Lifting uses sets, weight, reps, time, rest and progress. Cardio uses time, pace and progress. Mixed workouts share the points by how much of each was done.
+- Set times are taps, so they can be late. `setClusters` in `stats.js` groups sets ticked together, rest is averaged from the first to the last tap of an exercise, and rest is estimated from the workout length when everything was ticked at once. Keep the late-tap tests passing.
+- `workoutMs` is training time. It leaves out long stretches where a workout was left open. Use it everywhere a duration is shown, never `endedAt - startedAt`.
+- Before changing a number, run the calibration tests: 1 set is an F, about 9 good sets a B-, 12 an A-, 15 or more an A+.
+
+## Recap and muscles
+
+- `WorkoutStory.jsx` and `recap.css`: one idea per slide, each slide owns a color. The bars are the real sets (three-minute bars for cardio) and faded bars show what a full workout adds. Advice is always visible: no dropdowns, no "+points". Respect reduced motion through `useCountUp.js` and the media query.
+- `MuscleMap.jsx` colors the body using `trainedMuscles` in `lib/muscles.js`. It is used in the recap, the workout page, Profile and the Muscles page (`screens/Muscles.jsx`).
+- Writing: plain words, sentence case, body text 15px or more and nothing under 12px. Say "Lifted", not "Volume"; "Strongest set", not "Best est. 1RM". Show each number once.
+
 ## Lift goals
 
 - `src/lib/goals.js` holds the maths (tests in `tests/goals.test.js`): a goal is a weight for a number of reps on one exercise, saved in `goals` in `store.js` on this phone only. Sets are compared by Epley estimated max. The forecast is a straight line through each session's best working set over 12 weeks. It needs three sessions at least two weeks apart and is capped at 1.5% a week. Those limits are Spotter's choices. Keep "estimated" in the wording.
@@ -166,14 +179,15 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Session review
 
-- Saving opens WorkoutStory.jsx with completion, numbers, grade and next steps. It also replays from personal workout details. Keep it dismissible, support reduced motion, and reuse the saved workout and grade logic. The full-screen weekly planner keeps the same count and time settings. Use the X to close sheets, with Escape for keyboards.
+- Saving opens WorkoutStory.jsx with the workout picture, records, muscles, grade and next steps. It also replays from personal workout details. Keep it dismissible, support reduced motion, and reuse the saved workout and grade logic. The full-screen weekly planner keeps the same count and time settings. Use the X to close sheets, with Escape for keyboards.
 
 - Preview and flip the camera before capture. Only offer 0.5× when the camera exposes zoom support or a named ultra-wide lens. Keep the recorder mounted across exercise changes and minimizing.
 - Keep optional measurements and gender on this device. Gender affects illustrations only. Targets.jsx draws exercise targets and a relative workout chart. Each secondary group gets half credit. StretchDemo.jsx shares the athlete drawing with Motion.jsx.
-- Effort is the share of working sets classified as hard. The grade also considers available progress, rest, focus and completion scores. Keep the breakdown visible in Read more.
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude rebuilt the grade so it counts the whole workout, redesigned the recap, workout page and Muscles page, stopped idle hours counting as training time, and raised small text across the app.
 
 - Claude added lift goals: pick a weight, see the plates left to add, a forecast from logged sets, and a recap slide when it's reached.
 

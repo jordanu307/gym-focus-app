@@ -1,50 +1,80 @@
-// Grades a finished workout from 0 to 100 (shown as A+ to F). A higher grade means a harder,
-// better-run session: more sets close to your limit, good rest, beating last time, finishing what
-// you planned, and no long phone breaks. What each part rests on:
-//   Effort:    sets taken close to failure build more muscle (Robinson et al. 2024); more hard sets help,
-//              volume is reported separately from effort. A set counts fully when it's within
-//              about 8% of your best estimated 1-rep max on that exercise.
-//   Rest:      compared with the suggested rest for each exercise (see rest.js: ACSM 2009; Singer 2024).
-//   Progress:  progressive overload; ACSM suggests adding 2 to 10% load once you beat your target reps.
-//   Completion and focus: finishing planned sets, and no breaks over 5 minutes.
-// Without set timestamps (doneAt), rest and focus are left out rather than guessed.
-import { exerciseTarget, e1rm, isWork, previousSets, convert, workoutMs } from "./stats.js";
+// Grades a finished workout from 0 to 100 (shown as A+ to F).
+//
+// Points are earned set by set, so every category depends on how much you did. One perfect set can't
+// score well anywhere. Each category is (how good your sets were) x (how full the workout was):
+//   Sets      working sets, and whether you finished the ones you planned
+//   Weight    how close each set was to your best on that exercise (weight and reps together)
+//   Reps      sets with a useful number of reps
+//   Time      minutes spent training, not minutes the app was open
+//   Rest      average rest next to the suggested rest for each exercise (rest.js)
+//   Progress  compared with the last time you did the exercise
+// Cardio is graded on minutes, pace and progress. A mix of both is shared out by how much of each you did.
+//
+// "Full" is 15 working sets or 45 minutes. Each extra set adds a bit less than the one before, in line
+// with the set-count research (Schoenfeld 2017; Pelland 2024). The exact numbers are Spotter's choices.
+//
+// Set times are when you TAPPED, which can be late. So:
+//   - rest is averaged over a whole exercise: one late tap makes one rest longer and the next shorter,
+//     and the average stays the same;
+//   - sets ticked faster than they could be lifted are treated as logged together and share the time;
+//   - if almost everything was ticked at once, rest is estimated from the length of the workout.
+import { exerciseTarget, e1rm, isWork, isCardioSet, previousSets, convert, workoutMs, setClusters, setSeconds, typicalMs } from "./stats.js";
 import { recommendedRest } from "./rest.js";
 
-export const WEIGHTS = { effort: 0.3, rest: 0.2, progress: 0.25, completion: 0.1, focus: 0.15 };
+export const FULL_SETS = 15, FULL_MINUTES = 45;
+export const WEIGHTS = {
+  lift: { sets: 0.25, weight: 0.2, reps: 0.15, time: 0.15, rest: 0.15, progress: 0.1 },
+  cardio: { time: 0.65, pace: 0.2, progress: 0.15 },
+};
 const LETTERS = [[93, "A+"], [88, "A"], [83, "A-"], [78, "B+"], [73, "B"], [68, "B-"], [63, "C+"], [58, "C"], [53, "C-"], [45, "D"], [0, "F"]];
 export const letterFor = (score) => LETTERS.find(([min]) => score >= min)[1];
 const fmtRest = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
-const setSeconds = (s) => (s.seconds || 0) + (s.reps || 0) * 3 + 10;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const mean = (xs) => xs.reduce((n, x) => n + x, 0) / xs.length;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// How good a rest is, 0 to 1, against the suggested rest for that exercise.
+// How full a workout was, 0 to 1. Rises fast at first, then levels off.
+export const fullness = (amount, full) => Math.pow(clamp(amount / full), 0.6);
+
+// How good a rest is, 0 to 1, against the suggested rest for that exercise. The full-marks range is
+// wide on purpose, because taps are never exact.
 export function restQuality(sec, rec) {
   if (!rec) return 1;
-  const lo = Math.max(40, rec * 0.65), hi = Math.max(rec * 2, rec + 90);
-  if (sec < 20) return 0.3;
-  if (sec < lo) return 0.3 + (0.7 * (sec - 20)) / (lo - 20);
+  const lo = Math.max(30, rec * 0.6), hi = Math.max(rec * 2, rec + 120);
+  if (sec < 15) return 0.2;
+  if (sec < lo) return 0.2 + (0.8 * (sec - 15)) / (lo - 15);
   if (sec <= hi) return 1;
-  if (sec <= 420) return 1 - (0.4 * (sec - hi)) / Math.max(1, 420 - hi);
-  return 0.35;
+  return Math.max(0.25, 1 - (0.75 * (sec - hi)) / 420);
 }
 
-export function restGaps(w, find) {
-  const out = [];
-  for (const ex of w.exercises) {
-    const done = ex.sets.filter((s) => s.done && s.doneAt).sort((a, b) => a.doneAt - b.doneAt);
-    const rec = recommendedRest(find(ex.exId));
-    for (let i = 1; i < done.length; i++) {
-      out.push({ exId: ex.exId, sec: Math.max(0, (done[i].doneAt - done[i - 1].doneAt) / 1000 - setSeconds(done[i])), rec });
-    }
+// Average rest for each exercise, measured from its first tap to its last, so late taps in between
+// cancel out. Long breaks when changing exercise are listed too (between: true).
+export function restByExercise(w, find) {
+  const clusters = setClusters(w), out = [];
+  // Milliseconds from one group to another, without any stretch where the workout was left open.
+  const span = (from, to) => clusters.slice(from + 1, to + 1).reduce((n, c) => n + (c.idle ? c.typical : c.gap), 0);
+  const has = (c, exId) => c.sets.filter((x) => x.exId === exId);
+  for (const exId of new Set(clusters.flatMap((c) => c.sets.map((x) => x.exId)))) {
+    const rec = recommendedRest(find(exId));
+    const at = clusters.flatMap((c, i) => (has(c, exId).length ? [i] : []));
+    const later = at.slice(1).flatMap((i) => has(clusters[i], exId));
+    if (!rec || !later.length) continue;
+    const sec = span(at[0], at.at(-1)) / 1000 - later.reduce((n, x) => n + setSeconds(x.set), 0);
+    out.push({ exId, rec, n: later.length, sec: Math.max(0, sec / later.length) });
   }
+  clusters.forEach((c, i) => {
+    const first = c.sets[0].exId;
+    if (!i || c.idle || has(clusters[i - 1], first).length) return;
+    const sec = c.gap / 1000 - c.sets.reduce((n, x) => n + setSeconds(x.set) + 90, -90);
+    if (sec > 360) out.push({ exId: first, rec: 180, n: 1, sec, between: true });
+  });
   return out;
 }
 
-export function longBreaks(w) {
-  const all = w.exercises.flatMap((ex) => ex.sets.filter((s) => s.done && s.doneAt)).sort((a, b) => a.doneAt - b.doneAt);
-  let n = 0;
-  for (let i = 1; i < all.length; i++) if ((all[i].doneAt - all[i - 1].doneAt) / 1000 - setSeconds(all[i]) > 300) n++;
-  return n;
+// Did the taps spread out like a real workout, or was most of it ticked in one go?
+export function tapsUsable(w) {
+  const clusters = setClusters(w), sets = clusters.reduce((n, c) => n + c.sets.length, 0);
+  return sets > 1 && clusters.length >= Math.max(2, sets / 3);
 }
 
 export function muscleSets(w, find) {
@@ -100,102 +130,220 @@ export function nextTargets(w, find) {
       out.push({ exId: ex.exId, text: `${best + 1} reps`, why: "One more rep than your best set." });
     } else {
       const best = Math.max(...sets.map((s) => s.seconds || 0));
+      if (e.muscle === "cardio" || best >= 240) {
+        const now = Math.round(best / 60), more = now < 10 ? 10 : now + Math.max(1, Math.round(now / 10));
+        out.push({ exId: ex.exId, text: `${more} minutes`, why: now < 10 ? "Build up to ten minutes first." : "A little longer than your longest." });
+        continue;
+      }
       out.push({ exId: ex.exId, text: `${best + 5} seconds`, why: "Five seconds longer than your best." });
     }
   }
   return out;
 }
 
-export function gradeWorkout(w, history, find, profile) {
-  const parts = [];
-  const tips = [];
-  const others = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt);
-  const all = [...others, w];
-  const work = w.exercises.reduce((n, ex) => n + ex.sets.filter(isWork).length, 0);
-
-  // Effort: hard sets, each worth up to 1 depending on how close it was to your best.
-  let hard = 0, easy = 0;
-  const easyEx = {};
-  for (const ex of w.exercises) {
+// What kind of workout this was, from what was logged.
+export function workoutType(w, find) {
+  const n = { weight: 0, reps: 0, hold: 0, cardio: 0 };
+  let heavy = 0;
+  for (const ex of w.exercises) for (const s of ex.sets.filter(isWork)) {
     const e = find(ex.exId);
-    const best = bestEver(all, ex.exId, e.kind, w.unit);
-    for (const s of ex.sets.filter(isWork)) {
-      const f = setEffort(setValue(s, e.kind, w.unit, w.unit), best, e.kind);
-      hard += f;
-      if (f < 0.5) { easy++; easyEx[ex.exId] = (easyEx[ex.exId] || 0) + 1; }
+    if (isCardioSet(s, e)) n.cardio++;
+    else if (e.kind === "weight" && s.weight) { n.weight++; if (s.reps <= 5) heavy++; }
+    else if (s.reps) n.reps++;
+    else n.hold++;
+  }
+  const lifts = n.weight + n.reps + n.hold;
+  if (!lifts) return n.cardio ? "Cardio" : "Workout";
+  if (n.cardio) return "Mixed";
+  if (n.weight >= lifts / 2) return heavy > n.weight / 2 ? "Heavy strength" : "Strength";
+  return n.reps >= n.hold ? "Bodyweight" : "Core and holds";
+}
+
+// Useful reps: five or more build strength and size. Fewer count fully when the weight is heavy.
+function repCredit(s, near) {
+  if (s.reps) return s.reps >= 5 ? (s.reps > 40 ? 0.7 : 1) : near >= 0.85 ? 1 : 0.4 + s.reps * 0.1;
+  return clamp((s.seconds || 0) / 20);
+}
+
+export function gradeWorkout(w, history, find, profile) {
+  const others = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt);
+  const type = workoutType(w, find);
+  const lifts = [], cardio = [];
+  for (const ex of w.exercises) for (const s of ex.sets.filter(isWork)) (isCardioSet(s, find(ex.exId)) ? cardio : lifts).push({ s, ex, e: find(ex.exId) });
+  const work = lifts.length + cardio.length;
+  const cardioMin = cardio.reduce((n, x) => n + (x.s.seconds || 0), 0) / 60;
+  // Three minutes of cardio counts like one set, so a mixed workout adds up to one total.
+  const cardioUnits = cardioMin / (FULL_MINUTES / FULL_SETS);
+  const units = lifts.length + cardioUnits;
+  const full = fullness(units, FULL_SETS);
+  // Time in the workout, but never more than twice what the logged sets would normally take.
+  const minutes = Math.min(workoutMs(w), 2 * typicalMs(w)) / 60e3;
+  const timeScore = fullness(minutes, FULL_MINUTES);
+
+  const parts = [], tips = [];
+  // quality = how good the sets were, before counting how many there were.
+  const add = (side, id, label, quality, detail, dose = full) => parts.push({ side, id, label, quality: clamp(quality), dose, detail });
+
+  // Progress: best set next to the best set last time, per exercise.
+  const progressOf = (list, valueOf) => {
+    const out = [];
+    for (const exId of new Set(list.map((x) => x.ex.exId))) {
+      const prev = previousSets(others, exId, w.startedAt);
+      if (!prev) continue;
+      const kind = find(exId).kind;
+      const now = Math.max(0, ...list.filter((x) => x.ex.exId === exId).map((x) => valueOf(x.s, kind, w.unit)));
+      const then = Math.max(0, ...prev.sets.filter((s) => s.type !== "warmup").map((s) => valueOf(s, kind, prev.unit)));
+      if (then && now) out.push(now / then);
     }
-  }
-  const effort = work ? hard / work : 0;
-  parts.push({ id: "effort", label: "Effort", score: effort, detail: `${+hard.toFixed(1)} of ${work} set credits · relative to your best logged sets` });
-  if (easy >= 2) {
-    const ex = Object.entries(easyEx).sort((a, b) => b[1] - a[1])[0][0];
-    tips.push({ part: "effort", text: `${easy} ${easy === 1 ? "set was" : "sets were"} well under your best, most on ${find(ex).name}. Check whether these were warm-ups or intentionally lighter sets.` });
+    return out;
+  };
+  const progressScore = (ratios) => mean(ratios.map((r) => (r >= 1.005 ? 1 : r >= 0.98 ? 0.8 : r >= 0.9 ? 0.55 : 0.3)));
+  const progressText = (ratios) => { const up = ratios.filter((r) => r >= 1.005).length; return `Beat last time on ${up} of ${ratios.length}`; };
 
+  let hard = 0;
+  const rests = restByExercise(w, find);
+  let restAvg = null;
+  if (lifts.length) {
+    const planned = Math.max(work, w.plannedSets || 0);
+    const done = work / planned;
+    add("lift", "sets", "Sets", 0.75 + 0.25 * done, planned > work ? `${work} of ${planned} planned sets` : plural(work, "working set"));
+
+    // Closeness to your best. With nothing to compare to yet, a set earns most of the credit, not all.
+    let weighted = 0, near = 0, easy = {}, reps = 0, totalReps = 0, newLifts = 0;
+    for (const x of lifts) {
+      const before = bestEver(others, x.ex.exId, x.e.kind, w.unit);
+      const best = Math.max(before, bestEver([w], x.ex.exId, x.e.kind, w.unit));
+      const value = setValue(x.s, x.e.kind, w.unit, w.unit);
+      const f = setEffort(value, best, x.e.kind);
+      hard += f;
+      near = best ? value / best : 0;
+      if (!before) newLifts++;
+      weighted += before ? f : f * 0.85;
+      if (f < 0.5) easy[x.ex.exId] = (easy[x.ex.exId] || 0) + 1;
+      reps += repCredit(x.s, near); totalReps += x.s.reps || 0;
+    }
+    const loaded = lifts.some((x) => x.e.kind === "weight" && x.s.weight);
+    const nEasy = Object.values(easy).reduce((n, x) => n + x, 0);
+    add("lift", "weight", loaded ? "Weight" : "Effort", weighted / lifts.length,
+      newLifts === lifts.length ? "First time, nothing to compare yet" : `${lifts.length - nEasy} of ${plural(lifts.length, "set")} near your best`);
+    if (nEasy) {
+      const ex = Object.entries(easy).sort((a, b) => b[1] - a[1])[0][0];
+      tips.push({ part: "weight", title: loaded ? "Lift closer to your best" : "Push a little further", text: `${plural(nEasy, "set")} ${nEasy === 1 ? "was" : "were"} well under your best, mostly ${find(ex).name}. If those were warm-ups, mark them as warm-ups.` });
+    }
+    add("lift", "reps", totalReps ? "Reps" : "Hold time", reps / lifts.length, totalReps ? `${plural(totalReps, "rep")} in total` : `${fmtRest(lifts.reduce((n, x) => n + (x.s.seconds || 0), 0))} held`);
+    if (reps / lifts.length < 0.85) tips.push({ part: "reps", title: totalReps ? "Get five or more reps" : "Hold a bit longer", text: totalReps ? "Some sets were very short. Use a weight you can lift at least five times." : "Aim for at least 20 seconds on each hold." });
+    add("lift", "time", "Time", timeScore / (full || 1), `${plural(Math.max(1, Math.round(minutes)), "minute")} of training`);
+
+    // Rest
+    const pairs = lifts.length - new Set(lifts.map((x) => x.ex.exId)).size;
+    if (pairs >= 1) {
+      let q, note = "";
+      if (tapsUsable(w) && rests.length) {
+        const avg = (list, fn) => list.reduce((a, r) => a + fn(r) * r.n, 0) / list.reduce((a, r) => a + r.n, 0);
+        const own = rests.filter((r) => !r.between);
+        restAvg = avg(own.length ? own : rests, (r) => r.sec);
+        q = avg(rests, (r) => restQuality(r.sec, r.rec));
+      } else {
+        restAvg = Math.max(0, workoutMs(w) / 1000 - lifts.reduce((n, x) => n + setSeconds(x.s), 0) - cardioMin * 60) / Math.max(1, lifts.length);
+        q = restQuality(restAvg, mean(lifts.map((x) => recommendedRest(x.e))));
+        note = "About ";
+      }
+      add("lift", "rest", "Rest", q, `${note}${fmtRest(restAvg)} between sets`);
+      const worst = !note && rests.map((r) => ({ ...r, q: restQuality(r.sec, r.rec) })).filter((r) => r.q < 0.8).sort((a, b) => a.q - b.q)[0];
+      if (worst) tips.push({ part: "rest", title: worst.sec < worst.rec ? "Rest a little longer" : "Keep rests shorter", text: worst.between ? `You took about ${Math.round(worst.sec / 60)} minutes before starting ${find(worst.exId).name}. Try to start the next exercise within 5.` : `On ${find(worst.exId).name} you rested about ${fmtRest(worst.sec)}. Around ${fmtRest(worst.rec)} works better${worst.sec < worst.rec ? ", so the next set stays strong" : ""}.` });
+      else if (note && q < 0.8) tips.push({ part: "rest", title: restAvg < 60 ? "Rest a little longer" : "Keep rests shorter", text: "Tick each set when you finish it and the rest timer will pace you." });
+    }
+    const p = progressOf(lifts, (s, kind, unit) => setValue(s, kind, unit, w.unit));
+    if (p.length) {
+      add("lift", "progress", "Progress", progressScore(p), progressText(p));
+      if (!p.every((r) => r >= 1.005)) tips.push({ part: "progress", title: "Beat last time", text: "One more rep or a little more weight than last time is enough." });
+    }
+    if (done < 0.95) tips.push({ part: "sets", title: "Finish your planned sets", text: `You did ${work} of ${planned}. If you're short on time, plan fewer.` });
+  }
+  if (cardio.length) {
+    add("cardio", "time", lifts.length ? "Cardio" : "Time", 1, `${plural(Math.max(1, Math.round(cardioMin)), "minute")} of cardio`, fullness(lifts.length ? units : cardioMin, lifts.length ? FULL_SETS : FULL_MINUTES));
+    const paceOf = (s) => (s.miles > 0 && s.seconds > 0 ? s.miles / s.seconds : 0);
+    const bestPace = (list) => Math.max(0, ...list.flatMap((h) => h.exercises.flatMap((ex) => ex.sets.filter((s) => isWork(s) && cardio.some((x) => x.ex.exId === ex.exId)).map(paceOf))));
+    const mine = cardio.filter((x) => paceOf(x.s));
+    const miles = mine.reduce((n, x) => n + x.s.miles, 0), sec = mine.reduce((n, x) => n + x.s.seconds, 0);
+    const dose = fullness(lifts.length ? units : cardioMin, lifts.length ? FULL_SETS : FULL_MINUTES);
+    if (miles) {
+      const before = bestPace(others);
+      add("cardio", "pace", "Pace", before ? (miles / sec / before - 0.5) / 0.4 : 0.85, `${fmtRest(sec / miles)} per mile`, dose);
+    }
+    const p = progressOf(cardio, (s) => s.miles || (s.seconds || 0) / 1e6);
+    if (p.length) add("cardio", "progress", "Progress", progressScore(p), progressText(p), dose);
+    if (!miles && !lifts.length) tips.push({ part: "pace", title: "Add your distance", text: "Fill in the miles next time and your pace will count too." });
   }
 
-  // Rest, against each exercise's suggested rest.
-  const gaps = restGaps(w, find);
-  if (gaps.length >= 2) {
-    const q = gaps.reduce((n, g) => n + restQuality(g.sec, g.rec), 0) / gaps.length;
-    const avg = gaps.reduce((n, g) => n + g.sec, 0) / gaps.length;
-    parts.push({ id: "rest", label: "Rest", score: q, detail: `${fmtRest(avg)} average between sets` });
-    const byEx = {};
-    for (const g of gaps) (byEx[g.exId] ??= []).push(g);
-    const worst = Object.entries(byEx).map(([exId, gs]) => ({ exId, avg: gs.reduce((n, g) => n + g.sec, 0) / gs.length, rec: gs[0].rec, q: gs.reduce((n, g) => n + restQuality(g.sec, g.rec), 0) / gs.length }))
-      .filter((x) => x.q < 0.85).sort((a, b) => a.q - b.q)[0];
-    if (worst) tips.push({ part: "rest", text: `${find(worst.exId).name}: you rested ${fmtRest(worst.avg)}; aim for about ${fmtRest(worst.rec)}. ${worst.avg < worst.rec ? "Short rest costs reps on the next set." : "Long gaps let you cool down."}` });
+  // Share the 100 points between lifting and cardio by how much of each you did, then between categories.
+  const share = units ? { lift: lifts.length / units, cardio: cardioUnits / units } : { lift: 1, cardio: 0 };
+  for (const side of ["lift", "cardio"]) {
+    const mine = parts.filter((p) => p.side === side), sum = mine.reduce((n, p) => n + WEIGHTS[side][p.id], 0);
+    for (const p of mine) p.weight = (WEIGHTS[side][p.id] / sum) * share[side];
   }
+  // Mixed workouts can have two of the same category; show them as one row.
+  const merged = [];
+  for (const p of parts) {
+    const same = p.id === "progress" && merged.find((m) => m.id === p.id);
+    if (!same) { merged.push(p); continue; }
+    const t = same.weight + p.weight;
+    same.quality = (same.quality * same.weight + p.quality * p.weight) / (t || 1);
+    same.weight = t;
+  }
+  const value = (p) => clamp(p.quality * p.dose);
+  const total = (fn) => merged.reduce((n, p) => n + p.weight * fn(p), 0);
+  const score = Math.round(100 * total(value));
+  const gain = Object.fromEntries(merged.map((p) => [p.id, 100 * p.weight * p.dose * (1 - clamp(p.quality))]));
 
-  // Progress against the last time you did each exercise.
-  const cmp = [];
-  for (const ex of w.exercises) {
-    const prev = previousSets(others, ex.exId, w.startedAt);
-    const now = ex.sets.filter(isWork);
-    if (!prev || !now.length) continue;
-    const kind = find(ex.exId).kind;
-    const a = Math.max(0, ...now.map((s) => setValue(s, kind, w.unit, w.unit)));
-    const b = Math.max(0, ...prev.sets.filter((s) => s.type !== "warmup").map((s) => setValue(s, kind, prev.unit, w.unit)));
-    if (b) cmp.push({ exId: ex.exId, ratio: a / b });
+  // The biggest fix for a short workout is doing more, so that comes first when it's worth the most.
+  if (full < 0.95 && work) {
+    const only = cardio.length && !lifts.length;
+    tips.push({ part: "more", title: only ? "Go for longer" : "Do more sets",
+      text: only ? `You did ${plural(Math.max(1, Math.round(cardioMin)), "minute")}. A full cardio workout here is ${FULL_MINUTES} minutes.`
+        : `You did ${plural(work, "working set")}. A full workout is about ${FULL_SETS}, and each one you add raises every category.` });
+    gain.more = 100 * total((p) => clamp(p.quality)) - 100 * total(value);
   }
-  if (cmp.length) {
-    const s = cmp.reduce((n, c) => n + (c.ratio >= 1.005 ? 1 : c.ratio >= 0.995 ? 0.8 : c.ratio >= 0.95 ? 0.6 : 0.35), 0) / cmp.length;
-    const up = cmp.filter((c) => c.ratio >= 1.005).length;
-    parts.push({ id: "progress", label: "Progress", score: s, detail: `Beat last time on ${up} of ${cmp.length}` });
-    if (up < cmp.length) tips.push({ part: "progress", text: `Beat last time on more lifts: one more rep or a little more weight counts. Review your next targets.` });
-  }
-
-  // Completion
-  const planned = Math.max(work, w.plannedSets || 0);
-  if (planned) {
-    const c = work / planned;
-    parts.push({ id: "completion", label: "Completion", score: c, detail: `${work} of ${planned} planned sets` });
-    if (c < 0.9) tips.push({ part: "completion", text: `${planned - work} planned ${planned - work === 1 ? "set was" : "sets were"} skipped. Finish them, or plan fewer.` });
-  }
-
-  // Focus: long stalls and how much work fit in the time.
-  if (gaps.length >= 2) {
-    const breaks = longBreaks(w);
-    const perHour = work / Math.max(0.25, workoutMs(w) / 3600e3);
-    const f = Math.max(0, Math.min(1, 1 - breaks * 0.18 - (perHour < 10 ? (10 - perHour) * 0.05 : 0)));
-    parts.push({ id: "focus", label: "Focus", score: f, detail: breaks ? `${breaks} ${breaks === 1 ? "break" : "breaks"} over 5 minutes` : `${Math.round(perHour)} sets an hour, no long breaks` });
-    if (breaks) tips.push({ part: "focus", text: `${breaks} ${breaks === 1 ? "break" : "breaks"} over 5 minutes. These are gaps between logged sets, including time waiting for equipment.` });
-  }
-
-  const total = parts.reduce((n, p) => n + WEIGHTS[p.id], 0);
-  const score = Math.round((100 * parts.reduce((n, p) => n + p.score * WEIGHTS[p.id], 0)) / total);
-  // Points each part could still add, so tips can say what's worth the most.
-  const gain = Object.fromEntries(parts.map((p) => [p.id, Math.round((100 * (1 - p.score) * WEIGHTS[p.id]) / total)]));
-  const restAvg = gaps.length ? gaps.reduce((n, g) => n + g.sec, 0) / gaps.length : null;
+  // "Do more sets" already covers skipped ones, and a training plan already sets the next targets.
+  const wantTip = (t) => !(profile?.coach && t.part === "progress") && !(t.part === "sets" && gain.more > 5);
+  const next = profile?.coach ? [...new Set(w.exercises.filter((x) => x.sets.some(isWork)).map((x) => x.exId))]
+    .map((id) => exerciseTarget(find(id), [w, ...history.filter((x) => x.id !== w.id && x.endedAt <= w.startedAt)], profile, w.endedAt))
+    : nextTargets(w, find).slice(0, 4);
   return {
-    score, letter: letterFor(score), workSets: work, hardSets: Math.round(hard * 10) / 10, restAvg,
-    parts: parts.map((p) => ({ ...p, weight: WEIGHTS[p.id] / total, score: Math.round(p.score * 100), gain: gain[p.id] })),
-    tips: tips.filter(t => !profile?.coach || !["progress", "effort"].includes(t.part)).map((t) => ({ ...t, gain: gain[t.part] || 0 })).filter((t) => t.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3),
-    next: profile?.coach ? [...new Set(w.exercises.filter(x => x.sets.some(isWork)).map(x => x.exId))]
-      .map(id => exerciseTarget(find(id), [w, ...history.filter(x => x.id !== w.id && x.endedAt <= w.startedAt)], profile, w.endedAt))
-      : nextTargets(w, find).slice(0, 4),
-    muscles: muscleSets(w, find),
+    score, letter: letterFor(score), type, workSets: work, minutes, hardSets: Math.round(hard * 10) / 10, restAvg,
+    parts: merged.map((p) => ({ id: p.side === "cardio" && p.id === "time" && lifts.length ? "cardio" : p.id, label: p.label, detail: p.detail, weight: p.weight, score: Math.round(100 * value(p)) })),
+    tips: tips.filter(wantTip).map((t) => ({ ...t, gain: Math.round(gain[t.part] || (t.part === "pace" ? 2 : 0)) })).filter((t) => t.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 2),
+    next, muscles: muscleSets(w, find), summary: summaryFor(score, work, cardio.length && !lifts.length ? cardioMin : minutes, type),
   };
 }
 
-export const summaryFor = (score) =>
-  score >= 88 ? "Excellent session." : score >= 78 ? "Strong session." : score >= 63 ? "Solid work, with room to push harder." : score >= 45 ? "You showed up. Here's what to fix next time." : "A light day. Every session counts.";
+// One plain sentence under the grade.
+export function summaryFor(score, sets, minutes, type) {
+  if (sets != null && score < 45) {
+    if (!sets) return "No working sets logged, so there's nothing to grade yet.";
+    const mins = plural(Math.max(1, Math.round(minutes)), "minute");
+    return type === "Cardio" ? `${mins} is a start. Go longer for a better grade.` : `${plural(sets, "set")} in ${mins} is a start, not a full workout.`;
+  }
+  return score >= 88 ? "Excellent workout." : score >= 78 ? "Strong workout. A bit more would raise every score." : score >= 63 ? "Solid workout. Doing more would raise every score." : "A lighter workout. Doing more would raise every score.";
+}
+
+// One bar per set for the recap picture: how close each set came to your best on that exercise
+// (0 to 1), in the order you did them, and whether it beat everything before it.
+export function setBars(w, history, find) {
+  const others = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt), out = [];
+  w.exercises.forEach((ex, group) => {
+    const e = find(ex.exId), sets = ex.sets.filter(isWork);
+    if (!sets.length) return;
+    const timed = sets.every((s) => !s.reps);
+    const value = (s) => (timed ? s.seconds || 0 : setValue(s, e.kind, w.unit, w.unit));
+    const before = timed ? Math.max(0, ...others.flatMap((h) => h.exercises.filter((x) => x.exId === ex.exId).flatMap((x) => x.sets.filter(isWork).map((s) => s.seconds || 0)))) : bestEver(others, ex.exId, e.kind, w.unit);
+    const best = Math.max(before, ...sets.map(value)) || 1;
+    let top = before;
+    for (const s of sets) {
+      const v = value(s), record = before > 0 && v > top * 1.0001;
+      top = Math.max(top, v);
+      out.push({ group, muscle: e.muscle, h: clamp((v / best - 0.5) / 0.5), record });
+    }
+  });
+  return out;
+}

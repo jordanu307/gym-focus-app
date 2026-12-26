@@ -11,8 +11,6 @@
 .recap .set-lines li { gap:12px; min-height:44px; border-top:1px solid #f0f1f6; font-size:15px; }
 .recap .set-lines .set-tag { border-radius:8px; width:28px; height:28px; }
 .recap .set-head { margin:18px 0 8px; letter-spacing:.06em; }
-.grade .grade-text p,.grade-card .short-tips { line-height:1.5; font-size:14px; }
-.grade-card .short-tips { margin:14px 0; }
 .next-page,.later-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#eeefff; color:#3838ab; padding:13px 14px; width:100%; border-radius:10px; font-size:15px; font-weight:650; margin-top:8px; text-align:left; }
 .later-row { margin:10px 0; flex-wrap:wrap; }
 .record-entry b,.prs .record-entry div,.act-value { display:flex; align-items:center; gap:8px; }
@@ -22,13 +20,6 @@
 .record-entry strong,.act-value strong { color:var(--text); font-weight:650; }
 .act-group .act-row { align-items:flex-start; padding:18px 0; }
 .act-group .act-text { min-width:0; text-align:left; line-height:1.4; }
-.radar svg { display:block; max-width:360px; margin:14px auto; width:100%; }
-.radar text { font:500 16px var(--font); fill:var(--mute); }
-.radar .trained text { font-weight:680; fill:var(--accent); }
-.radar p { display:flex; flex-wrap:wrap; column-gap:8px; color:var(--mute); font-size:14px; margin:8px 0; }
-.radar b { color:var(--text); font-weight:630; }
-.radar details { border-top:1px solid var(--line); padding-top:12px; }
-.radar summary { font-size:14px; color:var(--mute); font-weight:550; padding:4px 0; cursor:pointer; }
 .targets {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
   align-items:center; border-radius:18px; background:#f5f6fb; padding:10px 12px 14px;
@@ -37,7 +28,7 @@
 }
 .muscle-heading { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .muscle-heading strong { font-size:17px; line-height:1.15; letter-spacing:-.03em; }
-.muscle-heading button { font-size:12px; min-height:44px; color:var(--primary-muscle); flex-shrink:0; font-weight:650; }
+.muscle-heading button { font-size:14px; min-height:44px; color:var(--primary-muscle); flex-shrink:0; font-weight:650; }
 .muscle-heading button:disabled { opacity:1; color:var(--mute); font-weight:500; }
 .target-body svg { width:100%; max-height:224px; display:block; }
 .target-body .map-region { fill:#c2c8d9; stroke:#f5f6fb; stroke-width:1.1; stroke-linejoin:round; }
@@ -45,7 +36,7 @@
 .target-body .map-region.chosen { fill:var(--primary-muscle); cursor:zoom-in; }
 .muscle-key { grid-column:span 2; padding-left:6px; }
 .muscle-group + .muscle-group { margin-top:8px; }
-.muscle-group small { display:block; color:var(--mute); font-weight:550; font-size:12px; padding-left:5px; }
+.muscle-group small { display:block; color:var(--mute); font-weight:550; font-size:14px; padding-left:5px; }
 .muscle-group button { display:flex; gap:6px; align-items:center; font-size:13px; line-height:1.22;
   font-weight:550; text-align:left; width:100%; min-height:44px; padding:6px 5px; overflow-wrap:anywhere; border-radius:8px; }
 .muscle-group button::before { content:""; width:9px; height:9px; border-radius:50%; flex:none; background:var(--primary-muscle); }
@@ -112,7 +103,6 @@
 @media (prefers-reduced-motion:no-preference) {
   .record-hit { color:#ffbf61; animation:medal .65s ease-out both; }
 }
-.feedback .grade + p { margin:16px 0; font-size:14px; }
 .coach .coach-move details { background:transparent; }
 .coach .coach-move .text-btn { font-size:14px; color:var(--accent); }
 .targets + .cues { margin:12px 0; }
@@ -129,24 +119,25 @@
 .ex-card .sets.k-time th:nth-child(4) { width:16%; }
 .ex-card .sets.k-time th:nth-child(5) { width:22%; }
 .ex-card .sets.k-time :is(th,td).prev { padding-inline:3px; }
-.ex-card .sets.k-time td.prev small { display:block; margin-top:4px; font-size:12px; }
+.ex-card .sets.k-time td.prev small { display:block; margin-top:4px; font-size:13px; }
 .ex-card .sets.k-time input:focus { outline:2px solid var(--accent); outline-offset:-2px; }
-.timed-summary { margin:14px 0; padding:14px 16px; border-radius:16px; background:#f0efff; text-align:left; }
-.timed-summary h3 { margin:0 0 10px; font:700 14px/1.2 var(--font); color:var(--accent); }
-.timed-summary dl { display:grid; grid-template-columns:1fr 1fr 1.12fr; }
-.timed-summary dl div + div { border-left:1px solid #d9d8ee; padding-left:12px; }
-.timed-summary dt { font:600 12px/1.2 var(--font); color:#535670; }
-.timed-summary dd { margin-top:3px; font:740 clamp(19px,5.6vw,26px)/1.1 var(--font); font-variant-numeric:tabular-nums; letter-spacing:-.035em; overflow-wrap:anywhere; }
-.story-stage .timed-summary { margin:0; }
 @media (max-width:380px) {
   .ex-card .sets.k-time :is(th,td):not(:first-child,:last-child) { padding-inline:2px; }
   .ex-card .sets.k-time input { font-size:16px; }
-  .ex-card .sets.k-time th.prev { font-size:9px; letter-spacing:0; }
-  .ex-card .sets.k-time td.prev, .ex-card .sets.k-time td.prev small { font-size:11px; }
-  .timed-summary { padding:12px; }
+  .ex-card .sets.k-time th.prev { font-size:12px; }
+  .ex-card .sets.k-time td.prev, .ex-card .sets.k-time td.prev small { font-size:12px; }
 }
-.timed-summary h3 { display:flex; justify-content:space-between; gap:6px; align-items:center; flex-wrap:wrap; }
-.timed-summary h3 span { font:550 12px var(--font); color:var(--mute); }
-.timed-summary strong { font:740 15px var(--font); color:var(--accent); font-variant-numeric:tabular-nums; }
-.interval-pace { display:block; font:650 12px/1.3 var(--font); color:var(--accent); font-variant-numeric:tabular-nums; }
-.k-time .interval-pace { font-size:clamp(10px,2.9vw,12px); }
+.interval-pace { display:block; font:650 13px/1.3 var(--font); color:var(--accent); font-variant-numeric:tabular-nums; }
+.k-time .interval-pace { font-size:13px; }
+.timed-summary { display:flex; gap:28px; margin:14px 0; }
+.timed-summary dt { font-size:15px; color:var(--mute); }
+.timed-summary dd { font-size:24px; font-weight:740; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.record-list li { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:12px 0; }
+.record-list li + li { border-top:1px solid var(--line); }
+.record-list span { font-size:15px; color:var(--mute); min-width:0; }
+.record-list b { display:block; font-size:16px; color:var(--text); }
+.record-list strong { font-size:17px; text-align:right; }
+.trained-card .muscle-map { margin:18px 0 10px; }
+/* Camera closed: one short row. The clock is already at the top of the workout. */
+.cam:not(.peek):not(.on) .cam-top { display:none; }
+.cam:not(.peek):not(.on) .cam-msg { padding:18px 16px 12px; font-size:17px; font-weight:650; color:#fff; }

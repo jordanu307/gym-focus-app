@@ -1,10 +1,13 @@
 """Check onboarding, shared soreness and the handoff to the workout logger."""
+from datetime import datetime
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
 
 
 def check(page, width, demo):
     page.set_default_timeout(5000)
+    # A fixed Monday, so the sample week never already has its three workouts.
+    page.clock.install(time=datetime(2026, 12, 21, 12))
     page.goto(PREVIEW_URL + ("?demo" if demo else ""))
     card = page.locator(".coach-card")
 
@@ -73,7 +76,7 @@ def check(page, width, demo):
     tap("Start suggested workout")
     # Suggested sessions may include timed movements, which use the Elapsed label.
     expect(page.locator(".active-stats")).to_be_visible()
-    timer = "Elapsed" if page.locator(".active-body [aria-label='Set 1 minutes']").count() else "Duration"
+    timer = "Time"
     expect(page.locator(".active-stats").get_by_text(timer, exact=True)).to_be_visible()
     print("Passed", width)
 
