@@ -59,6 +59,15 @@ async def handle(route):
             other = [i for i in ids if i != ME][0]
             links[:] = [l for l in links if not (ME in (l["requester"],l["addressee"]) and other in (l["requester"],l["addressee"]))]
             return await route.fulfill(status=204, body="")
+    if path == "/rest/v1/comment_hearts":
+        if req.method == "POST":
+            assert req.post_data_json == {"comment_id":responses[-1]["id"]}
+            responses[-1]["comment_hearts"] = [{"author_id":ME}]
+            return await J({}, 201)
+        if req.method == "DELETE":
+            assert q["author_id"] == "eq." + ME
+            responses[-1]["comment_hearts"] = []
+            return await J({})
     if path == "/rest/v1/workout_responses":
         if req.method == "POST":
             body = req.post_data_json
@@ -112,6 +121,19 @@ async def main():
         await pg.get_by_role("button", name="Post", exact=True).click()
         await pg.get_by_text("Great work!", exact=True).wait_for()
         assert len(responses) == 2
+        await pg.get_by_role("button",name="Reply",exact=True).click()
+        await pg.get_by_label("Write a comment").fill("Nice squat!")
+        await pg.get_by_role("button",name="Post",exact=True).click()
+        await pg.get_by_text("Nice squat!",exact=True).wait_for()
+        assert responses[2]["parent_id"] == responses[1]["id"]
+        await pg.locator(".comment-heart").last.click()
+        await pg.locator(".comment-heart[aria-pressed=true]").wait_for()
+        assert responses[2]["comment_hearts"] == [{"author_id":ME}]
+        await pg.locator(".comment-heart").last.click()
+        await pg.locator(".comment-heart[aria-pressed=true]").wait_for(state="detached")
+        assert not responses[2]["comment_hearts"]
+        await pg.get_by_role("button", name="Delete", exact=True).last.click()
+        await pg.get_by_text("Nice squat!",exact=True).wait_for(state="detached")
         await pg.get_by_role("button", name="Delete", exact=True).click()
         await pg.get_by_text("No comments yet.").wait_for()
         await pg.get_by_role("button", name="Close", exact=True).click()
@@ -140,7 +162,10 @@ async def main():
         await pg.screenshot(path=SHOTS / "f4-person.png")
         await pg.click(".screen >> nth=-1 >> text=Squat PR"); await pg.wait_for_timeout(1500)
         dtxt = await pg.locator(".screen >> nth=-1").inner_text()
-        print("9. Maya's workout opens read-only:", "Maya" in dtxt and "195" in dtxt, "| no options menu:", await pg.locator(".screen >> nth=-1 >> button[aria-label='Workout options']").count() == 0)
+        await pg.locator(".review-sets").click()
+        assert "195" in await pg.locator(".review-log").inner_text()
+        await pg.locator(".review-log").get_by_role("button",name="Back").click()
+        print("9. Maya's workout opens read-only:", "Maya" in dtxt and "Every set" in dtxt, "| no options menu:", await pg.locator(".screen >> nth=-1 >> button[aria-label='Workout options']").count() == 0)
         await pg.screenshot(path=SHOTS / "f5-workout.png")
         await pg.click(".screen >> nth=-1 >> button[aria-label='Back']"); await pg.wait_for_timeout(400)
         await pg.click(".screen >> nth=-1 >> text=Remove friend"); await pg.wait_for_timeout(1500)

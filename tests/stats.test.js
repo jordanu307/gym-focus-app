@@ -144,3 +144,30 @@ test("ago reads naturally", () => {
   assert.equal(ago(now - 3 * 864e5, now), "3 days ago");
   assert.equal(ago(now - 2 * 3600e3, now), "2h ago");
 });
+
+import { rangeStart, shiftDays, timeByMuscle } from "../src/lib/stats.js";
+
+test("day detail splits mixed sessions without losing timed work or counting warmups", () => {
+  const min = 60000;
+  const w = { startedAt: now, endedAt: now + 18 * min, exercises: [
+    { exId: "chest", sets: [{done:true}, {done:true,type:"warmup"}] },
+    { exId: "cardio", sets: [{done:true,seconds:600}] },
+    { exId: "legs", sets: [{done:true}, {done:true}, {done:false}] },
+  ] };
+  const find = muscle => ({ muscle });
+  assert.deepEqual(timeByMuscle(w, find), { chest:2*min, legs:4*min, cardio:12*min });
+  assert.equal(weekSummary([w], weekStart(now), find, "legs").total, 4*min);
+  assert.equal(timeByMuscle({...w, endedAt: now + min}, find).cardio, min);
+});
+
+test("set ranges clamp month boundaries and local weeks start on Sunday", () => {
+  const t = new Date(2024,2,31,14).getTime();
+  assert.equal(rangeStart("month",t), new Date(2024,1,29,14).getTime());
+  assert.equal(rangeStart("half",t), new Date(2023,8,30,14).getTime());
+  assert.equal(rangeStart("year",t), new Date(2023,2,31,14).getTime());
+  assert.equal(rangeStart("week",t), shiftDays(t,-7));
+  assert.equal(rangeStart("day",t), t-864e5);
+  const spring = new Date(2026,2,8).getTime();
+  const testWeek = weeks([], 2, "lb", shiftDays(spring, 7));
+  assert.deepEqual(testWeek.map(w => w.start), [spring, new Date(2026,2,15).getTime()]);
+});

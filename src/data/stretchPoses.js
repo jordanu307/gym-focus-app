@@ -41,7 +41,7 @@ export function stretchPose(id,t) {
     seat = [63,108,126];
     legs = [leg(hip,[120,122],[119,158]),leg(hip,[121,122],[125,158])];
   };
-  if (["chest","upper","seatedtri","chairsides","widechair","chairreach"].includes(id)) sit();
+  if (["chest","tilt","upper","seatedtri","chairsides","widechair","chairreach"].includes(id)) sit();
   const across = s => [shoulder[0]+s*16,shoulder[1]];
   arms = signs.map(s => arm(across(s),s*.24,-s*.08));
   switch (id) {
@@ -138,6 +138,9 @@ export function stretchPose(id,t) {
       legs = signs.map(s => leg([110+s*10,104],[110+s*37,122],[110+s*39,158],s*1.57));
       head[1] += 9*t; shoulder[1] += 7*t;
       arms = signs.map(s => arm(across(s),s*.46,s*.29));
+      break;
+    case "tilt":
+      head = point(shoulder,Math.PI-.34*t,15);
       break;
     case "upper":
       head[0] += 8*t;

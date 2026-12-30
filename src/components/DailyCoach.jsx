@@ -116,8 +116,9 @@ export default function DailyCoach({ onOpenActive }) {
   const summary = plan?.exercises.length ? plan.exercises.length + (plan.exercises.length === 1 ? " exercise, " : " exercises, ") + goals[coach.goal] : plan?.reasons[0];
   return <>
     <button className="coach-card" onClick={() => { haptic(); show(coach ? "plan" : "setup"); }}>
-      <span>{plan && <small>Today’s workout</small>}<b>{plan?.name || "Get a workout made for you"}</b>
-        <span>{summary || "Answer a few quick questions."}</span></span>
+      <span><small>{plan ? "Today’s workout" : "Your plan"}</small>
+        <b>{plan?.name || <>Personalize your <em>training</em></>}</b>
+        {summary && <span>{summary}</span>}</span>
       <IconNext size={22} />
     </button>
     {onboarding && <Setup profile={profile} close={() => updateProfile({ trainingPromptSeen:true })} review={review} />}

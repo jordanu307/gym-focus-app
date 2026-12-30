@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 import { MUSCLES } from "../data/exercises.js";
+import { fmtClock } from "../lib/stats.js";
+import Sheet from "./Sheet.jsx";
 
 const ORDER = [...MUSCLES.map(m => m.id), "other"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -37,10 +39,13 @@ function dayLabel(ms) {
 }
 
 export function DayStack({ days, todayIndex = -1 }) {
+  const [selected, select] = useState(null);
+  const day = days[selected];
   const right = WIDTH - 48, col = right / 7, bw = 26;
   const ticks = timeScale(Math.max(...days.map(day => day.ms)));
   const y = ms => BASE - ms / ticks.at(-1) * (BASE - TOP - 9);
   return (
+    <div className="day-plot">
     <svg className="daystack" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img"
       aria-label={days.map((d, i) => `${DAYS[i]} ${Math.round(d.ms / MINUTE)} minutes`).join(", ")}>
       <Grid ticks={ticks} y={y} format={timeAxis(ticks)} right={right} />
@@ -64,6 +69,19 @@ export function DayStack({ days, todayIndex = -1 }) {
         </g>;
       })}
     </svg>
+    <div className="day-taps" style={{width: right / WIDTH * 100 + "%"}}>
+      {days.map((d, i) => <button key={d.day} aria-label={DAYS[i] + " " + dateLabel(d.day) + ", " + fmtClock(d.ms)}
+        onClick={() => select(i)} />)}
+    </div>
+    {day && <Sheet title={DAYS[selected] + ", " + dateLabel(day.day)} onClose={() => select(null)}>
+      {day.ms > 0 ? <div className="day-detail">
+        <strong>{fmtClock(day.ms)}</strong>
+        <p>Estimated time by muscle, including rests</p>
+        {Object.entries(day.parts).filter(([,ms]) => ms > 0).sort((a,b) => b[1] - a[1]).map(([id, ms]) =>
+          <div key={id}><i className={"dot bg-" + id} />{MUSCLES.find(m => m.id === id)?.name || "Other"}<b>{fmtClock(ms)}</b></div>)}
+      </div> : <p className="pad">No training logged.</p>}
+    </Sheet>}
+    </div>
   );
 }
 
@@ -80,7 +98,7 @@ export function WeekBars({ values, axis, time, format }) {
   const [selection, select] = useState(null);
   const end = values.length - 1, index = selection ?? end;
   const current = values[index];
-  const date = index === end ? "This week" : "Week of " + current.label;
+  const date = current.label + " – " + current.end;
   const right = WIDTH - 48, col = right / values.length, bw = Math.min(28, col * .62);
   const peak = Math.max(1, ...values.map(v => v.value));
   const step = 10 ** Math.max(0, Math.floor(Math.log10(peak)) - 1);
@@ -89,10 +107,12 @@ export function WeekBars({ values, axis, time, format }) {
   const y = value => BASE - value / ticks.at(-1) * (BASE - TOP);
   return (
     <figure className="chart-fig">
-      <figcaption className="week-total"><b>{format(current.value)}</b><span>{date}</span></figcaption>
+      <figcaption className="week-total"><b>{format(current.value)}</b><span aria-live="polite">{date}</span></figcaption>
       <div className="chart-plot">
         <svg className="weekbars" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={values.map(v => `${v.label}: ${axis(v.value)}`).join(", ")}>
           <Grid ticks={ticks} y={y} format={time ? timeAxis(ticks) : axis} right={right} />
+          <line x1={(index + .5)*col} x2={(index + .5)*col} y1={TOP-4} y2={BASE} stroke="#eeedff" strokeWidth={col*.94} />
+          <circle cx={(index + .5)*col} cy={TOP-9} r="4" fill="var(--accent)" />
           {values.map((v, i) => {
             const cx = (i + .5) * col;
             const height = BASE - y(v.value);
@@ -169,4 +189,28 @@ export function ProgressLine({ points, format = v => v, lowerIsBetter = false })
       </div>
     </figure>
   );
+}
+
+// Place labels above/below the vertices to use the full phone width.
+export function MuscleBalance({ groups }) {
+  const ids = ["chest", "shoulders", "arms", "core", "legs", "back"];
+  const counts = Object.fromEntries(groups.map(g => [g.id, g.sets]));
+  const max = Math.max(1, ...ids.map(id => counts[id] || 0));
+  const point = (i, radius) => [170 + Math.sin(i*Math.PI/3)*radius, 166 - Math.cos(i*Math.PI/3)*radius];
+  const polygon = radius => ids.map((id,i) => point(i, radius(id))).join(" ");
+  const strength = id => 120 * (counts[id] || 0) / max;
+  const label = id => MUSCLES.find(m => m.id === id).name + " " + (counts[id] || 0);
+  return <svg className="balance" viewBox="0 0 340 332" role="img" aria-label={ids.map(label).join(", ")}>
+    <polygon points={polygon(() => 120)} fill="#f5f6fd"/>
+    {[30,60,90,120].map(r => <polygon key={r} points={polygon(() => r)} fill="none" stroke="#d9ddec" />)}
+    {ids.map((id,i) => <path key={id} d={`M170 166L${point(i,120)}`} stroke="#d9ddec" />)}
+    <polygon points={polygon(strength)} stroke="#5147ce" fill="#6150f334" strokeWidth="2.5" strokeLinejoin="round" />
+    {ids.map((id,i) => {
+      const [cx,cy] = point(i,strength(id)), [x,y] = point(i,120);
+      return <g key={id}>
+        {!!counts[id] && <circle cx={cx} cy={cy} r="5" fill="#5147ce" stroke="white" strokeWidth="2"/>}
+        <text x={x} y={y + (y < 166 ? -19 : 30)} textAnchor="middle" fill={counts[id] ? "#443abf" : "#61657d"}>{label(id)}</text>
+      </g>;
+    })}
+  </svg>;
 }

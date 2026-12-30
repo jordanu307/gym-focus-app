@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "../lib/account.js";
-import { IS_DEMO } from "../lib/store.js";
+import { Avatar } from "./Cover.jsx";
+import { ago } from "../lib/stats.js";
+import { IS_DEMO, newId, useStore } from "../lib/store.js";
 import { supabase } from "../lib/supabase.js";
 import { haptic } from "../lib/haptics.js";
 import Sheet from "./Sheet.jsx";
@@ -16,6 +18,11 @@ export default function Responses({ w }) {
 function Thread({ actor, owner, workout }) {
   const key = "spotter.demo.responses." + workout;
   const ref = useRef(null);
+  const input = useRef(null);
+  const profile = useStore(s => s.profile);
+  const [parent, reply] = useState(null);
+  const [threaded, enable] = useState(IS_DEMO);
+  const [loading, wait] = useState(false);
   const [rows, setRows] = useState([]);
   const [open, show] = useState(false);
   const [draft, type] = useState("");
@@ -26,6 +33,19 @@ function Thread({ actor, owner, workout }) {
   const props = rows.filter(x => x.body === null);
   const mine = props.find(x => x.author_id === actor);
   const comments = rows.filter(x => x.body !== null);
+  const byId = new Map(comments.map(c => [c.id, c]));
+  const replies = new Map();
+  for (const row of comments) {
+    const id = byId.has(row.parent_id) ? row.parent_id : null;
+    if (!replies.has(id)) replies.set(id, []);
+    replies.get(id).push(row);
+  }
+  const author = row => row.author_id === actor ? "You" : row.profiles?.name || row.profiles?.username || "Friend";
+  const save = next => {
+    if (IS_DEMO) localStorage.setItem(key, JSON.stringify(next));
+    setRows(next);
+    haptic();
+  };
   useEffect(() => {
     if (visible) return;
     const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(true); });
@@ -40,10 +60,18 @@ function Thread({ actor, owner, workout }) {
     }
     let stale = false;
     const refresh = async () => {
-      const { data, error } = await supabase.from("workout_responses")
-        .select("id,author_id,body,profiles!workout_responses_author_id_fkey(name,username)")
+      wait(true);
+      const fields = "id,author_id,body,created_at,profiles!workout_responses_author_id_fkey(name,username,avatar)";
+      const read = columns => supabase.from("workout_responses").select(columns)
         .eq("owner_id", owner).eq("workout_id", workout).order("created_at");
+      // Keep the original comments working before the optional migration.
+      let result = await read(open ? fields + ",parent_id,comment_hearts(author_id)" : fields);
+      const available = open && !result.error;
+      if (open && ["PGRST200", "PGRST204", "42703"].includes(result.error?.code)) result = await read(fields);
       if (stale) return;
+      const { data, error } = result;
+      wait(false);
+      enable(available);
       if (["PGRST205", "42P01"].includes(error?.code)) setMissing(true);
       else if (error) report("Couldn’t load responses.");
       else { setRows(data); report(""); }
@@ -52,29 +80,69 @@ function Thread({ actor, owner, workout }) {
     return () => { stale = true; };
   }, [visible, open, owner, workout, key]);
   const change = async (body, remove) => {
-    if (busy) return;
+    if (busy || loading) return;
     lock(true);
     report("");
     try {
       let row = { owner_id: owner, workout_id: workout, body };
+      if (body && parent) row.parent_id = parent.id;
       if (!IS_DEMO) {
         const query = supabase.from("workout_responses");
         const result = remove ? await query.delete().eq("id", remove.id).select("id").single()
-          : await query.insert(row).select("id,author_id,body").single();
+          : await query.insert(row).select("id,author_id,body,created_at").single();
         if (result.error) throw result.error;
-        row = result.data;
-      } else row = { ...row, id: crypto.randomUUID(), author_id: actor };
-      const next = remove ? rows.filter(x => x.id !== remove.id) : [...rows, row];
-      if (IS_DEMO) localStorage.setItem(key, JSON.stringify(next));
-      setRows(next);
-      if (body) type("");
-      haptic();
+        row = { ...row, ...result.data };
+      } else row = { ...row, id: newId(), author_id: actor, created_at: new Date().toISOString() };
+      save(remove ? rows.filter(x => x.id !== remove.id).map(x =>
+        x.parent_id === remove.id ? { ...x, parent_id: null } : x) : [...rows, row]);
+      if (body || (remove && remove.id === parent?.id)) reply(null);
+      if (body) {
+        type("");
+        requestAnimationFrame(() => document.getElementById("comment-" + row.id)?.scrollIntoView({block:"nearest"}));
+      }
     } catch { report("Couldn’t save. Check your connection and workout sharing."); }
     finally { lock(false); }
   };
   if (missing) return null;
+  const heart = async row => {
+    if (busy || loading) return;
+    const likes = row.comment_hearts || [];
+    const liked = likes.some(x => x.author_id === actor);
+    lock(true);
+    report("");
+    try {
+      if (!IS_DEMO) {
+        const table = supabase.from("comment_hearts");
+        const result = liked ? await table.delete().eq("comment_id", row.id).eq("author_id", actor)
+          : await table.insert({ comment_id: row.id });
+        if (result.error) throw result.error;
+      }
+      const next = liked ? likes.filter(x => x.author_id !== actor) : [...likes, { author_id: actor }];
+      save(rows.map(x => x === row ? { ...x, comment_hearts: next } : x));
+    } catch { report("Couldn’t update heart. Try again."); }
+    finally { lock(false); }
+  };
+  const comment = (row, root) => {
+    const likes = row.comment_hearts || [];
+    const own = row.author_id === actor;
+    const time = Date.parse(row.created_at);
+    return <div className="thread-line" id={"comment-" + row.id} key={row.id}>
+      <Avatar name={own ? profile.name || "You" : author(row)} photo={own ? profile.photo : row.profiles?.avatar} size={root ? 32 : 40} />
+      <div>
+        <b>{author(row)}</b>{Number.isFinite(time) && <time dateTime={row.created_at}>{ago(time)}</time>}
+        <p>{row.body}</p>
+        {threaded && <button onClick={() => { reply(root || row); input.current.focus(); }}>Reply</button>}
+        {(actor === owner || own) && <button disabled={busy || loading} onClick={() => change(null, row)}>Delete</button>}
+      </div>
+      {threaded && <button className="comment-heart" aria-pressed={likes.some(l => l.author_id === actor)}
+        aria-label={"Heart comment by " + author(row)} disabled={busy || loading} onClick={() => heart(row)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0110-3 5.5 5.5 0 0110 3c0 6-7 10-10 13Z"/></svg>
+        {likes.length || ""}
+      </button>}
+    </div>;
+  };
   return <div className="responses" ref={ref}>
-    <button aria-pressed={!!mine} disabled={busy} onClick={() => change(null, mine)}>
+    <button aria-pressed={!!mine} disabled={busy || loading} onClick={() => change(null, mine)}>
       <svg viewBox="0 0 24 24" fill={mine ? "currentColor" : "none"} aria-hidden="true">
         <path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0110-3 5.5 5.5 0 0110 3c0 6-7 10-10 13Z" /></svg>
       {props.length || ""} {props.length === 1 ? "Prop" : "Props"}
@@ -84,18 +152,20 @@ function Thread({ actor, owner, workout }) {
       {comments.length || ""} {comments.length === 1 ? "Comment" : "Comments"}
     </button>
     {error && !open && <small role="alert">{error}</small>}
-    {open && <Sheet title="Comments" onClose={() => show(false)} foot={
+    {open && <Sheet title="Comments" onClose={() => { show(false); reply(null); }} foot={<>
+      {parent && <button className="reply-to" onClick={() => reply(null)}>Replying to {parent.author_id === actor ? "your comment" : author(parent)} · Cancel</button>}
       <form className="reply" onSubmit={event => { event.preventDefault(); if (draft.trim()) change(draft.trim()); }}>
-        <input maxLength={400} value={draft} onChange={e => type(e.target.value)} placeholder="Write a comment…" aria-label="Write a comment" />
-        <button className="text-btn" disabled={!draft.trim() || busy}>Post</button>
-      </form>}>
+        <input ref={input} maxLength={400} value={draft} onChange={e => type(e.target.value)} placeholder="Write a comment…" aria-label="Write a comment" />
+        <button className="text-btn" disabled={!draft.trim() || busy || loading}>Post</button>
+      </form></>}>
       <p className="small muted">{IS_DEMO ? "Demo · Only on this device" : "Visible to the workout owner and their friends."}</p>
       {error && <p role="alert">{error}</p>}
-      {!comments.length && <p className="pad">No comments yet.</p>}
-      {comments.map(row => <div key={row.id} className="reply-row">
-        <span><b>{row.author_id === actor ? "You" : row.profiles?.name || row.profiles?.username || "Friend"}</b><p>{row.body}</p></span>
-        {(actor === owner || row.author_id === actor) && <button className="text-btn" disabled={busy} onClick={() => change(null, row)}>Delete</button>}
-      </div>)}
+      {!comments.length && <p className="pad">{loading ? "Loading…" : "No comments yet."}</p>}
+      {(replies.get(null) || []).map(row =>
+        <div className="discussion" key={row.id}>
+          {comment(row)}
+          {(replies.get(row.id) || []).map(x => comment(x, row))}
+        </div>)}
     </Sheet>}
   </div>;
 }

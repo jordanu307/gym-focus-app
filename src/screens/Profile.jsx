@@ -1,13 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../lib/store.js";
 import { saveProfile } from "../lib/account.js";
 import { useSocial } from "../lib/social.js";
 import { SignInCard } from "../components/Account.jsx";
 import { findExercise, MUSCLES } from "../data/exercises.js";
-import Muscles, { listOf } from "./Muscles.jsx";
+import Muscles from "./Muscles.jsx";
 import MuscleMap from "../components/MuscleMap.jsx";
 import { trainedMuscles } from "../lib/muscles.js";
-import { weeks, weekStreak, weekStart, weekSummary, longestWorkout, totalTime, isWork, workoutMs, fmtDuration, fmtNum } from "../lib/stats.js";
+import { weeks, weekStreak, weekStart, weekSummary, longestWorkout, totalTime, timeByMuscle, rangeStart, shiftDays, fmtDuration, fmtNum } from "../lib/stats.js";
 import { DayStack, WeekBars } from "../components/Charts.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
@@ -25,7 +25,16 @@ export default function Profile({ nav }) {
   const { profile, workouts, customExercises } = useStore();
   const find = (id) => findExercise(id, customExercises);
   const [view, setView] = useState("stats");
+  // A wider viewport shows the two charts side by side.
+  const [wide, setWide] = useState(() => matchMedia("(min-width:860px)").matches);
+  useEffect(() => {
+    const size = matchMedia("(min-width:860px)");
+    const resize = () => setWide(size.matches);
+    size.addEventListener("change", resize);
+    return () => size.removeEventListener("change", resize);
+  }, []);
   const [muscle, setMuscle] = useState("all");
+  const tab = wide && view === "trends" ? "stats" : view;
   const [sheet, setSheet] = useState(null); // "edit" | "muscles"
   const social = useSocial();
   const friendCount = social.friends.length;
@@ -35,14 +44,15 @@ export default function Profile({ nav }) {
   const shown = useMemo(() => muscle === "all" ? workouts : workouts.map((w) => {
     const ex = w.exercises.filter((e) => find(e.exId).muscle === muscle);
     if (!ex.length) return null;
-    const count = (list) => list.reduce((n, e) => n + e.sets.filter(isWork).length, 0);
-    const share = count(w.exercises) ? count(ex) / count(w.exercises) : ex.length / w.exercises.length;
-    return { ...w, exercises: ex, endedAt: w.startedAt + workoutMs(w) * share };
+    return { ...w, exercises: ex, groupMs: timeByMuscle(w, find)[muscle] || 0 };
   }).filter(Boolean), [workouts, muscle, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const used = MUSCLES.filter((m) => workouts.some((w) => w.exercises.some((e) => find(e.exId).muscle === m.id)));
   const streak = weekStreak(workouts);
-  const month = useMemo(() => trainedMuscles(workouts.filter((w) => w.startedAt >= Date.now() - 30 * 864e5), find), [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
+  const month = useMemo(() => {
+    const now = Date.now(), from = rangeStart("month", now);
+    return trainedMuscles(workouts.filter(w => w.startedAt >= from && w.startedAt <= now), find);
+  }, [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || "You";
 
   return (
@@ -76,7 +86,8 @@ export default function Profile({ nav }) {
       {requests > 0 && <button className="request-banner" onClick={nav.friends}><b>{requests} friend request{requests === 1 ? "" : "s"}</b><span>See</span></button>}
 
       <div className="icon-tabs" role="tablist">
-        <button role="tab" aria-selected={view === "stats"} aria-label="Stats" className={view === "stats" ? "on" : ""} onClick={() => { if (view !== "stats") haptic(); setView("stats"); }}><IconTrend size={19} />Stats</button>
+        <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => { if (view !== "stats") haptic(); setView("stats"); }}><IconTrend size={19} /><span className="stats-wide">Stats</span><span className="stats-small">Week</span></button>
+        <button role="tab" className={"stats-small " + (view === "trends" ? "on" : "")} aria-selected={tab === "trends"} onClick={() => setView("trends")}>Trends</button>
         <button role="tab" aria-selected={view === "grid"} aria-label="Timelapses" className={view === "grid" ? "on" : ""} onClick={() => { if (view !== "grid") haptic(); setView("grid"); }}>{view === "grid" ? <IconGridFill size={18} /> : <IconGrid size={18} />}Timelapses</button>
       </div>
 
@@ -89,15 +100,15 @@ export default function Profile({ nav }) {
         </div>
       )}
 
-      {view === "stats" ? (
+      {view !== "grid" ? (
         <>
-          <div className="profile-graphs">
-            <WeekCard workouts={shown} find={find} />
+          <div className={"profile-graphs show-" + view}>
+            <WeekCard workouts={workouts} find={find} muscle={muscle} />
             <TrendCard workouts={shown} unit={profile.unit} />
           </div>
           <button className="card muscles-card" onClick={() => setSheet("muscles")}>
-            <span><b className="card-title">Muscles</b>{month.groups.length ? <>{month.groups[0].name} got the most sets this month{month.idle.length ? `. No ${listOf(month.idle)} yet` : ""}.</> : "See which muscles you've trained."}</span>
-            <MuscleMap regions={month.regions} label="Muscles trained in the last 30 days" />
+            <span><b className="card-title">Sets by muscle</b>{month.groups.reduce((n, g) => n + g.sets, 0)} working sets · 1 month</span>
+            <MuscleMap regions={month.regions} label="Muscles trained in the last month" />
           </button>
           <h2 className="section-title">More</h2>
           <div className="tiles">
@@ -117,11 +128,11 @@ export default function Profile({ nav }) {
   );
 }
 
-function WeekCard({ workouts, find }) {
+function WeekCard({ workouts, find, muscle }) {
   const [offset, setOffset] = useState(0);
-  const start = weekStart(Date.now()) + offset * 7 * 864e5;
-  const s = weekSummary(workouts, start, find);
-  const end = new Date(start + 6 * 864e5);
+  const start = shiftDays(weekStart(Date.now()), offset * 7);
+  const s = weekSummary(workouts, start, find, muscle);
+  const end = new Date(shiftDays(start, 6));
   const label = offset === 0 ? "This week" : offset === -1 ? "Last week"
     : `${new Date(start).toLocaleDateString(undefined, { month: "short", day: "numeric" })} to ${end.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
@@ -137,7 +148,7 @@ function WeekCard({ workouts, find }) {
         {(s.lastTotal > 0 || s.total > 0) && <span>{s.change ? (s.change < 0 ? "−" : "+") + fmtDuration(Math.abs(s.change)) : "Even"} vs last week</span>}
       </div>
       {s.sessions ? <>
-        <DayStack days={s.days} todayIndex={offset === 0 ? new Date().getDay() : -1} />
+        <DayStack key={start + muscle} days={s.days} todayIndex={offset === 0 ? new Date().getDay() : -1} />
         <dl className="week-averages">
           <div><dt>Per day</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
           <div><dt>Per workout</dt><dd>{s.sessions ? fmtDuration(s.sessionAvg) : "—"}</dd></div>
@@ -166,6 +177,7 @@ function TrendCard({ workouts, unit }) {
       </div>
       {wk.some(w => w.workouts) ? <WeekBars key={range} axis={m.axis} time={metric === "ms"} format={value => m.head(value, unit)}
         values={wk.map(w => ({
+          end: new Date(shiftDays(w.start, 6)).toLocaleDateString(undefined, { month:"short", day:"numeric" }),
           label: new Date(w.start).toLocaleDateString(undefined, {month:"short",day:"numeric"}),
           value: w[metric],
         }))} /> : <p className="muted small chart-empty">No workouts in the last {range} weeks.</p>}

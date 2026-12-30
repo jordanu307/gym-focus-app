@@ -246,3 +246,26 @@ test("future records don't change an old grade, and a warm-up-only workout score
   assert.equal(g.score, 0);
   assert.match(g.summary, /nothing to grade/);
 });
+
+test("perfect scores require progress, not just a long first session or rounding", () => {
+  const session = weight => W(0, [["bench-bb", sets(weight, 8, 15, 150)]], 15);
+  const history = [W(7, [["bench-bb", sets(200, 8, 15, 150)]])];
+  assert.ok(grade(session(200), []).score <= 90);
+  assert.ok(grade(session(200), history).score < 95);
+  assert.equal(grade(session(209.9), history).score, 99);
+  assert.equal(grade(session(210), history).score, 100);
+  assert.ok(grade(W(0, push(5, 1), 17)).score < 100);
+});
+
+test("longer time alone cannot earn 100 or turn missing miles into pace progress", () => {
+  const run = (days, seconds, miles) => {
+    const w = W(days, [["treadmill", [[0, 0, seconds]]]]);
+    Object.assign(w.exercises[0].sets[0], {seconds, miles});
+    return w;
+  };
+  assert.ok(grade(run(0, 3600), [run(7, 2700)]).score <= 90);
+  const firstPace = grade(run(0, 3600, 6), [run(7, 2700)]);
+  assert.equal(part(firstPace, "progress"), undefined);
+  assert.equal(firstPace.score, 90);
+  assert.equal(grade(run(0, 3600, 6), [run(7, 3600, 5)]).score, 100);
+});

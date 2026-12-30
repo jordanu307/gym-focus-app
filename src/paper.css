@@ -98,10 +98,8 @@ body button:enabled:active { filter:brightness(.93); }
 .responses svg { width:21px; height:21px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .responses [aria-pressed=true] { color:#b42d59; }
 .responses small { flex-basis:100%; color:var(--mute); padding:6px 0; }
-.reply,.reply-row { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.reply { display:flex; justify-content:space-between; align-items:center; gap:14px; }
 .reply input { padding:12px; min-width:0; flex:1; }
-.reply-row { padding:14px 0; border-bottom:1px solid var(--line); }
-.reply-row span { min-width:0; overflow-wrap:anywhere; }
 .how { position:relative; overflow:hidden; border-radius:16px; background:linear-gradient(#f6f7fc,#eef0f8); }
 .how .motion-toggle { position:absolute; right:8px; bottom:6px; padding:10px 13px; border-radius:10px; background:white; font-size:14px; font-weight:650; }
 .motion .athlete-neck { stroke:#b36f55; }

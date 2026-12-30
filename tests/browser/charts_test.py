@@ -69,6 +69,11 @@ with sync_playwright() as p:
         check(".week-card", f"days-{width}")
         labels = page.locator(".daystack .axis:not(.day)").all_text_contents()
         assert len({label[-1] for label in labels}) == 1
+        page.locator(".day-taps button").nth(2).tap()
+        expect(page.locator(".day-detail, .sheet-body .pad")).to_be_visible()
+        tap("Close")
+        if width < 860:
+            page.get_by_role("tab", name="Trends").click()
         for metric in ("Time","Lifted","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend-card", f"{metric}-{width}")
@@ -83,6 +88,8 @@ with sync_playwright() as p:
         check(".trend-card", f"12weeks-{width}")
         inspect_points("Selected week", [0, 5, 10])
         tap("6 weeks")
+        if width < 860:
+            page.get_by_role("tab", name="Week", exact=True).click()
     tap("Previous week")
     expect(page.locator(".week-pill")).to_have_text("Last week")
     for _ in range(6):
@@ -98,7 +105,7 @@ with sync_playwright() as p:
     tap("Progress")
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".card:has(.chart-fig)", f"progress-{width}")
+        check(".screen .card:has(.chart-fig)", f"progress-{width}")
         inspect_points("Selected workout", [0, 2])
         check(".stat-grid", f"bests-{width}")
         assert page.locator(".stat-grid dd").evaluate_all("nodes => nodes[0].offsetTop === nodes[1].offsetTop && nodes[2].offsetTop > nodes[0].offsetTop")
@@ -107,13 +114,19 @@ with sync_playwright() as p:
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".recap .trained-card", f"muscles-{width}")
+    tap("Body")
+    expect(page.locator(".trained-card .muscle-map")).to_be_visible()
+    tap("Chart")
+    expect(page.locator(".trained-card .balance")).to_be_visible()
     tap("Back")
     tap("Profile")
     page.locator(".muscles-card").click()
     expect(page.locator(".muscles-page .muscle-rows li")).to_have_count(5)
     page.locator(".muscles-page .muscle-rows button").first.click()
     expect(page.locator(".muscles-page .muscle-rows button").first).to_have_attribute("aria-pressed", "true")
-    tap("Last 7 days")
+    for interval in ["Last 24 hours", "Last year", "Last 6 months", "Last month", "Last 7 days"]:
+        tap(interval)
+        expect(page.locator(".range-total")).to_contain_text(interval)
     expect(page.locator(".muscles-page .muscle-rows [aria-pressed=true]")).to_have_count(0)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})

@@ -2,6 +2,7 @@
 // the workout itself, one bar per set.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Screen } from "./Sheet.jsx";
+import RecordStar from "./RecordStar.jsx";
 import LoadArt from "./LoadArt.jsx";
 import "../screens/goals.css";
 import { GradeRing, GradeRows, TipList, TargetList } from "./Grade.jsx";
@@ -42,6 +43,7 @@ export default function WorkoutStory({ w, g, history = [], won = [], find, unit,
       {at > 0 && <button aria-label="Previous slide" className="round-btn" onClick={() => go(at - 1)}><IconArrowLeft /></button>}
       <button className="btn accent wide" onClick={() => (last ? close() : go(at + 1))}>{last ? "See full workout" : "Next"}</button>
     </div>}>
+    {id === "records" && <RecordStar title={title} />}
     <div className="chapters">{slides.map((s, i) =>
       <button key={s.id} aria-label={"Show " + s.title} aria-current={i === at ? "step" : undefined} onClick={() => go(i)}><i className={i <= at ? "seen" : ""} /></button>)}</div>
     <div className="story-stage" key={id} aria-live="polite"
@@ -59,7 +61,7 @@ export default function WorkoutStory({ w, g, history = [], won = [], find, unit,
         <strong>{fmtWeight(x.weight)} {x.unit} × {x.reps}</strong>
         <p>{fullName(find(x.exId))}. You set this goal, and you lifted it.</p>
       </div>)}
-      {id === "records" && <><Burst /><ul className={"story-records" + (best.length === 1 ? " one" : "")}>{best.slice(0, 3).map((r, i) => <Record key={r.exId} r={r} i={i} e={find(r.exId)} unit={w.unit} />)}</ul>
+      {id === "records" && <><ul className={"story-records" + (best.length === 1 ? " one" : "")}>{best.slice(0, 3).map((r, i) => <Record key={r.exId} r={r} i={i} e={find(r.exId)} unit={w.unit} />)}</ul>
         {best.length > 3 && <p>And {best.length - 3} more.</p>}</>}
       {id === "muscles" && <>
         <div className="lights"><MuscleMap regions={trained.regions} label={"Trained: " + trained.groups.map((x) => x.name).join(", ")} /></div>
@@ -68,7 +70,7 @@ export default function WorkoutStory({ w, g, history = [], won = [], find, unit,
       {id === "grade" && <GradeSlide g={g} />}
       {id === "next" && <>
         <TipList tips={g.tips} />
-        {g.next.length > 0 && <><h3>Aim for</h3><TargetList g={g} find={find} /></>}
+        {g.next.length > 0 && <><h3>Aim for</h3><TargetList g={g} find={find} compact /></>}
         {!g.tips.length && !g.next.length && <p>{g.workSets ? "Keep doing what you're doing." : "Do at least one set that isn't a warm-up and you'll get a grade and targets."}</p>}
       </>}
     </div>
@@ -89,7 +91,7 @@ function Done({ w, history, find, unit }) {
     const units = total.seconds / 180, n = Math.min(40, Math.ceil(units));
     return Array.from({ length: n }, (_, i) => ({ group: 0, h: 1, part: Math.min(1, units - i) }));
   }, [w, history]); // eslint-disable-line react-hooks/exhaustive-deps
-  const empty = Math.max(0, FULL_SETS - bars.length), gold = bars.some((b) => b.record);
+  const empty = Math.max(0, FULL_SETS - bars.length);
   const volume = workoutVolume(w, unit), reps = workoutReps(w), sets = doneSets(w);
   const minutes = Math.max(1, Math.round(workoutMs(w) / 60e3));
   const clock = (x) => fmtClock(Math.round(x) * 1000);
@@ -108,7 +110,6 @@ function Done({ w, history, find, unit }) {
           style={{ "--h": `${b.part != null ? Math.max(6, 100 * b.part) : 28 + 72 * b.h}%`, "--d": `${Math.round(200 + i * step)}ms` }} />)}
         {Array.from({ length: empty }, (_, i) => <i key={"e" + i} className="empty" />)}
       </div>
-      <p>{inMinutes ? "Each bar is three minutes." : `Each bar is a set. Taller is closer to your best${gold ? ", and gold beat it" : ""}.`}{empty > 5 && ` Faded bars are what a full workout adds.`}</p>
     </div>
     <dl className="story-figures">{figures.map((f, i) => <Figure key={f.label} {...f} delay={300 + i * 220} />)}</dl>
   </>;
@@ -126,7 +127,7 @@ function Record({ r, e, unit, i }) {
 function GradeSlide({ g }) {
   const score = useCountUp(g.score, { ms: 1300, delay: 250 });
   return <>
-    {g.score >= 83 && <Burst late />}
+    {g.score >= 85 && <Burst late />}
     <div className="story-grade">
       <GradeRing g={g} size={176} />
       <div><strong>{Math.round(score)}</strong><span>out of 100</span></div>

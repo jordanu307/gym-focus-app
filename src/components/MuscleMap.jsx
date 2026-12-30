@@ -22,7 +22,8 @@ export function MuscleRows({ groups, selected, onSelect }) {
   return (
     <ul className="muscle-rows">
       {groups.map((g) => {
-        const inside = <><span>{g.name}</span><b>{g.sets}</b><small>{g.sets === 1 ? "set" : "sets"}</small></>;
+        const inside = <><span>{g.name}</span>
+          {onSelect && <i className="group-track"><i className={"bg-" + g.id} style={{width: g.sets / groups[0].sets * 100 + "%"}} /></i>}<b>{g.sets}</b><small>{g.sets === 1 ? "set" : "sets"}</small></>;
         return <li key={g.id}>{onSelect
           ? <button aria-pressed={selected === g.id} onClick={() => onSelect(selected === g.id ? null : g.id)}>{inside}</button>
           : <div>{inside}</div>}</li>;

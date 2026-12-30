@@ -51,7 +51,7 @@ export default function Settings({ onBack }) {
         <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
         <Choice label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.suggestRest !== false} onClick={() => { haptic(); updateProfile({ suggestRest: profile.suggestRest === false }); }}>
-          <span>Suggest rest times<small>Longer for big lifts, shorter for small ones.</small></span>
+          <span>Suggest rest by exercise</span>
           <span className={"switch" + (profile.suggestRest !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
         {profile.suggestRest === false && <Choice label="Rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />}
@@ -79,7 +79,7 @@ export default function Settings({ onBack }) {
         {alerts && <p className="small pad" role="status">{alerts}</p>}
         <button className="set-row" role="switch" aria-checked={profile.recordAlerts !== false}
           onClick={() => updateProfile({ recordAlerts: profile.recordAlerts === false })}>
-          <span>New record badge<small>Show a message when you beat your best.</small></span>
+          <span>New record badge<small>Celebrate personal records.</small></span>
           <span className={"switch" + (profile.recordAlerts !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       </div>

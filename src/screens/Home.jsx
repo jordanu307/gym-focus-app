@@ -188,7 +188,7 @@ function Post({ w, profile, workouts, onOpen, onExercise }) {
       <button className="post-main" onClick={onOpen}>
         <h2>{w.title}</h2>
         <dl className="post-stats">
-          <div><dt>Grade</dt><dd className="accent-text">{g.letter}</dd></div>
+          <div><dt>Grade</dt><dd className="accent-text">{g.letter} <small>{g.score}/100</small></dd></div>
           <PostMetrics w={w} unit={profile.unit} />
           {prs > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={17} /> {prs}</dd></div>}
         </dl>
@@ -223,7 +223,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
       <button className="post-main" onClick={onOpen}>
         <h2>{w.title}</h2>
         <dl className="post-stats">
-          {w.grade != null && <div><dt>Grade</dt><dd className="accent-text">{letterFor(w.grade)}</dd></div>}
+          {w.grade != null && <div><dt>Grade</dt><dd className="accent-text">{letterFor(w.grade)} <small>{w.grade}/100</small></dd></div>}
           <PostMetrics w={w} unit={unit} />
         </dl>
       </button>

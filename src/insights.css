@@ -1,0 +1,224 @@
+/* Training entry and setup */
+.home .coach-card {
+  position:relative; isolation:isolate; overflow:hidden; margin:16px 0;
+  background:#ebebff; border-radius:20px; padding:19px 20px;
+}
+.home .coach-card::before {
+  content:""; position:absolute; z-index:-1; inset:0 -12px 0 auto; width:106px;
+  transform:skewX(-24deg); background:repeating-linear-gradient(90deg,#dcdbfc 0 16px,transparent 16px 24px);
+}
+.home .coach-card small { font-weight:720; color:#4c44ca; font-size:14px; }
+.home .coach-card b,.coach .display-md,.board .screen-head .title,.board-heading {
+  font-weight:770; font-stretch:100%; letter-spacing:-.032em; word-spacing:.055em; line-height:1.04; text-wrap:balance;
+}
+.home .coach-card b { font-size:clamp(23px,6.6vw,29px); margin:6px 0 0; }
+.home .coach-card b em { font-style:normal; color:#4840cd; }
+.home .coach-card span span { margin-top:8px; color:#424362; }
+.home .coach-card svg { width:42px; height:42px; background:#352fb6; }
+.coach .display-md { font-size:clamp(29px,8.5vw,39px); margin:16px 0; }
+
+/* Weekly rankings */
+.board .screen-head .title { font-size:clamp(22px,6.6vw,28px); }
+.board .chips.scroll { margin:6px 0 0; padding:4px; border-radius:14px; background:var(--panel-2); gap:2px; }
+.board .chips .chip { height:42px; flex:1; justify-content:center; font-size:clamp(13px,3.6vw,15px); padding:0 4px; border-radius:10px; }
+.board .chips .solid { background:white; color:var(--accent); box-shadow:0 2px 6px #15194716; }
+.board-heading { font-size:23px; margin:24px 0 12px; }
+.board .podium { gap:6px; margin:0; }
+.board .podium div { min-width:0; gap:6px; }
+.board .podium b { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.board .podium .stand { border-radius:13px 13px 3px 3px; font-weight:780; font-size:26px; }
+.board .podium .p1 .stand { background:#5149d9; color:white; height:72px; }
+.board .p1 .avatar { box-shadow:0 0 0 3px white,0 0 0 6px #d8d6ff; margin-bottom:5px; }
+.board .podium .p2 .stand { height:50px; background:#dddcfa; color:#423da3; }
+.board .podium .p3 .stand { height:35px; background:#ededfa; color:#56547d; }
+.board .lb-card { padding:4px 12px; box-shadow:none; }
+.board .lb-row { gap:9px; min-height:66px; }
+.board .lb-rank { width:18px; font-size:15px; }
+.board .lb-row.me { background:#f2f1ff; margin:0 -8px; width:calc(100% + 16px); padding-inline:8px; border-radius:12px; border-color:transparent; }
+.board .lb-name b { font-weight:690; letter-spacing:-.025em; }
+.board .board-score { display:inline-flex; align-items:baseline; gap:6px; font-size:20px; font-weight:790; color:var(--text); letter-spacing:-.04em; }
+.board-score small { font-size:14px; color:var(--mute); font-weight:570; letter-spacing:0; }
+.board .podium .board-score { font-size:16px; gap:4px; }
+.podium .board-score small { font-size:13px; }
+.board .demo-note { margin:10px 0; padding:3px; background:none; text-align:center; color:var(--mute); }
+
+/* Compact day chart, native week selector and time breakdown */
+.day-plot { position:relative; }
+.day-taps { position:absolute; display:grid; grid-template-columns:repeat(7,1fr); inset:0 auto 0 0; }
+.day-taps button { border-radius:8px; }
+.day-taps button:is(:focus-visible,:active) { background:#544ade18; }
+.day-detail { font-variant-numeric:tabular-nums; }
+.day-detail > strong { font-size:36px; letter-spacing:-.04em; }
+.day-detail > p { color:var(--mute); font-size:15px; margin:4px 0 14px; }
+.day-detail > div { display:flex; align-items:center; border-top:1px solid var(--line); gap:10px; min-height:52px; }
+.day-detail b { margin-left:auto; }
+.day-detail .bg-other { background:var(--m-other); }
+.trend-card .week-total span { font-weight:680; color:#433dc2; }
+.profile-page .stats-wide { display:none; }
+.profile-page .icon-tabs { grid-template-columns:1fr 1fr 1.3fr; margin:14px 0; }
+.profile-page .icon-tabs button { gap:5px; height:46px; }
+.profile-page .chips.scroll { padding-bottom:14px; }
+.profile-page .muscles-card { margin:14px 0; padding:10px 15px; }
+.profile-page .muscles-card .muscle-map svg { height:92px; }
+.profile-page .tiles { grid-template-columns:repeat(2,1fr); gap:8px; }
+.profile-page .tile { height:50px; padding:0 9px; font-size:15px; gap:5px; }
+@media(max-width:859px) {
+  .show-stats .trend-card,.show-trends .week-card { display:none; }
+  .profile-page .week-card,.profile-page .trend-card { padding:15px 12px; }
+  .profile-page .week-total { margin:10px 0; }
+  .profile-page .icon-tabs svg { display:none; }
+}
+@media(min-width:860px) {
+  .profile-page .icon-tabs .stats-small { display:none; }
+  .profile-page .stats-wide { display:inline; }
+  .profile-page .icon-tabs { grid-template-columns:1fr 1fr; }
+  .profile-page .tiles { grid-template-columns:repeat(4,1fr); }
+}
+
+/* Muscle explorer */
+.muscles-page .range-pick button { font-size:clamp(13px,3.7vw,16px); }
+.range-total { display:flex; align-items:center; gap:14px; margin:18px 0 8px; }
+.range-total strong,.review-total strong { font-size:48px; font-weight:790; letter-spacing:-.055em; line-height:1; }
+.range-total span { font-weight:680; }
+.range-total small { display:block; color:var(--mute); font-size:14px; font-weight:500; margin-top:3px; }
+.range-total button { margin-left:auto; }
+.muscles-page .lights { margin:12px 0 0; background:#f6f7fc; border-radius:20px 20px 0 0; padding:10px 0; }
+.muscles-page .muscle-map svg { height:clamp(175px,30dvh,290px); }
+.muscles-page .heat-key { padding:2px 0 13px; font-size:13px; background:#f6f7fc; border-radius:0 0 20px 20px; margin-bottom:6px; }
+.muscles-page .muscle-rows button { grid-template-columns:minmax(82px,28%) 1fr auto 30px; align-items:center; gap:8px; padding:9px 0; font-size:15px; }
+.muscles-page .muscle-rows small { font-size:14px; }
+.group-track { background:#ededf5; border-radius:12px; }
+.group-track i { display:block; height:10px; border-radius:inherit; transform-origin:left; }
+.muscle-rows button[aria-pressed=true] .group-track i { background:var(--accent); }
+
+/* Review and coaching */
+.review-links,.review-links button,.review-sets,.review-sets span,.review-total { display:flex; align-items:center; }
+.review-sets,.review-links button { gap:4px; min-height:46px; font-weight:650; color:var(--accent); font-size:15px; }
+.review-sets,.review-links { justify-content:space-between; width:100%; }
+.review-sets { margin-top:12px; padding:0 14px; border-radius:13px; background:var(--accent-dim); }
+.review-sets span { gap:5px; }
+.review-links { border-top:1px solid var(--line); flex-wrap:wrap; }
+.recap .grade-card { padding-bottom:8px; gap:12px; }
+.recap .trained-card .muscle-map { margin:15px -9px; gap:6px; }
+.recap .trained-card .muscle-map svg { height:clamp(270px,45dvh,390px); }
+.review-total { gap:14px; margin:12px 0 22px; }
+.review-total small { font-size:21px; color:var(--mute); letter-spacing:0; }
+.review-page .tip-list li,.story .tip-list li { padding:15px; background:#f1f1ff; border-radius:14px; }
+.review-page .next-card { gap:22px; }
+.story.on-grade .story-stage { gap:14px; }
+.story.on-grade .score-rows { gap:12px; }
+.story.on-grade .grade-ring { width:clamp(110px,18dvh,155px)!important; height:auto!important; aspect-ratio:1; }
+.story.on-grade .grade-ring b { font-size:clamp(36px,6dvh,50px)!important; }
+.story.on-grade .story-summary { font-size:17px; }
+.story .score-rows span b { min-width:65px; }
+.story .score-rows li { gap:5px; }
+.story .score-rows li > i { height:6px; }
+
+/* One recovery area at a time */
+.area-picker { display:flex; gap:8px; overflow:auto; margin-bottom:6px; }
+.area-picker button { flex:none; padding:0 13px; min-height:44px; background:#f1f2f7; border-radius:13px; font-size:15px; font-weight:620; }
+.area-picker [aria-pressed=true] { color:white; background:var(--mint); }
+.recovery .rec-safety { margin:8px 0; padding:0; background:none; border:none; color:var(--mute); font-size:14px; }
+.recovery .rec-move { padding:0; border:0; }
+.rec-move h3 { font-size:24px; letter-spacing:-.04em; margin:12px 0 4px; }
+.rec-move .rec-history { margin:0; }
+.rec-move .stretch-demo { margin:8px 0; }
+.rec-move .rec-cue { font-size:15px; line-height:1.38; margin-bottom:8px; }
+.rec-option button:first-child { display:flex; align-items:center; justify-content:space-between; min-height:48px; padding:8px 0; gap:6px; }
+.rec-option small { font-size:13px; margin:0; }
+.rec-option [role=checkbox] { padding:10px 5px 10px 16px; }
+.rec-move .stretch-demo .rig-stage canvas { height:clamp(164px,24dvh,250px); }
+.rec-move .stretch-placeholder { height:clamp(210px,31dvh,310px); }
+.recovery .rec-hold { margin-top:6px; }
+.recovery .rec-clock { width:clamp(94px,16dvh,165px); margin:14px auto; }
+.recovery .rec-clock b { font-size:clamp(28px,4dvh,42px); }
+
+/* A record never blocks the next tap. */
+.record-star { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .record-star { display:grid; position:fixed; inset:0; place-items:center; z-index:90; pointer-events:none;
+    overflow:hidden; background:#181729ed; color:white; animation:star-veil 1.9s both; }
+  .record-star > div { display:grid; justify-items:center; gap:8px; text-align:center; padding:18px; text-shadow:0 2px 14px #1c153a; animation:star-pop 1.85s both; }
+  .record-star svg { width:min(47vw,30vh,219px); filter:drop-shadow(0 8px 18px #ffbb273f); }
+  .record-star strong { font-size:clamp(32px,10vw,54px); letter-spacing:-.055em; line-height:1; }
+  .record-star span { font-size:19px; font-weight:670; }
+  .record-star i { position:absolute; width:23px; aspect-ratio:1; background:#ffda69;
+    clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    animation:star-flight 1.36s var(--delay) both; }
+  .record-star i:nth-child(3n) { background:white; width:15px; }
+  .record-star i:nth-child(3n+1) { background:#c9beff; width:31px; }
+  .board .podium > div,.board .lb-row,.day-detail,.rec-move { animation:appear-up .36s both; }
+  .board .podium .p1 { animation-delay:.12s; }
+  .board .podium .p3 { animation-delay:.06s; }
+  .board .stand { transform-origin:bottom; animation:grow-stand .5s cubic-bezier(.2,.85,.35,1.22) both; }
+  .group-track i { animation:fill-score .5s ease-out both; }
+  .coach .display-md { animation:appear-up .34s both; }
+}
+@keyframes star-veil { 0%,100% { opacity:0; } 14%,78% { opacity:1; } }
+@keyframes star-pop {
+  0% { transform:scale(.12) rotate(-18deg); }
+  26% { transform:scale(1.12) rotate(4deg); }
+  41%,80% { opacity:1; transform:scale(1); }
+  100% { transform:scale(1.22); opacity:0; }
+}
+@keyframes star-flight {
+  from { transform:scale(.25); opacity:0; }
+  22%,65% { opacity:1; }
+  to { transform:translate(var(--x),var(--y)) rotate(var(--spin)) scale(.6); opacity:0; }
+}
+@keyframes appear-up { from { transform:translateY(9px); opacity:0; } }
+@keyframes grow-stand { from { transform:scaleY(.2); } }
+
+/* Threaded discussion, matching the photo reference inside the sheet. */
+.sheet:has(.reply) {
+  --mute:#b7b7c5; --text:#fafaff; --accent:#bcbaff; --panel:#21212b; --panel-2:#33333f;
+  background:var(--panel); color:var(--text); padding:16px 18px calc(14px + var(--safe-b));
+  min-height:min(49dvh,430px); max-height:86dvh; border:none;
+}
+.sheet:has(.reply) .sheet-head { margin-bottom:6px; }
+.sheet:has(.reply) .sheet-foot { border-top:1px solid #ffffff18; }
+.thread-line { position:relative; display:grid; grid-template-columns:auto 1fr auto; gap:11px; align-items:start; padding-top:12px; }
+.thread-line > div { min-width:0; overflow-wrap:anywhere; }
+.thread-line b { font-weight:680; font-size:15px; }
+.thread-line time { color:var(--mute); margin-left:10px; font-size:13px; }
+.thread-line p { color:#e4e4eb; font-size:17px; line-height:1.38; margin-top:5px; }
+.thread-line button,.reply-to { color:var(--mute); font-weight:630; font-size:14px; min-height:44px; padding-right:14px; }
+.thread-line .comment-heart { padding:0; display:grid; justify-items:center; gap:4px; align-content:center; width:44px; margin-top:10px; }
+.comment-heart svg { width:22px; fill:none; stroke:currentColor; stroke-width:1.8; }
+.comment-heart[aria-pressed=true] { color:#ff8b9d; }
+.comment-heart[aria-pressed=true] svg { fill:currentColor; }
+.thread-line + .thread-line { padding-left:42px; }
+.thread-line + .thread-line::before,.thread-line:not(:first-child,:last-child)::after {
+  content:""; position:absolute; left:19px; border-left:1.5px solid #585864;
+}
+.thread-line + .thread-line::before { top:0; height:27px; width:20px; border-bottom:1.5px solid #585864; border-bottom-left-radius:14px; }
+.thread-line:not(:last-child)::after { content:""; position:absolute; left:19px; top:56px; bottom:0; border-left:1.5px solid #585864; }
+.thread-line:not(:first-child,:last-child)::after { top:24px; }
+.sheet .reply input { background:#343441; color:#fff; border:1px solid #484856; border-radius:14px; font:500 16px var(--font); }
+.reply input::placeholder { color:#c0c0ce; }
+.reply button { min-height:44px; }
+.sheet:has(.reply) .avatar { background:#dad7ff; color:#342c84; }
+.story-stage > h2,.story-records.one b,.story-figures dd { letter-spacing:-.03em; word-spacing:.06em; }
+.story.on-next .story-stage { gap:14px; }
+.story.on-next .aim-list li { padding:12px 0; }
+.story.on-next .tip-list { gap:10px; }
+.balance-head,.balance-head > div { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.balance-head { flex-wrap:wrap; }
+.balance-head > div { background:var(--panel-2); border-radius:12px; padding:3px; }
+.balance-head button { min-height:40px; border-radius:9px; padding:0 12px; font-size:14px; font-weight:650; color:var(--mute); }
+.balance-head button[aria-pressed=true] { background:white; color:var(--accent); box-shadow:var(--shadow); }
+.balance { width:min(100%,450px); display:block; margin:10px auto 0; font-size:17px; font-weight:640; }
+@media(max-width:370px) {
+  .recap .trained-card { padding:12px; }
+  .balance-head button { padding:0 9px; }
+  .balance-head .card-title { font-size:17px; }
+  .board .lb-row { gap:6px; }
+  .board .lb-card { padding:4px 9px; }
+  .board .board-score { font-size:17px; }
+}
+.post-stats dd small { font-size:13px; font-weight:600; }
+.record-star strong { letter-spacing:-.025em; word-spacing:.06em; }
+@media(max-width:375px) {
+  .post .post-stats { column-gap:11px; }
+  .rec-move .film-controls { gap:6px; }
+}

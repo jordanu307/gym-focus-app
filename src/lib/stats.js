@@ -214,16 +214,54 @@ export function exerciseHistory(workouts, exId, unit) {
 
 export const weekStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); };
 
+// Keep Sunday at local midnight when daylight saving time changes.
+export function shiftDays(at, offset) {
+  const d = new Date(at);
+  return d.setDate(d.getDate() + offset);
+}
+
+// Rolling ranges end now. Clamp month-end dates (March 31 → February 28/29).
+export function rangeStart(range, now = Date.now()) {
+  if (range === "day") return now - 864e5;
+  if (range === "week") return shiftDays(now, -7);
+  const d = new Date(now), day = d.getDate();
+  d.setMonth(d.getMonth() - ({ month: 1, half: 6, year: 12 })[range], 1);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  return d.setDate(Math.min(day, last.getDate()));
+}
+
+// Timed sets reserve their logged seconds first. Split remaining time (including
+// rests) by working sets. Don't charge an entire mixed session to each group.
+export function timeByMuscle(w, find) {
+  const ms = workoutMs(w), counts = {}, parts = {};
+  let timed = 0, total = 0;
+  for (const ex of w.exercises) {
+    const id = find(ex.exId).muscle || "other";
+    for (const set of ex.sets.filter(isWork)) {
+      const duration = Math.max(0, set.seconds || 0) * 1000;
+      timed += duration;
+      parts[id] = (parts[id] || 0) + duration;
+      counts[id] = (counts[id] || 0) + 1;
+      total++;
+    }
+  }
+  if (!total) return { other: ms };
+  for (const id of Object.keys(parts)) {
+    parts[id] = timed > ms ? ms * parts[id] / timed : parts[id] + (ms - timed) * counts[id] / total;
+  }
+  return parts;
+}
+
 // Last `n` weeks (oldest first): { start, workouts, ms, volume, reps }
 export function weeks(workouts, n = 8, unit, now = Date.now()) {
   const cur = weekStart(now);
   return Array.from({ length: n }, (_, i) => {
-    const start = cur - (n - 1 - i) * 7 * 864e5;
-    const ws = workouts.filter((w) => w.startedAt >= start && w.startedAt < start + 7 * 864e5);
+    const start = shiftDays(cur, (i + 1 - n) * 7);
+    const ws = workouts.filter((w) => w.startedAt >= start && w.startedAt < shiftDays(start, 7));
     return {
       start,
       workouts: ws.length,
-      ms: ws.reduce((a, w) => a + workoutMs(w), 0),
+      ms: ws.reduce((a, w) => a + (w.groupMs ?? workoutMs(w)), 0),
       volume: ws.reduce((a, w) => a + workoutVolume(w, unit), 0),
       reps: ws.reduce((a, w) => a + workoutReps(w), 0),
     };
@@ -234,9 +272,9 @@ export function weeks(workouts, n = 8, unit, now = Date.now()) {
 export function weekStreak(workouts, now = Date.now()) {
   const have = new Set(workouts.map((w) => weekStart(w.startedAt)));
   let wk = weekStart(now);
-  if (!have.has(wk)) wk -= 7 * 864e5;
+  if (!have.has(wk)) wk = shiftDays(wk, -7);
   let n = 0;
-  while (have.has(wk)) { n++; wk -= 7 * 864e5; }
+  while (have.has(wk)) { n++; wk = shiftDays(wk, -7); }
   return n;
 }
 
@@ -256,25 +294,14 @@ export function muscleSplit(workouts, find, days = 30, now = Date.now()) {
 // One week, Sunday to Saturday, for the stacked day chart. Each workout's time is split across
 // muscle groups by its share of working sets. muscle = "all" or one group id.
 export function weekDays(workouts, start, find, muscle = "all") {
-  const days = Array.from({ length: 7 }, (_, i) => ({ day: dayStart(start + i * 864e5 + 3600e3), ms: 0, parts: {} }));
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: shiftDays(start, i), ms: 0, parts: {} }));
   for (const w of workouts) {
-    if (w.startedAt < start || w.startedAt >= start + 7 * 864e5) continue;
-    const d = days.find((x, i) => w.startedAt < (days[i + 1]?.day ?? Infinity)) || days[6];
-    const sets = {};
-    let total = 0;
-    for (const ex of w.exercises) {
-      const n = ex.sets.filter(isWork).length || ex.sets.filter((s) => s.done).length;
-      const m = find(ex.exId).muscle;
-      sets[m] = (sets[m] || 0) + n;
-      total += n;
-    }
-    const ms = workoutMs(w);
-    if (!total) { if (muscle === "all") { d.parts.other = (d.parts.other || 0) + ms; d.ms += ms; } continue; }
-    for (const [m, n] of Object.entries(sets)) {
-      if (muscle !== "all" && m !== muscle) continue;
-      const part = (ms * n) / total;
-      d.parts[m] = (d.parts[m] || 0) + part;
-      d.ms += part;
+    if (w.startedAt < start || w.startedAt >= shiftDays(start, 7)) continue;
+    const d = days[new Date(w.startedAt).getDay()];
+    for (const [id, ms] of Object.entries(timeByMuscle(w, find))) {
+      if (muscle !== "all" && muscle !== id) continue;
+      d.parts[id] = (d.parts[id] || 0) + ms;
+      d.ms += ms;
     }
   }
   return days;
@@ -282,10 +309,10 @@ export function weekDays(workouts, start, find, muscle = "all") {
 
 export function weekSummary(workouts, start, find, muscle = "all") {
   const days = weekDays(workouts, start, find, muscle);
-  const last = weekDays(workouts, start - 7 * 864e5, find, muscle);
+  const last = weekDays(workouts, shiftDays(start, -7), find, muscle);
   const total = days.reduce((n, d) => n + d.ms, 0);
   const lastTotal = last.reduce((n, d) => n + d.ms, 0);
-  const sessions = workouts.filter((w) => w.startedAt >= start && w.startedAt < start + 7 * 864e5 &&
+  const sessions = workouts.filter((w) => w.startedAt >= start && w.startedAt < shiftDays(start, 7) &&
     (muscle === "all" || w.exercises.some((e) => find(e.exId).muscle === muscle))).length;
   return { days, total, lastTotal, change: total - lastTotal, dailyAvg: total / 7, sessions, sessionAvg: sessions ? total / sessions : 0 };
 }
@@ -305,7 +332,7 @@ export function restDays(workouts, now = Date.now()) {
 // Workouts this week (Sunday to Saturday).
 export const thisWeekCount = (workouts, now = Date.now()) => {
   const s = weekStart(now);
-  return workouts.filter((w) => w.startedAt >= s && w.startedAt < s + 7 * 864e5).length;
+  return workouts.filter((w) => w.startedAt >= s && w.startedAt < shiftDays(s, 7)).length;
 };
 
 // Every record ever set, newest first: [{ exId, kind, value, w }]
@@ -392,10 +419,11 @@ export function recentAreas(workouts, find, areas, now = Date.now()) {
   }
   const result = {};
   for (const [id, area] of Object.entries(areas)) {
-    const matches = area.targets.map(t => history.get(t)).filter(Boolean);
+    const matches = area.targets.filter(target => history.has(target))
+      .map(target => ({ target, ...history.get(target) })).sort((a,b) => b.sets - a.sets);
     if (matches.length) result[id] = {
       count: matches.reduce((n, m) => n + m.sets, 0),
-      exercise: [...matches[0].names][0],
+      exercise: [...matches[0].names][0], target: matches[0].target,
     };
   }
   return result;
