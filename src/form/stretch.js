@@ -1,7 +1,7 @@
 import {v,lengths,joint} from "./poses.js";
 import {skeleton,at,along,arc,mid,plant,hand,leg,reach,stride,step,PI,sin,cos,sqrt} from "./skeleton.js";
 
-const seated=new Set(["chest","chairsides","chairquad","widechair","upper","chairreach","seatedtri","chairfour","chairham"]);
+const seated=new Set(["chest","tilt","chairsides","chairquad","widechair","upper","chairreach","seatedtri","chairfour","chairham"]);
 const floor=new Set(["lower","double","glutes","hamstrings"]);
 const forward=v(0,0,1),up=v(0,1);
 const supported=(s,sh,{knee})=>hand(at(knee,0,.082,-.12),v(s,-1,-.4));
@@ -109,6 +109,10 @@ export function stretchPose3D({move:id,direction:d},c,female){
     case "widechair":
       p.legs=s=>leg(plant(s*.43,.316),0,v(s,0,1));
       p.tilt=-.06-.352*t;p.arms=supported;
+      break;
+    case "tilt":
+      p.headRoll=d*.34*t;
+      p.arms=(s,sh,{knee})=>hand(at(knee,0,.08,-.17+.03*t),v(s,-1,-.4));
       break;
     case "upper":
       p.twist=d*.68*t;

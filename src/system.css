@@ -125,15 +125,17 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
 .me-stats dd { font-size:var(--t4); }
 .me-stats dt { font-size:var(--t2); }
 .trend-card { position:relative; }
-.trend-card .link-select { position:absolute; z-index:1; top:14px; right:18px; }
 .trend-card .week-total { flex-direction:column; gap:2px; margin-bottom:18px; }
 .trend-card .seg-chips { margin:20px 0 0; }
+.trend-card .seg-chips.ranges { margin:0 0 4px; }
+.trend-card .chart-fig { margin-top:18px; }
 .week-total b { font-size:var(--t6); }
 .week-total span { font-size:var(--t2); }
 .muscles-card { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; margin-top:0; }
 .muscles-card .card-title { display:flex; justify-content:space-between; align-items:center; margin:0 0 14px; font-size:var(--t4); }
 .muscles-card .muscle-map { gap:clamp(20px,12vw,56px); }
 .muscles-card .muscle-map svg { height:230px; flex:none; }
+.range-pick button { white-space:nowrap; }
 .muscles-card .muscle-map svg,.goals-page .muscle-map svg { width:auto; }
 
 /* ---------- Goals ---------- */
@@ -241,7 +243,9 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
   .tile svg { width:20px; height:20px; }
   .me-stats { gap:8px 14px; } .me-stats dd { font-size:var(--t3); } .me-stats dt { font-size:var(--t1); }
   .post-stats { gap:10px 14px; } .post .post-stats dd { font-size:var(--t3); }
-  .rec-switch,.seg-chips { padding:3px; }
+  .rec-switch,.seg-chips,.range-pick { padding:3px; }
+  .seg-chips .chip { flex:1 1 0; min-width:0; padding-inline:2px; white-space:nowrap; }
+  .range-pick button { padding-inline:2px; }
 }
 
 /* ---------- Laptops and tablets: menu on the left, wide pages ---------- */
@@ -271,6 +275,8 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
   .profile-stats .card { margin:0; }
   .profile-stats .tiles { grid-column:1/-1; grid-template-columns:repeat(4,minmax(0,1fr)); }
   .profile-stats .trend-card { display:block; }
+  .profile-stats .muscles-card .muscle-map { flex:1; align-items:center; }
+  .profile-stats .muscles-card .muscle-map svg { height:300px; }
   .start-session,.timed-start { max-width:320px; }
   .timed-start { margin:0 0 0 12px; }
   .player-view { max-width:420px; margin-inline:auto; }

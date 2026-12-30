@@ -5,10 +5,10 @@ import { weekStart, workoutVolume } from "./stats.js";
 import { IS_DEMO } from "./store.js";
 
 export const METRICS = [
-  { id: "grade", label: "Grade", note: "Your average workout grade this week.", fmt: (v) => (v ? letterFor(v) : "–") },
-  { id: "volume", label: "Lifted", note: "Total weight lifted this week.", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
-  { id: "workouts", label: "Workouts", note: "Workouts finished this week.", fmt: (v) => String(v) },
-  { id: "focus", label: "Rest", note: "How close your rests were to the suggested time.", fmt: (v) => (v ? `${Math.round(v)}` : "–") },
+  { id: "grade", label: "Grade", fmt: (v) => (v == null ? "–" : letterFor(v)) },
+  { id: "volume", label: "Lifted", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
+  { id: "workouts", label: "Workouts", fmt: (v) => String(v) },
+  { id: "focus", label: "Rest", fmt: (v) => (v ? `${Math.round(v)}` : "–") },
 ];
 
 const SAMPLE = [

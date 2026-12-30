@@ -1,3 +1,4 @@
+import { MuscleBalance } from "../components/Charts.jsx";
 import WorkoutStory from "../components/WorkoutStory.jsx";
 import { useState } from "react";
 import Sheet, { Screen } from "../components/Sheet.jsx";
@@ -35,6 +36,8 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const who = remote ? remote.owner : { name: profile.name || "You", photo: profile.photo };
   const [story, showStory] = useState(!!fresh && mine);
   const [menu, setMenu] = useState(false);
+  const [balance, setBalance] = useState(true);
+  const [setsOpen, showSets] = useState(false);
   const [saved, setSaved] = useState(false);
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
@@ -81,6 +84,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
         <p className="muted small private-note">Friends can watch this timelapse until {new Date(w.timelapse.clipUntil).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.</p>
       )}
 
+      <button className="review-sets" onClick={() => showSets(true)}>Every set <span>{w.exercises.length} {w.exercises.length === 1 ? "exercise" : "exercises"} <IconNext size={17}/></span></button>
       <Grade g={g} find={find} brief={!mine} />
 
       {best.length > 0 && (
@@ -93,42 +97,51 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
         </section>
       )}
 
-      {trained.groups.length > 0 && <section className="card trained-card">
-        <h2 className="card-title">What you trained</h2>
-        <MuscleMap regions={trained.regions} label={"Trained: " + trained.groups.map((x) => x.name).join(", ")} />
-        <MuscleRows groups={trained.groups.filter((x) => x.id !== "cardio")} />
+      {trained.groups.some(g => g.id !== "cardio") && <section className="card trained-card">
+        <div className="balance-head">
+          <h2 className="card-title">Working sets</h2>
+          <div role="group" aria-label="Muscle view">
+            <button aria-pressed={balance} onClick={() => setBalance(true)}>Chart</button>
+            <button aria-pressed={!balance} onClick={() => setBalance(false)}>Body</button>
+          </div>
+        </div>
+        {balance ? <MuscleBalance groups={trained.groups}/> : <>
+          <MuscleMap regions={trained.regions} label={"Trained: " + trained.groups.map((x) => x.name).join(", ")} />
+          <MuscleRows groups={trained.groups.filter((x) => x.id !== "cardio")} />
+        </>}
       </section>}
-      <h2 className="section-title">Every set</h2>
-      <div className="detail-ex">
-        {w.exercises.map((ex) => {
-          const e = find(ex.exId);
-          const timed = e.kind === "time" || ex.sets.some(s => s.seconds > 0);
-          const label = timed ? (ex.sets.some(s => s.miles > 0) ? "Time and distance" : "Time")
-            : e.kind === "weight" ? "Weight and reps" : "Reps";
-          let n = 0;
-          return (
-            <section key={ex.key} className="detail-ex-card">
-              <button className="detail-ex-head" onClick={() => nav.exercise(ex.exId)}>
-                <Thumb e={e} size={44} />
-                <h3>{fullName(e)}</h3>
-                {prKeys.has(ex.exId) && <IconTrophyFill size={18} className="pr-text" />}
-                <IconNext size={18} className="chev" />
-              </button>
-              {ex.notes && <p className="ex-note-text">{ex.notes}</p>}
-              <div className="set-head"><span>Set</span><span>{label}</span></div>
-              <ol className="set-lines">
-                {ex.sets.map((s, i) => {
-                  if (s.type !== "warmup") n++;
-                  const before = i && s.doneAt && ex.sets[i - 1].doneAt ? Math.max(0, (s.doneAt - ex.sets[i - 1].doneAt) / 1000 - ((s.seconds || 0) + (s.reps || 0) * 3 + 10)) : null;
-                  return <li key={s.key}><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span><span>{setText(s, e.kind, w.unit)}</span>
-                    {before != null && <span className="rest-after">{fmtClock(before * 1000)} rest</span>}</li>;
-                })}
-              </ol>
-            </section>
-          );
-        })}
-      </div>
+      {setsOpen && <Screen title="Every set" className="recap review-log" onBack={() => showSets(false)}>
+        <div className="detail-ex">
+          {w.exercises.map((ex) => {
+            const e = find(ex.exId);
+            const timed = e.kind === "time" || ex.sets.some(s => s.seconds > 0);
+            const label = timed ? (ex.sets.some(s => s.miles > 0) ? "Time and distance" : "Time")
+              : e.kind === "weight" ? "Weight and reps" : "Reps";
+            let n = 0;
+            return (
+              <section key={ex.key} className="detail-ex-card">
+                <button className="detail-ex-head" onClick={() => nav.exercise(ex.exId)}>
+                  <Thumb e={e} size={44} />
+                  <h3>{fullName(e)}</h3>
+                  {prKeys.has(ex.exId) && <IconTrophyFill size={18} className="pr-text" />}
+                  <IconNext size={18} className="chev" />
+                </button>
+                {ex.notes && <p className="ex-note-text">{ex.notes}</p>}
+                <div className="set-head"><span>Set</span><span>{label}</span></div>
+                <ol className="set-lines">
+                  {ex.sets.map((s, i) => {
+                    if (s.type !== "warmup") n++;
+                    const before = i && s.doneAt && ex.sets[i - 1].doneAt ? Math.max(0, (s.doneAt - ex.sets[i - 1].doneAt) / 1000 - ((s.seconds || 0) + (s.reps || 0) * 3 + 10)) : null;
+                    return <li key={s.key}><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span><span>{setText(s, e.kind, w.unit)}</span>
+                      {before != null && <span className="rest-after">{fmtClock(before * 1000)} rest</span>}</li>;
+                  })}
+                </ol>
+              </section>
+            );
+          })}
+        </div>
 
+      </Screen>}
       {menu && (
         <Sheet title={w.title} onClose={() => setMenu(false)}>
           <ul className="menu">

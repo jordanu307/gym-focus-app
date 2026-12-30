@@ -1,18 +1,17 @@
 import { useMemo, useState } from "react";
 import { useStore } from "../lib/store.js";
-import { saveProfile } from "../lib/account.js";
+import EditProfile from "../components/EditProfile.jsx";
 import { useSocial } from "../lib/social.js";
 import { SignInCard } from "../components/Account.jsx";
 import { findExercise } from "../data/exercises.js";
 import Muscles from "./Muscles.jsx";
 import MuscleMap from "../components/MuscleMap.jsx";
 import { trainedMuscles } from "../lib/muscles.js";
-import { weeks, weekStreak, fmtDuration, fmtNum } from "../lib/stats.js";
-import { WeekBars } from "../components/Charts.jsx";
-import Sheet from "../components/Sheet.jsx";
+import { weeks, weekStreak, weekStart, weekSummary, rangeStart, shiftDays, workoutMs, fmtDuration, fmtNum } from "../lib/stats.js";
+import { DayStack, WeekBars, MuscleTime } from "../components/Charts.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
 import { haptic } from "../lib/haptics.js";
-import { IconCalendar, IconDumbbell, IconImage, IconMedal, IconNext, IconSettings, IconTarget } from "../components/icons.jsx";
+import { IconBack, IconCalendar, IconDumbbell, IconMedal, IconNext, IconSettings, IconTarget } from "../components/icons.jsx";
 
 const compact = new Intl.NumberFormat("en", { notation:"compact", maximumFractionDigits:1 });
 const METRICS = [
@@ -29,7 +28,7 @@ export default function Profile({ nav }) {
   const social = useSocial();
   const requests = social.incoming.length;
   const streak = weekStreak(workouts);
-  const month = useMemo(() => trainedMuscles(workouts.filter((w) => w.startedAt >= Date.now() - 30 * 864e5), find), [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
+  const month = useMemo(() => trainedMuscles(workouts.filter((w) => w.startedAt >= rangeStart("month")), find), [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || "You";
   const show = (v) => { if (view !== v) haptic(); setView(v); };
 
@@ -67,10 +66,10 @@ export default function Profile({ nav }) {
 
       {view === "stats" ? (
         <div className="profile-stats">
-          <TrendCard workouts={workouts} unit={profile.unit} />
+          <Training workouts={workouts} find={find} unit={profile.unit} />
           <button className="card muscles-card" onClick={() => setSheet("muscles")}>
             <b className="card-title">Muscles<IconNext size={20} /></b>
-            <MuscleMap regions={month.regions} label="Muscles trained in the last 30 days" />
+            <MuscleMap regions={month.regions} label="Muscles trained in the last month" />
           </button>
           <div className="tiles">
             <button className="tile" onClick={nav.goals}><IconTarget size={24} /> Goals</button>
@@ -89,95 +88,64 @@ export default function Profile({ nav }) {
   );
 }
 
-function TrendCard({ workouts, unit }) {
-  const [metric, setMetric] = useState("ms");
-  const m = METRICS.find((x) => x.id === metric);
-  const [range, setRange] = useState(() => workouts.some((w) => w.startedAt < Date.now() - 42 * 864e5) ? 12 : 6);
-  const wk = weeks(workouts, range, unit);
+const shortDate = (at) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+// One card, three ranges. Week shows each day; the longer ranges show one bar per week.
+function Training({ workouts, find, unit }) {
+  const [range, setRange] = useState(1);
   return (
     <div className="card trend-card">
-      <select className="link-select" aria-label="Chart range" value={range} onChange={(e) => { haptic(); setRange(+e.target.value); }}>
-        <option value={6}>Last 6 weeks</option><option value={12}>Last 3 months</option>
-      </select>
-      {wk.some(w => w.workouts) ? <WeekBars key={range} axis={m.axis} time={metric === "ms"} format={value => m.head(value, unit)}
-        values={wk.map(w => ({
-          label: new Date(w.start).toLocaleDateString(undefined, {month:"short",day:"numeric"}),
-          value: w[metric],
-        }))} /> : <p className="muted chart-empty">No workouts yet</p>}
-      <div className="seg-chips" role="tablist">
-        {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => setMetric(x.id)}>{x.label}</button>)}
+      <div className="seg-chips ranges" role="group" aria-label="Chart range">
+        {[[1, "Week"], [6, "6 weeks"], [12, "3 months"]].map(([n, label]) =>
+          <button key={n} className={"chip" + (range === n ? " solid" : "")} aria-pressed={range === n} onClick={() => { haptic(); setRange(n); }}>{label}</button>)}
       </div>
+      {range === 1 ? <Week workouts={workouts} find={find} /> : <Trend workouts={workouts} unit={unit} range={range} />}
     </div>
   );
 }
 
-function Grid({ workouts, onOpen }) {
-  const filmed = workouts.filter((w) => w.timelapse?.frames > 0);
-  return (
-    <>
-      {filmed.length ? (
-        <div className="tl-grid">
-          {filmed.map((w) => <Cover key={w.id} w={w} kind="cell" onOpen={() => onOpen(w.id)} />)}
-        </div>
-      ) : (
-        <p className="muted pad">No timelapses yet</p>
-      )}
-    </>
-  );
+function Week({ workouts, find }) {
+  const [offset, setOffset] = useState(0);
+  const start = shiftDays(weekStart(Date.now()), offset * 7);
+  const s = weekSummary(workouts, start, find);
+  const label = shortDate(start) + " to " + shortDate(shiftDays(start, 6));
+  return <div className="week-card">
+    <div className="week-nav">
+      <button className="round-btn" onClick={() => setOffset(offset - 1)} aria-label="Previous week"><IconBack size={20} /></button>
+      <div aria-live="polite"><b>{s.total ? fmtDuration(s.total) : "0m"}</b><span>{offset ? label : "This week"}</span></div>
+      <button className="round-btn" onClick={() => setOffset(offset + 1)} disabled={offset === 0} aria-label="Next week"><IconNext size={20} /></button>
+    </div>
+    {s.sessions ? <DayStack key={start} days={s.days} todayIndex={offset === 0 ? new Date().getDay() : -1} />
+      : <p className="muted chart-empty">No workouts</p>}
+    {s.total > 0 && <MuscleTime total={s.total} parts={s.parts} />}
+  </div>;
 }
 
-// Who you are: photo, name and username. (How the app works lives in Settings.)
-function EditProfile({ onClose }) {
-  const profile = useStore((st) => st.profile);
-  const [name, setName] = useState(profile.name);
-  const [username, setUsername] = useState(profile.username || "");
-  const [photo, setPhoto] = useState(profile.photo || "");
-  const [err, setErr] = useState("");
-  const [saving, setSaving] = useState(false);
-  const okName = /^[a-z0-9._]{3,20}$/.test(username) || username === "";
-  const save = async () => {
-    setSaving(true);
-    const problem = await saveProfile({ name: name.trim(), username, photo });
-    setSaving(false);
-    if (problem) { setErr(problem); return; }
-    haptic("success");
-    onClose();
-  };
+function Trend({ workouts, unit, range }) {
+  const [metric, setMetric] = useState("ms");
+  const m = METRICS.find((x) => x.id === metric);
+  const wk = weeks(workouts, range, unit);
+  return <>
+    {wk.some(w => w.workouts) ? <WeekBars key={range} axis={m.axis} time={metric === "ms"} format={value => m.head(value, unit)}
+      values={wk.map(w => ({ label: shortDate(w.start), end: shortDate(shiftDays(w.start, 6)), value: w[metric] }))} />
+      : <p className="muted chart-empty">No workouts yet</p>}
+    <div className="seg-chips" role="tablist">
+      {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => setMetric(x.id)}>{x.label}</button>)}
+    </div>
+  </>;
+}
 
-  const pick = async (file) => {
-    if (!file) return;
-    try {
-      // Shrink to a 256 px square so it stays tiny on the phone.
-      const bmp = await createImageBitmap(file);
-      const side = Math.min(bmp.width, bmp.height);
-      const c = document.createElement("canvas");
-      c.width = c.height = 256;
-      c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
-      setPhoto(c.toDataURL("image/jpeg", 0.85));
-      setErr("");
-    } catch { setErr("That photo couldn't be opened. Try a different one."); }
-  };
-
-  return (
-    <Sheet title="Edit profile" onClose={onClose} tall
-      foot={<button className="btn accent wide" disabled={!okName || !name.trim() || saving} onClick={save}>{saving ? "Saving…" : "Save profile"}</button>}>
-      <div className="edit-photo">
-        <Avatar name={name || "?"} photo={photo} size={96} />
-        <label className="btn panel small"><IconImage size={18} /> {photo ? "Change photo" : "Add photo"}
-          <input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-        </label>
-        {photo && <button className="text-btn danger" onClick={() => setPhoto("")}>Remove</button>}
-      </div>
-      {err && <p className="small" style={{ color: "var(--red)" }}>{err}</p>}
-      <div className="form">
-        <label>Name<input value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} placeholder="Your name" /></label>
-        <label>Username
-          <input value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, "").slice(0, 20))} placeholder="e.g. jordan.lifts" autoCapitalize="none" autoCorrect="off" />
-          <small className={okName ? "muted" : ""} style={okName ? {} : { color: "var(--red)" }}>
-            {okName ? "" : "3 to 20 letters, numbers, dots or underscores"}
-          </small>
-        </label>
-      </div>
-    </Sheet>
-  );
+function Grid({ workouts, onOpen }) {
+  const [sort, setSort] = useState("recent");
+  const filmed = workouts.filter((w) => w.timelapse?.frames > 0).sort((a, b) =>
+    sort === "longest" ? workoutMs(b) - workoutMs(a) : b.startedAt - a.startedAt);
+  if (!filmed.length) return <p className="muted pad">No timelapses yet</p>;
+  return <>
+    {filmed.length > 1 && <div className="grid-count">
+      <select className="link-select" aria-label="Sort timelapses" value={sort} onChange={(e) => { haptic(); setSort(e.target.value); }}>
+        <option value="recent">Newest</option><option value="longest">Longest</option>
+      </select>
+    </div>}
+    <div className="tl-grid">{filmed.map((w) => <Cover key={w.id} w={w} kind="cell" onOpen={() => onOpen(w.id)} />)}</div>
+  </>;
 }

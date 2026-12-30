@@ -7,7 +7,7 @@ import { IconClose, IconNext, IconCheck } from "../components/icons.jsx";
 import { useStore } from "../lib/store.js";
 import { haptic } from "../lib/haptics.js";
 import { findExercise } from "../data/exercises.js";
-import { stretches, optionsFor, buildRoutine } from "../data/stretches.js";
+import { stretches, optionsFor, buildRoutine, recommendedMove } from "../data/stretches.js";
 import { recentAreas, recoveryOrder, fmtClock } from "../lib/stats.js";
 import "./recovery.css";
 
@@ -25,6 +25,7 @@ function Recovery() {
   const { check: { sore: selected }, update } = useCheck();
   const setSelected = sore => update({ sore });
   const [review, setReview] = useState(false);
+  const [area, setArea] = useState(null);
   const [step, setStep] = useState(null);
   const history = useMemo(() =>
     recentAreas(workouts, id => findExercise(id, customExercises), stretches),
@@ -35,7 +36,9 @@ function Recovery() {
     haptic();
     setSelected(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id]);
   };
-  const routine = buildRoutine(ordered, choices);
+  const picks = Object.fromEntries(ordered.map(id => [id, choices[id] ?? [recommendedMove(id, history[id]?.target)]]));
+  const current = ordered.includes(area) ? area : ordered[0];
+  const routine = buildRoutine(ordered, picks);
   const reset = () => { setReview(false); setStep(null); };
   const duration = fmtClock(routine.reduce((sum, move) => sum + move.seconds, 0) * 1000);
   if (step !== null) {
@@ -53,37 +56,16 @@ function Recovery() {
   if (review) return (
     <Screen key="review" title="Your stretches" className="recovery" onBack={() => setReview(false)}
       foot={<button className="btn accent wide" disabled={!routine.length} onClick={() => { haptic(); setStep(0); }}>Start, {duration}</button>}>
+      {ordered.length > 1 && <div className="area-picker" role="group" aria-label="Selected areas">
+        {ordered.map(id => <button key={id} aria-pressed={id === current} onClick={() => setArea(id)}>
+          {stretches[id].label}
+        </button>)}
+      </div>}
       <p className="safe-note">For mild soreness only. Never bounce. Stop if it hurts.</p>
-      {ordered.map(id => {
-        const options = optionsFor(id);
-        const picked = choices[id] || [id];
-        const move = options.find(item => item.id === previews[id]) || options[0];
-        return <article className="rec-move" key={id}>
-          <h3>{stretches[id].label}</h3>
-          <StretchDemo key={move.id} id={move.id} />
-          <p className="rec-cue">{move.cue}</p>
-          {options.map(item => {
-            const checked = picked.includes(item.id);
-            const show = () => preview(prev => ({ ...prev, [id]: item.id }));
-            const set = next => { haptic(); show(); choose(prev => ({ ...prev, [id]: next })); };
-            return <div className="rec-option" key={item.id}>
-              <button aria-label={"Preview " + item.name} aria-pressed={item === move} onClick={event => {
-                show();
-                event.currentTarget.closest("article").querySelector(".stretch-demo").scrollIntoView({ block: "nearest" });
-              }}>
-                <b>{item.name}</b><small>{item.repeats ? item.repeats + " × " : ""}{item.seconds}s{!item.both && " per side"}</small>
-              </button>
-              <button role="checkbox" aria-label={item.name} aria-checked={checked}
-                onClick={() => set(checked ? picked.filter(x => x !== item.id) : [...picked, item.id])}>
-                <span>{checked && <IconCheck size={16}/>}</span>
-              </button>
-            </div>;
-          })}
-          {!picked.includes(move.id) && <button className="text-btn rec-only" onClick={() => {
-            haptic(); choose(prev => ({ ...prev, [id]: [move.id] }));
-          }}>Use only {move.name} for {move.label.toLowerCase()}</button>}
-        </article>;
-      })}
+      {current && <AreaChoices key={current} id={current} picked={picks[current]}
+        previewId={previews[current]}
+        preview={id => preview(prev => ({ ...prev, [current]: id }))}
+        choose={next => choose(prev => ({ ...prev, [current]: next }))} />}
     </Screen>
   );
 
@@ -95,7 +77,7 @@ function Recovery() {
       <div className="rec-actions">
         {selected.length > 0 && <div className="rec-picks">{selected.map(id =>
           <button key={id} onClick={() => toggle(id)} aria-label={"Remove " + stretches[id].label}>{stretches[id].label} <IconClose size={13} /></button>)}</div>}
-        {selected.length > 0 && <button className="btn wide accent" onClick={() => { haptic(); setReview(true); }}>
+        {selected.length > 0 && <button className="btn wide accent" onClick={() => { haptic(); setArea(ordered[0]); setReview(true); }}>
           {routine.length ? `Stretch, ${duration}` : "Choose stretches"}<IconNext size={18} />
         </button>}
       </div>
@@ -112,6 +94,36 @@ function Recovery() {
       </div>
     </section>
   );
+}
+
+function AreaChoices({ id, picked, previewId, preview, choose }) {
+  const options = optionsFor(id);
+  const move = options.find(item => item.id === (previewId || picked[0])) || options[0];
+  return <article className="rec-move">
+    <h3>{move.focus}</h3>
+    <StretchDemo key={move.id} id={move.id} />
+    <p className="rec-cue">{move.cue}</p>
+    {options.map(item => {
+      const checked = picked.includes(item.id);
+      const show = () => preview(item.id);
+      const set = next => { haptic(); show(); choose(next); };
+      return <div className="rec-option" key={item.id}>
+        <button aria-label={"Preview " + item.name} aria-pressed={item === move} onClick={(event) => {
+          show();
+          event.currentTarget.closest("article").querySelector(".stretch-demo").scrollIntoView({ block: "nearest" });
+        }}>
+          <b>{item.name}</b><small>{item.repeats ? item.repeats + " × " : ""}{item.seconds}s{!item.both && " per side"}</small>
+        </button>
+        <button role="checkbox" aria-label={item.name} aria-checked={checked}
+          onClick={() => set(checked ? picked.filter(x => x !== item.id) : [...picked, item.id])}>
+          <span>{checked && <IconCheck size={16}/>}</span>
+        </button>
+      </div>;
+    })}
+    {!picked.includes(move.id) && <button className="text-btn rec-only" onClick={() => {
+      haptic(); choose([move.id]);
+    }}>Use only this stretch</button>}
+  </article>;
 }
 
 function Hold({ move, index, total, onBack, advance }) {
@@ -139,7 +151,7 @@ function Hold({ move, index, total, onBack, advance }) {
         <button className="text-btn rec-skip" onClick={left ? advance : () => setLeft(move.seconds * 1000)}>{left ? "Skip hold" : "Repeat hold"}</button>
       </>}>
       <div className="rec-hold">
-        <span className="label">{move.side}{move.repeats && `, round ${move.round}`}</span>
+        <span className="label">{move.focus}, {move.side.toLowerCase()}{move.repeats && `, round ${move.round}`}</span>
         <h2 className="display-md">{move.name}</h2>
         <StretchDemo id={move.id} side={move.side} holding={left < move.seconds * 1000 || !!end} />
         <div className="rec-clock" style={{ "--progress": (left / (move.seconds * 1000)) + "turn" }} role="timer">

@@ -2,6 +2,7 @@
 // the workout itself, one bar per set.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Screen } from "./Sheet.jsx";
+import RecordStar from "./RecordStar.jsx";
 import { GradeRing, GradeRows, TipList, TargetList } from "./Grade.jsx";
 import MuscleMap, { MuscleRows } from "./MuscleMap.jsx";
 import { IconTrophyFill, IconArrowLeft } from "./icons.jsx";
@@ -39,6 +40,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close }) 
       {at > 0 && <button aria-label="Previous slide" className="round-btn" onClick={() => go(at - 1)}><IconArrowLeft /></button>}
       <button className="btn accent wide" onClick={() => (last ? close() : go(at + 1))}>{last ? "See full workout" : "Next"}</button>
     </div>}>
+    {id === "records" && <RecordStar title={title} />}
     <div className="chapters">{slides.map((s, i) =>
       <button key={s.id} aria-label={"Show " + s.title} aria-current={i === at ? "step" : undefined} onClick={() => go(i)}><i className={i <= at ? "seen" : ""} /></button>)}</div>
     <div className="story-stage" key={id} aria-live="polite"
@@ -51,7 +53,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close }) 
       }}>
       <h2>{title}</h2>
       {id === "done" && <Done w={w} history={history} find={find} unit={unit} />}
-      {id === "records" && <><Burst /><ul className={"story-records" + (best.length === 1 ? " one" : "")}>{best.slice(0, 3).map((r, i) => <Record key={r.exId} r={r} i={i} e={find(r.exId)} unit={w.unit} />)}</ul>
+      {id === "records" && <><ul className={"story-records" + (best.length === 1 ? " one" : "")}>{best.slice(0, 3).map((r, i) => <Record key={r.exId} r={r} i={i} e={find(r.exId)} unit={w.unit} />)}</ul>
         {best.length > 3 && <p>And {best.length - 3} more.</p>}</>}
       {id === "muscles" && <>
         <div className="lights"><MuscleMap regions={trained.regions} label={"Trained: " + trained.groups.map((x) => x.name).join(", ")} /></div>
@@ -117,7 +119,7 @@ function Record({ r, e, unit, i }) {
 function GradeSlide({ g }) {
   const score = useCountUp(g.score, { ms: 1300, delay: 250 });
   return <>
-    {g.score >= 83 && <Burst late />}
+    {g.score >= 85 && <Burst late />}
     <div className="story-grade">
       <GradeRing g={g} size={176} />
       <div><strong>{Math.round(score)}</strong><span>out of 100</span></div>

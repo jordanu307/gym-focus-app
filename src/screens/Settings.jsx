@@ -4,7 +4,9 @@ import { useStore, updateProfile, getState, setTimelapse } from "../lib/store.js
 import { keepCoverOnly } from "../lib/frames.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
-import { IconNext } from "../components/icons.jsx";
+import EditProfile from "../components/EditProfile.jsx";
+import { Avatar } from "../components/Cover.jsx";
+import { IconBell, IconBody, IconCalendar, IconClipboard, IconDim, IconDumbbell, IconGauge, IconMedal, IconNext, IconShare, IconTimer } from "../components/icons.jsx";
 import { Setup } from "../components/DailyCoach.jsx";
 import { AccountSettings } from "../components/Account.jsx";
 
@@ -14,6 +16,7 @@ const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
 // How the app works: units, goals, timers, camera, screen, feedback, storage and your data.
 export default function Settings({ onBack }) {
   const { profile, workouts } = useStore();
+  const [editing, setEditing] = useState(false);
   const [training, setTraining] = useState(false);
   const [alerts, setAlerts] = useState("");
   const [busy, setBusy] = useState("");
@@ -31,9 +34,9 @@ export default function Settings({ onBack }) {
     setBusy("Done.");
   };
 
-  const Choice = ({ label, value, options, onPick }) => (
+  const Choice = ({ icon: Icon, label, value, options, onPick }) => (
     <label className="set-row">
-      <span>{label}</span>
+      <Icon size={22} /><span>{label}</span>
       <select value={value} onChange={(e) => { haptic(); onPick(e.target.value); }}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
@@ -41,24 +44,32 @@ export default function Settings({ onBack }) {
   );
 
   return (
-    <Screen title="Settings" onBack={onBack}>
+    <Screen title="Settings" className="settings-page" onBack={onBack}>
+      <button className="settings-person" onClick={() => setEditing(true)} aria-label="Edit my profile">
+        <Avatar name={profile.name || "You"} photo={profile.photo} size={60} />
+        <span><b>{profile.name || "You"}</b>{profile.username && <small>@{profile.username}</small>}</span>
+        <IconNext size={20} />
+      </button>
+      {editing && <EditProfile onClose={() => setEditing(false)} />}
+      <InviteFriends />
+
       <h2 className="list-title">Account</h2>
       <AccountSettings />
 
       <h2 className="list-title">Workouts</h2>
       <div className="set-group">
-        <button className="set-row" onClick={() => setTraining(true)}>Training plan <IconNext size={20} /></button>
+        <button className="set-row" onClick={() => setTraining(true)}><IconBody size={22} /><span>Training plan</span><IconNext size={20} /></button>
         {training && <Setup settings profile={profile} close={() => setTraining(false)} review={() => setTraining(false)} />}
-        <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
-        <Choice label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
+        <Choice icon={IconDumbbell} label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
+        <Choice icon={IconCalendar} label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.suggestRest !== false} onClick={() => { haptic(); updateProfile({ suggestRest: profile.suggestRest === false }); }}>
-          <span>Suggest rest times</span>
+          <IconTimer size={22} /><span>Suggest rest times</span>
           <span className={"switch" + (profile.suggestRest !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
-        {profile.suggestRest === false && <Choice label="Rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />}
+        {profile.suggestRest === false && <Choice icon={IconTimer} label="Rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />}
         {Object.keys(profile.restByEx || {}).length > 0 && (
           <button className="set-row" onClick={() => { haptic(); updateProfile({ restByEx: {} }); }}>
-            <span>Reset my rest times</span>
+            <IconTimer size={22} /><span>Reset my rest times</span>
           </button>
         )}
       </div>
@@ -74,21 +85,21 @@ export default function Settings({ onBack }) {
             else setAlerts("Allow notifications in your browser settings to use alerts.");
           } catch { setAlerts("Browser alerts unavailable. In-app alerts still work."); }
         }}>
-          <span>Rest timer alerts</span>
+          <IconBell size={22} /><span>Rest timer alerts</span>
           <span className={"switch" + (profile.restAlerts ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
         {alerts && <p className="small pad" role="status">{alerts}</p>}
         <button className="set-row" role="switch" aria-checked={profile.recordAlerts !== false}
           onClick={() => updateProfile({ recordAlerts: profile.recordAlerts === false })}>
-          <span>New record badge</span>
+          <IconMedal size={22} /><span>New record badge</span>
           <span className={"switch" + (profile.recordAlerts !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       </div>
       <h2 className="list-title">Camera and screen</h2>
       <div className="set-group">
-        <Choice label="Dim while resting" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
+        <Choice icon={IconDim} label="Dim while resting" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.haptics !== false} onClick={() => { updateProfile({ haptics: profile.haptics === false }); haptic(); }}>
-          <span>Vibration and sounds</span>
+          <IconGauge size={22} /><span>Vibration and sounds</span>
           <span className={"switch" + (profile.haptics !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       </div>
@@ -108,6 +119,30 @@ export default function Settings({ onBack }) {
       <p className="about"><a href="privacy.html">Privacy and credits</a></p>
     </Screen>
   );
+}
+
+function InviteFriends() {
+  const [message, setMessage] = useState("");
+  // Share the public app, never a local preview address, profile data or auth parameters.
+  const url = "https://jordanu307.github.io/gym-focus-app/";
+  const send = async share => {
+    setMessage("");
+    try {
+      if (share) await navigator.share({ title: "Spotter", url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setMessage("Link copied");
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") setMessage(url);
+    }
+  };
+  return <div className="invite-actions">
+    <h2>Invite friends</h2>
+    {navigator.share && <button onClick={() => send(true)}><IconShare size={20} />Share</button>}
+    <button onClick={() => send(false)}><IconClipboard size={20} />Copy link</button>
+    {message && <p role="status">{message}</p>}
+  </div>;
 }
 
 function exportData() {
