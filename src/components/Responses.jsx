@@ -86,10 +86,9 @@ function Thread({ actor, owner, workout }) {
     {error && !open && <small role="alert">{error}</small>}
     {open && <Sheet title="Comments" onClose={() => show(false)} foot={
       <form className="reply" onSubmit={event => { event.preventDefault(); if (draft.trim()) change(draft.trim()); }}>
-        <input maxLength={400} value={draft} onChange={e => type(e.target.value)} placeholder="Write a comment…" aria-label="Write a comment" />
+        <input maxLength={400} value={draft} onChange={e => type(e.target.value)} placeholder={IS_DEMO ? "Comment" : "Comment to friends"} aria-label="Write a comment" />
         <button className="text-btn" disabled={!draft.trim() || busy}>Post</button>
       </form>}>
-      <p className="small muted">{IS_DEMO ? "Demo · Only on this device" : "Visible to the workout owner and their friends."}</p>
       {error && <p role="alert">{error}</p>}
       {!comments.length && <p className="pad">No comments yet.</p>}
       {comments.map(row => <div key={row.id} className="reply-row">

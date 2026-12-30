@@ -51,7 +51,6 @@ export default function Leaderboard({ onBack, nav }) {
       <div className="chips scroll" role="tablist">
         {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => { haptic(); setMetric(x.id); }}>{x.label}</button>)}
       </div>
-      <p className="muted small">{m.note} Resets every Sunday.</p>
       {rows.length >= 3 && (
         <div className="podium" aria-hidden="true">
           {[top[1], top[0], top[2]].map((r, i) => (
@@ -66,10 +65,9 @@ export default function Leaderboard({ onBack, nav }) {
       )}
       <div className="lb-card"><BoardRows rows={rows} metric={metric} unit={unit} /></div>
       {IS_DEMO
-        ? <p className="demo-note">These friends are samples so you can try the leaderboard.</p>
+        ? <p className="demo-note">Sample friends</p>
         : !friendCount && (
           <div className="demo-note">
-            <p>{user ? "Add friends and they show up here with their week." : "Sign in and add friends to see how your week stacks up."}</p>
             {nav?.friends && <button className="btn accent small" onClick={nav.friends}>{user ? "Add friends" : "Sign in"}</button>}
           </div>
         )}

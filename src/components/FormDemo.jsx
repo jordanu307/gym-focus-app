@@ -56,13 +56,13 @@ function YouTubeDemo({ name, source, playRequested }) {
         src={`https://www.youtube-nocookie.com/embed/${source.videoId}?playsinline=1&autoplay=1&rel=0`}
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-      <div className="film-info"><details><summary>Source · YouTube</summary>{source.channel}</details>
+      <div className="film-info"><details><summary>YouTube</summary>{source.channel}</details>
         <button onClick={() => setActive(false)}>Close video</button>
       </div>
     </> : <button className="demo-start" disabled={!online} onClick={() => setActive(true)}>
       <span><IconPlay size={24} /></span>
       <b>{online ? "Play video" : "Connect to watch"}</b>
-      <small>YouTube · Plays here</small>
+      <small>YouTube</small>
     </button>}
   </div>;
 }
@@ -83,7 +83,7 @@ export function Player({ name, id, stretch = false }) {
     ref.current.currentTime = seconds;
     setTime(seconds);
   }
-  if (failed) return <button className="filter-btn" onClick={() => setFailed(false)}>Video unavailable · Retry</button>;
+  if (failed) return <button className="filter-btn" onClick={() => setFailed(false)}>Try again</button>;
   return <div className="form-demo">
     <video ref={ref} muted playsInline loop={!stretch} preload={stretch ? "metadata" : "auto"} poster={path + ".jpg"}
       aria-label={name + " demonstration"}

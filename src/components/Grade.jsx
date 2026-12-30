@@ -25,16 +25,13 @@ export function GradeRows({ g }) {
 }
 
 export function TipList({ tips }) {
-  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><b>{t.title}</b><p>{t.text}</p></li>)}</ul>;
+  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><b>{t.title}</b></li>)}</ul>;
 }
 
 export function TargetList({ g, find }) {
-  // Say a shared reason once instead of under every exercise.
-  const same = g.next.length > 1 && g.next.every((n) => n.why === g.next[0].why);
   return <>
-    {same && !g.tips.some((t) => t.part === "progress") && <p className="aim-why">{g.next[0].why}</p>}
     <ul className="aim-list">{g.next.map((n, i) => (
-      <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b>{!same && n.why && <p>{n.why}</p>}</li>
+      <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>
     ))}</ul>
   </>;
 }

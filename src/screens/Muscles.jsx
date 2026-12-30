@@ -7,13 +7,11 @@ import { findExercise } from "../data/exercises.js";
 import { trainedMuscles } from "../lib/muscles.js";
 import { haptic } from "../lib/haptics.js";
 
-export const listOf = (names) => names.map((n) => n.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " or $1");
-
 export default function Muscles({ onBack }) {
   const { workouts, customExercises } = useStore();
   const [days, setDays] = useState(30);
   const [picked, pick] = useState(null);
-  const { groups, regions, idle } = useMemo(() => trainedMuscles(
+  const { groups, regions } = useMemo(() => trainedMuscles(
     workouts.filter((w) => w.startedAt >= Date.now() - days * 864e5), (id) => findExercise(id, customExercises)), [workouts, customExercises, days]);
   const group = groups.find((g) => g.id === picked);
   return (
@@ -26,8 +24,7 @@ export default function Muscles({ onBack }) {
       {groups.length ? <>
         <div className="heat-key" aria-hidden="true"><span>Fewer sets</span>{[1, 2, 3, 4].map((n) => <i key={n} className={"k" + n} />)}<span>More sets</span></div>
         <MuscleRows groups={groups} selected={picked} onSelect={(id) => { haptic(); pick(id); }} />
-        {idle.length > 0 && <p className="idle-note">No {listOf(idle)} sets in the last {days} days.</p>}
-      </> : <p className="idle-note">No sets in the last {days} days. Finish a workout and the muscles you trained will light up here.</p>}
+      </> : <p className="idle-note">No sets yet</p>}
     </Screen>
   );
 }

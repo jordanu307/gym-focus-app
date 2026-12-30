@@ -41,12 +41,12 @@ export default function Activity({ onBack, nav }) {
       {streak > 1 && (
         <div className="act-row">
           <span className="act-avatar"><Avatar name={profile.name} photo={profile.photo} size={52} /><i className="act-badge"><IconFlame size={14} /></i></span>
-          <p><b>{streak}-week streak.</b> You've trained every week for {streak} weeks.</p>
+          <p><b>{streak}-week streak</b></p>
         </div>
       )}
       {!recs.length && (
         <div className="empty-hero small">
-          <p className="muted">When you lift more weight or do more reps than ever before on an exercise, the record shows up here.</p>
+          <p className="muted">No records yet</p>
         </div>
       )}
       {groups.map((g) => (

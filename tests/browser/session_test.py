@@ -64,7 +64,7 @@ with sync_playwright() as p:
     tap("Close")
     expect(page.locator(".picker .ex-row").first).to_have_attribute("aria-pressed","false")
     tap("Back")
-    tap("Preview camera")
+    tap("Film a timelapse")
     page.get_by_role("button",name="Start filming").wait_for()
     page.wait_for_timeout(750)
     assert not active()["timelapse"]
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     tap("Complete set 2")
     expect(page.locator(".record-hit")).to_be_visible()
     page.locator(".ex-card button[aria-label^='Options for']").first.click()
-    tap("Equipment busy · Come back later")
+    tap("Do this later")
     page.locator(".later-row").click()
     assert active()["exercises"][0]["sets"][1]["done"]
     old = active()["id"]

@@ -170,12 +170,16 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - `MuscleMap.jsx` colors the body using `trainedMuscles` in `lib/muscles.js`. It is used in the recap, the workout page, Profile and the Muscles page (`screens/Muscles.jsx`).
 - Writing: plain words, sentence case, body text 15px or more and nothing under 12px. Say "Lifted", not "Volume"; "Strongest set", not "Best est. 1RM". Show each number once.
 
-## Lift goals
+## Goals
 
-- `src/lib/goals.js` holds the maths (tests in `tests/goals.test.js`): a goal is a weight for a number of reps on one exercise, saved in `goals` in `store.js` on this phone only. Sets are compared by Epley estimated max. The forecast is a straight line through each session's best working set over 12 weeks. It needs three sessions at least two weeks apart and is capped at 1.5% a week. Those limits are Spotter's choices. Keep "estimated" in the wording.
-- A goal counts as reached only when a working set at or above the weight and reps is logged after it was set. Under 18, goals and suggested sets stay at five or more reps.
-- Screens are in `src/screens/Goals.jsx` with `goals.css`. `LoadArt.jsx` draws the bar: solid plates are what you can lift now, outlined ones still have to go on. Goals also show on Home, exercise Progress, the live exercise card, the recap and workout details.
-- Run `goals_test.py` on preview.
+- Goals has no numbers, on purpose: Jordan wants people to pick what to build, not chase a weight. `lib/goals.js` lists the muscles; `screens/Goals.jsx` saves `profile.build` and `profile.aim` as you tap. `dailyPlan` puts those muscles first, after soreness, recovery and equipment checks. Don't bring back lift targets or forecasts. (Old lift goals stay in saved data but aren't shown.)
+
+## Design system
+
+- `src/system.css` loads last and gives every box, button, field, tab and list its shape. Text sizes are `--t1` to `--t6` and corners are `--r-s`, `--r-m`, `--r-l` (in `styles.css`). Use these, never new pixel values. One main button color: `--accent`.
+- No explaining sublines. A screen should make sense from its title, labels and layout. Keep only data, errors, empty states and the short safety lines on stretches and suggested workouts.
+- Buttons and fields are about 54px tall, nothing tappable is under 44px, body text is 17px.
+- From 860px wide the menu moves to the left and pages use the full width. Check 320, 390 and 1280 px.
 
 ## Session review
 
@@ -186,6 +190,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude gave the app one design system, larger text, a laptop layout and a one-chart Profile, removed explaining sublines, and replaced lift goals with "What do you want to build?".
 
 - Claude removed controls that did nothing useful: the All/3D/Spotter/YouTube tabs, the repeated 3D badges, the Side button, and extra text in Settings and on exercise pages.
 

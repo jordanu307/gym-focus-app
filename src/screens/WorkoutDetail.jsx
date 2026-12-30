@@ -11,7 +11,6 @@ import Grade from "../components/Grade.jsx";
 import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setVisibility } from "../lib/store.js";
-import { goalsReachedIn } from "../lib/goals.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { milePace, timedOnly, timedTotals, timedSetText, topRecords, doneSets, fmtDuration, fmtMiles, fmtNum, fmtWeight, fmtClock, workoutMs, workoutPace, workoutVolume } from "../lib/stats.js";
 import { IconCheck, IconDots, IconNext, IconTrophyFill } from "../components/icons.jsx";
@@ -29,7 +28,7 @@ export function setText(s, kind, unit) {
 
 // Your own workout, or a friend's (remote = { w, history, owner }): a friend's is read-only.
 export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
-  const { workouts: mineAll, customExercises, profile, goals } = useStore();
+  const { workouts: mineAll, customExercises, profile } = useStore();
   const mine = !remote;
   const workouts = remote ? remote.history : mineAll;
   const w = remote ? remote.w : mineAll.find((x) => x.id === id);
@@ -46,7 +45,6 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   // A friend's grade is the one their own phone worked out (with their full history).
   const computed = gradeWorkout(w, workouts, find, mine ? profile : null);
   const g = !mine && w.grade != null ? { ...computed, score: w.grade, letter: letterFor(w.grade) } : computed;
-  const won = mine ? goalsReachedIn(w, goals, workouts) : [];
   const prKeys = new Set(best.map((p) => p.exId));
 
   const remove = async () => {
@@ -56,7 +54,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
     onBack();
   };
 
-  if (story) return <WorkoutStory w={w} g={g} history={workouts} won={won} find={find} unit={profile.unit} close={() => showStory(false)} />;
+  if (story) return <WorkoutStory w={w} g={g} history={workouts} find={find} unit={profile.unit} close={() => showStory(false)} />;
   return (
     <Screen className={fresh ? "recap fresh" : "recap"} title={fresh ? "Workout complete" : ""} label={w.title} onBack={onBack}
       right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
@@ -76,7 +74,6 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
         <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>
         {volume > 0 && <div><dt>Lifted</dt><dd>{fmtNum(volume)} {profile.unit}</dd></div>}
       </dl>
-      {won.map((x) => <button key={x.id} className="goal-banner" onClick={() => nav.goal(x.id)}><IconCheck size={18} /><span><b>Goal reached</b>{find(x.exId).name}, {fmtWeight(x.weight)} {x.unit} × {x.reps}</span><IconNext size={16} /></button>)}
       {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
       {!mine && w.video && <RemoteClip path={w.video} className="big" />}
       {mine && w.visibility === "private" && <p className="muted small private-note">Only you can see this workout.</p>}

@@ -10,8 +10,7 @@ export function SignInCard() {
   if (user) return note ? <p className="account-note small">{note}</p> : null;
   return (
     <div className="signin-card">
-      <b>Save your workouts to your account</b>
-      <p className="muted small">Sign in to back up your workouts, add friends, and see what they lift. Everything you've logged on this phone comes with you.</p>
+      <b>Back up workouts and add friends</b>
       <GoogleButton />
       {note && <p className="small err-text">{note}</p>}
     </div>
@@ -36,7 +35,6 @@ export function AccountSettings() {
   if (!user) {
     return (
       <div className="set-group pad-in">
-        <p className="muted small">Sign in to save your workouts to your account and add friends. Spotter only gets your name and email from Google, never your password.</p>
         <GoogleButton />
         {note && <p className="small err-text">{note}</p>}
       </div>

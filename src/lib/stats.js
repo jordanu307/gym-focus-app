@@ -1,3 +1,4 @@
+import { buildFamilies } from "./goals.js";
 import { restFor } from "./rest.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
 export const LB_PER_KG = 2.20462;
@@ -547,9 +548,14 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   else if (height && !space) reasons.push("For floor moves, allow at least " + height + (profile.coach.metrics.units === "us" ? " in" : " cm") + " of clear length plus room to move.");
   if (skipMachines) reasons.push("Skipping machines and cables because your weight exceeds the equipment limit you entered. Check any bench separately.");
   else if (equipment === "gym" && weight && !capacity) reasons.push("Check the user-weight limit and seat fit on each machine before training.");
+  // Short lines for the plan screen: only things you told Spotter that changed the workout.
+  const notes = [sore.length && "Skipping " + names(sore), easy && "One easy set each today",
+    youth && "Under 18: one set each, with a coach watching", limitedSpace && "Skipping floor moves",
+    skipMachines && "Skipping machines and cables", !skipMachines && equipment === "gym" && weight && !capacity && "Check each machine’s weight limit"].filter(Boolean);
   const gear = gearFor(profile.coach);
   const phase = trainingPhase(profile.coach);
   const pool = [];
+  const wanted = buildFamilies(profile.build); // muscles picked on the Goals page go first
   const known = new Set(saved.flatMap(w => w.exercises.filter(x => x.sets.some(isWork)).map(x => x.exId)));
   for (const [family, muscles, ...options] of movements) {
     if (limitedSpace && ["bridge", "hold", "core"].includes(family)) continue;
@@ -565,7 +571,7 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
       if (e.equipment === "Barbell" && (experience !== "regular" || !age || youth)) continue;
       const needs = requirements[exId] ?? ({ Dumbbell:["db"], Barbell:["bar"], Cable:["cable"], Bodyweight:[] })[e.equipment];
       if (!needs || !needs.every(item => gear.includes(item))) continue;
-      const score = load * 30 + (rank < 0 ? 10 : rank) - (known.has(exId) ? 0.5 : 0);
+      const score = load * 30 + (rank < 0 ? 10 : rank) - (wanted.has(family) ? 45 : 0) - (known.has(exId) ? 0.5 : 0);
       pool.push({ exId, family, score, restSec: restFor(e, profile) });
     }
   }
@@ -600,7 +606,7 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   const name = targets.slice(0, 2).join(" + ") + (targets.length > 2 ? " + more" : "");
   if (phase === "cut") reasons.push("Cut · Maintain strength with up to two sets per move.");
   if (phase === "bulk") reasons.push("Bulk · Allow a third set when time and recovery permit.");
-  return { name, reasons, exercises, estimate: Math.ceil(minutes - remaining / 60), canRefresh: pool.length > 1 };
+  return { name, reasons, notes, exercises, estimate: Math.ceil(minutes - remaining / 60), canRefresh: pool.length > 1 };
 }
 
 // Keep the user's original units on edit. Conversions are only for comparing fit.

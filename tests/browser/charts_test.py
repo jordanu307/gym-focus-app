@@ -52,7 +52,7 @@ with sync_playwright() as p:
         expect(slider).to_have_value(str(last))
         expect(slider).to_have_attribute("aria-valuetext", latest)
 
-    expect(page.locator(".week-summary .metric-status").first).to_have_text("Goal met", timeout=30000)
+    expect(page.locator(".week-summary .metric-ring small").first).to_have_text("of 3", timeout=30000)
     expect(page.locator(".week-strip")).not_to_contain_text("workouts logged")
     widths = (390, 320, 1024)
     for width in widths:
@@ -66,32 +66,14 @@ with sync_playwright() as p:
     tap("Profile")
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".week-card", f"days-{width}")
-        labels = page.locator(".daystack .axis:not(.day)").all_text_contents()
-        assert len({label[-1] for label in labels}) == 1
         for metric in ("Time","Lifted","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend-card", f"{metric}-{width}")
-        if width == 1024:
-            check(".profile-graphs", "side-by-side")
-            daily = page.locator(".daystack").bounding_box()
-            trend = page.locator(".weekbars").bounding_box()
-            assert daily["x"] + daily["width"] < trend["x"]
-            assert abs(daily["y"] - trend["y"]) < 2
         inspect_points("Selected week", [0, 3, 4])
-        tap("12 weeks")
+        page.get_by_label("Chart range").select_option("12")
         check(".trend-card", f"12weeks-{width}")
         inspect_points("Selected week", [0, 5, 10])
-        tap("6 weeks")
-    tap("Previous week")
-    expect(page.locator(".week-pill")).to_have_text("Last week")
-    for _ in range(6):
-        tap("Previous week")
-    expect(page.locator(".week-card .chart-empty")).to_be_visible()
-    page.locator(".week-pill").click()
-    expect(page.locator(".daystack")).to_be_visible()
-    tap("Previous week")
-    tap("Next week")
+        page.get_by_label("Chart range").select_option("6")
     tap("Exercises")
     page.locator(".browser .search input").fill("bench press barbell")
     page.locator(".browser .ex-row").first.click()

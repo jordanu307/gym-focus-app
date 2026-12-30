@@ -4,6 +4,7 @@ import { useStore, updateProfile, getState, setTimelapse } from "../lib/store.js
 import { keepCoverOnly } from "../lib/frames.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
+import { IconNext } from "../components/icons.jsx";
 import { Setup } from "../components/DailyCoach.jsx";
 import { AccountSettings } from "../components/Account.jsx";
 
@@ -46,18 +47,18 @@ export default function Settings({ onBack }) {
 
       <h2 className="list-title">Workouts</h2>
       <div className="set-group">
-        <button className="set-row" onClick={() => setTraining(true)}>Training plan and measurements <span>→</span></button>
+        <button className="set-row" onClick={() => setTraining(true)}>Training plan <IconNext size={20} /></button>
         {training && <Setup settings profile={profile} close={() => setTraining(false)} review={() => setTraining(false)} />}
         <Choice label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
         <Choice label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.suggestRest !== false} onClick={() => { haptic(); updateProfile({ suggestRest: profile.suggestRest === false }); }}>
-          <span>Suggest rest times<small>Longer for big lifts, shorter for small ones.</small></span>
+          <span>Suggest rest times</span>
           <span className={"switch" + (profile.suggestRest !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
         {profile.suggestRest === false && <Choice label="Rest timer" value={profile.restSec} options={[0, 60, 90, 120, 150, 180, 240].map((s) => [s, s ? fmtClock(s * 1000) : "Off"])} onPick={(v) => updateProfile({ restSec: +v })} />}
         {Object.keys(profile.restByEx || {}).length > 0 && (
           <button className="set-row" onClick={() => { haptic(); updateProfile({ restByEx: {} }); }}>
-            <span>Reset my rest times<small>You've changed the rest on {Object.keys(profile.restByEx).length} exercise{Object.keys(profile.restByEx).length === 1 ? "" : "s"}. Go back to the suggestions.</small></span>
+            <span>Reset my rest times</span>
           </button>
         )}
       </div>
@@ -73,21 +74,21 @@ export default function Settings({ onBack }) {
             else setAlerts("Allow notifications in your browser settings to use alerts.");
           } catch { setAlerts("Browser alerts unavailable. In-app alerts still work."); }
         }}>
-          <span>Rest timer alerts<small>Get a notification when rest is over.</small></span>
+          <span>Rest timer alerts</span>
           <span className={"switch" + (profile.restAlerts ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
         {alerts && <p className="small pad" role="status">{alerts}</p>}
         <button className="set-row" role="switch" aria-checked={profile.recordAlerts !== false}
           onClick={() => updateProfile({ recordAlerts: profile.recordAlerts === false })}>
-          <span>New record badge<small>Show a message when you beat your best.</small></span>
+          <span>New record badge</span>
           <span className={"switch" + (profile.recordAlerts !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       </div>
       <h2 className="list-title">Camera and screen</h2>
       <div className="set-group">
-        <Choice label="Dim while filming a rest" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "After 10 seconds"], [20, "After 20 seconds"], [30, "After 30 seconds"], [60, "After 1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
+        <Choice label="Dim while resting" value={profile.dimSec ?? 10} options={[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]]} onPick={(v) => updateProfile({ dimSec: +v })} />
         <button className="set-row" role="switch" aria-checked={profile.haptics !== false} onClick={() => { updateProfile({ haptics: profile.haptics === false }); haptic(); }}>
-          <span>Vibration and sounds<small>Taps you can feel, and a chime when rest is over.</small></span>
+          <span>Vibration and sounds</span>
           <span className={"switch" + (profile.haptics !== false ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       </div>
@@ -95,18 +96,16 @@ export default function Settings({ onBack }) {
       <h2 className="list-title">Storage</h2>
       <div className="set-group pad-in">
         <div className="storage-head"><b>Timelapses</b><span>{mb(used)} in {filmed.length} workout{filmed.length === 1 ? "" : "s"}</span></div>
-        <button className="btn panel danger wide" onClick={clear}>Clear old timelapses</button>
+        <button className="btn panel danger wide" onClick={clear}>Delete old timelapses</button>
         {busy && <p className="small accent-text">{busy}</p>}
-        <p className="muted small">Deletes timelapses older than 90 days. Your workouts and cover pictures stay.</p>
       </div>
 
       <h2 className="list-title">Your data</h2>
       <div className="set-group pad-in">
         <button className="btn panel wide" onClick={exportData}>Export my workouts</button>
-        <p className="muted small">Your workouts are saved on this phone, and in your account when you sign in.</p>
       </div>
 
-      <p className="muted small about">Spotter 0.11. Exercise list adapted from free-exercise-db (public domain). Optional YouTube demos may show ads. <a href="privacy.html">Privacy</a></p>
+      <p className="about"><a href="privacy.html">Privacy and credits</a></p>
     </Screen>
   );
 }

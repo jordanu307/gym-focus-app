@@ -124,7 +124,7 @@ test("calibration: light weights score lower and say so", () => {
 test("calibration: rushed, short and light is an F or D, with fixes", () => {
   const g = grade(W(0, [["bench-bb", [[135, 6, 0], [135, 5, 25], [135, 4, 600]]], ["pushdown", [[40, 8, 700], [40, 8, 20]]]], 10));
   assert.ok(g.score < 50, `scored ${g.score}`);
-  assert.ok(g.tips.length === 2 && g.tips.every((t) => t.gain > 0 && t.title && t.text));
+  assert.ok(g.tips.length === 2 && g.tips.every((t) => t.gain > 0 && t.title));
 });
 
 test("calibration: a beginner's first full workout gets a fair grade", () => {

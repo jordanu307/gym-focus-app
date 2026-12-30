@@ -1,11 +1,9 @@
-import { meets, reachedBy } from "../lib/goals.js";
-import "./goals.css";
 import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, workoutMs, workoutPace } from "../lib/stats.js";
-import { recommendedRest, restReason } from "../lib/rest.js";
+import { recommendedRest } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
@@ -16,7 +14,7 @@ import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCamera, IconCheck, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
+import { IconCamera, IconCheck, IconClose, IconDotsV, IconDown, IconFlip, IconNote, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
@@ -148,8 +146,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       const before = findPRs({ ...w, exercises: [ex] }, workouts);
       const hit = findPRs({ ...w, exercises: [updated] }, workouts).find(p =>
         !before.some(old => old.kind === p.kind && old.value >= p.value));
-      if (hit) setToast({ record: true, title: "Personal record · " + find(ex.exId).name,
-        body: PR_LABELS[hit.kind] + " · " + prValue(hit,w.unit) });
+      if (hit) setToast({ record: true, title: "New record: " + find(ex.exId).name,
+        body: PR_LABELS[hit.kind] + ", " + prValue(hit,w.unit) });
     }
     editSet(ex.key, set.key, patch);
     lastDoneRef.current = { exKey: ex.key, setKey: set.key };
@@ -187,7 +185,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const hasTimed = w.exercises.some(ex => find(ex.exId).kind === "time");
   const justTimed = hasTimed && w.exercises.every(ex => find(ex.exId).kind === "time");
   const sets = doneSets(w);
-  const muscles = [...new Set(w.exercises.filter((e) => e.sets.some((x) => x.done)).map((e) => find(e.exId).muscle))];
 
   const finish = async (visibility = "friends") => {
     await tl.stop();
@@ -232,21 +229,18 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           : <div><span>Lifted</span><b>{fmtNum(volume)} {w.unit}</b></div>}
         {timed.miles > 0 && <div><span>Miles</span><b>{fmtMiles(timed.miles)}</b></div>}
         <div><span>Sets</span><b>{sets}</b></div>
-        <div className="muscle-dots" aria-label={muscles.length ? `Muscles worked: ${muscles.join(", ")}` : "No sets yet"}>
-          {muscles.map((m) => <i key={m} className={"bg-" + m} />)}
-        </div>
       </div>
 
       <div className="active-body">
         <CameraPanel tl={tl} startedAt={w.startedAt} />
-        {stale && <div className="stale" role="status"><p><b>Still working out?</b>This one was left open. Time you weren't training won't count.</p>
+        {stale && <div className="stale" role="status"><p><b>Still working out?</b></p>
           <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish it</button></div>}
 
         {w.exercises.filter(ex => later.includes(ex.key) && ex.sets.some(s => !s.done)).map(ex =>
           <button className="later-row" key={ex.key} onClick={() => {
             defer(keys => keys.filter(k => k !== ex.key));
             updateActive(a => ({ ...a, exercises: [ex, ...a.exercises.filter(x => x.key !== ex.key)] }));
-          }}>Waiting · {find(ex.exId).name}<b>Bring to top ↑</b></button>)}
+          }}>{find(ex.exId).name}<b>Do now</b></button>)}
         {w.exercises.map((ex) => (
           <ExerciseCard key={ex.key} ex={ex} e={find(ex.exId)} unit={w.unit} workouts={workouts} startedAt={w.startedAt}
             onSet={(set, patch) => editSet(ex.key, set.key, patch)}
@@ -262,12 +256,12 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         {!w.exercises.length && (
           <div className="empty-ex">
             <h2 className="display-md">Get started</h2>
-            <p className="muted">Add an exercise to start logging sets.</p>
+            
           </div>
         )}
         <button className="btn accent wide" onClick={() => { haptic(); setPicker({}); }}><IconPlus size={20} /> Add exercise</button>
         <div className="two-btns">
-          <button className="btn panel" onClick={() => setSettings(true)}>Workout settings</button>
+          <button className="btn panel" onClick={() => setSettings(true)}>Settings</button>
           <button className="btn panel danger" onClick={discard}>Discard</button>
         </div>
       </div>
@@ -307,7 +301,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           <Sheet title="Rest timer" onClose={() => setRestFor(null)}>
             <div className="suggest">
               <b>Suggested: {recommendedRest(find(ex.exId)) ? fmtClock(recommendedRest(find(ex.exId)) * 1000) : "off"}</b>
-              <p className="muted small">{restReason(find(ex.exId))}</p>
             </div>
             <ul className="menu cols">
               {[...new Set([...REST_OPTIONS, recommendedRest(find(ex.exId))])].sort((a, b) => a - b).map((sec) => (
@@ -324,7 +317,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
                 </button></li>
               ))}
             </ul>
-            <p className="muted small">Spotter remembers what you pick for this exercise.</p>
           </Sheet>
         );
       })()}
@@ -352,7 +344,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
                   updateActive(a => ({ ...a, exercises: [...a.exercises.filter(x => x.key !== ex.key), ex] }));
                   defer(keys => [...keys, ex.key]);
                   setExMenu(null);
-                }}>Equipment busy · Come back later</button></li>}
+                }}>Do this later</button></li>}
               <li><button onClick={() => { moveEx(ex.key, -1); setExMenu(null); }}>Move up</button></li>
               <li><button onClick={() => { moveEx(ex.key, 1); setExMenu(null); }}>Move down</button></li>
               <li><button className="danger" onClick={() => { updateActive((a) => ({ ...a, exercises: a.exercises.filter((e) => e.key !== ex.key) })); setExMenu(null); }}>Remove exercise</button></li>
@@ -364,13 +356,12 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       {settings && (
         <Sheet title="Workout settings" onClose={() => setSettings(false)}>
           <div className="form">
-            <label>Dim during recorded rests after
+            <label>Dim while resting
               <select value={profile.dimSec ?? 10} onChange={(e) => updateProfile({ dimSec: +e.target.value })}>
                 {[[0, "Never"], [10, "10 seconds"], [20, "20 seconds"], [30, "30 seconds"], [60, "1 minute"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
           </div>
-          <p className="muted small">While recording, the screen fades during rest. Tap to wake it, or it brightens five seconds before rest ends.</p>
         </Sheet>
       )}
 
@@ -418,15 +409,15 @@ function CameraPanel({ tl, startedAt }) {
         <span className="cam-date">{tl.on ? "● Recording" : tl.preview ? (tl.facing === "user" ? "Front camera" : "Back camera") + " · Preview" : date}</span>
         <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
       </div>
-      {!tl.on && (!tl.preview || tl.error) && <p className="cam-msg">{tl.error || (tl.opening ? "Opening camera…" : "Film a timelapse of your workout")}</p>}
+      {!tl.on && (tl.opening || tl.error) && <p className="cam-msg">{tl.error || "Opening camera…"}</p>}
       {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
       <div className="cam-bottom">
         {tl.preview && tl.facing === "environment" && (tl.lens ?
-          <button className="lens" aria-pressed={tl.wide} onClick={tl.zoom}>{tl.wide ? "0.5× · Switch to 1×" : "1× · Switch to 0.5×"}</button> :
-          <small>0.5× unavailable in this browser</small>)}
+          <button className="lens" aria-pressed={tl.wide} onClick={tl.zoom}>{tl.wide ? "0.5×" : "1×"}</button> :
+          null)}
         <div className="cam-controls">
-          {tl.on ? <span /> : <button className="cam-hide" onClick={() => { tl.stop(); setOpen(false); }} aria-label="Hide camera">Hide</button>}
-          {!tl.preview && !tl.on ? <button className="lens" disabled={tl.opening} onClick={() => tl.view()}>Preview camera</button> :
+          {tl.on ? <span /> : <button className="cam-hide" onClick={() => { tl.stop(); setOpen(false); }} aria-label="Hide camera"><IconClose size={20} /></button>}
+          {!tl.preview && !tl.on ? <button className="cam-open" disabled={tl.opening} onClick={() => tl.view()}><IconCamera size={22} /> Film a timelapse</button> :
           <button disabled={tl.opening} className={"shutter" + (tl.on ? " live" : "")} onClick={() => { haptic(tl.on ? "tap" : "success"); tl.on ? tl.stop() : tl.start(); }}
             aria-label={tl.on ? "Stop filming" : tl.frames ? "Keep filming" : "Start filming"}>
             <span className="ticks" aria-hidden="true" />
@@ -482,7 +473,6 @@ function TimedFields({ set, previous, index, change }) {
 }
 
 function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
-  const goals = useStore((s) => s.goals);
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const profile = useStore(s => s.profile);
   const { check } = useCheck();
@@ -502,9 +492,6 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
     if (e.kind === "reps") return `× ${p.reps}`;
     return <>{fmtClock((p.seconds || 0) * 1000)}{p.miles > 0 && <small>{p.miles} mi</small>}</>;
   };
-  // Your open goal on this lift, and whether a set you just ticked reaches it.
-  const goal = goals.find((g) => g.exId === e.id && !reachedBy(g, workouts));
-  const hit = goal && ex.sets.some((s) => meets(s, unit, goal));
   let n = 0;
   const num = (v) => (v === "" ? null : Number.isFinite(+v) ? +v : null);
 
@@ -519,8 +506,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
         <button className={"chip" + (ex.restSec ? " on" : "")} onClick={onRest}><IconTimer size={17} /> Rest {ex.restSec ? fmtClock(ex.restSec * 1000) : "off"}</button>
         <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}><IconNote size={17} /> Note</button>
       </div>
-      {goal && <div className={"live-goal" + (hit ? " hit" : "")} role={hit ? "status" : undefined}>{hit ? <><b>Goal reached</b>{fmtWeight(goal.weight)} {goal.unit} × {goal.reps}. Finish the workout to save it.</> : <><b>Goal</b>{fmtWeight(goal.weight)} {goal.unit} × {goal.reps}</>}</div>}
-      {target && <div className="lift-target"><b>Target · {target.text}</b>{target.why}</div>}
+      {target && <div className="lift-target"><b>Target</b> {target.text}</div>}
       {noteOpen && <input className="ex-notes" value={ex.notes} onChange={(x) => onNotes(x.target.value)} placeholder="Seat height, grip, how it felt…" aria-label="Exercise note" autoFocus={!ex.notes} />}
       <table className={"sets k-" + e.kind}>
         <thead>
@@ -595,6 +581,7 @@ function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
   const { user } = useAccount();
   const [share, setShare] = useState(true);
   const sets = doneSets(w);
+  const unticked = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
   const preview = useMemo(() => ({
     ...w, endedAt: Date.now(),
     plannedSets: w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.type !== "warmup").length, 0),
@@ -604,7 +591,7 @@ function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
     return (
       <Sheet title="No sets yet" onClose={onClose}
         foot={<div className="two-btns"><button className="btn panel danger" onClick={onDiscard}>Discard</button><button className="btn accent" onClick={onClose}>Keep going</button></div>}>
-        <p className="muted">Tick off at least one set to save this workout, or discard it.</p>
+        <p className="muted">Tick a set to save this workout.</p>
       </Sheet>
     );
   }
@@ -626,7 +613,7 @@ function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
           <span className={"switch" + (share ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       )}
-      <p className="muted small">Only the sets you ticked are saved.</p>
+      {unticked > 0 && <p className="muted">{unticked} unticked {unticked === 1 ? "set" : "sets"} won’t be saved.</p>}
     </Sheet>
   );
 }

@@ -42,7 +42,7 @@ export function Targets({ e }) {
   return <div className="targets" ref={map}>
     <div className="muscle-heading">
       <strong>{title}</strong>
-      <button type="button" disabled={!selected} onClick={()=>select(null)}>{selected?"Show all":"Tap a muscle"}</button>
+      {selected&&<button type="button" onClick={()=>select(null)}>Show all</button>}
     </div>
     {[frontRegions,backRegions].map((detail,i)=>{
       const close=zoom && !detail[selected];
@@ -54,15 +54,15 @@ export function Targets({ e }) {
             if(close || selected)select(null);
             else if(id && tone(id))select(id);
           }}
-          aria-label={close?"Close-up · "+label(selected):(i?"Back":"Front")+" · "+
+          aria-label={close?"Close-up, "+label(selected):(i?"Back":"Front")+": "+
             (Object.keys(detail).filter(state).map(label).join(", ")||"No highlights")}>
           <Figure compact rear={image===backRegions} detail={image} state={state}/>
         </svg>
       </div>;
     })}
     <div className="muscle-key">
-      {buttons(primary,"Main focus")}
-      {buttons(secondary,"Also works")}
+      {buttons(primary,"Main")}
+      {buttons(secondary,"Also")}
     </div>
   </div>;
 }

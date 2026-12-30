@@ -43,7 +43,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(950)
         shot(name)
         if name == "improve":
-            expect(page.locator(".story .tip-list p").first).to_be_visible()
+            expect(page.locator(".story .tip-list b").first).to_be_visible()
             expect(page.locator(".story details")).to_have_count(0)
         tap("See full workout" if name == "improve" else "Next")
     page.locator(".next-card").scroll_into_view_if_needed()

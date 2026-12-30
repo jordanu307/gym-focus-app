@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import { MUSCLES } from "../data/exercises.js";
 
 const ORDER = [...MUSCLES.map(m => m.id), "other"];
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WIDTH = 340, TOP = 18, BASE = 152, HEIGHT = 186;
 const MINUTE = 60000;
 const dateLabel = at => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -30,42 +29,6 @@ function timeAxis(ticks) {
   return ms => hours ? ms / (60 * MINUTE) + "h" : ms / MINUTE + "m";
 }
 
-function dayLabel(ms) {
-  const minutes = Math.floor(ms / MINUTE);
-  if (!minutes) return "<1m";
-  return minutes < 100 ? minutes + "m" : (minutes / 60).toFixed(1) + "h";
-}
-
-export function DayStack({ days, todayIndex = -1 }) {
-  const right = WIDTH - 48, col = right / 7, bw = 26;
-  const ticks = timeScale(Math.max(...days.map(day => day.ms)));
-  const y = ms => BASE - ms / ticks.at(-1) * (BASE - TOP - 9);
-  return (
-    <svg className="daystack" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img"
-      aria-label={days.map((d, i) => `${DAYS[i]} ${Math.round(d.ms / MINUTE)} minutes`).join(", ")}>
-      <Grid ticks={ticks} y={y} format={timeAxis(ticks)} right={right} />
-      {days.map((d, i) => {
-        const cx = (i + .5) * col;
-        let total = 0;
-        return <g key={i}>
-          {ORDER.filter(m => d.parts[m] > 0).map(m => {
-            const bottom = y(total);
-            total += d.parts[m];
-            // Take the gap out of each segment without inflating short sessions.
-            const height = bottom - y(total);
-            const gap = bottom === BASE ? 0 : Math.min(2, height / 4);
-            return <rect key={m} x={cx - bw / 2} y={y(total)} width={bw} height={height - gap}
-              rx={Math.min(5, height / 4)} className={"fill-" + m} />;
-          })}
-          {d.ms > 0 && <text x={cx} y={y(d.ms) - 9} textAnchor="middle" className="day-value">
-            {dayLabel(d.ms)}
-          </text>}
-          <text x={cx} y={HEIGHT - 6} textAnchor="middle" className={"axis day" + (i === todayIndex ? " today" : "")}>{DAYS[i]}</text>
-        </g>;
-      })}
-    </svg>
-  );
-}
 
 // A real range control lets a finger, mouse or arrow keys inspect the chart
 // without moving its labels. Its endpoints line up with the plotted points.

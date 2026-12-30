@@ -44,7 +44,6 @@ export default function FriendsScreen({ onBack, nav }) {
       <Screen title="Friends" onBack={onBack}>
         <div className="signin-card">
           <b>Sign in to add friends</b>
-          <p className="muted small">Friends find you by your username, and you see each other's workouts.</p>
           <GoogleButton />
         </div>
       </Screen>
@@ -66,7 +65,7 @@ export default function FriendsScreen({ onBack, nav }) {
           <h2 className="list-title">Results</h2>
           {results.length ? (
             <ul className="people">{results.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul>
-          ) : <p className="muted small">No one found. Check the spelling, or invite them.</p>}
+          ) : <p className="muted small">No one found</p>}
         </>
       )}
 
@@ -80,7 +79,7 @@ export default function FriendsScreen({ onBack, nav }) {
       <h2 className="list-title">Your friends{social.friends.length ? ` (${social.friends.length})` : ""}</h2>
       {social.friends.length ? (
         <ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul>
-      ) : social.loaded ? <p className="muted small">No friends yet. Search for their username above, or invite them.</p> : <p className="muted small">Loading…</p>}
+      ) : social.loaded ? <p className="muted small">No friends yet</p> : <p className="muted small">Loading…</p>}
 
       {social.outgoing.length > 0 && (
         <>

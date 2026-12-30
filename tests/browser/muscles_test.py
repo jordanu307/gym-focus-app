@@ -18,10 +18,10 @@ with sync_playwright() as p:
     tap("Profile")
     tap("Exercises")
     for query, main, other in [
-        ("bicep curl", "Biceps · long head", "Biceps · short head"),
-        ("overhead triceps extension", "Triceps · long head", "Triceps · lateral head"),
-        ("seated row", "Mid traps and rhomboids", "Biceps · short head"),
-        ("incline bench press", "Upper chest", "Triceps · medial head"),
+        ("bicep curl", "Biceps, long head", "Biceps, short head"),
+        ("overhead triceps extension", "Triceps, long head", "Triceps, lateral head"),
+        ("seated row", "Mid traps and rhomboids", "Biceps, short head"),
+        ("incline bench press", "Upper chest", "Triceps, medial head"),
     ]:
         page.locator(".browser .search input").fill(query)
         page.locator(".browser .ex-row").first.click()
@@ -33,10 +33,10 @@ with sync_playwright() as p:
             panel.scroll_into_view_if_needed()
             assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth")
             tap(main)
-            expect(panel.get_by_role("img", name="Close-up · " + main)).to_be_visible()
+            expect(panel.get_by_role("img", name="Close-up, " + main)).to_be_visible()
             panel.screenshot(path=SHOTS / f"muscles-{query}-{width}.png")
             tap(other)
-            expect(panel.get_by_role("img", name="Close-up · " + other)).to_be_visible()
+            expect(panel.get_by_role("img", name="Close-up, " + other)).to_be_visible()
             tap("Show all")
             expect(panel.locator("button[aria-pressed=true]")).to_have_count(0)
         tap("Back")
