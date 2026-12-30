@@ -134,7 +134,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Feed, review and timelapses
 
-- `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses require the NEW migration `20261215220000_workout_responses.sql`. Jordan and Claude should apply it once before deploying, then verify access as owner, friend and outsider. Do not reapply earlier migrations.
+- `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses use the `workout_responses` table. Its migration `20261215220000_workout_responses.sql` was applied to the live database on Dec 30, 2026 (recorded there as version 20261230060632). Don't apply it, or any earlier migration, again.
 - Settings controls record badges and optional browser rest alerts while the page is running. Grade → Read more shows component scores and next targets. Exercise rows use local posters or equipment icons. Sample clips render the corresponding exercise.
 - Use `playbackFps` for photo playback, export and duration metadata. From 36 frames onward, aim for about 12 seconds. Shorter captures play at 3 fps. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
 
