@@ -48,7 +48,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
   - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
   - `ExerciseDetail.jsx`: video when available, how-to cues, records, progress chart, history
-  - `Profile.jsx`: you, this-week card, interactive 6- and 12-week trends, timelapse grid, Edit profile (name, username, photo)
+  - `Profile.jsx`: you, this-week card, interactive 6- and 12-week trends, timelapse grid, shared components/EditProfile.jsx (name, username, photo)
   - `Settings.jsx`: units, goals, timers, camera, dimming, haptics, storage, export
 - `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
 - `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pattern keys for cues.
@@ -168,7 +168,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Recap and muscles
 
-- On phones, Profile has Week, Trends and Timelapses. Tap a day for estimated time by muscle. `timeByMuscle` reserves logged work intervals and allocates remaining training time by working set. Week boundaries are local Sundays. Sets by muscle has rolling day, week, month, six-month and year ranges. Counts and the larger workout radar use primary groups only. The body maps also shade secondary muscles. Mobile styles live in src/insights.css.
+- On phones, Profile has Week, Trends and Timelapses. Tap a day to see workout count and estimated time by muscle inside the plot. Tap again, tap outside or press Escape to clear it. The weekly ring uses the same breakdown and is shown with All selected. `timeByMuscle` reserves logged work intervals and allocates remaining training time by working set. Week boundaries are local Sundays. Sets by muscle has rolling day, week, month, six-month and year ranges. Counts and the larger workout radar use primary groups only. The body maps also shade secondary muscles. Profile and Settings styles live in src/profile.css. The remaining muscle styles live in src/insights.css.
 
 - `WorkoutStory.jsx` and `recap.css`: one idea per slide, each slide owns a color. The bars are the real sets (three-minute bars for cardio) and faded bars show what a full workout adds. Advice is always visible: no dropdowns, no "+points". Respect reduced motion through `useCountUp.js` and the media query.
 - `MuscleMap.jsx` colors the body using `trainedMuscles` in `lib/muscles.js`. It is used in the recap, the workout page, Profile and the Muscles page (`screens/Muscles.jsx`).
@@ -191,6 +191,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 
 ## Recent changes
 
+- ChatGPT moved day details inside the chart, added a weekly muscle time ring and timelapse sorting, and refreshed Profile, Settings and the tab bar.
 - ChatGPT recalibrated scores, updated training and leaderboard typography, added star celebrations and comment threads, split reviews into pages, expanded profile charts and matched 40 Recovery demos to clearer targets.
 
 - Claude removed controls that did nothing useful: the All/3D/Spotter/YouTube tabs, the repeated 3D badges, the Side button, and extra text in Settings and on exercise pages.

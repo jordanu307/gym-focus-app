@@ -8,8 +8,18 @@ body button:enabled:active { filter:brightness(.93); }
 .top .pill-group { background:transparent; border:0; gap:6px; }
 .top .pill-group button { border-radius:50%; background:white; box-shadow:var(--shadow); }
 .top .pill-group .sep { display:none; }
-.tabbar { background:#fff; border-color:var(--line); box-shadow:0 -5px 24px #191d3906; }
-.tab.on { color:#171826; }
+/* Keep the four destinations readable above the phone's home indicator. */
+.tabbar {
+  width:min(460px,calc(100% - 24px)); bottom:calc(10px + var(--safe-b));
+  padding:5px; background:#ffffffef; border:1px solid #dcdeeb; border-radius:32px;
+  box-shadow:0 6px 25px #18193216,0 1px 4px #1819320a;
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+}
+.tabbar .tab { height:52px; gap:3px; font-size:12px; border-radius:28px; }
+.tabbar .tab.on { color:#3937aa; background:#e9e9ff; }
+@media(prefers-reduced-motion:no-preference) {
+  .tabbar .tab { transition:background-color .2s,color .2s,scale .16s; }
+}
 .tab.on svg { color:var(--accent); filter:none; }
 .btn.accent { background:#20212e; color:white; box-shadow:none; }
 .btn,.row-btn,.routine .btn,.btn.google { border-radius:12px; }

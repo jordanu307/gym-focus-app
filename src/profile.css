@@ -1,0 +1,140 @@
+/* Keep account actions close to the numbers, even on smaller phones. */
+.profile-page {
+  --m-chest:#5675ce; --m-back:#8261ba; --m-legs:#da735e; --m-shoulders:#d69241;
+  --m-arms:#ba598a; --m-core:#65788a; --m-cardio:#27878f;
+  --display:Georgia,"Times New Roman",serif;
+}
+.profile-page .top { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; min-height:52px; margin-bottom:14px; gap:4px; }
+.profile-page .title { grid-column:2; text-align:center; font-size:clamp(19px,5.3vw,24px); font-weight:770; overflow-wrap:anywhere; }
+.profile-page .top button { width:44px; height:44px; }
+.profile-summary { gap:16px; margin-bottom:16px; }
+.profile-summary .avatar,.settings-person .avatar { background:#e4e5fb; color:#423eaa; box-shadow:0 0 0 3px white,0 0 0 4px #d9dbea; }
+.me-name { justify-content:flex-start; gap:9px; }
+.me-name > b { font-size:20px; font-weight:730; letter-spacing:-.025em; }
+.me-name .streak-pill { padding:0 6px 0 9px; gap:4px; height:29px; font-size:13px; background:#fff2dd; color:#8a480a; border:0; }
+.me-stats { margin-top:10px; gap:5px; }
+.me-stats div { gap:2px; }
+.me-stats dd { letter-spacing:-.025em; font-size:clamp(15px,4.6vw,19px); }
+.me-stats dt { font-weight:520; font-size:clamp(12px,3.4vw,14px); }
+.profile-intro .btn { height:45px; min-height:45px; font-weight:660; }
+.profile-intro .btn.panel { background:white; border:1px solid var(--line-2); }
+.profile-intro .btn.accent { background:#4542c5; }
+.profile-page .stats-wide { display:none; }
+.profile-page .icon-tabs { grid-template-columns:1fr 1fr 1.35fr; margin:10px 0 13px; }
+@media(min-height:640px) and (max-width:859px) {
+  .profile-page .icon-tabs {
+    position:sticky; top:0; z-index:3; padding-top:var(--safe-t);
+    background:var(--bg); box-shadow:0 -1px 0 var(--bg);
+  }
+  .profile-page :is(.day-taps button,.chip,.tl-grid button) { scroll-margin-block:70px 95px; }
+}
+.profile-page .icon-tabs button { gap:6px; height:46px; }
+.profile-page .chips.scroll { padding-bottom:16px; }
+.profile-page .chips .chip { padding-inline:14px; height:36px; font-size:14px; }
+.profile-page .muscles-card { margin:14px 0; padding:10px 15px; }
+.profile-page .muscles-card .muscle-map svg { height:92px; }
+.profile-page .tiles { grid-template-columns:repeat(2,1fr); gap:8px; }
+.profile-page .tile { height:50px; padding:0 9px; font-size:15px; gap:5px; }
+
+/* Weekly activity */
+.profile-graphs { gap:14px; }
+.profile-graphs .card { border-radius:22px; }
+.week-nav { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.week-nav .round-btn { flex:none; width:40px; height:40px; background:transparent; }
+.week-pill { min-height:37px; padding:0 15px; border-radius:22px; background:#f2f3f8; font:680 15px/1.2 var(--font); }
+.week-pill:disabled { opacity:1; cursor:default; }
+.week-pill span { color:var(--accent); margin-left:7px; }
+.time-summary { display:grid; grid-template-columns:56% 44%; row-gap:9px; margin:16px 0 4px; padding-left:4%; }
+.time-summary div:first-child { grid-row:span 2; }
+.time-summary dt,.settings-page .list-title { font:730 12px/1.3 var(--font); text-transform:uppercase; color:var(--mute); letter-spacing:.085em; }
+.time-summary dd,.time-ring b { font:400 25px/1.05 var(--display); letter-spacing:-.045em; margin-top:3px; }
+.time-summary div:first-child dd:first-of-type { font-size:clamp(32px,10vw,42px); margin:7px 0; }
+.time-summary .week-change { color:var(--mute); font:510 12px/1.25 var(--font); letter-spacing:0; }
+.week-change strong { display:block; font-size:14px; font-weight:690; color:var(--text); }
+.day-plot { position:relative; }
+.daystack .grid { stroke-dasharray:none; }
+.daily-mean line { stroke:#9296af; stroke-dasharray:4 4; stroke-width:1.4; }
+.daily-mean text { fill:var(--mute); font:670 14px var(--font); }
+.daystack .faded :is(rect,circle) { opacity:.26; }
+.day-taps { position:absolute; display:grid; grid-template-columns:repeat(7,1fr); inset:0 auto 0 0; }
+.day-taps button { border-radius:8px; }
+.day-taps button:is(:focus-visible,:active) { background:#544ade18; }
+/* The callout never intercepts a second tap or changes chart height. */
+.day-detail {
+  position:absolute; bottom:20%; width:min(191px,49%); pointer-events:none;
+  background:#242538; color:#fff; box-shadow:0 5px 16px #16193129;
+  border-radius:14px; padding:11px 12px; font-size:13px; font-weight:580;
+}
+.day-detail > div { display:flex; align-items:center; gap:6px; line-height:1.6; }
+.day-detail > div:first-child { flex-wrap:wrap; gap:0 4px; }
+.day-detail strong { font-weight:720; }
+.day-detail > p { color:#c8cadb; font-size:12px; margin:2px 0; }
+.day-detail b { margin-left:auto; font-weight:520; color:#ebebf7; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.profile-page .bg-other { background:var(--m-other); }
+.trend-card .week-total span { font-weight:680; color:#433dc2; }
+.muscle-time .card-title { display:flex; align-items:baseline; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.muscle-time .card-title span { font-size:13px; font-weight:550; letter-spacing:0; color:var(--mute); }
+.time-ring { display:grid; place-items:center; margin:16px auto; width:min(60%,185px); }
+.time-ring svg,.time-ring b { grid-area:1/1; }
+.time-ring svg { width:100%; transform:rotate(-90deg); fill:none; stroke-width:16; }
+.time-ring b { font-size:clamp(23px,7.5vw,30px); }
+.muscle-time ul { list-style:none; padding:0; margin:0; }
+.muscle-time li { display:grid; grid-template-columns:auto 1fr auto 3.2em; align-items:center; gap:9px; padding:5px 0; font-size:15px; }
+.muscle-time li strong { font-weight:620; }
+.muscle-time li span { text-align:right; font-variant-numeric:tabular-nums; }
+.muscle-time li span:last-child { color:var(--mute); }
+.muscle-time p { font-size:12px; line-height:1.4; color:var(--mute); margin:12px 0 0; }
+.grid-count { display:flex; justify-content:space-between; align-items:center; margin:0 0 12px; font-size:14px; font-weight:620; color:var(--mute); }
+.grid-count select { border:1px solid var(--line-2); border-radius:20px; background:white; color:var(--text); padding:7px 10px; font:inherit; }
+.tl-grid .cover.cell { aspect-ratio:1; }
+.tl-grid .cover.cell img { object-position:center; }
+.tl-grid .cover.cell .glass-badge,.media-type { padding:4px 7px; left:6px; bottom:6px; font-size:12px; background:#131322ab; color:white; }
+.media-type { position:absolute; left:auto; bottom:auto; top:6px; right:6px; border-radius:50%; padding:5px; display:grid; }
+@media(max-width:859px) {
+  .show-stats .trend-card,.show-trends :is(.week-card,.muscle-time) { display:none; }
+  .profile-page .week-card,.profile-page .trend-card { padding:12px 14px 16px; }
+  .profile-page .week-total { margin:10px 0; }
+}
+@media(max-width:370px) {
+  .profile-page .icon-tabs svg { display:none; }
+  .profile-summary { gap:12px; }
+  .time-summary dt { letter-spacing:.025em; }
+  .day-detail { padding:8px; font-size:12px; }
+}
+@media(min-width:860px) {
+  .profile-page .icon-tabs .stats-small { display:none; }
+  .profile-page .stats-wide { display:inline; }
+  .profile-page .icon-tabs { grid-template-columns:1fr 1fr; }
+  .profile-page .tiles { grid-template-columns:repeat(4,1fr); }
+  .trend-card { grid-area:1/2; }
+  .week-card .time-summary,.trend-card .week-total { min-height:115px; margin:16px 0 4px; align-content:center; }
+  .trend-card .seg-chips { order:0; margin:16px 0 0; }
+  .trend-card .week-total { min-height:69px; margin-top:0; }
+  .muscle-time { grid-column:1/-1; display:grid; grid-template-columns:40% 1fr; align-items:center; }
+  .muscle-time .card-title,.muscle-time p { grid-column:1/-1; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .day-detail { animation:appear-up .14s both; }
+  .daystack rect { transition:opacity .16s; }
+}
+
+/* Settings keeps the existing controls together by task. */
+.settings-page .screen-title { font-size:23px; }
+.settings-person { display:flex; gap:16px; align-items:center; text-align:left; width:100%; padding:12px 5px 22px; }
+.settings-person > span:nth-last-child(2) { flex:1; overflow-wrap:anywhere; font-size:21px; font-weight:720; letter-spacing:-.025em; }
+.settings-person small { display:block; font-size:15px; font-weight:530; letter-spacing:0; color:var(--mute); }
+.settings-page .list-title { margin:24px 5px 9px; }
+.invite-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 16px; background:#eeedff; border-radius:18px; }
+.invite-actions h2 { margin-right:auto; font-size:17px; letter-spacing:-.025em; }
+.invite-actions button { display:grid; justify-items:center; gap:4px; min-width:58px; color:#3936a2; font-size:12px; font-weight:660; }
+.invite-actions svg { background:white; border-radius:13px; padding:10px; width:40px; height:40px; }
+.invite-actions p { flex-basis:100%; color:#383583; font-size:14px; overflow-wrap:anywhere; user-select:all; }
+.settings-page .set-row { padding:10px 13px; gap:10px; min-height:62px; font-size:15px; }
+.settings-page .set-row > svg:first-child { flex:none; box-sizing:content-box; padding:8px; border-radius:11px; color:#4946bd; background:#f0f0fd; }
+.settings-page .set-row > span:nth-child(2) { flex:1; }
+.settings-page .set-row select { font-size:14px; padding-inline:6px; max-width:46%; }
+@media(max-width:370px) {
+  .settings-page .set-row { padding-inline:9px; gap:7px; font-size:14px; }
+  .settings-page .set-row select { font-size:13px; }
+  .invite-actions { padding-inline:10px; gap:6px; }
+}

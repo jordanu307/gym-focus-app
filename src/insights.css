@@ -42,39 +42,6 @@
 .podium .board-score small { font-size:13px; }
 .board .demo-note { margin:10px 0; padding:3px; background:none; text-align:center; color:var(--mute); }
 
-/* Compact day chart, native week selector and time breakdown */
-.day-plot { position:relative; }
-.day-taps { position:absolute; display:grid; grid-template-columns:repeat(7,1fr); inset:0 auto 0 0; }
-.day-taps button { border-radius:8px; }
-.day-taps button:is(:focus-visible,:active) { background:#544ade18; }
-.day-detail { font-variant-numeric:tabular-nums; }
-.day-detail > strong { font-size:36px; letter-spacing:-.04em; }
-.day-detail > p { color:var(--mute); font-size:15px; margin:4px 0 14px; }
-.day-detail > div { display:flex; align-items:center; border-top:1px solid var(--line); gap:10px; min-height:52px; }
-.day-detail b { margin-left:auto; }
-.day-detail .bg-other { background:var(--m-other); }
-.trend-card .week-total span { font-weight:680; color:#433dc2; }
-.profile-page .stats-wide { display:none; }
-.profile-page .icon-tabs { grid-template-columns:1fr 1fr 1.3fr; margin:14px 0; }
-.profile-page .icon-tabs button { gap:5px; height:46px; }
-.profile-page .chips.scroll { padding-bottom:14px; }
-.profile-page .muscles-card { margin:14px 0; padding:10px 15px; }
-.profile-page .muscles-card .muscle-map svg { height:92px; }
-.profile-page .tiles { grid-template-columns:repeat(2,1fr); gap:8px; }
-.profile-page .tile { height:50px; padding:0 9px; font-size:15px; gap:5px; }
-@media(max-width:859px) {
-  .show-stats .trend-card,.show-trends .week-card { display:none; }
-  .profile-page .week-card,.profile-page .trend-card { padding:15px 12px; }
-  .profile-page .week-total { margin:10px 0; }
-  .profile-page .icon-tabs svg { display:none; }
-}
-@media(min-width:860px) {
-  .profile-page .icon-tabs .stats-small { display:none; }
-  .profile-page .stats-wide { display:inline; }
-  .profile-page .icon-tabs { grid-template-columns:1fr 1fr; }
-  .profile-page .tiles { grid-template-columns:repeat(4,1fr); }
-}
-
 /* Muscle explorer */
 .muscles-page .range-pick button { font-size:clamp(13px,3.7vw,16px); }
 .range-total { display:flex; align-items:center; gap:14px; margin:18px 0 8px; }
@@ -147,7 +114,7 @@
     animation:star-flight 1.36s var(--delay) both; }
   .record-star i:nth-child(3n) { background:white; width:15px; }
   .record-star i:nth-child(3n+1) { background:#c9beff; width:31px; }
-  .board .podium > div,.board .lb-row,.day-detail,.rec-move { animation:appear-up .36s both; }
+  .board .podium > div,.board .lb-row,.rec-move { animation:appear-up .36s both; }
   .board .podium .p1 { animation-delay:.12s; }
   .board .podium .p3 { animation-delay:.06s; }
   .board .stand { transform-origin:bottom; animation:grow-stand .5s cubic-bezier(.2,.85,.35,1.22) both; }

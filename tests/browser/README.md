@@ -105,9 +105,9 @@ Run `python tests/browser/timed_test.py` against the production preview. It logs
 
 ### Weekly goals and charts
 
-Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, Training time, weekly totals, six- and twelve-week trends, exercise progress and muscle balance at 320, 390 and 1024 pixels. It taps graph points, uses the keyboard, checks for overlapping labels and checks the wide layout and empty weeks. Look at `v7/chart-*.png` for the graph labels and goal layout.
+Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, Training time, weekly totals, six- and twelve-week trends, exercise progress and muscle balance at 320, 390 and 1024 pixels. It checks that tapping across the week leaves the chart in place without a sheet, dismisses the details by keyboard and outside tap, checks for overlapping labels and checks the wide layout and empty weeks. Look at `v7/chart-*.png` for the graph labels and goal layout.
 
 
 ### Profile, grades and replies
 
-Run `python tests/browser/insights_test.py` on preview. It checks the leaderboard scores, estimated day breakdown, muscle ranges page and new neck demo at 320, 390 and 430 pixels. The chart test also checks selecting rolling ranges and switching the workout chart to the body view. The paper test covers local replies and hearts across closing and reopening a thread. The friends test covers replies and hearts with a fake server. Neither test runs a database migration or verifies live access policies.
+Run `python tests/browser/insights_test.py` on preview. It checks the leaderboard scores, estimated day breakdown, weekly ring, sorted timelapses, profile editing from Settings, muscle ranges page and new neck demo at 320, 390 and 430 pixels. The chart test also checks selecting rolling ranges and switching the workout chart to the body view. The paper test covers local replies and hearts across closing and reopening a thread. The friends test covers replies and hearts with a fake server. Neither test runs a database migration or verifies live access policies.

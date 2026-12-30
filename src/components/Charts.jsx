@@ -1,7 +1,6 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MUSCLES } from "../data/exercises.js";
-import { fmtClock } from "../lib/stats.js";
-import Sheet from "./Sheet.jsx";
+import { fmtDuration } from "../lib/stats.js";
 
 const ORDER = [...MUSCLES.map(m => m.id), "other"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -32,57 +31,98 @@ function timeAxis(ticks) {
   return ms => hours ? ms / (60 * MINUTE) + "h" : ms / MINUTE + "m";
 }
 
-function dayLabel(ms) {
-  const minutes = Math.floor(ms / MINUTE);
-  if (!minutes) return "<1m";
-  return minutes < 100 ? minutes + "m" : (minutes / 60).toFixed(1) + "h";
-}
+const muscleName = id => MUSCLES.find(m => m.id === id)?.name || "Other";
+const byTime = parts => Object.entries(parts).filter(([,ms]) => ms > 0).sort((a,b) => b[1] - a[1]);
 
-export function DayStack({ days, todayIndex = -1 }) {
+export function DayStack({ days, average, todayIndex = -1 }) {
   const [selected, select] = useState(null);
+  const plot = useRef(null);
   const day = days[selected];
-  const right = WIDTH - 48, col = right / 7, bw = 26;
-  const ticks = timeScale(Math.max(...days.map(day => day.ms)));
-  const y = ms => BASE - ms / ticks.at(-1) * (BASE - TOP - 9);
+  const right = WIDTH - 48, col = right / 7, bw = 25;
+  const ticks = timeScale(Math.max(...days.map(d => d.ms)));
+  const y = ms => BASE - ms / ticks.at(-1) * (BASE - TOP);
+  // Leave room for the average label when it falls near a grid line.
+  const grid = ticks.filter(t => !average || Math.abs(y(t) - y(average)) > 17);
+  const fromLeft = selected < 4;
+  const edge = (selected + (fromLeft ? 1 : 0)) * col / WIDTH * 100;
+
+  useEffect(() => {
+    if (selected === null) return;
+    const outside = e => { if (!plot.current?.contains(e.target)) select(null); };
+    const escape = e => { if (e.key === "Escape") select(null); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [selected]);
+
   return (
-    <div className="day-plot">
-    <svg className="daystack" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img"
-      aria-label={days.map((d, i) => `${DAYS[i]} ${Math.round(d.ms / MINUTE)} minutes`).join(", ")}>
-      <Grid ticks={ticks} y={y} format={timeAxis(ticks)} right={right} />
-      {days.map((d, i) => {
-        const cx = (i + .5) * col;
-        let total = 0;
-        return <g key={i}>
-          {ORDER.filter(m => d.parts[m] > 0).map(m => {
-            const bottom = y(total);
-            total += d.parts[m];
-            // Take the gap out of each segment without inflating short sessions.
-            const height = bottom - y(total);
-            const gap = bottom === BASE ? 0 : Math.min(2, height / 4);
-            return <rect key={m} x={cx - bw / 2} y={y(total)} width={bw} height={height - gap}
-              rx={Math.min(5, height / 4)} className={"fill-" + m} />;
-          })}
-          {d.ms > 0 && <text x={cx} y={y(d.ms) - 9} textAnchor="middle" className="day-value">
-            {dayLabel(d.ms)}
-          </text>}
-          <text x={cx} y={HEIGHT - 6} textAnchor="middle" className={"axis day" + (i === todayIndex ? " today" : "")}>{DAYS[i]}</text>
-        </g>;
-      })}
-    </svg>
-    <div className="day-taps" style={{width: right / WIDTH * 100 + "%"}}>
-      {days.map((d, i) => <button key={d.day} aria-label={DAYS[i] + " " + dateLabel(d.day) + ", " + fmtClock(d.ms)}
-        onClick={() => select(i)} />)}
-    </div>
-    {day && <Sheet title={DAYS[selected] + ", " + dateLabel(day.day)} onClose={() => select(null)}>
-      {day.ms > 0 ? <div className="day-detail">
-        <strong>{fmtClock(day.ms)}</strong>
-        <p>Estimated time by muscle, including rests</p>
-        {Object.entries(day.parts).filter(([,ms]) => ms > 0).sort((a,b) => b[1] - a[1]).map(([id, ms]) =>
-          <div key={id}><i className={"dot bg-" + id} />{MUSCLES.find(m => m.id === id)?.name || "Other"}<b>{fmtClock(ms)}</b></div>)}
-      </div> : <p className="pad">No training logged.</p>}
-    </Sheet>}
+    <div className="day-plot" ref={plot}>
+      <svg className="daystack" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
+        <Grid ticks={grid} y={y} format={timeAxis(ticks)} right={right} />
+        {average > 0 && <g className="daily-mean">
+          <line x1="0" x2={right} y1={y(average)} y2={y(average)} />
+          <text x={WIDTH - 2} y={y(average) + 4} textAnchor="end">avg</text>
+        </g>}
+        {days.map((d, i) => {
+          const cx = (i + .5) * col;
+          let total = 0;
+          return <g key={i} className={day && selected !== i ? "faded" : ""}>
+            {ORDER.filter(m => d.parts[m] > 0).map(m => {
+              const bottom = y(total);
+              total += d.parts[m];
+              const height = bottom - y(total);
+              const gap = bottom === BASE ? 0 : Math.min(2, height / 4);
+              return <rect key={m} x={cx - bw / 2} y={y(total)} width={bw} height={height - gap}
+                rx={Math.min(5, height / 4)} className={"fill-" + m} />;
+            })}
+            {!d.ms && <circle cx={cx} cy={BASE - 3} r="3" fill="var(--line-2)" />}
+            <text x={cx} y={HEIGHT - 8} textAnchor="middle" className={"axis day" + (i === (selected ?? todayIndex) ? " today" : "")}>{DAYS[i]}</text>
+          </g>;
+        })}
+      </svg>
+      <div className="day-taps" style={{width: right / WIDTH * 100 + "%"}}>
+        {days.map((d, i) => <button key={d.day} aria-label={DAYS[i] + " " + dateLabel(d.day) + ", " + fmtDuration(d.ms)}
+          aria-pressed={selected === i} onClick={() => select(selected === i ? null : i)} />)}
+      </div>
+      <div role="status" aria-atomic="true">
+        {day && <div key={day.day} className="day-detail" style={fromLeft ? {left: edge + "%"} : {right: 100 - edge + "%"}}>
+          <div><strong>{DAYS[selected]}, {dateLabel(day.day)}</strong><b>{fmtDuration(day.ms)}</b></div>
+          <p>{day.sessions ? day.sessions + (day.sessions === 1 ? " workout" : " workouts") : "No workouts"}</p>
+          {byTime(day.parts).map(([id, ms]) =>
+            <div key={id}><i className={"dot bg-" + id} />{muscleName(id)}<b>{fmtDuration(ms)}</b></div>)}
+        </div>}
+      </div>
     </div>
   );
+}
+
+export function MuscleTime({ parts, total, label }) {
+  const entries = byTime(parts);
+  let offset = 0;
+  return <section className="card muscle-time">
+    <h2 className="card-title">Time by muscle <span>{label}</span></h2>
+    <div className="time-ring" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        {entries.map(([id, ms]) => {
+          const start = offset, size = ms / total * 100;
+          offset += size;
+          const arc = entries.length > 1 ? size - Math.min(.65, size * .15) : size;
+          return <circle key={id} cx="50" cy="50" r="41" pathLength="100" stroke={`var(--m-${id})`}
+            strokeDasharray={arc + " " + (100 - arc)} strokeDashoffset={-start} />;
+        })}
+      </svg>
+      <b>{fmtDuration(total)}</b>
+    </div>
+    <ul>{entries.map(([id, ms]) =>
+      <li key={id}><i className={"dot bg-" + id} /><strong>{muscleName(id)}</strong>
+        <span>{fmtDuration(ms)}</span><span>{Math.round(ms / total * 100) || "<1"}%</span></li>)}</ul>
+    <p>Estimated from timed sets and working sets, including rest.</p>
+  </section>;
 }
 
 // A real range control lets a finger, mouse or arrow keys inspect the chart

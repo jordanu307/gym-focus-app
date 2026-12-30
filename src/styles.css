@@ -275,7 +275,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .cover.cell .glass-badge { left: 8px; bottom: 8px; font-size: 13px; padding: 6px 10px; }
 .grade-badge { position: absolute; right: 12px; top: 12px; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 14px; display: grid; place-items: center; background: rgba(11, 12, 15, .55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 850 18px/1 var(--font); font-stretch: 100%; }
 .tl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 0 calc(-1 * var(--pad)); }
-.grid-count { margin: 2px 0 12px; }
 
 /* ---------- Activity ---------- */
 .act-group h2 { font: 800 20px/1.2 var(--font); margin: 22px 0 6px; }
@@ -594,29 +593,20 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .icon-tabs button { height: 52px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; color: var(--mute); }
 .icon-tabs button.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
 
-.profile-page .chips.scroll { padding-bottom:20px; }
 .profile-graphs { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
 .profile-graphs .card { margin-bottom:0; }
 .week-card,.trend-card,.exercise-view .progress-card { padding:clamp(14px,4.6vw,20px); margin-bottom:20px; }
-.week-nav { display:flex; gap:8px; align-items:center; }
-.week-pill { min-height:40px; margin-right:auto; text-align:left; font:690 19px/1.2 var(--font); letter-spacing:-.035em; }
-.week-pill:disabled { opacity:1; cursor:default; }
-.week-nav .round-btn { flex:none; background:var(--panel-2); width:40px; height:40px; }
 .trend-heading div { display:flex; gap:3px; }
 .trend-heading button { border-radius:10px; min-width:42px; min-height:38px; color:var(--mute); font-size:14px; font-weight:600; }
 .trend-heading button[aria-pressed=true] { background:var(--accent-dim); color:var(--accent); }
 .trend-card .seg-chips,.exercise-view .progress-card .seg-chips { margin-bottom:20px; }
 .week-total { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 12px; margin:12px 0 16px; font-variant-numeric:tabular-nums; }
 .week-total b { font:710 clamp(26px,7.5vw,32px)/1.15 var(--font); letter-spacing:-.04em; }
-.week-total span,.week-averages dt { color:var(--mute); font-weight:500; font-size:14px; }
+.week-total span { color:var(--mute); font-weight:500; font-size:14px; }
 .chart-fig .week-total { justify-content:space-between; margin:0 0 16px; }
-.week-averages { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); padding-top:18px; margin-top:18px; }
-.week-averages div + div { border-left:1px solid var(--line); padding-left:20px; }
-.week-averages dd { font-size:21px; font-weight:670; letter-spacing:-.025em; line-height:1.2; margin-top:6px; font-variant-numeric:tabular-nums; }
 .daystack,.weekbars { width:100%; height:auto; display:block; }
 :is(.daystack,.weekbars,.chart-fig) .grid { stroke:var(--line); stroke-width:1; stroke-dasharray:4 4; }
 :is(.daystack,.weekbars,.chart-fig) .axis { fill:var(--mute); font:520 14px var(--font); font-variant-numeric:tabular-nums; }
-.daystack .day-value { font:650 14px var(--font); fill:var(--text); stroke:var(--panel); stroke-width:5px; paint-order:stroke; }
 .daystack .axis.today { fill:var(--accent); font-weight:750; }
 .weekbars .baseline-dot { fill:#dfe0ed; }
 .weekbars .bar { fill:#b6b9ef; }

@@ -171,3 +171,22 @@ test("set ranges clamp month boundaries and local weeks start on Sunday", () => 
   const testWeek = weeks([], 2, "lb", shiftDays(spring, 7));
   assert.deepEqual(testWeek.map(w => w.start), [spring, new Date(2026,2,15).getTime()]);
 });
+
+test("daily counts and weekly muscle totals agree across mixed workouts and filters", () => {
+  const ws = [
+    W(2, [["bench-bb", [[135,5]]], ["row-bb", [[95,8]]]]),
+    W(2, [["row-bb", [[95,8]]]], "lb", 15),
+    W(3, [["bench-bb", [[135,5]]]], "lb", 10),
+    W(8, [["row-bb", [[95,8]]]]),
+  ];
+  const week = muscle => weekSummary(ws, weekStart(now), id => findExercise(id), muscle);
+  const all = week("all");
+  assert.equal(all.days[4].sessions, 2);
+  assert.equal(all.days[0].sessions, 0);
+  assert.equal(all.sessions, 3);
+  assert.deepEqual(all.parts, { chest: 40 * 60000, back: 45 * 60000 });
+  assert.equal(week("chest").days[4].sessions, 1);
+  assert.equal(week("chest").sessionAvg, 20 * 60000);
+  assert.deepEqual(week("legs").parts, {});
+  assert.equal(week("legs").sessions, 0);
+});

@@ -69,9 +69,25 @@ with sync_playwright() as p:
         check(".week-card", f"days-{width}")
         labels = page.locator(".daystack .axis:not(.day)").all_text_contents()
         assert len({label[-1] for label in labels}) == 1
-        page.locator(".day-taps button").nth(2).tap()
-        expect(page.locator(".day-detail, .sheet-body .pad")).to_be_visible()
-        tap("Close")
+        days = page.locator(".day-taps button")
+        tip = page.locator(".day-detail")
+        card = page.locator(".week-card").bounding_box()
+        for index in (0, 3, 6, 2):
+            days.nth(index).tap()
+            expect(tip).to_be_visible()
+            expect(days.nth(index)).to_have_attribute("aria-pressed", "true")
+            expect(page.locator(".sheet-wrap")).to_have_count(0)
+            bounds = tip.bounding_box()
+            assert card["x"] <= bounds["x"] and bounds["x"] + bounds["width"] <= card["x"] + card["width"]
+            assert card["height"] == page.locator(".week-card").bounding_box()["height"]
+            if index == 6:
+                expect(tip).to_contain_text("No workouts")
+        page.keyboard.press("Escape")
+        expect(tip).to_have_count(0)
+        days.first.tap()
+        page.locator(".time-summary").tap()
+        expect(tip).to_have_count(0)
+        check(".muscle-time", f"ring-{width}")
         if width < 860:
             page.get_by_role("tab", name="Trends").click()
         for metric in ("Time","Lifted","Reps"):
@@ -91,7 +107,7 @@ with sync_playwright() as p:
         if width < 860:
             page.get_by_role("tab", name="Week", exact=True).click()
     tap("Previous week")
-    expect(page.locator(".week-pill")).to_have_text("Last week")
+    expect(page.locator(".week-pill")).to_contain_text("Dec 6 – Dec 12")
     for _ in range(6):
         tap("Previous week")
     expect(page.locator(".week-card .chart-empty")).to_be_visible()

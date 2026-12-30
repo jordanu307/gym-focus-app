@@ -294,11 +294,14 @@ export function muscleSplit(workouts, find, days = 30, now = Date.now()) {
 // One week, Sunday to Saturday, for the stacked day chart. Each workout's time is split across
 // muscle groups by its share of working sets. muscle = "all" or one group id.
 export function weekDays(workouts, start, find, muscle = "all") {
-  const days = Array.from({ length: 7 }, (_, i) => ({ day: shiftDays(start, i), ms: 0, parts: {} }));
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: shiftDays(start, i), ms: 0, sessions: 0, parts: {} }));
   for (const w of workouts) {
     if (w.startedAt < start || w.startedAt >= shiftDays(start, 7)) continue;
     const d = days[new Date(w.startedAt).getDay()];
-    for (const [id, ms] of Object.entries(timeByMuscle(w, find))) {
+    const parts = timeByMuscle(w, find);
+    if (muscle !== "all" && !Object.hasOwn(parts, muscle)) continue;
+    d.sessions++;
+    for (const [id, ms] of Object.entries(parts)) {
       if (muscle !== "all" && muscle !== id) continue;
       d.parts[id] = (d.parts[id] || 0) + ms;
       d.ms += ms;
@@ -312,9 +315,12 @@ export function weekSummary(workouts, start, find, muscle = "all") {
   const last = weekDays(workouts, shiftDays(start, -7), find, muscle);
   const total = days.reduce((n, d) => n + d.ms, 0);
   const lastTotal = last.reduce((n, d) => n + d.ms, 0);
-  const sessions = workouts.filter((w) => w.startedAt >= start && w.startedAt < shiftDays(start, 7) &&
-    (muscle === "all" || w.exercises.some((e) => find(e.exId).muscle === muscle))).length;
-  return { days, total, lastTotal, change: total - lastTotal, dailyAvg: total / 7, sessions, sessionAvg: sessions ? total / sessions : 0 };
+  const sessions = days.reduce((n, d) => n + d.sessions, 0);
+  const parts = {};
+  for (const day of days) {
+    for (const [id, ms] of Object.entries(day.parts)) parts[id] = (parts[id] || 0) + ms;
+  }
+  return { days, parts, total, lastTotal, change: total - lastTotal, dailyAvg: total / 7, sessions, sessionAvg: sessions ? total / sessions : 0 };
 }
 
 const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };

@@ -8,6 +8,7 @@ import "./paper.css";
 import "./session.css";
 import "./story.css";
 import "./insights.css";
+import "./profile.css";
 import { IS_DEMO, getState } from "./lib/store.js";
 import { unlockAudio } from "./lib/haptics.js";
 

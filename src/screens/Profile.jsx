@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../lib/store.js";
-import { saveProfile } from "../lib/account.js";
+import EditProfile from "../components/EditProfile.jsx";
 import { useSocial } from "../lib/social.js";
 import { SignInCard } from "../components/Account.jsx";
 import { findExercise, MUSCLES } from "../data/exercises.js";
 import Muscles from "./Muscles.jsx";
 import MuscleMap from "../components/MuscleMap.jsx";
 import { trainedMuscles } from "../lib/muscles.js";
-import { weeks, weekStreak, weekStart, weekSummary, longestWorkout, totalTime, timeByMuscle, rangeStart, shiftDays, fmtDuration, fmtNum } from "../lib/stats.js";
-import { DayStack, WeekBars } from "../components/Charts.jsx";
-import Sheet from "../components/Sheet.jsx";
+import { weeks, weekStreak, weekStart, weekSummary, longestWorkout, totalTime, workoutMs, timeByMuscle, rangeStart, shiftDays, fmtDuration, fmtNum } from "../lib/stats.js";
+import { DayStack, WeekBars, MuscleTime } from "../components/Charts.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
 import { haptic } from "../lib/haptics.js";
-import { IconBack, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconImage, IconMedal, IconNext, IconSettings, IconTrend, IconTarget } from "../components/icons.jsx";
+import { IconBack, IconCalendar, IconDumbbell, IconFlame, IconGrid, IconGridFill, IconGauge, IconMedal, IconNext, IconSettings, IconTrend, IconTarget } from "../components/icons.jsx";
 
 const compact = new Intl.NumberFormat("en", { notation:"compact", maximumFractionDigits:1 });
 const METRICS = [
@@ -33,6 +32,7 @@ export default function Profile({ nav }) {
     size.addEventListener("change", resize);
     return () => size.removeEventListener("change", resize);
   }, []);
+  const [offset, setOffset] = useState(0);
   const [muscle, setMuscle] = useState("all");
   const tab = wide && view === "trends" ? "stats" : view;
   const [sheet, setSheet] = useState(null); // "edit" | "muscles"
@@ -47,6 +47,11 @@ export default function Profile({ nav }) {
     return { ...w, exercises: ex, groupMs: timeByMuscle(w, find)[muscle] || 0 };
   }).filter(Boolean), [workouts, muscle, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const switchView = next => {
+    if (view !== next) haptic();
+    setView(next);
+  };
+
   const used = MUSCLES.filter((m) => workouts.some((w) => w.exercises.some((e) => find(e.exId).muscle === m.id)));
   const streak = weekStreak(workouts);
   const month = useMemo(() => {
@@ -58,17 +63,18 @@ export default function Profile({ nav }) {
   return (
     <section className="page profile-page">
       <header className="top">
-        <h1 className="title">Profile</h1>
+        <h1 className="title">{profile.username ? "@" + profile.username : "Profile"}</h1>
         <button className="round-btn" onClick={nav.settings} aria-label="Settings"><IconSettings size={22} /></button>
       </header>
 
       <div className="profile-intro">
         <div className="profile-summary">
-          <Avatar name={name} photo={profile.photo} size={88} />
+          <Avatar name={name} photo={profile.photo} size={76} />
           <div className="me-right">
             <div className="me-name">
-              <b>{name}{profile.username && <span className="muted small" style={{ display: "block", fontWeight: 600, fontStretch: "100%" }}>@{profile.username}</span>}</b>
-              {streak > 1 && <span className="streak-pill"><IconFlame size={17} />{streak}-week streak</span>}
+              <b>{name}</b>
+              {streak > 0 && <button className="streak-pill" onClick={nav.calendar}
+                aria-label={streak + "-week streak, open calendar"}><IconFlame size={16} />{streak}w<IconNext size={13} /></button>}
             </div>
             <dl className="me-stats">
               <div><dd>{workouts.length}</dd><dt>Workouts</dt></div>
@@ -86,16 +92,16 @@ export default function Profile({ nav }) {
       {requests > 0 && <button className="request-banner" onClick={nav.friends}><b>{requests} friend request{requests === 1 ? "" : "s"}</b><span>See</span></button>}
 
       <div className="icon-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => { if (view !== "stats") haptic(); setView("stats"); }}><IconTrend size={19} /><span className="stats-wide">Stats</span><span className="stats-small">Week</span></button>
-        <button role="tab" className={"stats-small " + (view === "trends" ? "on" : "")} aria-selected={tab === "trends"} onClick={() => setView("trends")}>Trends</button>
-        <button role="tab" aria-selected={view === "grid"} aria-label="Timelapses" className={view === "grid" ? "on" : ""} onClick={() => { if (view !== "grid") haptic(); setView("grid"); }}>{view === "grid" ? <IconGridFill size={18} /> : <IconGrid size={18} />}Timelapses</button>
+        <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => switchView("stats")}><IconTrend size={19} /><span className="stats-wide">Stats</span><span className="stats-small">Week</span></button>
+        <button role="tab" className={"stats-small " + (view === "trends" ? "on" : "")} aria-selected={tab === "trends"} onClick={() => switchView("trends")}><IconGauge size={19} />Trends</button>
+        <button role="tab" aria-selected={view === "grid"} aria-label="Timelapses" className={view === "grid" ? "on" : ""} onClick={() => switchView("grid")}>{view === "grid" ? <IconGridFill size={18} /> : <IconGrid size={18} />}Timelapses</button>
       </div>
 
       {used.length > 0 && (
         <div className="chips scroll" role="group" aria-label="Muscle group">
-          <button className={"chip" + (muscle === "all" ? " solid" : "")} onClick={() => setMuscle("all")}>All</button>
+          <button className={"chip" + (muscle === "all" ? " solid" : "")} aria-pressed={muscle === "all"} onClick={() => setMuscle("all")}>All</button>
           {used.map((m) => (
-            <button key={m.id} className={"chip" + (muscle === m.id ? " solid" : "")} onClick={() => setMuscle(m.id)}><i className={"dot bg-" + m.id} />{m.name}</button>
+            <button key={m.id} className={"chip" + (muscle === m.id ? " solid" : "")} aria-pressed={muscle === m.id} onClick={() => setMuscle(m.id)}><i className={"dot bg-" + m.id} />{m.name}</button>
           ))}
         </div>
       )}
@@ -103,7 +109,7 @@ export default function Profile({ nav }) {
       {view !== "grid" ? (
         <>
           <div className={"profile-graphs show-" + view}>
-            <WeekCard workouts={workouts} find={find} muscle={muscle} />
+            <WeekCard workouts={workouts} find={find} muscle={muscle} offset={offset} setOffset={setOffset} />
             <TrendCard workouts={shown} unit={profile.unit} />
           </div>
           <button className="card muscles-card" onClick={() => setSheet("muscles")}>
@@ -119,7 +125,7 @@ export default function Profile({ nav }) {
           </div>
         </>
       ) : (
-        <Grid workouts={workouts.filter((w) => shown.some((s) => s.id === w.id))} onOpen={nav.workout} />
+        <Grid workouts={shown} onOpen={nav.workout} />
       )}
 
       {sheet === "edit" && <EditProfile onClose={() => setSheet(null)} />}
@@ -128,33 +134,37 @@ export default function Profile({ nav }) {
   );
 }
 
-function WeekCard({ workouts, find, muscle }) {
-  const [offset, setOffset] = useState(0);
+function WeekCard({ workouts, find, muscle, offset, setOffset }) {
   const start = shiftDays(weekStart(Date.now()), offset * 7);
   const s = weekSummary(workouts, start, find, muscle);
-  const end = new Date(shiftDays(start, 6));
-  const label = offset === 0 ? "This week" : offset === -1 ? "Last week"
-    : `${new Date(start).toLocaleDateString(undefined, { month: "short", day: "numeric" })} to ${end.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  const date = ms => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const label = date(start) + " – " + date(shiftDays(start, 6));
+  const delta = s.change ? (s.change < 0 ? "↓ " : "↑ ") + fmtDuration(Math.abs(s.change)) : "Even";
 
   return (
-    <div className="card week-card">
-      <div className="week-nav">
-        <button className="week-pill" onClick={() => setOffset(0)} disabled={offset === 0}>{label}</button>
-        <button className="round-btn sm ghost" onClick={() => setOffset(o => o - 1)} aria-label="Previous week"><IconBack size={19} /></button>
-        <button className="round-btn sm ghost" onClick={() => setOffset(o => Math.min(0, o + 1))} disabled={offset === 0} aria-label="Next week"><IconNext size={19} /></button>
-      </div>
-      <div className="week-total">
-        <b>{s.total ? fmtDuration(s.total) : "0m"}</b>
-        {(s.lastTotal > 0 || s.total > 0) && <span>{s.change ? (s.change < 0 ? "−" : "+") + fmtDuration(Math.abs(s.change)) : "Even"} vs last week</span>}
-      </div>
-      {s.sessions ? <>
-        <DayStack key={start + muscle} days={s.days} todayIndex={offset === 0 ? new Date().getDay() : -1} />
-        <dl className="week-averages">
-          <div><dt>Per day</dt><dd>{s.total ? fmtDuration(s.dailyAvg) : "0m"}</dd></div>
+    <>
+      <div className="card week-card">
+        <div className="week-nav">
+          <button className="round-btn sm ghost" onClick={() => setOffset(o => o - 1)} aria-label="Previous week"><IconBack size={19} /></button>
+          <button className="week-pill" onClick={() => setOffset(0)} disabled={offset === 0}
+            aria-label={offset ? label + ", return to this week" : "This week, " + label}>
+            {label}{offset !== 0 && <span aria-hidden="true">↻</span>}
+          </button>
+          <button className="round-btn sm ghost" onClick={() => setOffset(o => Math.min(0, o + 1))} disabled={offset === 0} aria-label="Next week"><IconNext size={19} /></button>
+        </div>
+        <dl className="time-summary">
+          <div><dt>Total time</dt><dd>{s.total ? fmtDuration(s.total) : "0m"}</dd>
+            <dd className="week-change"><strong>{delta}</strong> vs prior week</dd>
+          </div>
+          <div><dt>Daily average</dt><dd>{fmtDuration(s.dailyAvg)}</dd></div>
           <div><dt>Per workout</dt><dd>{s.sessions ? fmtDuration(s.sessionAvg) : "—"}</dd></div>
         </dl>
-      </> : <p className="muted small chart-empty">No workouts this week.</p>}
-    </div>
+        {s.sessions ? <DayStack key={start + muscle} days={s.days} average={s.dailyAvg}
+          todayIndex={offset === 0 ? new Date().getDay() : -1} />
+          : <p className="muted small chart-empty">No workouts this week.</p>}
+      </div>
+      {s.total > 0 && muscle === "all" && <MuscleTime total={s.total} parts={s.parts} label={label} />}
+    </>
   );
 }
 
@@ -186,73 +196,24 @@ function TrendCard({ workouts, unit }) {
 }
 
 function Grid({ workouts, onOpen }) {
-  const filmed = workouts.filter((w) => w.timelapse?.frames > 0);
+  const [sort, setSort] = useState("recent");
+  const filmed = workouts.filter(w => w.timelapse?.frames > 0).sort((a, b) =>
+    sort === "longest" ? workoutMs(b) - workoutMs(a) : b.startedAt - a.startedAt);
   return (
     <>
-      <p className="muted small grid-count">{filmed.length} in this view</p>
+      <div className="grid-count">
+        <span>{filmed.length} {filmed.length === 1 ? "timelapse" : "timelapses"}</span>
+        {filmed.length > 1 && <select aria-label="Sort timelapses" value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="recent">Newest</option><option value="longest">Longest</option>
+        </select>}
+      </div>
       {filmed.length ? (
         <div className="tl-grid">
           {filmed.map((w) => <Cover key={w.id} w={w} kind="cell" onOpen={() => onOpen(w.id)} />)}
         </div>
       ) : (
-        <p className="muted pad">Timelapses you film during workouts collect here. Start a workout and tap record.</p>
+        <p className="muted pad">No timelapses in this view.</p>
       )}
     </>
-  );
-}
-
-// Who you are: photo, name and username. (How the app works lives in Settings.)
-function EditProfile({ onClose }) {
-  const profile = useStore((st) => st.profile);
-  const [name, setName] = useState(profile.name);
-  const [username, setUsername] = useState(profile.username || "");
-  const [photo, setPhoto] = useState(profile.photo || "");
-  const [err, setErr] = useState("");
-  const [saving, setSaving] = useState(false);
-  const okName = /^[a-z0-9._]{3,20}$/.test(username) || username === "";
-  const save = async () => {
-    setSaving(true);
-    const problem = await saveProfile({ name: name.trim(), username, photo });
-    setSaving(false);
-    if (problem) { setErr(problem); return; }
-    haptic("success");
-    onClose();
-  };
-
-  const pick = async (file) => {
-    if (!file) return;
-    try {
-      // Shrink to a 256 px square so it stays tiny on the phone.
-      const bmp = await createImageBitmap(file);
-      const side = Math.min(bmp.width, bmp.height);
-      const c = document.createElement("canvas");
-      c.width = c.height = 256;
-      c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
-      setPhoto(c.toDataURL("image/jpeg", 0.85));
-      setErr("");
-    } catch { setErr("That photo couldn't be opened. Try a different one."); }
-  };
-
-  return (
-    <Sheet title="Edit profile" onClose={onClose} tall
-      foot={<button className="btn accent wide" disabled={!okName || !name.trim() || saving} onClick={save}>{saving ? "Saving…" : "Save profile"}</button>}>
-      <div className="edit-photo">
-        <Avatar name={name || "?"} photo={photo} size={96} />
-        <label className="btn panel small"><IconImage size={18} /> {photo ? "Change photo" : "Add photo"}
-          <input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-        </label>
-        {photo && <button className="text-btn danger" onClick={() => setPhoto("")}>Remove</button>}
-      </div>
-      {err && <p className="small" style={{ color: "var(--red)" }}>{err}</p>}
-      <div className="form">
-        <label>Name<input value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} placeholder="Your name" /></label>
-        <label>Username
-          <input value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, "").slice(0, 20))} placeholder="e.g. jordan.lifts" autoCapitalize="none" autoCorrect="off" />
-          <small className={okName ? "muted" : ""} style={okName ? {} : { color: "var(--red)" }}>
-            {okName ? "Friends find you by this." : "3 to 20 characters: letters, numbers, dots or underscores."}
-          </small>
-        </label>
-      </div>
-    </Sheet>
   );
 }
