@@ -7,7 +7,7 @@ import { restFor } from "../lib/rest.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { IconTimer, IconCamera, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
+import { IconTimer, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
 
 export default function WorkoutTab({ onOpenActive, onReplace }) {
   const { routines, active, customExercises, profile } = useStore();
@@ -47,11 +47,6 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
           setTimed(false);
           begin({ name: exercise.name, exercises: [{ exId, sets: [{ type: "normal" }] }] });
         }} />}
-
-      <div className="film-tip">
-        <IconCamera size={20} />
-        <p>Record a timelapse in any workout.</p>
-      </div>
 
       <div className="routine-heading">
         <h2>Routines</h2>

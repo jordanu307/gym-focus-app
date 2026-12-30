@@ -1,8 +1,6 @@
 import { hasRig } from "../form/registry.js";
-import { referenceFor } from "../data/references.js";
 import { useMemo, useState } from "react";
 import Sheet, { Screen } from "./Sheet.jsx";
-import { filmFor } from "../data/films.js";
 import Thumb from "./Thumb.jsx";
 import { EXERCISES, MUSCLES, fullName, muscleName } from "../data/exercises.js";
 import { addCustomExercise, useStore } from "../lib/store.js";
@@ -20,7 +18,6 @@ const KINDS = [
 // Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
 function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
   const { customExercises: custom, workouts } = useStore();
-  const [videos, setVideos] = useState("all");
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState("all");   // a group id, or "t:Lats" for one muscle
   const [equip, setEquip] = useState("all");
@@ -40,16 +37,13 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = (e) => {
-    if (videos === "3d" && !hasRig(e)) return false;
-    if (videos === "local" && !filmFor(e)) return false;
-    if (videos === "external" && !referenceFor(e)) return false;
     if (muscle !== "all" && (muscle.startsWith("t:") ? e.target !== muscle.slice(2) : e.muscle !== muscle)) return false;
     if (equip !== "all" && e.equipment !== equip) return false;
     const name = fullName(e).toLowerCase();
     return words.every((w) => name.includes(w) || (e.target || "").toLowerCase().includes(w));
   };
   const list = all.filter(match);
-  const recent = !words.length && videos === "all" ? recentIds.map((id) => all.find((e) => e.id === id)).filter((e) => e && match(e)) : [];
+  const recent = !words.length ? recentIds.map((id) => all.find((e) => e.id === id)).filter((e) => e && match(e)) : [];
   // Searching: best matches first (name starts with the search, then your own, then A to Z).
   const searched = words.length ? [...list].sort((a, b) =>
     (fullName(b).toLowerCase().startsWith(words[0]) - fullName(a).toLowerCase().startsWith(words[0])) || (!!b.custom - !!a.custom) || fullName(a).localeCompare(fullName(b))) : null;
@@ -58,16 +52,15 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
 
   const row = (e) => {
     const on = picked.includes(e.id);
-    const film = filmFor(e);
-    const link = referenceFor(e);
+    const demo = hasRig(e); // your own exercises have no demo, only tips
     return (
       <li key={e.id} className={"ex-li" + (on ? " on" : "")}>
         <button className="thumb-btn" onClick={() => { haptic(); setHow(e); }}
-          aria-label={hasRig(e) ? "Preview " + fullName(e) + " in 3D" : `${film || link ? "Play" : "How to do"} ${fullName(e)}${link ? " via YouTube" : ""}`}>
+          aria-label={"How to do " + fullName(e)}>
           <Thumb e={e} size={52} badge={false}/>
-          <span className="video-badge">{hasRig(e) ? "3D" : film || link ? <IconPlay size={16}/> : <IconInfo size={14}/>}</span>
+          <span className="video-badge">{demo ? <IconPlay size={14} /> : <IconInfo size={14} />}</span>
         </button>
-        <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); if (mode === "browse" && videos === "3d") setHow(e); else onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
+        <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
             <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
@@ -87,18 +80,14 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${all.length} exercises`} aria-label="Search exercises" />
         {q && <button aria-label="Clear search" onClick={() => setQ("")}><IconClose size={19}/></button>}
       </div>
-      <div className="video-modes">
-        {[["all","All"],["3d","3D"],["local","Spotter"],["external","YouTube"]].map(([key,label]) =>
-          <button key={key} aria-pressed={videos === key} onClick={() => { haptic(); setVideos(key); }}>{label}</button>)}
-      </div>
       <div className="filter-row">
         <button className={"filter-btn" + (equip !== "all" ? " on" : "")} onClick={() => setFilter("equipment")}>{equip === "all" ? "All equipment" : equip}</button>
         <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
       </div>
       <div className="result-count" role="status">
-        {list.length} {videos === "3d" ? "3D demos" : videos === "local" ? "Spotter videos" : videos === "external" ? "YouTube videos" : list.length === 1 ? "exercise" : "exercises"}
-        {(videos !== "all" || q || equip !== "all" || muscle !== "all") &&
-          <button onClick={() => { setQ(""); setEquip("all"); setMuscle("all"); setVideos("all"); }}>Clear filters</button>}
+        {list.length} {list.length === 1 ? "exercise" : "exercises"}
+        {(q || equip !== "all" || muscle !== "all") &&
+          <button onClick={() => { setQ(""); setEquip("all"); setMuscle("all"); }}>Clear filters</button>}
       </div>
       {recent.length > 0 && <>
         <h2 className="group-head">Recent</h2>
@@ -113,7 +102,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
       ))}
       {!list.length && <p className="muted small pad">No matches. Clear filters or tap Create.</p>}
 
-      {how && <HowToSheet e={how} playRequested={!hasRig(how)} onClose={() => setHow(null)} />}
+      {how && <HowToSheet e={how} onClose={() => setHow(null)} />}
       {filter && (
         <Sheet title={filter === "muscle" ? "Muscle" : "Equipment"} onClose={() => setFilter(null)} tall={filter === "muscle"}>
           <ul className="menu">

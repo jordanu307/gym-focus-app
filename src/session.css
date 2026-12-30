@@ -141,3 +141,4 @@
 /* Camera closed: one short row. The clock is already at the top of the workout. */
 .cam:not(.peek):not(.on) .cam-top { display:none; }
 .cam:not(.peek):not(.on) .cam-msg { padding:18px 16px 12px; font-size:17px; font-weight:650; color:#fff; }
+.routine-heading { margin-top:32px; }

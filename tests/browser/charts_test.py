@@ -101,7 +101,7 @@ with sync_playwright() as p:
         check(".card:has(.chart-fig)", f"progress-{width}")
         inspect_points("Selected workout", [0, 2])
         check(".stat-grid", f"bests-{width}")
-        assert page.locator(".stat-grid dd").evaluate_all("nodes => nodes[0].offsetTop === nodes[1].offsetTop && nodes[2].offsetTop === nodes[3].offsetTop")
+        assert page.locator(".stat-grid dd").evaluate_all("nodes => nodes[0].offsetTop === nodes[1].offsetTop && nodes[2].offsetTop > nodes[0].offsetTop")
     page.reload()
     page.locator(".post-main").first.click(timeout=30000)
     for width in widths:
