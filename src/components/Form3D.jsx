@@ -95,8 +95,7 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
       <div className="rig-tools">
         <button aria-label="Zoom out" onClick={()=>zoom(1/1.2)}>−</button>
         <button aria-label="Zoom in" onClick={()=>zoom(1.2)}>+</button>
-        <button onClick={()=>change({yaw:90,pitch:6})}>Side</button>
-        <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset</button>
+        <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset view</button>
       </div>
     </div>
     {!holding&&<>

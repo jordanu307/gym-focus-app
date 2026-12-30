@@ -22,7 +22,7 @@ with sync_playwright() as p:
     page.locator(".logo").wait_for(timeout=30000)
     tap("Profile")
     tap("Exercises")
-    tap("YouTube")
+    expect(page.locator(".video-modes")).to_have_count(0)
     search = page.locator(".browser .search input")
     search.fill("chin-up")
     start = page.url
@@ -61,8 +61,7 @@ with sync_playwright() as p:
     expect(frame).to_have_count(0)
     assert len(players) == 2 and len(page.context.pages) == 1 and page.url == start
     tap("Clear filters")
-    tap("Spotter")
-    expect(page.locator(".result-count")).to_contain_text("Spotter videos")
+    expect(page.locator(".result-count")).to_contain_text("796 exercises")
     page.wait_for_timeout(600)
     page.screenshot(path=SHOTS / "search.png")
     page.locator(".browser .search input").fill("bench press barbell")

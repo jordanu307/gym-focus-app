@@ -15,9 +15,9 @@ import { setText } from "./WorkoutDetail.jsx";
 
 const CHARTS = {
   weight: [
-    { id: "bestE1rm", label: "Est. 1RM" },
+    { id: "bestE1rm", label: "Est. max" },
     { id: "heaviest", label: "Heaviest" },
-    { id: "volume", label: "Volume" },
+    { id: "volume", label: "Total lifted" },
   ],
   reps: [{ id: "mostReps", label: "Most reps" }],
   time: [],
@@ -45,11 +45,9 @@ export default function ExerciseDetail({ id, onBack, nav }) {
       </div>
       {view === "How to" ? <div className="ex-hero">
         <FormDemo e={e} />
-        <h2>{e.name}</h2>
         <p className="ex-tags">
           <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
           {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
-          <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
         </p>
         <Targets e={e} />
         <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
@@ -82,8 +80,8 @@ export default function ExerciseDetail({ id, onBack, nav }) {
           )}
 
           {e.kind === "weight" && metric === "bestE1rm" && <details className="estimate-note">
-            <summary>How is 1RM estimated?</summary>
-            <p>Spotter uses the Epley formula to estimate your one-rep max from each set. Weight × (1 + reps ÷ 30).</p>
+            <summary>What is my estimated max?</summary>
+            <p>The most you could probably lift once, worked out from your sets: weight × (1 + reps ÷ 30).</p>
           </details>}
           <div className="records-heading">
             <h2>Personal bests</h2>
@@ -92,8 +90,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
           <dl className="stat-grid">
             {e.kind === "weight" && <>
               <div><dt>Heaviest</dt><dd>{fmtWeight(r.heaviest)}<small>{u}</small></dd></div>
-              <div><dt>Best est. 1RM</dt><dd>{fmtNum(r.bestE1rm)}<small>{u}</small></dd></div>
-              <div><dt>Best set volume</dt><dd>{fmtNum(r.bestSetVolume)}<small>{u}</small></dd></div>
+              <div><dt>Estimated max</dt><dd>{fmtNum(r.bestE1rm)}<small>{u}</small></dd></div>
             </>}
             {e.kind !== "time" && <div><dt>Most reps</dt><dd>{r.mostReps}</dd></div>}
             {e.kind === "time" && <div><dt>Longest</dt><dd>{fmtClock(r.longest * 1000)}</dd></div>}

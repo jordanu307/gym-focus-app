@@ -54,7 +54,6 @@ with sync_playwright() as p:
     tap("Close")
     expect(page.locator(".sheet iframe")).to_have_count(0)
     expect(page.locator(".picker .ex-row").first).to_have_attribute("aria-pressed","false")
-    tap("Spotter")
     page.get_by_label("Search exercises").fill("bench press barbell")
     page.locator(".picker .thumb-btn").first.click()
     expect(page.locator(".rig-stage canvas")).to_be_visible()

@@ -146,7 +146,6 @@ export function HowToSheet({ e, onClose, playRequested = false }) {
       <p className="ex-tags">
         <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
         {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
-        <span className="tag">{e.compound ? "Compound" : "Isolation"}</span>
       </p>
       <Targets e={e} />
       <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>

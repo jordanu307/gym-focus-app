@@ -6,9 +6,9 @@
 .browser .search:focus-within { box-shadow:0 0 0 2px var(--accent); }
 .browser .search input::placeholder { color:#62667b; opacity:1; }
 .browser .search button { height:44px; width:34px; }
-.video-modes,.exercise-tabs { display:flex; gap:4px; margin:12px 0; border-bottom:1px solid var(--line); }
-.video-modes button,.exercise-tabs button { flex:1; min-height:44px; font-size:14px; font-weight:620; border-bottom:3px solid transparent; color:var(--mute); }
-.video-modes button[aria-pressed=true],.exercise-tabs button[aria-pressed=true] { color:var(--accent); border-color:currentColor; }
+.exercise-tabs { display:flex; gap:4px; margin:12px 0; border-bottom:1px solid var(--line); }
+.exercise-tabs button { flex:1; min-height:44px; font-size:14px; font-weight:620; border-bottom:3px solid transparent; color:var(--mute); }
+.exercise-tabs button[aria-pressed=true] { color:var(--accent); border-color:currentColor; }
 .exercise-tabs { margin:0 0 16px; }
 .browser .filter-btn { height:auto; min-height:44px; border:1px solid var(--line); background:white; border-radius:10px; overflow-wrap:anywhere; }
 .browser .filter-btn:after { content:"⌄"; font-size:16px; color:var(--mute); }
