@@ -62,9 +62,9 @@ def run(browser, width, height, scheme):
     assert s["routines"][0]["name"] == "Upper body" and [r["name"] for r in s["routines"]].count("Push day") == 1, [r["name"] for r in s["routines"]]
     # Choosing again replaces the routines the split made, never your own.
     page.locator(".split-card").click(); page.get_by_role("radio", name="Full body").click(); tap("Continue"); tap("Full gym") if page.get_by_role("button", name="Full gym").count() else None
-    page.get_by_role("button", name="Make 2 routines").click()
+    page.get_by_role("button", name="Make 3 routines").click()  # three days a week, three different days
     names = [r["name"] for r in saved()["routines"]]
-    assert names[:2] == ["Full body A", "Full body B"] and "Upper body" not in names and "Push day" in names, names
+    assert names[:3] == ["Full body A", "Full body B", "Full body C"] and "Upper body" not in names and "Push day" in names, names
 
     # Explore shows what's inside a routine.
     page.get_by_role("tab", name="Explore").click(); page.locator(".shelf-tile").first.click()

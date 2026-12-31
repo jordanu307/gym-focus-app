@@ -1,3 +1,4 @@
+import { INTERMEDIATE, levelOf } from "../data/levels.js";
 import { BUILD, buildFamilies, phasesFor } from "./goals.js";
 import { restFor } from "./rest.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
@@ -471,10 +472,10 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const { coach = {}, unit = "lb" } = profile;
   const age = parseMetrics(coach?.metrics ?? {}).age;
   const adult = age >= 18;
-  const regular = coach?.experience === "regular";
+  const level = levelOf(coach), regular = level >= INTERMEDIATE;
   const phase = trainingPhase(coach ?? {}), maintain = ["cut", "maintain"].includes(phase);
   const strength = adult && regular && (coach.goal === "strength" || phase === "strength") && e.compound && e.kind === "weight";
-  const [low, high] = strength ? [5, 8] : [8, 12];
+  const [low, high] = strength ? level > INTERMEDIATE ? [3, 6] : [5, 8] : [8, 12]; // heavier sets of fewer reps once you're past intermediate
   const sessions = [];
   const past = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt)
     .sort((a, b) => b.endedAt - a.endedAt);
@@ -573,7 +574,7 @@ const priority = {
 };
 
 export function dailyPlan(workouts, profile, check, find, areas, now = Date.now()) {
-  const { goal, equipment, experience, pushups } = profile.coach;
+  const { goal, equipment, pushups } = profile.coach, level = levelOf(profile.coach);
   const { sore, feel, pain } = check;
   const rest = reason => ({ name: "Rest day", reasons: [reason], exercises: [] });
   if (pain) return rest("Skip training with pain or injury. Ask a healthcare professional for guidance.");
@@ -622,7 +623,7 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
       if (exId === "goblet-squat" && ["biceps", "forearms", "shoulders"].some(x => blocked.has(x))) continue;
       if (exId === "push-up" && (!pushups || limitedSpace)) continue;
       if (skipMachines && ["Machine","Cable"].includes(e.equipment)) continue;
-      if (e.equipment === "Barbell" && (experience !== "regular" || !age || youth)) continue;
+      if (e.equipment === "Barbell" && (level < INTERMEDIATE || !age || youth)) continue;
       const needs = requirements[exId] ?? ({ Dumbbell:["db"], Barbell:["bar"], Cable:["cable"], Bodyweight:[] })[e.equipment];
       if (!needs || !needs.every(item => gear.includes(item))) continue;
       const score = load * 30 + (rank < 0 ? 10 : rank) - (wanted.has(family) ? 45 : 0) - (known.has(exId) ? 0.5 : 0);
@@ -632,7 +633,7 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   if (!pool.length) return { ...rest("Rest today"), reasons: ["No suitable moves fit today’s constraints. Take today off.", ...reasons] };
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45;
   const volume = phase === "bulk" || (goal === "muscle" && phase !== "cut");
-  const sets = youth || easy || experience === "new" || minutes <= 15 ? 1
+  const sets = youth || easy || level === 0 || minutes <= 15 ? 1
     : volume && minutes >= 40 ? 3 : 2;
   const limit = Math.min(easy ? 2 : youth || goal === "habit" ? 3 : phase === "cut" ? 4 : 5,
     Math.max(1, Math.floor((minutes - 5) / 3)));

@@ -7,7 +7,8 @@ import { COLLECTIONS, goalText, toRoutine } from "../data/explore.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
-import { splitDays, splitName } from "../data/splits.js";
+import { nextUp, splitDays, splitName } from "../data/splits.js";
+import { routineMinutes } from "../lib/split.js";
 import Art from "../components/Art.jsx";
 import SplitPicker, { MiniBody } from "../components/SplitPicker.jsx";
 import ExercisePicker from "../components/ExercisePicker.jsx";
@@ -17,7 +18,7 @@ import { HowToSheet } from "../components/HowTo.jsx";
 import { IconCheck, IconDots, IconNext, IconPlus } from "../components/icons.jsx";
 
 export default function WorkoutTab({ onOpenActive, onReplace }) {
-  const { routines, active, customExercises, profile } = useStore();
+  const { routines, active, customExercises, profile, workouts } = useStore();
   const find = (id) => findExercise(id, customExercises);
   const [view, setView] = useState("mine");
   const [editing, setEditing] = useState(null);
@@ -25,7 +26,8 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
   const [menu, setMenu] = useState(null);
   const [shelf, openShelf] = useState(null);
   const [splitting, chooseSplit] = useState(false);
-  const days = splitDays(profile);
+  const days = splitDays(profile), upNext = days.length ? days[nextUp(days, workouts, find)].name : null;
+  const week = profile.coach && !days.length; // they answered the questions but have no routines yet
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!active) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [active]);
 
@@ -69,16 +71,17 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
       </div> : <>
         <button className="split-card" onClick={() => { haptic(); chooseSplit(true); }}>
           {days.length ? <MiniBody muscles={[...new Set(days.flatMap((d) => d.muscles))]} /> : <Art name="calendar" color="violet" size={44} />}
-          <span><b>{days.length ? splitName(profile) : "Choose your split"}</b><small>{days.length ? `${days.length} ${days.length === 1 ? "day" : "days"}` : "Get a routine for each day"}</small></span><IconNext size={22} /></button>
+          <span><b>{days.length ? splitName(profile) : week ? "Make my week" : "Choose your split"}</b><small>{days.length ? `${days.length} ${days.length === 1 ? "day" : "days"}` : week ? `A routine for each of your ${profile.weekGoal} days` : "Get a routine for each day"}</small></span><IconNext size={22} /></button>
         <div className="routines">
           {routines.map((r) => (
             <article key={r.id} className="routine">
               <header>
-                <h3>{r.name}</h3>
+                <h3>{r.name}{r.fromSplit && r.name === upNext && <em className="next-tag">Up next</em>}</h3>
                 <button className="round-btn" onClick={() => setMenu(r)} aria-label={`Options for ${r.name}`}><IconDots size={24} /></button>
               </header>
               <Strip list={r.exercises} find={find} />
               <p>{r.exercises.map((x) => fullName(find(x.exId))).join(", ")}</p>
+              <small className="routine-size">{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small>
               <button className="btn accent wide" onClick={() => begin(r)}>{active ? "Switch to this" : "Start routine"}</button>
             </article>
           ))}
@@ -141,7 +144,7 @@ function RoutineEditor({ routine, find, profile, onClose }) {
     return { ...x, sets };
   }));
   const ok = name.trim() && list.length;
-  const save = () => { saveRoutine({ id: routine.id, name: name.trim(), exercises: list.map(({ key, ...x }) => x) }); onClose(); };
+  const save = () => { saveRoutine({ ...(routine.fromSplit ? { fromSplit: routine.fromSplit } : {}), id: routine.id, name: name.trim(), exercises: list.map(({ key, ...x }) => x) }); onClose(); };
 
   return (
     <Screen title={routine.id ? "Edit routine" : "New routine"} onBack={onClose}

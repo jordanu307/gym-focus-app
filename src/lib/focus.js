@@ -5,7 +5,8 @@ import { BUILD } from "./goals.js";
 import { dailyPlan, dayStart, exerciseTarget, gearFor, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
 import { restFor } from "./rest.js";
 import { spotsIn, spotsOf } from "../data/spots.js";
-import { nextDay, splitDays } from "../data/splits.js";
+import { nextUp, splitDays } from "../data/splits.js";
+import { INTERMEDIATE, levelOf } from "../data/levels.js";
 import { groupOf } from "../data/groups.js";
 
 // Each muscle has slots, one kind of movement each, best choice first. The first exercise you have the
@@ -84,17 +85,20 @@ export function focusName(ids) {
   return labels[0] + (rest.length > 1 ? ", " + rest.slice(0, -1).join(", ") : "") + " and " + rest.at(-1);
 }
 
+const BIG = ["chest", "back", "shoulders", "legs", "glutes"];
 const LATER = { glutes: 1, calves: 2, abs: 3 };
 export function focusPlan(ids, workouts, profile, check, find, areas, now = Date.now()) {
   const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id)).sort((a, b) => (LATER[a.id] || 0) - (LATER[b.id] || 0)); // big lifts first, abs last
   const name = focusName(ids);
   if (check.pain) return { name: "Rest day", reasons: ["Skip training with pain or an injury. Ask a doctor or physical therapist."], notes: [], exercises: [] };
   const { age, weight, capacity } = parseMetrics(coach.metrics ?? {});
-  const youth = age !== null && age < 18;
+  const youth = age !== null && age < 18, level = levelOf(coach);
   const skipMachines = weight && capacity && weight > capacity;
   const saved = workouts.filter((w) => w.endedAt <= now && w.endedAt > w.startedAt);
   const yesterday = recentAreas(saved.filter((w) => w.endedAt >= dayStart(dayStart(now) - 1)), find, areas, now);
-  const uses = (b, list) => list.some((area) => AREAS[b.id].includes(area));
+  // With a saved routine, only what's really in it counts: triceps from yesterday's push day don't make pull day lighter.
+  const inIt = check.routine?.length ? routineAreas(check.routine, find, areas) : null;
+  const uses = (b, list) => list.some((area) => AREAS[b.id].includes(area) && (!inIt || inIt.has(area)));
   const sore = picked.filter((b) => uses(b, check.sore)), fresh = picked.filter((b) => !sore.includes(b) && uses(b, Object.keys(yesterday)));
   const tired = check.feel === "much", phase = trainingPhase(coach), deload = phase === "deload";
   const light = tired || deload || sore.length > 0 || fresh.length > 0;
@@ -108,7 +112,7 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   const allowed = (id) => {
     const e = find(id);
     if (!canUse(e, coach) || (skipMachines && ["Machine", "Cable"].includes(e.equipment))) return false;
-    return !(e.equipment === "Barbell" && (coach.experience !== "regular" || !age || youth));
+    return !(e.equipment === "Barbell" && (level < INTERMEDIATE || !age || youth));
   };
   // Exact parts (upper chest, biceps long head): today's pick, or the ones from the Goals page. Their moves take
   // turns with the usual ones and go first, while you're fresh.
@@ -119,24 +123,42 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   }));
   const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(slots[b.id].flat())].filter(allowed)]));
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
-  const full = youth || coach.experience === "new" || ["cut", "maintain"].includes(phase) ? 2 : phase === "bulk" && minutes >= 60 ? 4 : minutes >= 30 ? 3 : 2;
-  const sets = Math.max(1, full - (light ? 1 : 0) - (minutes <= 15 ? 1 : 0));
+  const maintain = ["cut", "maintain"].includes(phase);
+  // Sets grow with your level and your time: 2 while you learn, 3 for most people, 4 for advanced lifters with time for it.
+  const full = youth || level === 0 || maintain ? 2 : (phase === "bulk" || level > INTERMEDIATE) && minutes >= 60 ? 4 : minutes >= (level === 1 ? 45 : 30) ? 3 : 2;
+  const less = (light ? 1 : 0) + (minutes <= 15 ? 1 : 0), sets = Math.max(1, full - less);
+  // "Get stronger" puts one more set on your first two big lifts. "Stay consistent" keeps the workout short.
+  const heavy = coach.goal === "strength" && level >= INTERMEDIATE && age >= 18 && !light && !maintain && minutes >= 30;
+  const most = coach.goal === "habit" ? 4 : (level === 0 ? 5 : level > INTERMEDIATE ? 7 : 6) + (youth && minutes >= 60 ? 2 : 0); // under 18: more exercises, not more sets
 
-  // Take the first slot of every muscle, then the second, and so on, until the time is used up.
+  // Take the first slot of every muscle, then the second, and so on, until the time is used up. The muscles you want to
+  // build (from sign-up or the Goals page) are picked first and get one more exercise than the rest.
   const used = new Set(), chosen = [], known = new Set(saved.flatMap((w) => w.exercises.filter((x) => x.sets.some(isWork)).map((x) => x.exId)));
   let left = minutes * 60 - 300; // warm-up
-  const add = (id, muscle) => {
-    if (!id || used.has(id) || chosen.length >= 6) return;
-    const restSec = restFor(find(id), profile), cost = 60 + sets * 60 + (sets - 1) * Math.max(60, restSec);
-    if (cost > left && chosen.length) return;
-    left -= cost; used.add(id); chosen.push({ id, muscle, restSec });
+  const add = (id, muscle, round = 0, mine) => {
+    if (!id || used.has(id) || (!mine && chosen.length >= most)) return;
+    const extra = heavy && BIG.includes(muscle) && find(id).compound && find(id).kind === "weight" && chosen.filter((x) => x.count > sets).length < 2 ? 1 : 0;
+    const count = mine ? Math.max(1, mine.sets.length - less) : sets + extra, restSec = mine?.restSec ?? restFor(find(id), profile);
+    const cost = 60 + count * 60 + (count - 1) * Math.max(60, restSec);
+    if (cost > left && chosen.length && (!mine || check.minutes)) return; // a routine is only cut short if you said you have less time today
+    left -= cost; used.add(id); chosen.push({ id, muscle, restSec, round, count });
   };
-  const swaps = (check.picks ?? []).map((id) => [id, picked.find((b) => usable[b.id].includes(id))?.id]).filter(([, m]) => m);
+  // Your saved routine for the day, exactly as it is, unless you swapped or shuffled something.
+  const mine = check.routine || [], swaps = (check.picks ?? []).map((id) => [id, picked.find((b) => usable[b.id].includes(id))?.id ?? (mine.some((x) => x.exId === id) ? groupOf(find(id)) : null)]).filter(([, m]) => m);
   if (swaps.length) swaps.forEach(([id, m]) => add(id, m));
-  else for (let slot = 0; slot < 15; slot++) for (const b of picked) {
-    // Lifts you already do come first, so you can build on them.
-    const options = (slots[b.id][slot] || []).filter((id) => usable[b.id].includes(id) && !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
-    if (options.length) add(options[turn % options.length], b.id);
+  else if (mine.length && !turn) mine.forEach((x) => add(x.exId, groupOf(find(x.exId)), 0, x));
+  else {
+    const want = picked.filter((b) => (profile.build || []).includes(b.id)), rest = picked.filter((b) => !want.includes(b));
+    const next = Object.fromEntries(picked.map((b) => [b.id, 0]));
+    const turns = want.length && rest.length ? [want, rest, want, ...Array.from({ length: 14 }, () => picked)] : Array.from({ length: 15 }, () => picked);
+    turns.forEach((group, round) => group.forEach((b) => {
+      // Lifts you already do come first, so you can build on them.
+      const options = (slots[b.id][next[b.id]++] || []).filter((id) => usable[b.id].includes(id) && !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
+      if (options.length) add(options[turn % options.length], b.id, want.length && rest.length ? Math.max(0, round - 1) : round);
+    }));
+    // Whatever was picked first, you still do the big lifts first.
+    const place = (x) => picked.findIndex((b) => b.id === x.muscle);
+    chosen.sort((a, b) => a.round - b.round || place(a) - place(b));
   }
   const missing = picked.filter((b) => !usable[b.id].length);
   if (!chosen.length) return { name, reasons: [`${picked.map((b) => b.label).join(" and ")} needs some equipment. Tap Edit to add what you have.`], notes: [], exercises: [] };
@@ -146,10 +168,10 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   return {
     name, reasons: notes, notes, canRefresh: picked.some((b) => slots[b.id].some((s) => s.filter((id) => usable[b.id].includes(id)).length > 1)),
     estimate: Math.ceil(minutes - left / 60),
-    exercises: chosen.map(({ id, muscle, restSec }) => ({
-      exId: id, restSec, spot: parts.find((s) => spotsOf(find(id)).includes(s.id))?.label, sets: Array.from({ length: sets }, () => ({ type: "normal" })),
+    exercises: chosen.map(({ id, muscle, restSec, count }) => ({
+      exId: id, restSec, spot: parts.find((s) => spotsOf(find(id)).includes(s.id))?.label, sets: Array.from({ length: count }, () => ({ type: "normal" })),
       target: exerciseTarget(find(id), saved, profile, now, light || phase === "cut"),
-      alternatives: usable[muscle].filter((x) => !used.has(x)),
+      alternatives: (usable[muscle] || []).filter((x) => !used.has(x)),
     })),
   };
 }
@@ -166,7 +188,7 @@ export function fillCoach(answers, workouts, profile, find) {
   const used = workouts.flatMap((w) => w.exercises.map((x) => find(x.exId))), gear = new Set(used.map((e) => e.equipment));
   const experience = answers.experience ?? (workouts.length >= 8 ? "regular" : "new");
   const equipment = answers.equipment ?? (["Barbell", "Machine", "Cable", "Smith Machine"].some((x) => gear.has(x)) ? "gym" : gear.has("Dumbbell") ? "db" : "home");
-  return { ...answers, goal: answers.goal ?? profile.aim ?? "muscle", experience, equipment, pushups: answers.pushups ?? (experience === "regular" || used.some((e) => /push-up/i.test(e.name) ) ? 10 : 0) };
+  return { ...answers, goal: answers.goal ?? profile.aim ?? "muscle", experience, equipment, pushups: answers.pushups ?? (levelOf({ experience }) >= INTERMEDIATE || used.some((e) => /push-up/i.test(e.name) ) ? 10 : 0) };
 }
 
 // "Pick for me": one sensible day, never a random mix. Beginners train the whole body; everyone else gets
@@ -183,25 +205,30 @@ export function autoFocus(workouts, profile, check, find, areas, now = Date.now(
     rested[b.id] = Math.min(7, ...days);
   }
   const free = BUILD.map((b) => b.id).filter((id) => rested[id] > 1 && !AREAS[id].some((a) => check.sore.includes(a)) && SLOTS[id].flat().some((x) => canUse(find(x), coach)));
-  const splits = coach.experience === "new" ? [["chest", "back", "legs", "abs"], ...SPLITS] : SPLITS;
+  const learning = levelOf(coach) < INTERMEDIATE, splits = learning ? [["chest", "back", "legs", "abs"], ...SPLITS] : SPLITS;
   const value = (ids) => ids.reduce((n, id) => n + rested[id], 0) / ids.length + 2 * ids.filter((id) => build.includes(id)).length;
   const options = splits.map((ids, i) => ({ ids: ids.filter((id) => free.includes(id)), whole: ids.every((id) => free.includes(id)), i })).filter((x) => x.ids.length);
-  if (coach.experience === "new" && options[0]?.whole && options[0].i === 0) return options[0].ids;
+  if (learning && options[0]?.whole && options[0].i === 0) return options[0].ids;
   options.sort((a, b) => b.whole - a.whole || value(b.ids) - value(a.ids) || a.i - b.i);
   return options[0]?.ids ?? free.slice(0, 2);
 }
 
+const routineAreas = (exercises, find, areas) => new Set(exercises.map((x) => Object.keys(areas).find((a) => areas[a].targets.includes(find(x.exId).target))));
+
 // The workout on the Home card: your picks if you made any today, otherwise Spotter chooses the muscles.
-export function planToday(workouts, profile, check, find, areas, now = Date.now()) {
+export function planToday(workouts, profile, check, find, areas, now = Date.now(), routines = []) {
   if (check.focus?.length) return focusPlan(check.focus, workouts, profile, check, find, areas, now);
   const rest = dailyPlan(workouts, profile, check, find, areas, now);
-  if (/^Rest/.test(rest.name)) return rest;
-  // With a split of your own, today is simply the next day of it.
-  const days = splitDays(profile);
+  // With a split, today is the next day of it, or the day you tapped (even on a rest day).
+  const days = splitDays(profile), tapped = days.find((x) => x.name === check.splitDay);
+  if (!tapped && /^Rest/.test(rest.name)) return rest;
   if (days.length) {
-    const last = workouts.filter((w) => w.endedAt <= now).sort((a, b) => b.endedAt - a.endedAt)[0];
-    const day = days[nextDay(days, last ? [...new Set(last.exercises.filter((x) => x.sets.some(isWork)).map((x) => groupOf(find(x.exId))))] : [])];
-    return { ...focusPlan(day.muscles, workouts, profile, { ...check, spots: check.spots ?? day.spots ?? profile.spots }, find, areas, now), name: day.name };
+    // Something on the next day is sore? A day that leaves it alone goes first, if you have one.
+    const next = nextUp(days, workouts, find, now), order = days.map((_, i) => days[(next + i) % days.length]);
+    const saved = (x) => routines.find((r) => r.fromSplit && r.name === x.name);
+    const works = (x) => (saved(x)?.exercises.length ? [...routineAreas(saved(x).exercises, find, areas)] : x.muscles.flatMap((m) => AREAS[m] || []));
+    const day = tapped || order.find((x) => !works(x).some((a) => check.sore.includes(a))) || order[0], routine = saved(day);
+    return { ...focusPlan(day.muscles, workouts, profile, { ...check, routine: routine?.exercises, spots: check.spots ?? day.spots ?? profile.spots }, find, areas, now), name: day.name, ...(routine ? { id: routine.id } : {}) };
   }
   const ids = autoFocus(workouts, profile, check, find, areas, now);
   return ids.length ? focusPlan(ids, workouts, profile, check, find, areas, now) : rest;

@@ -5,7 +5,10 @@ const C = {
   violet: ["#8b78ff", "#5a44ea", "#ddd7ff"], red: ["#ff6d6d", "#d63c4c", "#ffd3d3"], grey: ["#b7bbcd", "#8a8fa6", "#e3e5ee"], navy: ["#4a5075", "#2f3454", "#8f95bb"],
 };
 const K = "none";
+// Five bars, the first n filled: how long you've been lifting.
+const bars = (n) => (a) => <>{[0, 1, 2, 3, 4].map((i) => <rect key={i} x={2.5 + i * 5.6} y={22 - i * 4.4} width="4.6" height={6 + i * 4.4} rx="1.7" fill={i < n ? a : "currentColor"} opacity={i < n ? 1 : .18} />)}</>;
 const SHAPES = {
+  level1: bars(1), level2: bars(2), level3: bars(3), level4: bars(4), level5: bars(5),
   flame: (a, b, c) => <><path fill={a} d="M16 29c6 0 10-4 10-9.6 0-6-4.5-9-6-15.4-3.4 2.2-4.7 5-4.7 8-1.5-1-2.7-3-3-5C8.5 10 6 14.2 6 19.4 6 25 10 29 16 29z" /><path fill={c} d="M16 29c3 0 5.2-2 5.2-5 0-3.2-2.7-4.8-3.7-8-2.7 1.8-6.7 4.6-6.7 8.2 0 2.9 2.2 4.8 5.2 4.800z" /></>,
   bolt: (a, b, c) => <><path fill={b} d="M19.5 3 6 18.500h8.500L12 30l14-16.500h-8.500z" /><path fill={a} d="M18.5 2 5 17.500h8.500L11 29l14-16.500h-8.500z" /><path fill={c} d="M16.3 6.5 9 15h3.200z" /></>,
   medal: (a, b, c) => <><path fill="#ff6d6d" d="M8 2h7l3 9h-6z" /><path fill="#4aa8ff" d="M24 2h-7l-3 9h6z" /><circle cx="16" cy="20" r="9.5" fill={b} /><circle cx="16" cy="19" r="9.5" fill={a} /><path fill={c} d="m16 13.3 1.7 3.5 3.8.5-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.5z" /></>,

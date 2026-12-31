@@ -49,10 +49,8 @@ def everything(browser, width):
     tap(page, "Chest")
     tap(page, "Legs")
     go.click()
-    title(page, "Any exact parts?")
-    tap(page, "Upper chest")
-    go.click()
-    for answer in ["I train regularly", "More than 10", "Full gym", "4 days", "Upper and lower", "45 min"]:
+    title(page, "Have you lifted before?")  # the big muscles are enough, no page of exact parts
+    for answer in ["Intermediate", "More than 10", "Full gym", "4 days", "Upper and lower", "45 min"]:
         expect(page.locator("[aria-checked=true]")).to_have_count(0)
         pick(page, answer)
         assert page.locator(".welcome main").evaluate("el => el.scrollWidth <= el.clientWidth")
@@ -80,22 +78,39 @@ def everything(browser, width):
     tap(page, "Make my plan")
     title(page, "Your plan is ready, Jordan")
     expect(page.locator(".plan-week .on")).to_have_count(4)
-    expect(page.locator(".plan-first li")).not_to_have_count(0)
+    # Four days a week means four workouts, all of them saved, not one sample.
+    expect(page.locator(".plan-day")).to_have_count(4); expect(page.locator(".plan-day").first.locator("li")).not_to_have_count(0)
+    expect(page.locator(".plan-week p")).to_contain_text("Intermediate")
+    page.get_by_role("button", name="Change my split").click(); expect(page.locator(".split-page .next-tag")).to_have_text("Best for 4 days"); page.locator(".split-page button[aria-label='Back']").click()
     page.screenshot(path=SHOTS / f"welcome-plan-{width}.png")
     go.click()
     title(page, "Save your progress")
     expect(page.get_by_role("button", name="Continue with Google")).to_be_visible()
     p = profile(page)
-    assert (p["name"], p["aim"], p["build"], p["spots"], p["weekGoal"], p["sessionMinutes"], p["birthday"]) == ("Jordan", "strength", ["chest", "legs"], ["upperChest"], 4, 45, "2000-02-20"), p
+    assert (p["name"], p["aim"], p["build"], p["spots"], p["weekGoal"], p["sessionMinutes"], p["birthday"]) == ("Jordan", "strength", ["chest", "legs"], [], 4, 45, "2000-02-20"), p
     assert (p["metrics"]["weight"], p["metrics"]["feet"], p["metrics"]["inches"], p["metrics"]["gender"]) == ("165", "5", "10", "male"), p["metrics"]
     assert (p["coach"]["equipment"], p["coach"]["experience"], p["coach"]["pushups"]) == ("gym", "regular", 10), p["coach"]
     # The split became a routine for each day.
     assert p["split"]["id"] == "upper"
     routines = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('spotter.') && JSON.parse(localStorage.getItem(k)).routines))).routines.map(r => r.name)")
-    assert routines[:2] == ["Upper body", "Lower body"], routines
+    assert routines == ["Upper A", "Lower A", "Upper B", "Lower B"], routines
     tap(page, "Not now")
     # Home already has a workout ready, and the welcome pages never come back.
-    expect(page.locator(".coach-card")).to_contain_text("Today’s workout")
+    expect(page.locator(".coach-card")).to_contain_text("Upper A"); expect(page.locator(".coach-card img")).not_to_have_count(0)
+    # Any day of the week can be today's. Finish one and the next one is up.
+    page.locator(".coach-card").click(); page.locator(".train-today").get_by_role("button", name="Lower B").click(); expect(page.locator(".coach h2.display-md")).to_have_text("Lower B")
+    page.screenshot(path=SHOTS / f"welcome-today-{width}.png"); page.locator(".screen button[aria-label='Back']").click()
+    page.evaluate("""() => { const k = Object.keys(localStorage).find((x) => x.startsWith('spotter.') && JSON.parse(localStorage.getItem(x)).routines), s = JSON.parse(localStorage.getItem(k)), t = Date.now() - 30 * 36e5;
+        s.workouts = [{ id: 'w1', title: 'Upper A', unit: 'lb', startedAt: t, endedAt: t + 36e5, notes: '', timelapse: null, exercises: s.routines[0].exercises.map((x, i) => ({ key: 'e' + i, exId: x.exId, notes: '', restSec: 90, sets: [{ key: 's', type: 'normal', weight: 50, reps: 8, seconds: null, done: true, doneAt: t }] })) }]; localStorage.setItem(k, JSON.stringify(s)); }""")
+    page.reload(); expect(page.locator(".coach-card")).to_contain_text("Lower A")
+    # Changing how often you train offers new routines, and keeps the ones you edited.
+    page.get_by_role("button", name="Workout", exact=True).last.click(); expect(page.locator(".routine", has_text="Up next").locator("h3")).to_contain_text("Lower A")
+    page.get_by_role("button", name="Options for Upper B").click(); page.get_by_role("button", name="Edit routine").click(); page.get_by_role("button", name="Remove").first.click(); page.get_by_role("button", name="Save", exact=True).click()
+    page.get_by_role("button", name="Profile", exact=True).last.click(); page.locator("button[aria-label='Settings']").click(); page.locator(".set-row", has_text="Weekly goal").locator("select").select_option("6")
+    page.get_by_text("Update your routines to match?").wait_for(); page.get_by_role("button", name="Update", exact=True).click(); page.wait_for_timeout(400)
+    routines = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('spotter.') && JSON.parse(localStorage.getItem(k)).routines))).routines.map(r => r.name)")
+    assert routines == ["Upper A", "Lower A", "Lower B", "Upper C", "Lower C", "Upper B"], routines
+    page.locator(".screen button[aria-label='Back']").click(); page.get_by_role("button", name="Home", exact=True).last.click()
     page.reload()
     expect(page.locator(".coach-card")).to_be_visible()
     expect(page.locator(".welcome")).to_have_count(0)
@@ -115,6 +130,9 @@ def skipping(browser):
     title(page, "Your plan is ready")
     p = profile(page)
     assert p["name"] == "" and p["coach"]["equipment"] == "home" and p["weekGoal"] == 3 and p["birthday"] == "", p
+    # Skipping everything still leaves you with a week of workouts.
+    assert p["split"]["id"] == "full" and p["split"]["auto"], p["split"]
+    expect(page.locator(".plan-day")).to_have_count(3)
     assert not p["metrics"].get("weight") and not p["metrics"].get("feet"), "Skipping must not save the number the wheel showed"
     page.get_by_role("button", name="Continue", exact=True).click()
     tap(page, "Not now")

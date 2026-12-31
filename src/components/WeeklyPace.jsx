@@ -4,6 +4,7 @@ import { weeklySchedule } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { IconNext } from "./icons.jsx";
 import { Screen } from "./Sheet.jsx";
+import { offerPlan } from "./offerPlan.js";
 import "./weekly.css";
 
 const times = n => n + (n === 1 ? " workout" : " workouts");
@@ -34,6 +35,7 @@ export function Plan({ profile, onClose }) {
     });
     haptic("success");
     onClose();
+    offerPlan();
   };
   const count = byTime ? sessions : goal;
   const step = delta => { haptic(); setGoal(goal + delta); };

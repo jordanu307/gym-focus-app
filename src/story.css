@@ -11,7 +11,6 @@
 .exercise-tabs button[aria-pressed=true] { color:var(--accent); border-color:currentColor; }
 .exercise-tabs { margin:0 0 16px; }
 .browser .filter-btn { height:auto; min-height:44px; border:1px solid var(--line); background:var(--panel-2); border-radius:var(--r-s); overflow-wrap:anywhere; }
-.browser .filter-btn:after { content:"⌄"; font-size:var(--t3); color:var(--mute); }
 .browser .thumb-btn { display:flex; }
 .video-badge { position:absolute; bottom:-2px; right:-3px; border:2px solid var(--bg); background:var(--fill); border-radius:50%; display:grid; place-items:center; width:23px; height:23px; color:white; font-size:var(--t1); font-weight:750; }
 .browser .ex-li { gap:10px; }

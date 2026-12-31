@@ -5,27 +5,26 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Art from "../components/Art.jsx";
 import Form3D from "../components/Form3D.jsx";
 import { BodyMuscles } from "../components/MusclePicker.jsx";
-import SpotPicker from "../components/SpotPicker.jsx";
 import Thumb from "../components/Thumb.jsx";
 import Birthday from "../components/Birthday.jsx";
 import { GoogleButton, SignInButton } from "../components/Account.jsx";
 import { IconArrowLeft, IconCheck, Logo } from "../components/icons.jsx";
 import { useAccount } from "../lib/account.js";
 import { AIMS, BUILD } from "../lib/goals.js";
-import { SPOTS, spotsIn } from "../data/spots.js";
 import { stretches } from "../data/stretches.js";
 import { ACCOUNT_AGE, birthdayOf } from "../lib/age.js";
-import { fillCoach, planToday } from "../lib/focus.js";
-import { freshCheckIn } from "../lib/checkin.js";
+import { fillCoach } from "../lib/focus.js";
 import { metricsOf, parseMetrics } from "../lib/stats.js";
 import { MeasureWheels } from "../components/Wheel.jsx";
 import { findExercise, fullName } from "../data/exercises.js";
 import { rigFor } from "../form/catalog.js";
-import { getState, IS_DEMO, saveSplit, updateProfile } from "../lib/store.js";
+import { getState, IS_DEMO, updateProfile, useStore } from "../lib/store.js";
 import { Equipment } from "../components/WorkoutBuilder.jsx";
-import { SplitChoices } from "../components/SplitPicker.jsx";
-import { findSplit } from "../data/splits.js";
-import { splitRoutines } from "../lib/split.js";
+import SplitPicker, { SplitChoices } from "../components/SplitPicker.jsx";
+import { bestSplit } from "../data/splits.js";
+import { LEVELS } from "../data/levels.js";
+import { routineMinutes } from "../lib/split.js";
+import { savePlan } from "../lib/plan.js";
 import { haptic } from "../lib/haptics.js";
 import "./welcome.css";
 
@@ -41,17 +40,11 @@ export function profileFrom(a, profile, workouts, find) {
     ...(cm ? us ? { feet: String(Math.floor(inches / 12)), inches: String(inches % 12) } : { height: String(Math.round(cm)) } : {}) };
   const build = a.build || profile.build || [];
   const next = {
-    ...(a.name?.trim() ? { name: a.name.trim().slice(0, 40) } : {}), ...(a.goal ? { aim: a.goal } : {}), build, spots: spotsIn(build, a.spots).map((s) => s.id),
+    ...(a.name?.trim() ? { name: a.name.trim().slice(0, 40) } : {}), ...(a.goal ? { aim: a.goal } : {}), build, spots: [],
     unit: us ? "lb" : "kg", birthday, metrics, ...(a.days ? { weekGoal: +a.days, weekMinutes: null } : {}), ...(a.minutes ? { sessionMinutes: +a.minutes } : {}),
   };
   const coach = fillCoach({ goal: a.goal, experience: a.experience, ...(a.equipment === "pick" ? { gear: a.gear || [], equipment: a.gear?.length ? "gym" : "home" } : { equipment: a.equipment }), pushups: answered(a.pushups) ? +a.pushups : undefined }, workouts, { ...profile, ...next }, find);
   return { ...next, coach: { ...coach, metrics: metricsOf({ metrics, birthday }) }, trainingPromptSeen: true };
-}
-
-// "Upper and lower" and the like: save the split and write a routine for each day.
-function makeSplit(id) {
-  const split = findSplit(id), { profile, workouts } = getState();
-  if (split) saveSplit({ id, days: split.days }, splitRoutines(split.days, workouts, profile, freshCheckIn(), find, stretches).filter((r) => r.exercises.length));
 }
 
 // In the demo, the sample person becomes you: your name, a handle to match, and none of their bio.
@@ -60,7 +53,7 @@ const sampleProfile = (name) => (name?.trim() ? { username: (name.normalize("NFD
 export default function Welcome({ onDone }) {
   const { note } = useAccount();
   const [at, go] = useState(-1); // -1 is the hello page
-  const [a, set] = useState({ units: "us", build: [], spots: [] });
+  const [a, set] = useState({ units: "us", build: [] });
   const [saved, save] = useState(null);
   const [made, setMade] = useState(false);
   const put = (patch) => set((x) => ({ ...x, ...patch }));
@@ -69,7 +62,7 @@ export default function Welcome({ onDone }) {
   const next = (skipped) => {
     haptic();
     const all = { ...a, ...skipped }; set(all);
-    if (at === pages.length - 1) { const s = getState(); updateProfile({ ...profileFrom(all, s.profile, s.workouts, find), ...(IS_DEMO ? sampleProfile(all.name) : {}) }); makeSplit(all.split); save(getState().profile); setMade(false); }
+    if (at === pages.length - 1) { const s = getState(); updateProfile({ ...profileFrom(all, s.profile, s.workouts, find), ...(IS_DEMO ? sampleProfile(all.name) : {}) }); savePlan(all.split || "auto"); save(getState().profile); setMade(false); }
     go(at + 1);
   };
   const finish = () => { haptic("success"); updateProfile({ welcomed: true }); onDone(); };
@@ -125,22 +118,22 @@ function Measure({ kind, a, put }) {
     put({ units: next.units, ...(next.units !== a.units ? {} : kind === "height" ? { cm: metric ? height : height * 2.54 } : { kg: metric ? weight : weight / LB }) });
   }} />;
 }
-const PRIVATE = "Stays on your phone";
+const PRIVATE = "Stays on your phone", PLACES = { home: "No equipment", db: "Dumbbells", gym: "Full gym", own: "My equipment" };
 
 const PAGES = [
   { id: "name", title: "What should we call you?", ok: (a) => !!a.name?.trim(), body: (a, put) => <input className="name" autoFocus autoComplete="given-name" enterKeyHint="done" maxLength={40} value={a.name || ""} placeholder="Your name" aria-label="Your name" onChange={(e) => put({ name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /> },
   choice("goal", "What’s your main goal?", "goal", [["muscle", AIMS.muscle, "dumbbell", "violet"], ["strength", AIMS.strength, "bolt", "yellow"], ["habit", AIMS.habit, "flame", "orange"]]),
   { id: "build", title: "What do you want to build?", ok: (a) => a.build.length > 0, body: (a, put) => <>
-    <BodyMuscles value={a.build} onTap={(id) => put({ build: a.build.includes(id) ? a.build.filter((x) => x !== id) : [...a.build, id], spots: a.spots.filter((s) => !SPOTS[id].some((x) => x.id === s)) })} />
-    <div className="pick-grid" role="group" aria-label="Muscles">{BUILD.map((b) => { const on = a.build.includes(b.id); return <button key={b.id} className="pick" aria-pressed={on} onClick={() => { haptic(); put({ build: on ? a.build.filter((x) => x !== b.id) : [...a.build, b.id], spots: on ? a.spots.filter((s) => !SPOTS[b.id].some((x) => x.id === s)) : a.spots }); }}>{b.label}<i aria-hidden="true">{on && <IconCheck size={16} />}</i></button>; })}</div>
+    <BodyMuscles value={a.build} onTap={(id) => put({ build: a.build.includes(id) ? a.build.filter((x) => x !== id) : [...a.build, id] })} />
+    <div className="pick-grid" role="group" aria-label="Muscles">{BUILD.map((b) => { const on = a.build.includes(b.id); return <button key={b.id} className="pick" aria-pressed={on} onClick={() => { haptic(); put({ build: on ? a.build.filter((x) => x !== b.id) : [...a.build, b.id] }); }}>{b.label}<i aria-hidden="true">{on && <IconCheck size={16} />}</i></button>; })}</div>
   </> },
-  { id: "parts", title: "Any exact parts?", when: (a) => a.build.length > 0, ok: (a) => a.spots.length > 0, body: (a, put) => <SpotPicker muscles={a.build} value={a.spots} change={(spots) => put({ spots })} /> },
-  choice("experience", "Have you lifted before?", "experience", [["new", "Just starting out", "star", "teal"], ["regular", "I train regularly", "medal", "yellow"]]),
+  choice("experience", "Have you lifted before?", "experience", Object.entries(LEVELS).map(([id, label], i) => [id, label, "level" + (i + 1), "violet"])),
   choice("pushups", "How many push-ups can you do?", "pushups", [["0", "None yet", "house", "blue"], ["5", "1 to 10", "flame", "orange"], ["10", "More than 10", "bolt", "yellow"]]),
   choice("equipment", "Where do you train?", "equipment", [["home", "No equipment", "house", "teal"], ["db", "Dumbbells", "dumbbell", "violet"], ["gym", "Full gym", "rack", "blue"], ["pick", "Let me pick", "star", "yellow"]]),
   { id: "gear", title: "What do you have?", when: (a) => a.equipment === "pick", ok: (a) => a.gear?.length > 0, body: (a, put) => <Equipment draft={{ gear: a.gear || [] }} set={(d) => put({ gear: d.gear })} label="" /> },
   choice("days", "How many days a week?", "days", ["2", "3", "4", "5", "6"].map((n) => [n, n + " days", "calendar", "green"])),
-  { id: "split", title: "How do you want to split it up?", ok: (a) => !!a.split, body: (a, put) => <SplitChoices own={false} value={a.split} change={(split) => put({ split })} /> },
+  { id: "split", title: "How do you want to split it up?", ok: (a) => !!a.split, body: (a, put) => <SplitChoices own={false} value={a.split} change={(split) => put({ split })} days={+a.days || 3}
+    best={bestSplit({ weekGoal: +a.days || 3, coach: { experience: a.experience, equipment: a.equipment === "pick" ? a.gear?.length ? "gym" : "home" : a.equipment } })} /> },
   choice("minutes", "How long is a workout?", "minutes", ["20", "30", "45", "60", "75", "90"].map((n) => [n, n + " min"]), { cols: true }),
   { id: "born", title: "When were you born?", note: PRIVATE, ok: (a) => !!birthdayOf(a.born || {}), body: (a, put) => <Birthday value={a.born || {}} change={(born) => put({ born })} /> },
   choice("sex", "What’s your sex?", "sex", [["male", "Male"], ["female", "Female"], ["skip", "Prefer not to say"]], { note: PRIVATE }),
@@ -150,7 +143,6 @@ const PAGES = [
 
 // ---------- Your plan ----------
 function Ready({ profile, onReady }) {
-  const plan = useMemo(() => planToday(getState().workouts, profile, { ...freshCheckIn(), focus: profile.build?.length ? undefined : [], picks: [] }, find, stretches), [profile]);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, [part, tick] = useState(still ? 100 : 0), start = useRef(0);
   useEffect(() => {
     if (still) return;
@@ -158,14 +150,23 @@ function Ready({ profile, onReady }) {
     raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
   }, [still]);
   useEffect(() => { if (part === 100) { haptic("success"); onReady(); } }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
-  const days = profile.weekGoal || 3;
+  // What was saved a moment ago: a routine for every day, made from the answers.
+  const me = useStore((x) => x.profile), routines = useStore((x) => x.routines), [switching, change] = useState(false);
+  const week = routines.filter((r) => r.fromSplit), days = me.weekGoal || 3;
   if (part < 100) return <div className="making" role="status"><strong>{part}%</strong><h1>Making your plan</h1><div className="step-bar"><i style={{ width: part + "%" }} /></div></div>;
   return <>
     <h1>{profile.name ? `Your plan is ready, ${profile.name}` : "Your plan is ready"}</h1>
     <section className="plan-week"><b>{days} {days === 1 ? "workout" : "workouts"} a week</b>
-      <div aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((d) => <i key={d} className={Math.round(d * days / 7) > Math.round((d - 1) * days / 7) ? "on" : ""} />)}</div></section>
-    {plan.exercises.length > 0 && <section className="plan-first"><small>First workout</small><b>{plan.name}</b>
-      <ul>{plan.exercises.slice(0, 4).map((x) => <li key={x.exId}><Thumb e={find(x.exId)} size={60} /><span>{fullName(find(x.exId))}{x.spot && <small className="spot-tag">{x.spot}</small>}</span></li>)}</ul></section>}
+      <div aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((d) => <i key={d} className={Math.round(d * days / 7) > Math.round((d - 1) * days / 7) ? "on" : ""} />)}</div>
+      <p>{[AIMS[me.coach.goal], LEVELS[me.coach.experience], `${me.sessionMinutes || 45} min`, PLACES[me.coach.gear ? "own" : me.coach.equipment]].map((x) => <span key={x}>{x}</span>)}</p></section>
+    <div className="plan-days">
+      {week.map((r, i) => <details key={r.id} className="plan-day" open={i === 0}>
+        <summary><span><b>{r.name}</b><small>{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small></span></summary>
+        <ul>{r.exercises.map((x) => <li key={x.exId}><Thumb e={find(x.exId)} size={60} /><span>{fullName(find(x.exId))}<small>{x.sets.length} sets</small></span></li>)}</ul>
+      </details>)}
+    </div>
+    <button className="btn panel wide" onClick={() => { haptic(); change(true); }}>Change my split</button>
+    {switching && <SplitPicker onClose={() => change(false)} />}
   </>;
 }
 

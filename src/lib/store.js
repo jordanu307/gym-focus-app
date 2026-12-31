@@ -127,14 +127,16 @@ export function mergeWorkouts(list) {
 // ---------- Routines ----------
 export function saveRoutine(r) {
   const routine = { ...r, id: r.id || newId() };
-  write({ ...state, routines: [routine, ...state.routines.filter((x) => x.id !== routine.id)] });
+  const old = state.routines.some((x) => x.id === routine.id); // an edited routine keeps its place
+  write({ ...state, routines: old ? state.routines.map((x) => (x.id === routine.id ? routine : x)) : [routine, ...state.routines] });
   return routine;
 }
 // Saves how you split your week, with a routine for each day. New ones replace the routines the last split made, unless
 // you changed those yourself. Your own routines are never touched.
 export function saveSplit(split, made = []) {
   const keep = state.routines.filter((r) => !r.fromSplit || r.exercises.map((x) => x.exId).join() !== r.fromSplit);
-  const fresh = made.map((r) => ({ ...r, id: newId(), fromSplit: r.exercises.map((x) => x.exId).join() }));
+  const edited = new Set(keep.filter((r) => r.fromSplit).map((r) => r.name));
+  const fresh = made.filter((r) => !edited.has(r.name)).map((r) => ({ ...r, id: newId(), fromSplit: r.exercises.map((x) => x.exId).join() }));
   write({ ...state, routines: split ? [...fresh, ...keep] : state.routines, profile: { ...state.profile, split } });
 }
 export const deleteRoutine = (id) => write({ ...state, routines: state.routines.filter((r) => r.id !== id) });

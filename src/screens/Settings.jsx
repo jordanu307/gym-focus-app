@@ -13,6 +13,7 @@ import { Setup } from "../components/DailyCoach.jsx";
 import { AccountSettings } from "../components/Account.jsx";
 import { eraseThisPhone, useAccount } from "../lib/account.js";
 import { exportData } from "../lib/export.js";
+import { offerPlan } from "../components/offerPlan.js";
 
 const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0, Math.round(b / 1e6))} MB`);
 const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
@@ -77,7 +78,7 @@ export default function Settings({ onBack }) {
         <button className="set-row" onClick={() => setTraining(true)}><IconBody size={22} /><span>Training plan</span><IconNext size={20} /></button>
         {training && <Setup settings profile={profile} close={() => setTraining(false)} review={() => setTraining(false)} />}
         <Choice icon={IconDumbbell} label="Units" value={profile.unit} options={[["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]]} onPick={(v) => updateProfile({ unit: v })} />
-        <Choice icon={IconCalendar} label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => updateProfile({ weekGoal: +v })} />
+        <Choice icon={IconCalendar} label="Weekly goal" value={profile.weekGoal} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, `${n} workout${n === 1 ? "" : "s"}`])} onPick={(v) => { updateProfile({ weekGoal: +v }); offerPlan(); }} />
         <button className="set-row" onClick={() => setTuning(true)}><IconTimer size={22} /><span>Workout settings</span><IconNext size={20} /></button>
         <button className="set-row" role="switch" aria-checked={profile.recordAlerts !== false}
           onClick={() => { haptic(); updateProfile({ recordAlerts: profile.recordAlerts === false }); }}>
