@@ -1,9 +1,8 @@
 import { ask } from "../components/Ask.jsx";
-import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, exerciseTarget, previousSets, matchPrevious, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, workoutMs, workoutPace } from "../lib/stats.js";
+import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, workoutMs, workoutPace } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import { WarmUpPlayer, warmUpMinutes } from "../components/WarmUp.jsx";
 import PlateSheet from "../components/PlateSheet.jsx";
@@ -15,6 +14,10 @@ import { useHeart, takeHeart } from "../lib/heart.js";
 import RecordStar from "../components/RecordStar.jsx";
 import { recommendedRest } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
+import { useLast } from "../lib/useLast.js";
+import { onNow, setLabel } from "../lib/quicklog.js";
+import Film, { Dimmed, FilmSettings } from "./Film.jsx";
+import DecimalField from "../components/DecimalField.jsx";
 import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
 import { useAccount } from "../lib/account.js";
@@ -24,7 +27,7 @@ import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCamera, IconCheck, IconClose, IconDotsV, IconDown, IconFlip, IconNote, IconPlates, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
+import { IconCamera, IconCheck, IconDotsV, IconDown, IconNote, IconPlates, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 // Plain words for effort: RPE 8 means you had two reps left.
 const EFFORT = [[10, "Nothing left"], [9.5, "Maybe one more"], [9, "1 rep left"], [8.5, "1 or 2 left"], [8, "2 reps left"], [7.5, "2 or 3 left"], [7, "3 reps left"], [6, "4 or more left"]];
@@ -56,7 +59,12 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const [dimmed, setDimmed] = useState(false);
   const [toast, setToast] = useState(null);
   const [flash, setFlash] = useState(0);
-  const lastDoneRef = useRef(null);
+  const [lastDone, setLastDone] = useState(null); // { exKey, setKey, next }: the set you ticked and where to go after it
+  const [film, setFilm] = useState(false);        // the full-screen camera is open
+  const [log, setLog] = useState(false);          // its log panel is open
+  const [picked, pick] = useState(null);          // an exercise chosen with the arrows in that panel
+  const [timing, setTiming] = useState(null);     // { exKey, since }: timing a set from the camera
+  const [filmSettings, setFilmSettings] = useState(false);
 
   // Keep the screen on while a workout runs (the phone is often propped up filming).
   const awake = profile.keepAwake !== false;
@@ -98,14 +106,14 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     const a = wRef.current;
     if (!a) return null;
     const clock = fmtClock(Date.now() - a.startedAt);
-    const last = lastDoneRef.current && a.exercises.find((e) => e.key === lastDoneRef.current.exKey);
+    const last = lastDone && a.exercises.find((e) => e.key === lastDone.exKey);
     const ex = last || a.exercises.find((e) => e.sets.some((s) => !s.done)) || a.exercises[a.exercises.length - 1];
     if (!ex) return { title: a.title, clock };
     const e = info(ex);
     const done = ex.sets.filter((s) => s.done);
     const s = done[done.length - 1];
     const what = s ? (e.kind === "weight" ? `${fmtWeight(s.weight || 0)} ${a.unit} × ${s.reps}` : e.kind === "reps" ? `${s.reps} reps` : timedSetText(s)) : "";
-    return { title: fullName(e), detail: `Set ${Math.max(1, done.length)} of ${ex.sets.length}${what ? `, ${what}` : ""}`, clock };
+    return { title: fullName(e), detail: `${setLabel(ex.sets, s ? ex.sets.indexOf(s) : 0)}${what ? `, ${what}` : ""}`, clock };
   };
   const tl = useTimelapse({
     workoutId: w.id,
@@ -114,12 +122,15 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     onSaved: (t) => updateActive((a) => a.id === w.id ? { ...a, timelapse: t } : a),
   });
 
-  useEffect(() => { if (hidden && !tl.on) tl.stop(); }, [hidden, tl.on, tl.stop]);
+  useEffect(() => { if (hidden && !tl.on) { tl.stop(); setFilm(false); } }, [hidden, tl.on, tl.stop]);
+  const openFilm = () => { haptic(); setLog(false); setFilm(true); if (!tl.on) tl.view(); };
+  const closeFilm = () => { setFilm(false); setLog(false); if (!tl.on) tl.stop(); };
+  useEffect(() => { if (!log) pick(null); }, [log]);
 
-  // Start fading after idle time only during a recorded rest. A tap on the
-  // overlay wakes it without activating a control behind it.
-  const busy = Boolean(replacement || picker || setMenu || exMenu || howTo || finishing || restFor || manualRest || settings || plates || effort || linking || warming);
-  const canDim = tl.on && !hidden && !busy && !tl.warning && !!rest;
+  // While filming, the screen fades after the time you chose. The camera keeps running underneath.
+  // A tap on the dimmed screen never presses a button behind it.
+  const busy = Boolean(replacement || picker || setMenu || exMenu || howTo || finishing || restFor || manualRest || settings || plates || effort || linking || warming || filmSettings);
+  const canDim = tl.on && !hidden && !busy && !tl.warning && !tl.opening;
   useEffect(() => {
     const delay = (profile.dimSec ?? 10) * 1000;
     if (!canDim || !delay) { setDimmed(false); return; }
@@ -128,11 +139,10 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     const arm = () => {
       clearTimeout(timer);
       if (document.hidden || document.activeElement?.matches("input, textarea, select")) return;
-      // Leave room for the three-second fade and five bright seconds before the chime.
-      if (rest.endsAt - Date.now() <= delay + 8000) return;
-      timer = setTimeout(() => {
-        if (rest.endsAt - Date.now() > 8000) setDimmed(true);
-      }, delay);
+      // Near the end of a rest, leave room for the three-second fade and five bright seconds before the chime.
+      const soon = (wait) => rest && rest.endsAt - Date.now() <= wait + 8000;
+      if (soon(delay)) return;
+      timer = setTimeout(() => { if (!soon(0)) { setLog(false); setDimmed(true); } }, delay);
     };
     arm();
     const events = ["pointerdown", "pointerup", "keydown", "scroll", "focusin", "focusout", "visibilitychange"];
@@ -171,14 +181,27 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         body: PR_LABELS[hit.kind] + ", " + prValue(hit,w.unit) });
     }
     editSet(ex.key, set.key, patch);
-    lastDoneRef.current = { exKey: ex.key, setKey: set.key };
     const allDone = ex.sets.every((s) => s.key === set.key || s.done);
     haptic(allDone ? "success" : "tap");
     // In a superset you go straight to the next exercise and rest after the last one.
     const { rest: resting, next } = afterSet(w.exercises.map((x) => (x.key === ex.key ? { ...x, sets: x.sets.map((s) => (s.key === set.key ? { ...s, done: true } : s)) } : x)), ex);
     if (resting && ex.restSec) setRest({ endsAt: Date.now() + ex.restSec * 1000, total: ex.restSec });
     else if (!resting) setRest(null);
-    if (next && profile.supersetScroll !== false) requestAnimationFrame(() => document.getElementById("ex-" + next)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    setLastDone({ exKey: ex.key, setKey: set.key, next });
+    if (next && !film && profile.supersetScroll !== false) requestAnimationFrame(() => document.getElementById("ex-" + next)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    return true;
+  };
+
+  // From the camera, the numbers on the panel are the numbers saved.
+  const filmLog = (ex, set, shown) => {
+    if (info(ex).kind === "time" && set.weight == null && shown.weight != null) editSet(ex.key, set.key, { weight: shown.weight });
+    return toggleDone(ex, set, shown);
+  };
+  const undone = lastDone?.setKey && w.exercises.find((x) => x.key === lastDone.exKey)?.sets.find((x) => x.key === lastDone.setKey && x.done);
+  const undoLast = () => {
+    haptic();
+    editSet(lastDone.exKey, lastDone.setKey, { done: false, doneAt: null });
+    setRest(null); setLastDone({ exKey: lastDone.exKey }); pick(null);
   };
 
   // Easier sets that lead up to last time's weight.
@@ -245,26 +268,26 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     }
   };
 
-  // What the dimmed screen shows: the exercise you're on.
-  const current = (() => {
-    const ex = (lastDoneRef.current && w.exercises.find((e) => e.key === lastDoneRef.current.exKey && e.sets.some((s) => !s.done)))
-      || w.exercises.find((e) => e.sets.some((s) => !s.done));
-    if (!ex) return null;
-    return `${find(ex.exId).name}, set ${ex.sets.filter((s) => s.done).length + 1} of ${ex.sets.length}`;
-  })();
+  // The exercise you're on, for the camera page and the dimmed screen.
+  const nowEx = onNow(w.exercises, lastDone?.next || lastDone?.exKey);
+  const filmEx = (picked && w.exercises.find((x) => x.key === picked)) || nowEx;
+  const current = nowEx && { name: fullName(find(nowEx.exId)), set: setLabel(nowEx.sets, nowEx.sets.findIndex((x) => !x.done)) };
+  const filming = film && !hidden;
+  const changeRest = (d) => { haptic(); setRest((x) => (x ? { ...x, endsAt: x.endsAt + d * 1000, total: Math.max(1, x.total + d) } : x)); };
+  const skipRest = () => { haptic(); setRest(null); };
 
   const warmUp = profile.warmUp === false || w.warmedUp || sets ? [] : warmUpForExercises(w.exercises, find);
 
   return (
     <section className={"active" + (hidden ? " minimized" : "")} aria-hidden={hidden}>
-      <header className="active-top">
+      <header className="active-top" inert={filming}>
         <button className="round-btn" onClick={onMinimize} aria-label="Minimize workout"><IconDown size={22} /></button>
         <input className="title-input" value={w.title} onChange={(e) => updateActive((a) => ({ ...a, title: e.target.value }))} aria-label="Workout name" />
         <button className="round-btn" onClick={() => setManualRest(true)} aria-label="Start a rest timer"><IconTimer size={22} /></button>
         <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish</button>
       </header>
 
-      <div className="active-stats">
+      <div className="active-stats" inert={filming}>
         <div><span>Time</span><b className="accent-text">{stale ? fmtDuration(workoutMs({ ...w, endedAt: lastTap })) : <Clock since={w.startedAt} />}</b></div>
         {justTimed ? <div><span>Logged</span><b>{fmtClock(timed.seconds * 1000)}</b></div>
           : <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>}
@@ -273,8 +296,10 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         {heart.status === "on" && <div><span>Heart</span><b className="bpm">{heart.bpm ?? "–"}</b></div>}
       </div>
 
-      <div className="active-body">
-        <CameraPanel tl={tl} startedAt={w.startedAt} />
+      <div className="active-body" inert={filming}>
+        <button className={"cam-row" + (tl.on ? " on" : "")} onClick={openFilm}>
+          {tl.on ? <><i aria-hidden="true" /><span>Filming</span><em>Back to camera</em></> : <><IconCamera size={24} /><span>{tl.frames ? "Keep filming" : "Film a timelapse"}</span></>}
+        </button>
         {stale && <div className="stale" role="status"><p><b>Still working out?</b></p>
           <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish it</button></div>}
 
@@ -316,13 +341,17 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         </div>
       </div>
 
-      {rest && <RestBar rest={rest} onChange={(d) => { haptic(); setRest((r) => (r ? { ...r, endsAt: r.endsAt + d * 1000, total: Math.max(1, r.total + d) } : r)); }} onSkip={() => { haptic(); setRest(null); }} />}
+      {rest && !filming && <RestBar rest={rest} onChange={changeRest} onSkip={skipRest} />}
+      <Film tl={tl} open={filming} dimmed={dimmed && canDim} w={w} ex={filmEx} info={info} history={{ workouts, routineId: profile.prevFrom === "routine" ? w.routineId : null }}
+        rest={rest} timing={timing} log={log} setLog={setLog} onPick={pick} onSet={(set, patch) => editSet(filmEx.key, set.key, patch)} onLog={filmLog}
+        onAddSet={() => addSet(filmEx)} onTime={setTiming} onUndo={undone ? undoLast : null} onRest={changeRest} onSkipRest={skipRest} onStartRest={() => setManualRest(true)}
+        onList={() => setFilm(false)} onClose={closeFilm} onFinish={() => { haptic(); setFinishing(true); }} onAddExercise={() => { haptic(); setPicker({}); }} onSettings={() => setFilmSettings(true)} />
 
       {toast?.record && !replacement && !dimmed && !hidden &&
         <RecordStar key={toast.title + toast.body} title="Personal record" detail={toast.body} />}
       {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
-      {dimmed && canDim && <DimOverlay rest={rest} current={current} onWake={() => { haptic(); setDimmed(false); }} />}
+      {dimmed && canDim && <Dimmed film={film} w={w} rest={rest} timing={timing} current={current} onWake={() => { haptic(); setDimmed(false); if (film && !rest) setLog(true); }} />}
 
       {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
       {howTo && <HowToSheet e={find(howTo)} onClose={() => setHowTo(null)} />}
@@ -409,6 +438,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         );
       })()}
 
+      {filmSettings && <FilmSettings videoRef={tl.videoRef} onClose={() => setFilmSettings(false)} onMore={() => { setFilmSettings(false); setSettings(true); }} />}
       {settings && <WorkoutSettings onBack={() => setSettings(false)} />}
       {warming && <WarmUpPlayer ids={warmUp} onClose={() => warm(false)} onDone={() => { warm(false); updateActive((a) => ({ ...a, warmedUp: true })); }} />}
       {plates && (() => {
@@ -448,69 +478,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 function Clock({ since }) {
   const now = useNow(1000);
   return <>{fmtClock(now - since)}</>;
-}
-
-function CameraPanel({ tl, startedAt }) {
-  const [open, setOpen] = useState(true);
-  // Show the picture for a few seconds after record so you can check the angle, then hide it.
-  const [peek, setPeek] = useState(false);
-  useEffect(() => {
-    if (!tl.on) { setPeek(false); return; }
-    setPeek(true);
-    const t = setTimeout(() => setPeek(false), 5000);
-    return () => clearTimeout(t);
-  }, [tl.on]);
-  const now = useNow(1000);
-  const date = new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-  if (!open && !tl.on) {
-    return (
-      <button className="cam-collapsed" onClick={() => setOpen(true)}>
-        <IconCamera size={20} /> {tl.frames ? "Timelapse paused" : "Film a timelapse"}<span className="accent-text">Show camera</span>
-      </button>
-    );
-  }
-  return (
-    <div className={"cam" + (tl.on ? " on" : "") + (peek || tl.preview ? " peek" : "")}>
-      {/* While filming, the camera keeps running but its picture is hidden off the page.
-          The video element can't be removed (pictures are copied from it), so it shrinks to an invisible
-          corner instead. It stays "visible" to the browser so the phone keeps feeding it frames. */}
-      <video ref={tl.videoRef} className={(tl.facing === "user" ? "mirror" : "") + (tl.on && !peek ? " bg" : "")} playsInline muted />
-      <div className="cam-top">
-        <span className="cam-date">{tl.on ? "● Recording" : tl.preview ? (tl.facing === "user" ? "Front camera" : "Back camera") + " · Preview" : date}</span>
-        <span className="cam-clock" role="timer">{fmtClock(now - startedAt)}</span>
-      </div>
-      {!tl.on && (tl.opening || tl.error) && <p className="cam-msg">{tl.error || "Opening camera…"}</p>}
-      {tl.on && tl.warning && <p className="cam-msg err">{tl.warning}</p>}
-      <div className="cam-bottom">
-        {tl.preview && tl.facing === "environment" && (tl.lens ?
-          <button className="lens" aria-pressed={tl.wide} onClick={tl.zoom}>{tl.wide ? "0.5×" : "1×"}</button> :
-          null)}
-        <div className="cam-controls">
-          {tl.on ? <span /> : <button className="cam-hide" onClick={() => { tl.stop(); setOpen(false); }} aria-label="Hide camera"><IconClose size={20} /></button>}
-          {!tl.preview && !tl.on ? <button className="cam-open" disabled={tl.opening} onClick={() => tl.view()}><IconCamera size={22} /> Film a timelapse</button> :
-          <button disabled={tl.opening} className={"shutter" + (tl.on ? " live" : "")} onClick={() => { haptic(tl.on ? "tap" : "success"); tl.on ? tl.stop() : tl.start(); }}
-            aria-label={tl.on ? "Stop filming" : tl.frames ? "Keep filming" : "Start filming"}>
-            <span className="ticks" aria-hidden="true" />
-            <span className="knob" aria-hidden="true" />
-          </button>}
-          {!tl.preview ? <span /> : <button disabled={tl.opening} className="round-btn glass" onClick={() => { haptic(); tl.flip(); }} aria-label="Flip camera"><IconFlip size={22} /></button>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Keep decimal points and trailing zeroes while typing weights or miles.
-function DecimalField({ value, change, distance = false, ...props }) {
-  const [draft, setDraft] = useState(null);
-  return <input {...props} inputMode="decimal" value={draft ?? value ?? ""}
-    onChange={event => {
-      const raw = event.target.value.replace(",", ".");
-      if (!/^\d*\.?\d*$/.test(raw)) return;
-      if (distance && !/^\d{0,5}\.?\d{0,3}$/.test(raw)) return;
-      setDraft(raw);
-      change(raw === "" || raw === "." ? null : Number(raw));
-    }} onBlur={() => setDraft(null)} />;
 }
 
 function TimedFields({ set, previous, index, change, extra }) {
@@ -554,17 +521,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const [running, run] = useState(null); // { key, since }
   const profile = useStore(s => s.profile);
-  const { check } = useCheck();
-  const easy = check.feel === "much";
-  const target = useMemo(() => profile.coach && !check.pain
-    ? exerciseTarget(e, workouts, { ...profile, unit }, startedAt, easy) : null,
-    [profile, workouts, e, unit, startedAt, easy, check.pain]);
-  const prev = useMemo(() => previousSets(workouts, ex.exId, startedAt, ex.timed ? true : e.kind === "time" ? null : false, routineId), [workouts, ex.exId, startedAt, ex.timed, e.kind, routineId]);
-  const prevFor = (i) => {
-    const p = prev && matchPrevious(prev.sets, ex.sets, i);
-    if (!p) return null;
-    return { ...p, weight: p.weight != null ? convert(p.weight, prev.unit, unit) : null };
-  };
+  const { target, prevFor, extra } = useLast(ex, e, { unit, workouts, startedAt, routineId });
   const prevText = (p) => {
     if (!p) return "–";
     if (e.kind === "weight") return `${fmtWeight(p.weight || 0)} × ${p.reps}`;
@@ -574,8 +531,6 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
   let n = 0;
   const num = (v) => (v === "" ? null : Number.isFinite(+v) ? +v : null);
 
-  // Cardio logs miles, timed lifts log weight, and holds like planks only need the time.
-  const extra = e.muscle === "cardio" || ex.sets.some((s) => s.miles > 0) ? "miles" : ex.timed || !["Bodyweight", "None"].includes(e.equipment) ? "weight" : null;
   const rpe = !!profile.rpe && e.kind !== "time";
   const bar = profile.plates !== false && e.kind === "weight" && ["Barbell", "EZ bar", "Smith Machine"].includes(e.equipment);
   const next = ex.sets.findIndex((s) => !s.done);
@@ -649,28 +604,6 @@ function RestBar({ rest, onChange, onSkip }) {
       <button className="pill" onClick={() => onChange(15)}>+15</button>
       <button className="pill accent" onClick={onSkip}>Skip</button>
     </div>
-  );
-}
-
-// A modal keeps taps and keyboard focus off the workout while it fades.
-function DimOverlay({ rest, current, onWake }) {
-  const now = useNow(250);
-  const ref = useRef(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return (
-    <dialog className="dim" ref={ref} onCancel={onWake} aria-label="Rest timer">
-      <button onClick={onWake} aria-label="Screen dimmed. Tap to wake">
-        <span className="dim-recording">Recording</span>
-        <span className="dim-label">Rest</span>
-        <span className="dim-rest">{fmtClock(Math.max(0, rest.endsAt - now))}</span>
-        {current && <span className="dim-label">{current}</span>}
-        <span className="dim-tap">Tap to wake</span>
-      </button>
-    </dialog>
   );
 }
 

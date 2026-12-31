@@ -88,6 +88,7 @@ async def main():
         await pg.click(".ex-row >> nth=0"); await pg.click("text=/Add 1 exercise/"); await pg.wait_for_timeout(500)
         await pg.get_by_role("button", name="Film a timelapse").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(1000)
+        await pg.get_by_role("button", name="Full workout").first.click()
         await pg.fill(".ex-card input >> nth=0", "100"); await pg.fill(".ex-card input >> nth=1", "8")
         await pg.click("button[aria-label='Complete set 1'] >> nth=0")
         await pg.wait_for_timeout(9000)

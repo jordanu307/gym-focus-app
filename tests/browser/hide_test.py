@@ -15,13 +15,15 @@ async def main():
         await pg.get_by_role("button", name="Film a timelapse").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(2000)
         await pg.screenshot(path=SHOTS / "h1b-peek.png")
-        print("picture showing during the 5 s check:", await pg.evaluate("!document.querySelector('video').classList.contains('bg')"))
+        assert await pg.evaluate("document.querySelector('.film-stage').getBoundingClientRect().height > 600"), "The camera should fill the screen while filming"
         await pg.wait_for_timeout(4000)
         await pg.screenshot(path=SHOTS / "h2-filming.png")
         body = await pg.inner_text("section.active")
         print("mentions photos while filming:", any(w in body.lower() for w in ["photo","filming"]))
-        v = await pg.evaluate("(()=>{const v=document.querySelector('video');const r=v.getBoundingClientRect();return {cls:v.className,w:r.width,h:r.height,op:getComputedStyle(v).opacity,t:v.currentTime}})()")
-        print("video:", v)
+        await pg.get_by_role("button", name="Full workout").first.click(); await pg.wait_for_timeout(400)
+        v = await pg.evaluate("(()=>{const v=document.querySelector('video');const r=v.getBoundingClientRect();return {cls:v.closest('.film').className,w:r.width,h:r.height,op:getComputedStyle(v).opacity,t:v.currentTime}})()")
+        print("video while the full workout is open:", v)
+        assert "away" in v["cls"] and 0 < v["w"] <= 4 and v["t"] > 0
         await pg.click("button[aria-label='Minimize workout']"); await pg.wait_for_timeout(8000)
         t2 = await pg.evaluate("document.querySelector('video').currentTime")
         print("video still running while minimized:", t2 > v["t"]+5, round(t2,1))

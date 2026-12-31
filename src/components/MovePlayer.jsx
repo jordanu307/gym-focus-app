@@ -19,9 +19,12 @@ export default function MovePlayer({ steps, verb, ready = 3, demo, end: finish, 
     if (!going) { haptic(); return setAt({ step, going: true, end: Date.now() + move.seconds * 1000, left: move.seconds * 1000 }); }
     chime(); haptic("success"); go(step + 1);
   };
+  // On a slow phone the old countdown can tick once more after the page moved on. Ignore it, or it skips the move.
+  const latest = useRef(end); latest.current = end;
   useEffect(() => {
     if (!end || !move) return;
     const id = setInterval(() => {
+      if (latest.current !== end) return;
       const ms = end - Date.now();
       if (ms <= 0) next.current(); else setAt((a) => ({ ...a, left: ms }));
     }, 100);

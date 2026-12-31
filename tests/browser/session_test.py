@@ -70,8 +70,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(750)
     assert not active()["timelapse"]
     tap("Flip camera")
-    expect(page.locator(".cam-date")).to_contain_text("Front")
-    tap("Hide camera")
+    expect(page.locator(".film-zoom button")).to_have_count(2)
+    tap("Close camera")
     page.get_by_label("Set 2 weight",exact=True).first.fill("175")
     tap("Complete set 2")
     expect(page.locator(".record-hit")).to_be_visible()
