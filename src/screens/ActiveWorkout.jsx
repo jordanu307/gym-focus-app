@@ -1,3 +1,4 @@
+import { ask } from "../components/Ask.jsx";
 import { useCheck } from "../components/CheckIn.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
@@ -234,7 +235,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   };
 
   const discard = async (event, switching = false) => {
-    if (!switching && !confirm(`Discard “${w.title}”? All unsaved sets and the recording will be lost.`)) return;
+    if (!switching && (sets || w.exercises.length || tl.frames) && !await ask({ title: "Discard this workout?", body: sets && tl.frames ? "Your sets and timelapse will be gone." : sets ? "The sets you logged will be gone." : tl.frames ? "Your timelapse will be gone." : "", yes: "Discard", no: "Keep going" })) return;
     await tl.stop();
     if (wRef.current?.timelapse?.chunks) deleteTimelapse(w.id, wRef.current.timelapse.chunks).catch(() => {});
     discardActive();

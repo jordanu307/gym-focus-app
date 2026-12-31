@@ -1,10 +1,11 @@
 """Exercise the planner and the sore-area map in a temporary local browser."""
 from playwright.sync_api import sync_playwright, expect
-from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
+from browser_settings import CHROME_PATH, PREVIEW_URL, SEEN_WELCOME, SHOTS
 
 
 def check(page, width, demo):
     page.set_viewport_size({"width": width, "height": 844})
+    page.add_init_script(SEEN_WELCOME)
     page.goto(PREVIEW_URL + ("?demo" if demo else ""))
     page.set_default_timeout(15000)
 

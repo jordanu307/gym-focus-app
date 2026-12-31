@@ -1,5 +1,5 @@
 // Home: your week, today's workout, the leaderboard, then a feed of your workouts and your friends'.
-import { useBoard } from "./Leaderboard.jsx";
+import { ordinal, useBoard } from "./Leaderboard.jsx";
 import Art from "../components/Art.jsx";
 import { ScoreRing } from "../components/Grade.jsx";
 import { setText } from "./WorkoutDetail.jsx";
@@ -55,7 +55,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
   const [timeView, showTime] = useState(false);
   const { minutes, count: weekCount } = pace;
-  const { rows } = useBoard("grade");
+  const { rows } = useBoard("points");
   const streak = weekStreak(workouts), myRank = rows.findIndex((r) => r.me) + 1;
 
   return (
@@ -148,7 +148,6 @@ export default function Home({ nav, onStart, onOpenActive }) {
   );
 }
 
-const ordinal = (n) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
 
 function Stats({ w, unit, score, records = 0 }) {
   const { seconds, miles } = timedTotals(w), pace = workoutPace(w), volume = workoutVolume(w, unit);

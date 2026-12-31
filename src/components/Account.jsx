@@ -1,3 +1,4 @@
+import { ask } from "./Ask.jsx";
 import { useState } from "react";
 import { useAccount, signInWithGoogle, signOut, deleteAccount } from "../lib/account.js";
 import { IS_DEMO } from "../lib/store.js";
@@ -27,7 +28,7 @@ export function AccountSettings() {
     );
   }
   const remove = async () => {
-    if (!confirm("Delete your Spotter account? Your profile, friends and the workouts saved in your account are deleted for good. Workouts on this phone stay on this phone.")) return;
+    if (!await ask({ title: "Delete your account?", body: "Your profile, friends and the workouts saved in your account are deleted for good. Workouts on this phone stay on this phone.", yes: "Delete account" })) return;
     setBusy("Deleting…");
     const err = await deleteAccount();
     setBusy(err ? "Couldn't delete your account. Try again later." : "");

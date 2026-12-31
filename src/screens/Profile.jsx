@@ -12,7 +12,7 @@ import Art from "../components/Art.jsx";
 import MuscleMap from "../components/MuscleMap.jsx";
 import { trainedMuscles } from "../lib/muscles.js";
 import { strengthScores } from "../lib/strength.js";
-import { reviewYear, yearReview } from "../lib/year.js";
+import { reviewTime, yearReview } from "../lib/year.js";
 import { allRecords, weeks, weekStart, weekStreak, weekSummary, rangeStart, shiftDays, workoutMs, workoutVolume, fmtDuration, fmtNum } from "../lib/stats.js";
 import { DayStack, WeekStack, MuscleTime } from "../components/Charts.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
@@ -39,7 +39,7 @@ export default function Profile({ nav }) {
   const month = useMemo(() => trainedMuscles(workouts.filter((w) => w.startedAt >= rangeStart("month")), find), [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useMemo(() => strengthScores(workouts, find, profile), [workouts, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   const records = useMemo(() => new Set(allRecords(workouts).map((r) => r.w.id + r.exId)).size, [workouts]);
-  const year = reviewYear(), hasYear = useMemo(() => yearReview(workouts, year, find, profile.unit)?.workouts >= 3, [workouts, year]); // eslint-disable-line react-hooks/exhaustive-deps
+  const year = new Date().getFullYear(), hasYear = useMemo(() => reviewTime() && yearReview(workouts, year, find, profile.unit)?.workouts >= 3, [workouts, year]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || "You", link = safeLink(profile.link);
   const favorite = profile.favorite && findExercise(profile.favorite, customExercises);
   const ms = workouts.reduce((n, w) => n + workoutMs(w), 0), hours = Math.round(ms / 36e5), volume = workouts.reduce((n, w) => n + workoutVolume(w, profile.unit), 0);
@@ -179,8 +179,9 @@ function Grid({ workouts, onOpen }) {
   const filmed = workouts.filter((w) => w.timelapse?.frames > 0).sort(SORTS[sort][1]);
   if (!filmed.length) return <div className="empty-hero"><Art name="camera" color="pink" size={92} /><h2 className="display-md">No timelapses yet</h2></div>;
   return <>
-    {filmed.length > 1 && <div className="sorts" role="radiogroup" aria-label="Sort timelapses">{Object.entries(SORTS).map(([id, [label]]) =>
-      <button key={id} role="radio" aria-checked={sort === id} onClick={() => { haptic(); setSort(id); }}>{label}</button>)}</div>}
+    {filmed.length > 1 && <label className="sort">Sort by
+      <select value={sort} onChange={(e) => { haptic(); setSort(e.target.value); }}>{Object.entries(SORTS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select>
+    </label>}
     <div className="tl-grid">{filmed.map((w) => <Cover key={w.id} w={w} kind="cell" onOpen={() => onOpen(w.id)} />)}</div>
   </>;
 }

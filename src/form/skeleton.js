@@ -61,13 +61,17 @@ export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,
     }
     const sh=along(shoulder,side,s*width);
     const upper=arms?.(s,sh,{...info,knee,ankle,socket})||relax(s);
-    let {grip,axis=v(1)}=upper,elbow;
-    if(grip)elbow=joint(sh,grip,lengths.arm,lengths.forearm,upper.pole||v(.31*s,-1,-.21));
+    let {grip,axis=v(1)}=upper,elbow,fold;
+    if(grip){
+      const pole=(upper.pole||v(.31*s,-1,-.21)).clone();
+      elbow=joint(sh,grip,lengths.arm,lengths.forearm,pole);
+      fold=pole.negate();
+    }
     else{
       elbow=along(sh,upper.upper.clone().normalize(),lengths.arm);
       grip=along(elbow,upper.lower.clone().normalize(),lengths.forearm);
     }
-    return {s,shoulder:sh,socket,knee,ankle,elbow,grip,axis,shoe};
+    return {s,shoulder:sh,socket,knee,ankle,elbow,grip,axis,shoe,fold};
   });
   return {...info,limbs,bar:info.bar||mid(limbs[0].grip,limbs[1].grip)};
 }

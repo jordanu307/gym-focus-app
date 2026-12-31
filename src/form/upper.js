@@ -125,7 +125,7 @@ function forearms(c,female,r){
         return hand(at(sh,-.05*s,-.055,.619),v(s*.23,-1,.292+.661*a),v(1));
       }
       const back=h("behind");
-      return reach(arc(back?-.216:.192),arc(back?-.573+.362*t:.28+.168*t),v(back?-1:1));
+      return reach(arc(back?-.42:.192),arc(back?-.39+.2*t:.28+.168*t),v(back?-1:1));
     }
   });
 }

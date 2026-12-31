@@ -106,13 +106,12 @@ async def main():
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps({"profile":{"name":"Jordan","username":"jordan.u","unit":"lb","weekGoal":3},"workouts":[],"routines":[],"customExercises":[],"active":None}))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'me@example.com', password:'x'})")
-        await pg.get_by_role("button", name="Skip", exact=True).click()  # goes straight to a workout
-        await pg.click(".screen.coach button[aria-label='Back']")
+        await pg.click(".screen.coach button[aria-label='Back']")  # not now
         await pg.wait_for_timeout(3500)
         feed = await pg.locator(".feed").inner_text()
         print("1. Maya's workouts in the feed:", "Maya" in feed and "Leg day" in feed and "Squat PR" in feed)
         await pg.locator(".board-tile").click(); await pg.wait_for_timeout(500)
-        print("2. Maya on the leaderboard:", "Maya" in await pg.locator(".ranks").inner_text())
+        print("2. Maya on the leaderboard:", "Maya" in await pg.locator(".board").inner_text())
         await pg.locator(".board").get_by_role("button", name="Back").click(); await pg.wait_for_timeout(300)
         await pg.screenshot(path=SHOTS / "f1-feed.png")
         post = pg.locator("article.post").first
@@ -168,7 +167,7 @@ async def main():
         print("9. Maya's workout opens read-only:", "Maya" in dtxt and "Workout score" in dtxt and "Next time" not in dtxt, "| no options menu:", await pg.locator(".screen >> nth=-1 >> button[aria-label='Workout options']").count() == 0)
         await pg.screenshot(path=SHOTS / "f5-workout.png")
         await pg.click(".screen >> nth=-1 >> button[aria-label='Back']"); await pg.wait_for_timeout(400)
-        await pg.click(".screen >> nth=-1 >> text=Remove friend"); await pg.wait_for_timeout(1500)
+        await pg.click(".screen >> nth=-1 >> text=Remove friend"); await pg.locator(".ask").get_by_role("button", name="Remove", exact=True).click(); await pg.wait_for_timeout(1500)
         print("10. removed Maya:", not any(MAYA in (l["requester"],l["addressee"]) for l in links))
         print("errors:", errs)
         await b.close()

@@ -1,9 +1,9 @@
 /* The recap. Each slide owns a color; everything inside takes its text and track colors from it. */
-.story { --ink:#fff; --soft:#ffffffc7; --track:#ffffff3d; --slide:#5b45e6; background:var(--slide); color:var(--ink); }
+.story { --ink:#fff; --soft:#ffffffe6; --track:#ffffff3d; --slide:#5b45e6; background:var(--slide); color:var(--ink); }
 .story.on-muscles { --slide:#191a29; --soft:#c5c8dc; --map-body:#33364d; --map-rest:#484c68; --map-line:#191a29; --heat-1:#5a55b8; --heat-2:#7d76ea; --heat-3:#aaa5ff; --heat-4:#fff; --row-line:#343750; --row-mute:var(--soft); }
 .story.on-records { --slide:#ffc64a; --ink:#241a02; --soft:#4d3b0c; --track:#241a0233; }
 .story:is(.on-grade,.on-feel) { --slide:var(--bg); --ink:var(--text); --soft:var(--mute); --track:var(--panel-3); }
-.story.on-next { --fill-edge:#0a5230; --slide:#0f7a45; --panel-2:#ffffff1f; --done:#fff; --soft:#fff; }
+.story.on-next { --fill-edge:#0a5230; --slide:#0f7a45; --panel-2:#0000002e; --done:#fff; --soft:#fff; }
 .story .screen-head,.story .screen-foot { background:transparent; border:0; }
 .story .round-btn { background:#ffffff26; border:0; color:var(--ink); box-shadow:none; }
 .story.on-records .round-btn { background:#241a021a; }

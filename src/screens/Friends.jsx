@@ -1,3 +1,4 @@
+import { ask } from "../components/Ask.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import { Avatar } from "../components/Cover.jsx";
@@ -141,7 +142,7 @@ export function PersonScreen({ id, onBack, nav }) {
   const list = useMemo(() => (rows || []).map(fromRow), [rows]);
   const start = weekStart(Date.now());
   const remove = async () => {
-    if (!confirm(`Remove ${person?.name || person?.username || "this friend"} from your friends? You'll stop seeing each other's workouts.`)) return;
+    if (!await ask({ title: `Remove ${person?.name || person?.username || "this friend"}?`, body: "You’ll stop seeing each other’s workouts.", yes: "Remove" })) return;
     await removeFriend(id);
   };
 

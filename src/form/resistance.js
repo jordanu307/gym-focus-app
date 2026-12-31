@@ -72,7 +72,7 @@ function wire(c,female,{has:h}){
     const through=h("through");
     return skeleton(c,female,{hip:v(0,.927-(through?.193:.442)*t,-.262*t),tilt:-(through?1.074:.792)*t,
       legs:fixedLegs(.254,.063),
-      arms:s=>through?reach(arc(.231-1.017*t,-.231*s),arc(.279-1.217*t,-.195*s),v(0,0,1)):
+      arms:s=>through?reach(arc(.231-1.09*t,-.231*s),arc(.279-1.07*t,-.195*s),v(0,0,1)):
         reach(arc(.029,.232*s),arc(.038,.241*s),v(0,0,1))});
   }
   if(h("elevated"))return skeleton(c,female,{hip:v(0,.474,0),tilt:-.126+.196*t,

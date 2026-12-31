@@ -40,6 +40,11 @@ def run(p, width, height, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.screenshot(path=SHOTS / f"goals-{name}.png")
 
+    # Exact parts: only those light up on the body.
+    tap("Triceps long head")
+    expect(page.locator(".spots [aria-pressed=true]")).to_have_count(1)
+    assert profile()["spots"] == ["tricepsLong"]
+
     # Setup already knows the focus, and the workout is only for the muscles you picked.
     tap("Make my workout")
     expect(page.locator(".coach").get_by_role("button", name="Get stronger")).to_have_attribute("aria-pressed", "true")
@@ -49,6 +54,7 @@ def run(p, width, height, name):
     tap("See my workout")
     expect(page.locator(".coach h2")).to_have_text("Arm day")
     expect(page.get_by_role("button", name="Arms", exact=True).last).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".coach-move").first.locator(".spot-tag")).to_have_text("Triceps long head")
     names = " ".join(page.locator(".coach-move strong").all_text_contents())
     assert "Curl" in names and not any(x in names for x in ("Squat", "Bench Press", "Row")), names
     # Changing the pick changes the whole workout.

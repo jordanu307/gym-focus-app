@@ -56,7 +56,6 @@ function VideoPlayer({ workoutId, title = "workout" }) {
         <video ref={vRef} src={url} muted playsInline loop autoPlay
           onLoadedMetadata={(e) => { paceVideo(e.currentTarget); setDur(e.currentTarget.duration || 0); }}
           onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} />
-        <span className="glass-badge tl"><IconPlay size={13} /> Timelapse</span>
         {!playing && <span className="player-big"><IconPlay size={30} /></span>}
       </button>
       <input className="scrub" type="range" min="0" max={dur || 1} step="0.01" value={Math.min(t, dur || 1)}
@@ -146,7 +145,6 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
     <div className="player">
       <button className="player-view" onClick={toggle} aria-label={playing ? "Pause timelapse" : "Play timelapse"}>
         <canvas ref={canvasRef} />
-        <span className="glass-badge tl"><IconPlay size={13} /> Timelapse</span>
         {!playing && <span className="player-big"><IconPlay size={30} /></span>}
       </button>
       <input className="scrub" type="range" min="0" max={blobs.length - 1} value={i}

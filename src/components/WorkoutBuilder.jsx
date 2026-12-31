@@ -44,11 +44,12 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
         update({ picks: [], rotation: (check.rotation ?? 0) + 1 });
       }}>Shuffle</button>
     </div>
-    {exercises.map(({ exId, sets, target, alternatives }) => <div className="coach-move" key={exId}>
+    {exercises.map(({ exId, sets, target, alternatives, spot }) => <div className="coach-move" key={exId}>
       <div className="move-line">
         <button aria-label={"Show " + fullName(find(exId))} onClick={() => setDemo(find(exId))}><Thumb e={find(exId)} /></button>
         <div><strong>{fullName(find(exId))}</strong>
           <span>{sets.length} {sets.length === 1 ? "set" : "sets"}, {target.text}</span>
+          {spot && <small className="spot-tag">{spot}</small>}
         </div>
         {!!alternatives.length && <button className="text-btn" aria-label={"Swap " + fullName(find(exId))}
           onClick={() => setSwap(exId)}>Swap</button>}

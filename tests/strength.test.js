@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { strengthScores, setScore, muscleSplit, levelFor, bodyOf } from "../src/lib/strength.js";
+import { ageFactor, strengthScores, setScore, muscleSplit, levelFor, bodyOf } from "../src/lib/strength.js";
 import { EXERCISES, findExercise as find } from "../src/data/exercises.js";
 
 const now = 1000 * 864e5;
@@ -35,10 +35,36 @@ test("warm-ups, old lifts and assisted moves are left out", () => {
   const warm = w(1, [["bench-bb", 500, 5]]); warm.exercises[0].sets[0].type = "warmup";
   assert.equal(strengthScores([warm, w(200, [["bench-bb", 300, 5]]), w(1, [["assisted-pull-up", 80, 8]])], find, profile(), now).muscles.length, 0);
 });
-test("a strong lifter lands near 67 on the main lifts, and every lift stays in 0 to 100", () => {
+test("a strong lifter lands near 93 on the main lifts, and every lift stays in 0 to 100", () => {
   for (const [id, x] of [["bench-bb", 1.35], ["squat-bb", 1.75], ["deadlift", 2.1], ["ohp-bb", 0.85], ["curl-db", 0.24], ["row-bb", 1.1], ["incline-bench-db", 0.44], ["rdl", 1.5]])
-    assert.equal(setScore({ weight: 75 * x, reps: 1 }, find(id), "kg", { kg: 75 }), 67, id);
+    assert.equal(Math.round(setScore({ weight: 75 * x, reps: 1 }, find(id), "kg", { kg: 75 })), 93, id);
+  assert.equal(setScore({ weight: 500, reps: 1 }, find("bench-bb"), "kg", { kg: 75 }), 100);
   for (const e of EXERCISES) { const s = setScore({ weight: 60, reps: 8, seconds: 30 }, e, "kg", { kg: 70 }); assert.ok(s === null || (s >= 0 && s <= 100), e.id); }
+});
+test("one huge leg day gets nowhere near 100", () => {
+  const r = strengthScores([w(1, [["squat-bb", 700, 10, 12], ["leg-press", 1500, 10, 12]])], find, profile(), now);
+  assert.equal(r.muscles[0].score, 40); assert.equal(r.overall, 7); assert.equal(r.level, "Starting out");
+  assert.equal(r.missing.length, 5);
+});
+test("it builds up with every training day, and 100 takes every muscle", () => {
+  const strong = [["bench-bb", 260, 1], ["row-bb", 220, 1], ["ohp-bb", 170, 1], ["curl-bb", 130, 1], ["squat-bb", 340, 1], ["cable-crunch", 130, 5]];
+  const after = (days, list = strong) => strengthScores(Array.from({ length: days }, (_, i) => w(1 + 3 * i, list)), find, profile("165"), now).overall;
+  const steps = [1, 2, 3, 5, 8, 10].map((d) => after(d));
+  assert.ok(steps.every((x, i) => !i || x > steps[i - 1]), steps.join());
+  assert.equal(steps[0], 40); assert.equal(steps.at(-1), 100);
+  assert.ok(after(10, strong.slice(0, 3)) <= 50);
+  // Twice in one day still counts as one day.
+  assert.equal(strengthScores([w(1, strong), w(1.05, strong)], find, profile("165"), now).overall, 40);
+});
+test("one typo can't decide the score", () => {
+  const normal = [3, 6, 9].map((d) => w(d, [["bench-bb", 135, 5]])), base = strengthScores(normal, find, profile(), now).muscles[0].score;
+  const typo = strengthScores([w(1, [["bench-bb", 1350, 5]]), ...normal], find, profile(), now).muscles[0].score;
+  assert.ok(typo < 75 && typo > base, `${base} to ${typo}`);
+});
+test("the target fits your age", () => {
+  assert.deepEqual([null, 14, 16, 25, 40, 50, 60].map((a) => +ageFactor(a).toFixed(3)), [1, 0.75, 0.85, 1, 1, 0.885, 0.746]);
+  const s = (age) => setScore({ weight: 60, reps: 5 }, find("bench-bb"), "kg", { kg: 70, age });
+  assert.ok(s(15) > s(25) && s(60) > s(30) && s(90) > 0);
 });
 test("splits add up to 100", () => {
   const s = muscleSplit([{ id: "chest", sets: 6 }, { id: "arms", sets: 3 }, { id: "shoulders", sets: 3 }, { id: "cardio", sets: 4 }]);

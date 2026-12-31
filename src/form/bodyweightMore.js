@@ -121,7 +121,7 @@ function standing(r) {
   if (h("neckSide")) {
     const press = ["b", .2, .02, .14], E = [1, -.5, 0];
     const L = stand([press, SIDE], [E, E_HANG]), R = stand([SIDE, press], [E_HANG, E]);
-    return { keys: [{ t: 0, ...L }, { t: .38, ...L }, { t: .5, ...R }, { t: .88, ...R }], angle: 0, pitch: 6, duration: 6000 };
+    return { keys: [{ t: 0, ...L }, { t: .33, ...L }, { t: .5, ...R }, { t: .83, ...R }], angle: 0, pitch: 6, duration: 6000 };
   }
   if (h("triceps")) {
     // The body stays straight, pivoting on the balls of the feet.
