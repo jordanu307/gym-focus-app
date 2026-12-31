@@ -232,6 +232,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 
 ## Recent changes
 
+- Claude gave everything that drops down the same arrow (`--arrow` in `system.css`, same shape as `IconDown`, lighter in dark mode). Menus always keep room for it, so words like "September" aren't cut off. Set `--arrow-in` to move it.
 - Claude added a website about Spotter (`about.html`, `src/site/`): a working copy of the filming page, real pages of the app, a dimming slider, a body you tap to see exercises, the real demo in a phone, privacy facts, home screen steps with a QR code, and questions. Its pictures come from `scripts/make_site.py`.
 
 - Claude did a safety pass: a database update (not live until Jordan says yes) that hides profiles from strangers and adds blocking, reporting, daily limits and stricter clip rules, a test that tries to break those rules, an age question before sign-in, notes kept on the phone, videos shared only if you turn that on, "Erase this phone's data", a page for when something breaks, a list of the only places the app may talk to, locked-down publish steps, `terms.html`, a fuller `privacy.html` and `SECURITY.md`.

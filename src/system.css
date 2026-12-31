@@ -70,8 +70,16 @@ body button:enabled:active { filter:none; }
 .big-input,.screen .big-input { min-height:60px; margin:4px 0 18px; font-size:var(--t4); font-weight:680; }
 
 /* Dropdowns: a down arrow, no box in lists. */
-select { appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%235f6274' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l5 5 5-5'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:right 16px center !important; padding-right:42px !important; text-overflow:ellipsis; }
-.set-row select,:is(.sheet,.screen) .set-row select { min-height:44px; max-width:60%; padding:0 24px 0 8px !important; border:0; background-color:transparent; background-position:right 2px center !important; color:var(--mute); font-size:var(--t3); font-weight:550; text-align:right; text-align-last:right; }
+/* One arrow for everything that drops down, the same shape as IconDown. Menus keep room for it, so it never covers the
+   words. To move it, set --arrow-in (how far it sits from the right edge). */
+:root { --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='%23666a80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); }
+[data-theme=dark] { --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='%23a5a9bf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); }
+select { appearance:none; -webkit-appearance:none; background-image:var(--arrow) !important; background-repeat:no-repeat !important; background-size:20px 20px !important; background-position:right var(--arrow-in,12px) center !important; padding-right:calc(var(--arrow-in,12px) + 26px) !important; text-overflow:ellipsis; }
+:is(.how-drop,.coach details,.asked details,.film-info details,.online-demo details) > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none; cursor:pointer; }
+:is(.how-drop,.coach details,.asked details,.film-info details,.online-demo details) > summary::-webkit-details-marker { display:none; }
+:is(.how-drop,.coach details,.asked details,.film-info details,.online-demo details) > summary::after { content:""; flex:none; width:20px; height:20px; background:var(--arrow) center/contain no-repeat; transition:rotate .15s; }
+:is(.how-drop,.coach details,.asked details,.film-info details,.online-demo details)[open] > summary::after { rotate:180deg; }
+.set-row select,:is(.sheet,.screen) .set-row select { min-height:44px; max-width:60%; padding-left:8px; --arrow-in:0px; border:0; background-color:transparent; color:var(--mute); font-size:var(--t3); font-weight:550; text-align:right; text-align-last:right; }
 
 /* ---------- Choices ---------- */
 /* Two or three options side by side */
@@ -124,9 +132,6 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
 .coach .display-md { margin:8px 0 4px; font-size:var(--t5); }
 .coach details,details.gear { margin:14px 0; padding:0 16px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--panel); }
 .coach summary { display:flex; align-items:center; justify-content:space-between; min-height:58px; padding:0; font-size:var(--t3); font-weight:640; list-style:none; }
-.coach summary::-webkit-details-marker { display:none; }
-.coach summary::after { content:""; width:9px; height:9px; margin:-4px 4px 0 0; border:solid var(--mute); border-width:0 2px 2px 0; transform:rotate(45deg); }
-.coach details[open] summary::after { margin-top:4px; transform:rotate(225deg); }
 .coach details[open] { padding-bottom:16px; }
 .coach .set-row,.plan-row { margin:14px 0; padding:8px 16px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--panel); }
 .plan-row span { display:flex; align-items:center; gap:6px; color:var(--mute); font-weight:550; }

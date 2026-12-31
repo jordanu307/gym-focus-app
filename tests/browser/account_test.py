@@ -69,6 +69,10 @@ async def main():
             await ask.click(); await pg.get_by_text("When were you born?").wait_for()
             assert await pg.get_by_role("button", name="Continue", exact=True).is_disabled()
             box = pg.locator(".born select"); assert [await box.nth(i).input_value() for i in range(3)] == ["","",""]
+            # The longest month still fits next to its arrow, and so do the day and year.
+            for i, v in enumerate(["9", "28", str(year)]): await box.nth(i).select_option(v)
+            cut = await pg.evaluate("""[...document.querySelectorAll('.born select')].filter((s) => { const c = getComputedStyle(s), x = document.createElement('canvas').getContext('2d'); x.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+                return x.measureText(s.selectedOptions[0].text).width > s.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1; }).map((s) => s.selectedOptions[0].text)"""); assert not cut, cut
             for i, v in enumerate(["3", "9", str(year)]): await box.nth(i).select_option(v)
         this_year = time.gmtime().tm_year
         await born(this_year - 10); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a0-born.png")
