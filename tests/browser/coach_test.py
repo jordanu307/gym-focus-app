@@ -64,7 +64,7 @@ def check(page, width, demo):
         page.wait_for_timeout(60)
     card.click()
     tap("Get stronger")
-    tap("Train regularly")
+    tap("Intermediate")
     page.wait_for_timeout(300)
     page.screenshot(path=SHOTS / f"setup-{width}.png")
     tap("Continue")
@@ -87,8 +87,8 @@ def check(page, width, demo):
         page.screenshot(path=SHOTS / "measurements.png")
         tap("See my workout")
         # Under 18: fewer sets, and a reminder to train with a coach.
-        expect(page.locator(".coach-move").first).to_contain_text("2 sets")
-        expect(page.locator(".plan-note")).to_contain_text("coach")
+        expect(page.locator(".coach-move").first).to_contain_text(re.compile("[12] sets?,"))
+        expect(page.locator(".plan-note", has_text="coach")).to_be_visible()
         page.reload()
         card.click()
         tap("Edit")
@@ -104,7 +104,7 @@ def check(page, width, demo):
     warm.first.click()
     expect(page.locator(".warm-cue")).to_be_visible()
     page.locator(".sheet").get_by_role("button", name="Close").click()
-    expect(page.locator(".coach-move").first).to_contain_text("3 sets")
+    expect(page.locator(".coach-move").first).to_contain_text(re.compile("[23] sets,"))  # 2 when the sample person trained it yesterday
     tap("Back")
     # Sore quads: no leg day unless you pick it yourself.
     tap("Recovery")
@@ -115,7 +115,9 @@ def check(page, width, demo):
     tap("Legs")
     expect(page.locator(".coach h2")).to_have_text("Leg day")
     expect(page.locator(".screen-body")).to_contain_text("your legs are sore")
-    tap("Pick for me")
+    # Without a pick, a day of your week that leaves your quads alone.
+    tap("Full body B")
+    expect(page.locator(".coach h2")).to_have_text("Full body B")
     page.wait_for_timeout(300)
     page.screenshot(path=SHOTS / f"daily-{width}.png")
     assert page.locator(".screen-body").evaluate("el => el.scrollWidth <= el.clientWidth")

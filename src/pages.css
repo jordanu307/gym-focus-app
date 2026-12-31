@@ -65,7 +65,7 @@
 .coach-card,.home .coach-card { display:flex; align-items:center; gap:14px; width:100%; min-height:84px; margin:0 0 18px; padding:14px 18px; border:0; border-radius:var(--r-l); background:var(--fill); color:#fff; box-shadow:0 5px 0 var(--fill-edge); text-align:left; transition:translate .08s,box-shadow .08s; }
 .coach-card:enabled:active { translate:0 5px; box-shadow:0 0 0 var(--fill-edge); }
 .coach-card > span { flex:1; min-width:0; } .coach-card b { display:block; margin:0; font-size:var(--t4); font-weight:700; line-height:1.2; }
-.coach-card small { display:block; margin-top:3px; color:#ffffffd9; font-size:var(--t2); } .coach-card > svg:last-child { color:#fff; }
+.coach-card small { display:block; margin-top:3px; color:#ffffffd9; font-size:var(--t2); } .coach-card > svg:last-child { color:#fff; } .coach-card .move-strip { display:flex; gap:8px; margin-top:12px; }
 .board-tile { width:100%; min-height:76px; } .board-tile small { white-space:nowrap; } .board-tile > span:nth-child(2) { flex:1; } .board-tile b,.ask-weight b { display:block; font-weight:600; } .tile small { display:block; margin-top:2px; color:var(--mute); font-size:var(--t2); font-weight:400; }
 .faces { display:flex; } .faces .avatar { margin-left:-10px; border:2px solid var(--panel); box-sizing:content-box; }
 .home .home-main .section-title { margin:32px 0 0; }

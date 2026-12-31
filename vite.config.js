@@ -20,10 +20,11 @@ const safety = {
 };
 
 // base "./" lets the same build work at https://<user>.github.io/<repo>/ and on localhost.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [react(), safety],
-  // Two pages: the app, and the website about it.
-  build: { rolldownOptions: { input: { app: fileURLToPath(new URL("./index.html", import.meta.url)), about: fileURLToPath(new URL("./about.html", import.meta.url)) } } },
+  // Two pages, built one after the other: the app, then the website about it (--mode site). Built together they share
+  // style files, which changes the order the app's styles load in and lets old ones win.
+  ...(mode === "site" ? { build: { emptyOutDir: false, copyPublicDir: false, rolldownOptions: { input: fileURLToPath(new URL("./about.html", import.meta.url)) } } } : {}),
   server: { host: true },
-});
+}));

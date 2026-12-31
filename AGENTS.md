@@ -232,6 +232,9 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 
 ## Recent changes
 
+- Claude made the sign-up answers count. They always become a week of saved routines (`makePlan` in `src/lib/split.js`, `savePlan` in `src/lib/plan.js`): days a week picks the split and how many workouts (`bestSplit`, `weekDays` in `src/data/splits.js`), the muscles you want get more exercises, and there are five levels (`src/data/levels.js`, the middle one keeps the old id `regular`). Today's workout is the next saved routine, exactly as you left it, and any day can be picked. Changing your weekly goal, weekly plan or goals offers to update the routines (`offerPlan.js`); edited ones are kept.
+- Claude fixed the app's style order. Building the app and `about.html` together had put old styles after new ones. They're now two builds (`npm run build` does both), and a test checks the order. Never add a second page to the app's own build.
+- Claude took the "Any exact parts?" page out of the sign-up questions. The big muscles are enough there. Exact parts are still optional in Goals and in a day's workout.
 - Claude gave everything that drops down the same arrow (`--arrow` in `system.css`, same shape as `IconDown`, lighter in dark mode). Menus always keep room for it, so words like "September" aren't cut off. Set `--arrow-in` to move it.
 - Claude added a website about Spotter (`about.html`, `src/site/`): a working copy of the filming page, real pages of the app, a dimming slider, a body you tap to see exercises, the real demo in a phone, privacy facts, home screen steps with a QR code, and questions. Its pictures come from `scripts/make_site.py`.
 

@@ -13,7 +13,7 @@ export default function AskHost() {
   if (!q) return null;
   const done = (yes) => { haptic(); set(null); q.answer(yes); };
   return <Sheet title={q.title} onClose={() => done(false)} foot={<div className="ask">
-    <button className="btn danger wide" onClick={() => done(true)}>{q.yes}</button>
+    <button className={`btn ${q.good ? "accent" : "danger"} wide`} onClick={() => done(true)}>{q.yes}</button>
     <button className="btn panel wide" onClick={() => done(false)}>{q.no || "Cancel"}</button>
   </div>}>{q.body && <p className="sheet-line">{q.body}</p>}</Sheet>;
 }

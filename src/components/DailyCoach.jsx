@@ -16,14 +16,16 @@ import Art from "./Art.jsx";
 import { WarmUpList } from "./WarmUp.jsx";
 import SpotPicker from "./SpotPicker.jsx";
 import SplitPicker from "./SplitPicker.jsx";
-import { splitName } from "../data/splits.js";
+import { splitDays, splitName } from "../data/splits.js";
+import { LEVELS } from "../data/levels.js";
+import { refreshPlan } from "../lib/plan.js";
+import Thumb from "./Thumb.jsx";
 import { spotsIn } from "../data/spots.js";
 import Sheet, { Screen } from "./Sheet.jsx";
 import { warmUpForExercises } from "../data/warmups.js";
 import "./coach.css";
 
 const locations = { home: "No equipment", db: "Dumbbells", gym: "Full gym" };
-const levels = { new: "Starting out", regular: "Train regularly" };
 const pushUps = { 0: "None yet", 5: "1 to 10", 10: "More than 10" };
 
 // Nothing starts picked. Tap an answer again to clear it.
@@ -55,6 +57,7 @@ export function Setup({ profile, close, review, settings = false }) {
     if (coach.equipment !== "gym") delete metrics.capacity;
     updateProfile({ metrics, coach: { ...coach, metrics, phase: phasesFor(age)[draft.phase] ? draft.phase : undefined }, trainingPromptSeen: true });
     haptic("success");
+    refreshPlan(); // your answers become a week of routines
     review();
   };
   // Continue wakes up once something on the page is answered. Skip moves on without an answer.
@@ -68,7 +71,7 @@ export function Setup({ profile, close, review, settings = false }) {
     {step === 1 ? <>
       <h2 className="display-md">What brings you here?</h2>
       <Choices label="Main goal" options={AIMS} value={draft.goal} change={choose("goal")} />
-      <Choices label="Experience" options={levels} value={draft.experience} change={choose("experience")} />
+      <Choices label="Experience" options={LEVELS} value={draft.experience} change={choose("experience")} />
       <Choices label="How many push-ups can you do?" options={pushUps} value={reps} change={key => choose("pushups")(key === undefined ? undefined : +key)} />
       {profile.coach && <button className="text-btn" onClick={() => { updateProfile({ coach: null }); close(); }}>Clear my answers</button>}
     </> : step === 2 ? <>
@@ -88,7 +91,7 @@ export function Setup({ profile, close, review, settings = false }) {
 
 // `focus` is the list of muscles to train (from the Goals page). Without it Spotter picks for you.
 export default function DailyCoach({ onOpenActive, label, focus }) {
-  const { active, workouts, profile, customExercises } = useStore();
+  const { active, workouts, profile, customExercises, routines } = useStore();
   const { check, update } = useCheck();
   const { user } = useAccount();
   const [screen, show] = useState(null);
@@ -96,17 +99,17 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
   const onboarding = !label && user && !profile.trainingPromptSeen && !profile.coach && !screen;
   const close = () => show(null);
   const review = () => show("plan");
-  const aim = (list) => update({ focus: list, picks: [], rotation: 0 });
+  const aim = (list, splitDay) => update({ focus: list, splitDay, picks: [], rotation: 0 }), days = splitDays(profile);
   const openIt = () => { haptic(); if (focus) aim(focus); show(profile.coach ? "plan" : "setup"); };
   const find = id => findExercise(id, customExercises);
   const coach = profile.coach;
   if (active) return null;
-  const plan = coach && planToday(workouts, profile, check, find, stretches);
+  const plan = coach && planToday(workouts, profile, check, find, stretches, undefined, routines);
   const warmUp = plan ? warmUpForExercises(plan.exercises, find) : [];
   const begin = () => {
     if (getState().active || !plan.exercises.length) return;
     startWorkout(plan);
-    update({ picks: [], rotation: 0 });
+    update({ picks: [], rotation: 0, splitDay: undefined });
     haptic("success");
     close();
     onOpenActive();
@@ -117,7 +120,8 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
     {label ? <button className="btn accent wide" onClick={openIt}>{label}</button>
       : <button className="coach-card" onClick={openIt}>
         <Art name="dumbbell" color="yellow" size={46} />
-        <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{coach && <small>Today’s workout</small>}</span>
+        <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{coach && <small>Today’s workout</small>}
+          {plan?.exercises.length > 0 && <i className="move-strip" aria-hidden="true">{plan.exercises.slice(0, 4).map((x) => <Thumb key={x.exId} e={find(x.exId)} size={44} />)}</i>}</span>
         <IconNext size={24} />
       </button>}
     {onboarding && <Setup profile={profile} close={() => updateProfile({ trainingPromptSeen: true })} review={review} />}
@@ -127,7 +131,8 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
       foot={<button className="btn accent wide" onClick={plan.exercises.length ? begin : close}>
         {plan.exercises.length ? "Start workout" : "Done"}</button>}>
       <div className="train-today" role="group" aria-label="What to train">
-        <button aria-pressed={!train.length} onClick={() => { haptic(); aim([]); }}>Pick for me</button>
+        {days.length ? days.map((d) => <button key={d.name} aria-pressed={!train.length && plan.name === d.name} onClick={() => { haptic(); aim([], d.name); }}>{d.name}</button>)
+          : <button aria-pressed={!train.length} onClick={() => { haptic(); aim([]); }}>Pick for me</button>}
         {BUILD.map(b => <button key={b.id} aria-pressed={train.includes(b.id)} onClick={() => toggle(b.id)}>{b.label}</button>)}
       </div>
       {train.length > 0 && <button className="set-row plan-row" onClick={() => { haptic(); pickParts(true); }}>Exact parts<span>{spots.length ? spots.length === 1 ? spots[0].label : spots.length + " picked" : "All"} <IconNext size={18} /></span></button>}

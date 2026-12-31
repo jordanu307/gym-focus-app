@@ -8,11 +8,13 @@ import { AIMS, BUILD } from "../lib/goals.js";
 import { SPOTS } from "../data/spots.js";
 import SpotPicker from "../components/SpotPicker.jsx";
 import { haptic } from "../lib/haptics.js";
+import { offerPlan } from "../components/offerPlan.js";
+import { useState } from "react";
 
 export default function Goals({ onBack, onOpenActive }) {
   const { profile, active } = useStore();
   const build = profile.build || [], aim = profile.coach?.goal || profile.aim;
-  const spots = profile.spots || [];
+  const spots = profile.spots || [], [before] = useState(() => JSON.stringify([build, aim, spots]));
   const toggle = (id) => {
     haptic();
     const on = build.includes(id);
@@ -20,7 +22,7 @@ export default function Goals({ onBack, onOpenActive }) {
   };
   const pick = (goal) => { haptic(); updateProfile({ aim: goal, ...(profile.coach ? { coach: { ...profile.coach, goal } } : {}) }); };
   return (
-    <Screen title="Goals" className="goals-page" onBack={onBack}
+    <Screen title="Goals" className="goals-page" onBack={() => { onBack(); if (before !== JSON.stringify([build, aim, spots])) offerPlan(); }}
       foot={!active && <DailyCoach focus={build} label={profile.coach ? "See my workout" : "Make my workout"} onOpenActive={onOpenActive} />}>
       <h2 className="page-q">What do you want to build?</h2>
       <BodyMuscles value={build} parts={spots} onTap={toggle} />
