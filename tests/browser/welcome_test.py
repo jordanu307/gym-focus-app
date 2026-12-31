@@ -149,6 +149,37 @@ def old_friends(browser):
     page.close()
 
 
+def tour(browser):
+    """?demo&welcome: welcome pages into the app with sample workouts, starting over for each person."""
+    page = start(browser, path="?demo&welcome")
+    for name, handle in [("Jordan", "jordan.lifts"), ("Zoë K", "zoek.lifts")]:
+        page.goto(PREVIEW_URL + "?demo&welcome")
+        tap(page, "Get started")
+        page.get_by_label("Your name").fill(name)
+        tap(page, "Continue")
+        while page.get_by_role("button", name="Skip", exact=True).count():
+            tap(page, "Skip")
+            page.wait_for_timeout(60)
+        title(page, f"Your plan is ready, {name}")
+        page.get_by_role("button", name="Continue", exact=True).click()
+        tap(page, "Continue with Google")
+        # Straight into the app, with nothing left over from the last person.
+        expect(page.locator(".coach-card")).to_be_visible()
+        expect(page.locator(".active, .mini")).to_have_count(0)
+        assert page.url.endswith("?demo"), page.url
+        state = json.loads(page.evaluate("localStorage.getItem('spotter.demo.v5')"))
+        p = state["profile"]
+        assert (p["name"], p["username"], p["bio"], p["gym"]) == (name, handle, "", ""), p
+        assert len(state["workouts"]) == 12 and not state["active"]
+        # Leave a mess for the next person. A plain reload keeps it; opening the tour again doesn't.
+        page.get_by_role("button", name="Workout", exact=True).last.click()
+        page.get_by_role("button", name="Start routine", exact=True).first.click()
+        page.reload()
+        assert json.loads(page.evaluate("localStorage.getItem('spotter.demo.v5')"))["active"]
+    assert not page.errors, page.errors
+    page.close()
+
+
 with sync_playwright() as p:
     SHOTS.mkdir(exist_ok=True)
     browser = p.chromium.launch(executable_path=CHROME_PATH, args=["--use-gl=angle", "--use-angle=swiftshader"])
@@ -157,5 +188,6 @@ with sync_playwright() as p:
     skipping(browser)
     young(browser)
     old_friends(browser)
+    tour(browser)
     browser.close()
     print("Welcome passed")

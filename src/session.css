@@ -53,13 +53,6 @@
 .time-list small { display:block; color:var(--mute); font-weight:500; margin-top:3px; }
 .time-list b { font-size:var(--t3); font-variant-numeric:tabular-nums; }
 .time-list svg { color:var(--mute); }
-.cam .lens { min-height:44px; border-radius:var(--r-m); padding:10px 14px; font-size:var(--t2); font-weight:650; background:#393c55; color:white; }
-.cam.peek video { object-fit:contain; }
-.cam.peek .cam-clock { font-size:var(--t5); }
-.cam.peek .cam-bottom { gap:4px; padding-bottom:8px; }
-.cam.peek small { background:#161628ab; padding:4px 8px; border-radius:6px; }
-.cam.on:not(.peek) .cam-date { color:#ff9194; }
-.cam .cam-controls { padding:0 8px; }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes tally { from {opacity:0;transform:translateY(9px)} to {opacity:1;transform:none} }
   @keyframes medal { 0% {transform:scale(.5) rotate(-22deg)} 65% {transform:scale(1.22) rotate(8deg)} 100% {transform:none} }
@@ -86,5 +79,3 @@
 /* Timed intervals share the same set and completion controls as lifts. */
 .interval-pace { display:block; font:650 var(--t2)/1.3 var(--font); color:var(--accent); font-variant-numeric:tabular-nums; }
 /* Camera closed: one short row. The clock is already at the top of the workout. */
-.cam:not(.peek):not(.on) .cam-top { display:none; }
-.cam:not(.peek):not(.on) .cam-msg { padding:18px 16px 12px; font-size:var(--t3); font-weight:650; color:#fff; }

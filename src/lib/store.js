@@ -20,7 +20,11 @@ const empty = {
   active: null,
 };
 
+// ?demo&welcome is the full tour, so it starts over for each person who opens it.
+const TOUR = DEMO && new URLSearchParams(location.search).has("welcome");
+
 function read() {
+  if (TOUR) return demoState();
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "null");
     if (raw) return { ...empty, ...raw, profile: { ...empty.profile, ...raw.profile } };

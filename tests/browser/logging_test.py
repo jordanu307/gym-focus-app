@@ -29,7 +29,7 @@ def run(page, width):
     tap("Profile")
     tap("Settings")
     tap("Workout settings")
-    dim = page.get_by_label("Dim while resting")
+    dim = page.get_by_label("Dim while filming")
     assert dim.locator("option").all_text_contents() == ["5 seconds", "10 seconds", "15 seconds", "30 seconds", "1 minute", "Never"]
     dim.select_option("60")
     setting("Track effort (RPE)", "true")

@@ -38,20 +38,21 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Files
 
-- `src/screens/Welcome.jsx`: what new people see first: hello, one question per page (all skippable, nothing picked for them), the plan, then Continue with Google. `profileFrom` turns the answers into the normal profile, saved before sign-in. Accounts are for ages 13 and up, so younger people only get "Start training". Look at it any time at `?demo&welcome`. Never add made-up reviews, ratings, user counts or weight goals here
+- `src/screens/Welcome.jsx`: what new people see first: hello, one question per page (all skippable, nothing picked for them), the plan, then Continue with Google. `profileFrom` turns the answers into the normal profile, saved before sign-in. Accounts are for ages 13 and up, so younger people only get "Start training". `?demo&welcome` is the full tour to show people: the welcome pages, then the app with sample workouts, starting over each time it's opened. Never add made-up reviews, ratings, user counts or weight goals here
 - `src/App.jsx`: `Root` picks the welcome pages or the app. Four tabs (Home, Workout, Recovery, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
 - `src/screens/`
   - `Home.jsx`: the week, today's workout, leaderboard and the feed. Each post shows the best set of an exercise, not how many sets
   - `Leaderboard.jsx`: this week by points, volume or workouts. Points (`weekPoints` in `lib/friends.js`) are your best workout score of each day, for up to five days. The top three are on the stage, then who you're chasing, then everyone else once
   - `Activity.jsx`: your records and streak. `Calendar.jsx`: the days you trained
   - `WorkoutTab.jsx`: empty or timed workout, My routines, and Explore (`data/explore.js`: ready-made routines by place and equipment)
-  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, warm-up card, plates, effort (RPE), supersets, a stopwatch for holds, heart rate, screen dimming while resting, finish with score and next-time targets. Any exercise can log time instead of reps (`timed` on the exercise)
+  - `ActiveWorkout.jsx`: the live workout: a button to the camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, warm-up card, plates, effort (RPE), supersets, a stopwatch for holds, heart rate, screen dimming while filming, finish with score and next-time targets. Any exercise can log time instead of reps (`timed` on the exercise)
   - `WorkoutDetail.jsx`: a finished workout on one page: timelapse, score, records, muscles, every set (trophies on the sets that broke records), next time
   - `ExerciseDetail.jsx`: 3D or video, steps, muscles, progress, history
   - `Goals.jsx`: "What do you want to build?" and exact parts, saved as you tap
   - `Profile.jsx`: you, overview, training chart, muscles, badges, timelapses (sorted with a dropdown). `components/EditProfile.jsx` is the full edit page
   - `Muscles.jsx`: Strength (muscles ranked by strength score) and Training (how the work was shared, in percent)
   - `Badges.jsx`, `YearReview.jsx`: badges (`lib/badges.js`) and the year in review (`lib/year.js`, only in December, starting December 2027)
+  - `Film.jsx` + `film.css`: the full-screen filming page (clock, zoom, current set, log panel), the dimmed screen and its settings. The video element lives here and is never removed while filming, because photos are copied from it; going back to the full workout shrinks it to an invisible 4 px corner
   - `Settings.jsx`: theme, units, goals, storage, export. `WorkoutSettings.jsx`: everything about the live workout (rest, sound, vibration, alerts, previous values, RPE, plates, stopwatch, supersets, warm-up, records, keep awake, dimming, heart rate). It opens from Settings and from inside a workout
 - `src/data/spots.js`: the exact parts of each muscle (upper chest, biceps long head), which exercises work each one more (`spotsOf`) and the best moves for it. Say "works it more", never "isolates". `src/lib/spots.js` finds the parts a workout missed for "Next time". `components/SpotPicker.jsx` picks them on Goals, in today's workout and in the welcome pages (`profile.spots`; today only: `check.spots`)
 - `src/components/Ask.jsx`: `await ask({ title, body, yes })` for "Are you sure?". Never use the browser's `confirm` or `alert`
@@ -60,7 +61,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
 - `src/lib/grade.js`: the workout grade, tips worth the most points, and next-time targets (double progression); the research is in the comments
 - `src/lib/rest.js`: suggested rest per exercise (heaviest lifts 3:00, heavy compounds 2:30, other compounds 2:00, isolation 1:30, small muscles 1:15, holds 1:00, abs 0:45) and `restFor`, which uses the user's own pick first
-- `src/lib/timelapse.js`: `useTimelapse` (always automatic, iPhone-style pacing, 450-photo limit = 15 s at 30 fps), `makeVideo`, `makeVideos` (several sizes in one pass), `shareOrDownload`. The camera picture shows for 5 seconds after record, then hides while photos keep being taken; the page never mentions photos.
+- `src/lib/timelapse.js`: `useTimelapse` (always automatic, iPhone-style pacing, 450-photo limit = 15 s at 30 fps), `makeVideo`, `makeVideos` (several sizes in one pass), `shareOrDownload`. `view`, `flip` and `zoomTo` also work mid-film: they swap the camera and keep filming. `src/lib/lens.js` has the zoom math: 0.5× is the phone's ultra-wide lens (only offered when the phone has one), 2× and 3× crop the picture, and photos are cropped the same way. Phones allow one open camera at a time. The page never mentions photos. `src/lib/quicklog.js`: which set is next, the numbers to start from, the + and − steps. `src/lib/useLast.js`: last time and target, shared by the sets table and the camera page.
 - `src/lib/videos.js`: after a workout is saved, turns its photos into one video (about 5 MB) and a small clip for friends (540 px, well under 3 MB) in one pass, checks the video plays, then deletes the photos. Retries when the app opens or comes back to the screen.
 - `src/lib/plates.js` (plates for each side, warm-up sets), `src/lib/superset.js` (rest only after the last exercise of a superset), `src/lib/heart.js` (heart rate from a Bluetooth strap; browsers on iPhone can't do this)
 - `src/lib/haptics.js`: tap feedback and the rest sounds (made in code, no sound files); `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
@@ -213,6 +214,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude made filming a full-screen page (big clock that turns into the rest countdown, tap the picture to log a set, 0.5×/1×/2×/3× and pinch zoom, flip mid-film, dimming on your own timer with the camera still going, brightness sliders), made timelapses loop with no bar, tidied the checked "today" circle on Home and the calendar, and fixed a countdown that could skip a stretch on slow phones.
 
 - Claude added the welcome pages and login, exact muscle parts, "you missed this part" suggestions, a strength score that has to be earned, weekly points and a new leaderboard, page-by-page Skip and Spotter's own "Are you sure?" pop-up; fixed spinning arms in 3D, unreadable text (the camera box in dark mode) and Google replacing the name you typed; and hid the year in review until December 2027.
 

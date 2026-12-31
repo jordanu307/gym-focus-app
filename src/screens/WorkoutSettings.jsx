@@ -60,7 +60,7 @@ export default function WorkoutSettings({ onBack }) {
       <div className="opts">
         {toggle("medal", "yellow", "Celebrate new records", "livePr")}
         {toggle("sun", "yellow", "Keep the screen on", "keepAwake")}
-        {pick("moon", "violet", "Dim while resting", dimValue(profile), DIM_TIMES, (v) => set({ dimSec: +v }))}
+        {pick("moon", "violet", "Dim while filming", dimValue(profile), DIM_TIMES, (v) => set({ dimSec: +v }))}
       </div>
       <h2>Sensors</h2>
       <div className="opts">

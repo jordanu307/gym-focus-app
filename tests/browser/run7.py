@@ -32,11 +32,12 @@ async def main():
         await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(300)
         await pg.get_by_role("button", name="Film a timelapse").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(3500); await shot(pg,"07-filming")
+        await pg.get_by_role("button", name="Full workout").first.click(); await pg.wait_for_timeout(300)
         await pg.click("button[aria-label='Complete set 1'] >> nth=0"); await pg.wait_for_timeout(300)
         await pg.click("button[aria-label='Complete set 2'] >> nth=0"); await pg.wait_for_timeout(300)
         await pg.evaluate("document.querySelector('.active-body').scrollTo(0, 560)"); await shot(pg,"08-sets-rest")
         await pg.click("text=Settings"); await pg.wait_for_timeout(400)
-        await pg.select_option(".workout-settings label:has-text('Dim while resting') select", "10"); await pg.wait_for_timeout(200)
+        await pg.select_option(".workout-settings label:has-text('Dim while filming') select", "10"); await pg.wait_for_timeout(200)
         await pg.click(".screen button[aria-label='Back']"); await pg.wait_for_timeout(7600)
         assert not await pg.locator(".dim").count(), "Dimmed before the idle delay"
         await shot(pg,"09-rest")
@@ -45,7 +46,7 @@ async def main():
         await pg.click(".dim button")
         await pg.wait_for_selector(".dim", state="detached")
         assert await pg.locator(".rest-bar").is_visible(), "Wake tap skipped rest"
-        assert await pg.get_by_role("button", name="Stop filming").is_visible(), "Recording stopped during rest"
+        assert await pg.get_by_role("button", name="Back to camera").is_visible(), "Recording stopped during rest"
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(900); await shot(pg,"11-picker")
         await pg.evaluate("document.querySelector('.screen-body').scrollTo(0, 1400)"); await shot(pg,"11b-picker-groups")
         await pg.click(".screen button[aria-label='Back']"); await pg.wait_for_timeout(300)

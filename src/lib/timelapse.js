@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveChunk, thinTimelapse } from "./frames.js";
 import { drawGymScene } from "./scene.js";
+import { clampZoom, cropBox, findWideLens, splitZoom } from "./lens.js";
 
 const LONG_SIDE = 1080;     // pixels on the long side of each photo (1080 × 608 for 16:9)
 const QUALITY = 0.9;       // JPEG quality
@@ -74,9 +75,16 @@ export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
   const request = useRef(0);
   const [preview, setPreview] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [lens, setLens] = useState(null);
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useState(false);        // this phone has a 0.5× lens on the back
+  const [zoom, showZoom] = useState(1);
+  const [crop, showCrop] = useState(1);
+  const onRef = useRef(false);
+  const lensRef = useRef(null);                    // how to reach 0.5×: { device } (another camera) or { zoom: true }
+  const zoomRef = useRef({ z: 1, base: 1, crop: 1 });
+  const faceRef = useRef("environment");
+  const sizeRef = useRef(null);                    // every photo gets the first one's size
 
+  const applyZoom = (z, base, by) => { zoomRef.current = { z, base, crop: by }; showZoom(z); showCrop(by); };
   const stopStream = () => {
     request.current++;
     streamRef.current?.getTracks().forEach(t => t.stop());
@@ -84,71 +92,111 @@ export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
     if (videoRef.current) videoRef.current.srcObject = null;
   };
 
-  // Opening the viewfinder never starts the frame timer. Ignore stale camera
-  // requests when someone closes, flips or minimizes before permission returns.
-  const view = async (face = facing, device = null) => {
+  // Opens a camera and shows it. Returns false if someone closed, flipped or minimized in the meantime.
+  const open = async (face, base, token) => {
+    const device = base < 1 ? lensRef.current?.device : null;
+    const stream = DEMO ? demoStream(() => zoomRef.current.base) : await navigator.mediaDevices.getUserMedia({
+      video: { ...(device ? { deviceId: { exact: device } } : { facingMode: face }),
+        width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
+    });
+    if (token !== request.current || !videoRef.current) { stream.getTracks().forEach(t => t.stop()); return false; }
+    streamRef.current = stream;
+    videoRef.current.srcObject = stream;
+    await videoRef.current.play();
+    if (token !== request.current) return false;
+    const track = stream.getVideoTracks()[0], got = track.getSettings();
+    const actual = DEMO ? face : got.facingMode || face;
+    faceRef.current = actual;
+    setFacing(actual);
+    if (actual !== "environment") { lensRef.current = null; setWide(false); return true; }
+    if (!lensRef.current) {
+      const range = track.getCapabilities?.().zoom;
+      if (DEMO || (range?.min <= 0.5 && range.max >= 1)) lensRef.current = { zoom: true };
+      else {
+        const lens = findWideLens(await navigator.mediaDevices.enumerateDevices().catch(() => []));
+        if (token !== request.current) return false;
+        // Some phones open on the wide lens itself. Cropping it is then the way back to 1×.
+        if (lens) lensRef.current = { device: lens.deviceId, only: got.deviceId === lens.deviceId };
+      }
+    }
+    setWide(!!lensRef.current);
+    if (lensRef.current?.zoom && !DEMO) await track.applyConstraints({ advanced: [{ zoom: base }] }).catch(() => {});
+    return true;
+  };
+
+  // Opening the viewfinder never starts the photos. While filming, this swaps cameras and keeps filming.
+  const view = async (face = faceRef.current, z = 1, retry = false) => {
+    const was = { face: faceRef.current, z: zoomRef.current.z };
     stopStream();
     const token = request.current;
-    setError(""); setOpening(true); setPreview(false); setWide(false); setLens(null);
+    setError(""); setOpening(true);
+    if (!onRef.current) setPreview(false);
+    if (face !== was.face) { lensRef.current = null; setWide(false); }
+    const { base, crop: by } = splitZoom(z);
     try {
-      const stream = DEMO ? demoStream() : await navigator.mediaDevices.getUserMedia({
-        video: { ...(device ? { deviceId: { exact: device } } : { facingMode: face }),
-          width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
-      });
-      if (token !== request.current || !videoRef.current) {
-        stream.getTracks().forEach(t => t.stop());
-        return;
-      }
-      streamRef.current = stream;
-      videoRef.current.srcObject = stream;
-      await videoRef.current.play();
-      if (token !== request.current) return;
-      const track = stream.getVideoTracks()[0];
-      const actual = track.getSettings().facingMode || face;
-      setFacing(actual);
-      setPreview(true);
-      const range = track.getCapabilities?.().zoom;
-      if (actual === "environment" && !DEMO) {
-        if (range?.min <= 0.5 && range.max >= 1) setLens({ zoom: true });
-        else {
-          const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-          const ultra = devices.find(d => d.kind === "videoinput" && /ultra[ -]?wide|0[.,]5[x×]/i.test(d.label) && !/front|facetime/i.test(d.label));
-          if (ultra && token === request.current) {
-            setLens({ device: ultra.deviceId });
-            setWide(track.getSettings().deviceId === ultra.deviceId);
-          }
-        }
-      }
+      applyZoom(z, base, by);
+      if (!await open(face, base, token)) return;
+      if (lensRef.current?.only) applyZoom(z, 0.5, z / 0.5);
+      if (!onRef.current) setPreview(true);
+      setOpening(false);
     } catch (e) {
       if (request.current !== token) return;
+      // A swap that fails mid-workout goes back to the camera that worked.
+      if (onRef.current && !retry) return view(was.face, was.z < 1 ? 1 : was.z, true);
       stopStream(); setOpening(false); setPreview(false);
-      setError(e.name === "NotAllowedError" ? "Allow camera access in your browser settings." : "Camera unavailable. Close other camera apps and try again.");
-    } finally { if (token === request.current) setOpening(false); }
+      const text = e.name === "NotAllowedError" ? "Allow camera access in your browser settings." : "Camera unavailable. Close other camera apps and try again.";
+      if (onRef.current) setWarning(text); else setError(text);
+    }
   };
-  const zoom = async () => {
-    if (!lens || on || opening) return;
-    if (lens.device) return view("environment", wide ? null : lens.device);
-    const track = streamRef.current?.getVideoTracks()[0];
-    const value = wide ? 1 : 0.5;
+
+  // live: fingers still moving. The crop follows them; the lens only changes once they let go.
+  const zoomTo = async (want, live = false) => {
+    if (!streamRef.current || opening) return;
+    const z = clampZoom(want, !!lensRef.current), now = zoomRef.current, only = lensRef.current?.only;
+    const next = only ? { base: 0.5, crop: z / 0.5 } : splitZoom(z);
+    if (next.base === now.base) return applyZoom(z, next.base, next.crop);
+    if (live) return applyZoom(z, now.base, Math.max(1, z / now.base));
+    if (lensRef.current?.device) return view("environment", z);
+    const track = streamRef.current.getVideoTracks()[0];
     try {
-      await track.applyConstraints({ advanced: [{ zoom: value }] });
-      if (track.getSettings().zoom !== value) throw Error();
-      setWide(!wide); setError("");
-    } catch { setError("This camera couldn’t change zoom."); }
+      if (!DEMO) {
+        await track.applyConstraints({ advanced: [{ zoom: next.base }] });
+        if (Math.abs((track.getSettings().zoom ?? next.base) - next.base) > 0.05) throw Error();
+      }
+      applyZoom(z, next.base, next.crop);
+    } catch { applyZoom(1, now.base, now.base < 1 ? 2 : 1); }
   };
+
   const start = async () => {
     if (!preview || opening || !streamRef.current) return;
-    setOn(true); setPreview(false);
+    onRef.current = true;
+    setOn(true); setPreview(false); setWarning("");
     navigator.storage?.persist?.().catch(() => {});
     const est = await navigator.storage?.estimate?.().catch(() => null);
     if (est?.quota && est.quota - est.usage < 150e6) setWarning("Storage is running low.");
   };
   const stop = useCallback(async () => {
-    setOn(false); setPreview(false); setOpening(false); setLens(null);
+    onRef.current = false;
+    setOn(false); setPreview(false); setOpening(false);
     stopStream();
     await flush();
   }, [flush]);
-  const flip = () => view(facing === "user" ? "environment" : "user");
+  const flip = () => view(faceRef.current === "user" ? "environment" : "user");
+
+  // Coming back from another app or a phone call: the phone may have switched the camera off.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  useEffect(() => {
+    if (!on) return;
+    const back = () => {
+      if (document.hidden) return;
+      const track = streamRef.current?.getVideoTracks()[0];
+      if (!track || track.readyState === "ended") viewRef.current(faceRef.current, zoomRef.current.z);
+      else videoRef.current?.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [on]);
 
   // Take photos at the current pace while filming.
   useEffect(() => {
@@ -159,13 +207,18 @@ export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
       const v = videoRef.current;
       if (busyRef.current || !v || v.readyState < 2 || !v.videoWidth) return;
       const c = (canvasRef.current ??= document.createElement("canvas"));
-      const scale = Math.min(1, LONG_SIDE / Math.max(v.videoWidth, v.videoHeight));
-      const w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+      if (!sizeRef.current) {
+        const scale = Math.min(1, LONG_SIDE / Math.max(v.videoWidth, v.videoHeight));
+        sizeRef.current = { w: Math.round(v.videoWidth * scale), h: Math.round(v.videoHeight * scale) };
+      }
+      const { w, h } = sizeRef.current, box = cropBox(v.videoWidth, v.videoHeight, zoomRef.current.crop, w, h);
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       const g = c.getContext("2d");
       g.imageSmoothingQuality = "high";
-      if (facing === "user") { g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, w, h); g.restore(); }
-      else g.drawImage(v, 0, 0, w, h);
+      g.save();
+      if (faceRef.current === "user") { g.translate(w, 0); g.scale(-1, 1); }
+      g.drawImage(v, box.x, box.y, box.w, box.h, 0, 0, w, h);
+      g.restore();
       drawStamp(g, w, h, stampRef.current?.());
       c.toBlob((b) => {
         if (!b) return;
@@ -179,12 +232,12 @@ export function useTimelapse({ workoutId, stamp, initial, onSaved }) {
     };
     timer = setTimeout(shoot, 300);
     return () => clearTimeout(timer);
-  }, [on, facing, flush, thin]);
+  }, [on, flush, thin]);
 
   // Stop filming if this screen goes away.
   useEffect(() => () => { stopStream(); flush(); }, [flush]);
 
-  return { videoRef, preview, opening, view, lens, zoom, wide, on, start, stop, flip, facing, frames, step, pace: paceFor(step), error, warning, flush };
+  return { videoRef, preview, opening, view, wide, zoom, crop, zoomTo, on, start, stop, flip, facing, frames, step, pace: paceFor(step), error, warning, hush: () => setWarning(""), flush };
 }
 
 export function drawStamp(g, w, h, s) {
@@ -212,7 +265,8 @@ export function drawStamp(g, w, h, s) {
 }
 
 // Fake camera for ?demo: a drawn lifter doing reps, so the whole flow can be tried on a laptop.
-function demoStream() {
+// base: 1, or 0.5 for the wide lens.
+function demoStream(base = () => 1) {
   const c = document.createElement("canvas");
   c.width = 720; c.height = 1280;
   const g = c.getContext("2d");
@@ -221,8 +275,11 @@ function demoStream() {
   const draw = () => {
     if (!live || stream?.getVideoTracks()[0]?.readyState === "ended") return;
     const t = (performance.now() - t0) / 1000;
-    g.save(); g.scale(2, 2);
-    drawGymScene(g, 360, 640, "squat", (1 - Math.cos(t * 2.4)) / 2, 0);
+    const rep = (1 - Math.cos(t * 2.4)) / 2;
+    g.save();
+    const size = base() < 1 ? 1.2 : 2;   // the wide lens shows more of the room
+    g.scale(size, size);
+    drawGymScene(g, 720 / size, 1280 / size, "squat", rep, 0);
     g.restore();
     requestAnimationFrame(draw);
   };

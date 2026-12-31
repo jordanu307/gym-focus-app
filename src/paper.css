@@ -10,8 +10,7 @@
 .post .post-main h2 { font-size:var(--t5); }
 .post .post-stats { flex-wrap:wrap; }
 .post .cover { border-radius:var(--r-m); }
-.round-btn.glass,.player-big,.cam.peek,.cam.peek button,.cam .seg,.cam .seg button,.cam-clock { color:white; }
-.cam.peek .seg .on { color:#b7bfff; }
+.player-big { color:white; }
 .dim { color:white; }
 .home .top { margin-bottom:10px; }
 .week-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
@@ -60,13 +59,6 @@
 .motion .fig-plate-in { fill:#404863; stroke:#737e98; }
 .motion .fig-cable { stroke:#565f73; }
 .thumb { border-radius:var(--r-m); }
-.cam:not(.peek) { border-radius:var(--r-m); min-height:0; background:#202230; color:white; }
-.cam:not(.peek) .cam-top { padding-top:15px; }
-.cam:not(.peek) .cam-clock { font-size:42px; text-shadow:none; }
-.cam:not(.peek) .cam-msg { padding:8px 22px; font-size:var(--t2); font-weight:500; }
-.cam:not(.peek) .cam-bottom { padding-bottom:8px; }
-.cam.on:not(.peek) .cam-date { color:#ff99a8; }
-.cam .cam-hide,.cam .round-btn.glass { background:#ffffff22; color:white; }
 .active-top input { min-width:0; padding:7px; }
 .active .active-top input { background:transparent; border:0; box-shadow:none; }
 .active .ex-card { margin:16px 0; padding:12px; }

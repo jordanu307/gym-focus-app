@@ -365,47 +365,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .active-stats b { display: block; font: 800 var(--t4)/1.3 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .active-body { flex: 1; overflow-y: auto; padding: 16px var(--gutter) calc(120px + var(--safe-b)); }
 
-/* Camera */
-.cam { position: relative; overflow: hidden; border-radius: var(--r-l); min-height: 280px; display: flex; flex-direction: column; justify-content: space-between;
-  background: var(--panel); border: 1px solid var(--line); }
-.cam.on { min-height: 0; }
-.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Filming: the live picture leaves the page but keeps running. Fixed to a corner so it never
-   scrolls out of view, nearly transparent and tiny so nobody sees it, and "visible" even while
-   the workout is minimized, because phones stop feeding frames to videos they think are hidden. */
-.cam video.bg { position: fixed; inset: auto auto 0 0; width: 4px; height: 4px; opacity: .01; pointer-events: none; visibility: visible; z-index: 0; }
-.cam video.mirror { transform: scaleX(-1); }
-.cam.peek::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, .35), transparent 28%, transparent 62%, rgba(0, 0, 0, .45)); }
-.cam > *:not(video) { position: relative; z-index: 1; }
-.cam.on:not(.peek) .cam-date { color: var(--accent); }
-.cam.peek { aspect-ratio: 3 / 4; max-height: 64vh; background: #000; }
-.cam.on .cam-top { padding-top: 18px; }
-.cam.on .cam-bottom { padding-bottom: 14px; }
-.cam-top { text-align: center; padding-top: 22px; }
-.cam-date { display: block; font: 650 var(--t2)/1.2 var(--font); color: rgba(237, 240, 245, .82); }
-.cam-clock { display: block; font: 850 60px/1 var(--font); font-variant-numeric: tabular-nums; margin-top: 6px; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
-.cam-hide { justify-self: start; display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 999px;
-  background: rgba(11, 12, 15, .5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 700 var(--t2)/1 var(--font); }
-.cam-hide { min-height: 44px; color: rgba(237, 240, 245, .82); }
-.cam-msg { text-align: center; padding: 18px 34px; font: 600 var(--t3)/1.4 var(--font); color: rgba(237, 240, 245, .78); }
-.cam-msg.err { color: var(--red); }
-.cam-bottom { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-bottom: 20px; }
-.seg { display: inline-flex; gap: 2px; padding: 5px; border-radius: 999px; background: rgba(11, 12, 15, .5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.seg button { min-width: 50px; padding: 0 10px; height: 40px; border-radius: 999px; font: 700 var(--t2)/1 var(--font); color: var(--text); }
-.seg button.on { background: rgba(11, 12, 15, .85); color: var(--accent); }
-.cam-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; padding: 0 14px; }
-.cam-controls .round-btn { justify-self: end; }
-.shutter { position: relative; width: 92px; height: 92px; display: grid; place-items: center; }
-.shutter .ticks { position: absolute; inset: 0; border-radius: 50%;
-  background: repeating-conic-gradient(rgba(237, 240, 245, .75) 0deg 2.2deg, transparent 2.2deg 15deg);
-  -webkit-mask: radial-gradient(circle, transparent 37px, #000 38px, #000 45px, transparent 46px);
-  mask: radial-gradient(circle, transparent 37px, #000 38px, #000 45px, transparent 46px); }
-.shutter .knob { width: 62px; height: 62px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px rgba(0, 0, 0, .25), 0 4px 18px rgba(255, 93, 85, .35); transition: all .2s cubic-bezier(.2, .8, .2, 1); }
-.shutter.live .knob { width: 38px; height: 38px; border-radius: var(--r-s); }
-.shutter.live .ticks { animation: spin 14s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.cam-collapsed { display: flex; align-items: center; gap: 12px; width: 100%; height: 58px; padding: 0 18px; border-radius: var(--r-m); background: var(--panel); border: 1px solid var(--line); font: 600 var(--t3)/1 var(--font); text-align: left; }
-.cam-collapsed span { margin-left: auto; font-weight: 700; }
 
 /* Exercise card and sets table */
 .ex-card { margin-top: 26px; }
@@ -456,16 +415,11 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .rest-time span { font: 700 var(--t2)/1 var(--font); color: var(--text); }
 .rest-time b { font: 850 var(--t6)/1.1 var(--font); font-variant-numeric: tabular-nums; }
 
-/* Dim: black over everything while the phone sits on the floor; one tap brings it back. */
-.dim { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: none; margin: 0; background: #000; color: #a7b6b1; animation: fade 3s ease-in-out; }
+/* Dim: covers everything while you lift; one tap brings it back. The rest is in screens/film.css. */
+.dim { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: none; margin: 0; color: white; animation: fade 3s ease-in-out; }
 .dim::backdrop { background: transparent; }
-.dim button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; touch-action: none; }
+.dim button { width: 100%; height: 100%; touch-action: none; }
 .dim button:enabled:active { scale: 1; filter: none; }
-.dim-recording { display: flex; align-items: center; gap: 7px; font-size: var(--t2); margin-bottom: 24px; }
-.dim-recording::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
-.dim-rest { font: 850 88px/1 var(--font); color: rgba(132, 142, 255, .75); font-variant-numeric: tabular-nums; }
-.dim-label { font: 650 var(--t3)/1.3 var(--font); }
-.dim-tap { position: absolute; bottom: calc(40px + var(--safe-b)); font: 600 var(--t2)/1 var(--font); color: rgba(237, 240, 245, .55); }
 .toast { position: fixed; z-index: 66; left: 50%; top: calc(16px + var(--safe-t)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: var(--r-l); background: rgba(39, 43, 52, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); animation: drop .25s cubic-bezier(.2, .8, .2, 1); max-width: calc(100vw - 32px); }
 .toast b { display: block; font-weight: 750; }
 .toast small { color: var(--mute); font-size: var(--t2); }
@@ -495,7 +449,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .player-view canvas, .player-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .glass-badge.tl { top: 14px; bottom: auto; left: 14px; font-size: var(--t2); }
 .player-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: rgba(11, 12, 15, .5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.scrub { width: 100%; accent-color: var(--accent); margin: 12px 0 4px; }
 .player-row { display: flex; align-items: center; gap: 12px; }
 .player-row > span { flex: 1; }
 
