@@ -156,7 +156,7 @@ function Exercise({ ex, e, unit, medals, onOpen }) {
   let n = 0;
   return <article className={"box log-ex mc-" + e.muscle}>
     {ex.superset && <span className={"superset-tag s-" + ex.superset}>Superset {ex.superset}</span>}
-    <button className="log-head" onClick={onOpen}><Thumb e={e} size={48} /><h3>{fullName(e)}</h3></button>
+    <button className="log-head" onClick={onOpen}><Thumb e={e} size={60} /><h3>{fullName(e)}</h3></button>
     {ex.notes && <p className="log-note">{ex.notes}</p>}
     <table className="log-sets">
       <thead><tr><th>Set</th><th>{label}</th><th>{rests.some((r) => r != null) ? "Rest" : ""}</th></tr></thead>

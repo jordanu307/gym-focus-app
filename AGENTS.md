@@ -56,6 +56,8 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `Settings.jsx`: theme, units, goals, storage, export. `WorkoutSettings.jsx`: everything about the live workout (rest, sound, vibration, alerts, previous values, RPE, plates, stopwatch, supersets, warm-up, records, keep awake, dimming, heart rate). It opens from Settings and from inside a workout
 - `src/data/spots.js`: the exact parts of each muscle (upper chest, biceps long head), which exercises work each one more (`spotsOf`) and the best moves for it. Say "works it more", never "isolates". `src/lib/spots.js` finds the parts a workout missed for "Next time". `components/SpotPicker.jsx` picks them on Goals, in today's workout and in the welcome pages (`profile.spots`; today only: `check.spots`)
 - `src/components/Ask.jsx`: `await ask({ title, body, yes })` for "Are you sure?". Never use the browser's `confirm` or `alert`
+- Pictures: `public/moves/m` and `/f` (every exercise, male and female figure) and `public/gear` (equipment) are photos of our own 3D model. After adding an exercise or changing how one looks, run `npm run dev` and `python3 scripts/make_pictures.py <ids>` (it uses `dev/pictures.js`). `tests/pictures.test.js` fails if one is missing. `Thumb` shows them everywhere
+- `MusclePicker` (`BodyMuscles` whole body, `MuscleParts` close-up, `MuscleSheet` filter), `EquipGrid`, `Wheel` (`MeasureRow`, `YearsRow`, `MeasureWheels`), `SplitPicker`. The data behind them: `src/data/groups.js` (which drawn regions belong to a muscle, close-up boxes), `src/data/splits.js`, `src/lib/filter.js` (`matches`, `recommend`), `src/lib/split.js` (`splitRoutines`). `profile.split = { id, days: [{ name, muscles, spots? }] }`; without it Spotter picks the day itself
 - `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score ring, score bars, tips, targets), `Split` (percent bars by muscle), `Art` (Spotter’s own color icons and badges), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
 - `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pattern keys for cues.
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
@@ -155,7 +157,8 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Props and comments are ready for database setup.
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
-5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
+5. Later, not now: creator pages. People post their own workout videos (not only timelapses) in a vertical feed like Reels, search other people's workouts, and follow gym pages. Needs a plan for video storage and cost, reporting and blocking, and rules for users under 18 before any code
+6. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
 Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch needs an App Store app, so it stays a future project.
 
@@ -214,6 +217,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude gave every exercise a picture of our 3D model doing it with the working muscle lit up, turned the equipment and muscle lists into a picture grid and a body you tap (it zooms in to the exact parts), added "Recommended for you", splits people choose themselves with a routine for each day, scroll wheels for height, weight and years trained, and more Explore routines that aren't push, pull, legs.
 
 - Claude made the last 5 seconds of rest flash the whole screen with a countdown, the next set and "Go" (`GetReady` in `Film.jsx`, off switch in Workout settings), let the dimmed screen go fully black, made the camera reach every edge (and hide the browser bars where the phone allows it), opened the 3D how-to from the camera, and left only the video on Home posts.
 

@@ -473,7 +473,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           <p className="sheet-line">Do {fullName(find(ex.exId))} back to back with:</p>
           <ul className="menu">{w.exercises.filter((x) => x.key !== ex.key).map((x) => { const on = mates.includes(x.key); return (
             <li key={x.key}><button role="checkbox" aria-checked={on} className={on ? "on" : ""} onClick={() => { haptic(); updateActive((a) => ({ ...a, exercises: linkSuperset(a.exercises, ex.key, on ? mates.filter((k) => k !== x.key) : [...mates, x.key]) })); }}>
-              <span className="menu-label"><Thumb e={find(x.exId)} size={40} />{fullName(find(x.exId))}</span>{on && <IconCheck size={20} />}</button></li>); })}</ul>
+              <span className="menu-label"><Thumb e={find(x.exId)} size={52} />{fullName(find(x.exId))}</span>{on && <IconCheck size={20} />}</button></li>); })}</ul>
         </Sheet>;
       })()}
 
@@ -558,7 +558,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
     <article className={"ex-card" + (ex.superset ? " superset s-" + ex.superset : "")} id={"ex-" + ex.key}>
       {ex.superset && <span className="superset-tag">Superset {ex.superset}</span>}
       <header>
-        <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={46} /></button>
+        <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={66} /></button>
         <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || "How to"}</span></button>
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>

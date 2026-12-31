@@ -1,0 +1,23 @@
+/* The body you tap to choose muscles, and its close-ups (MusclePicker.jsx). */
+.body-pick { display:grid; grid-template-columns:1fr 1fr; gap:6px; max-width:420px; margin:0 auto; } .body-pick figure,.parts-view figure { margin:0; min-width:0; } .body-pick svg { display:block; width:100%; height:min(37dvh,370px); touch-action:manipulation; }
+.body-pick figcaption,.parts-view figcaption { padding-top:6px; text-align:center; color:var(--mute); font-size:var(--t2); font-weight:500; }
+.body-pick .map-region { cursor:pointer; fill:color-mix(in srgb,var(--mc,var(--map-rest)) 34%,var(--map-body)); stroke:var(--panel); stroke-width:1.4; transition:fill .15s; } .body-pick .map-region.on { fill:var(--mc); }
+.body-pick .map-region.mc-undefined { fill:var(--map-rest); }
+.group-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:18px; }
+.group-chips button { display:flex; align-items:center; gap:8px; min-height:46px; padding:0 14px; border:2px solid var(--line-2); border-radius:var(--r-m); background:var(--panel); font-size:var(--t2); font-weight:600; } .group-chips i { width:12px; height:12px; border-radius:50%; background:var(--mc); } .group-chips [aria-pressed=true] { border-color:var(--mc); background:color-mix(in srgb,var(--mc) 16%,var(--panel)); }
+
+.p0 { --p:#6f57ff; } .p1 { --p:#ef4a8b; } .p2 { --p:#ff8126; } .p3 { --p:#12a39b; } .p4 { --p:#2c8bff; } .p5 { --p:#e6a100; }
+.parts-view { display:grid; justify-items:center; gap:0; padding:0 0 10px; border-radius:var(--r-l); background:var(--stage); overflow:hidden; } .parts-view.two { grid-template-columns:1fr 1fr; } .parts-view figure { width:100%; } .parts-view svg { display:block; width:100%; max-height:min(38dvh,320px); touch-action:manipulation; -webkit-mask:linear-gradient(90deg,#0000,#000 12%,#000 86%,#0000),linear-gradient(#0000,#000 9%,#000 90%,#0000); mask:linear-gradient(90deg,#0000,#000 12%,#000 86%,#0000),linear-gradient(#0000,#000 9%,#000 90%,#0000); -webkit-mask-composite:source-in; mask-composite:intersect; }
+.parts-view .map-region,.parts-view .map-detail { fill:var(--map-rest); stroke:var(--stage); stroke-width:.8; } .parts-view .part { fill:var(--p); fill-opacity:.62; stroke:var(--stage); stroke-width:.9; cursor:pointer; transition:fill-opacity .15s; } .parts-view .part.on { fill-opacity:1; stroke:var(--text); stroke-width:1.1; } .parts-view .part.off { fill-opacity:.24; }
+.parts-list { display:grid; gap:8px; margin-top:14px; } .parts-list button { display:flex; align-items:center; gap:12px; min-height:54px; padding:0 14px; border:2px solid var(--line-2); border-radius:var(--r-m); background:var(--panel); font-size:var(--t3); font-weight:600; text-align:left; }
+.parts-list button > i { flex:none; width:18px; height:18px; border-radius:6px; background:var(--p); } .parts-list [aria-pressed=true] { border-color:var(--fill); background:var(--accent-dim); }
+.box-mark { display:grid; place-items:center; flex:none; width:26px; height:26px; margin-left:auto; border:2px solid var(--line-2); border-radius:8px; background:var(--panel); color:#fff; } [aria-pressed=true] > .box-mark,[aria-checked=true] > .box-mark { background:var(--fill); border-color:var(--fill); }
+.part-cards { display:grid; gap:30px; } .part-cards h3 { margin:0 0 10px; font-size:var(--t4); font-weight:700; }
+
+/* Equipment: a picture and a check box each. */
+.equip-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:10px; } .equip-grid button { position:relative; display:grid; justify-items:center; align-content:start; gap:4px; min-width:0; padding:8px 6px 12px; border:2px solid var(--line-2); border-radius:var(--r-m); background:var(--panel); font-size:var(--t2); font-weight:600; line-height:1.15; text-align:center; }
+.equip-grid img { width:100%; height:auto; max-width:112px; aspect-ratio:1; border-radius:var(--r-s); } .equip-grid .box-mark { position:absolute; top:8px; right:8px; } .equip-grid [aria-checked=true] { border-color:var(--fill); background:var(--accent-dim); color:var(--accent); }
+[data-theme=dark] .equip-grid img { background:#b7bccf; }
+@media (prefers-reduced-motion:no-preference) { .zoomed .parts-view svg { animation:zoom-in .32s cubic-bezier(.2,.8,.2,1); } @keyframes zoom-in { from { scale:.45; opacity:.3; } } }
+.foot-row.last-big { grid-template-columns:auto 1fr; } .foot-row.last-big .btn { padding-inline:20px; white-space:nowrap; }
+@media (max-width:360px) { .equip-grid button { font-size:var(--t1); padding-inline:4px; } .foot-row.last-big { gap:10px; } .foot-row.last-big .btn { padding-inline:12px; font-size:var(--t2); } }

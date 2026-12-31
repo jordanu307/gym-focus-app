@@ -15,6 +15,8 @@ import { Equipment, WorkoutBuilder } from "./WorkoutBuilder.jsx";
 import Art from "./Art.jsx";
 import { WarmUpList } from "./WarmUp.jsx";
 import SpotPicker from "./SpotPicker.jsx";
+import SplitPicker from "./SplitPicker.jsx";
+import { splitName } from "../data/splits.js";
 import { spotsIn } from "../data/spots.js";
 import Sheet, { Screen } from "./Sheet.jsx";
 import { warmUpForExercises } from "../data/warmups.js";
@@ -41,7 +43,7 @@ export function Setup({ profile, close, review, settings = false }) {
   const [draft, set] = useState(profile.coach || { goal: profile.aim });
   const [fields, change] = useState(metricsOf(profile));
   const { errors, age } = parseMetrics(fields);
-  const [planning, editPlan] = useState(false);
+  const [planning, editPlan] = useState(false), [splitting, editSplit] = useState(false);
   const [step, next] = useState(1);
   const choose = key => value => {
     if (key === "equipment" && value !== "gym") change({ ...fields, capacity: "" });
@@ -74,6 +76,8 @@ export function Setup({ profile, close, review, settings = false }) {
       <Choices label="Equipment" options={locations} value={draft.gear ? "" : draft.equipment} change={choose("equipment")} />
       <Equipment draft={draft} set={set} />
       <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {profile.sessionMinutes ?? 45} min <IconNext size={18} /></span></button>
+      {profile.coach && <button className="set-row plan-row" onClick={() => { haptic(); editSplit(true); }}>Split<span>{splitName(profile)} <IconNext size={18} /></span></button>}
+      {splitting && <SplitPicker onClose={() => editSplit(false)} />}
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
     </> : <>
       <Metrics birthday={!!profile.birthday} fields={fields} errors={errors} change={change} gym={draft.equipment === "gym"} />

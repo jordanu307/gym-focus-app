@@ -52,7 +52,7 @@ function Strength({ workouts, find, profile, nav }) {
               <strong>{m.score}</strong><IconDown size={20} />
             </button>
             {isOpen && m.days < PROVEN && <div className="proof"><span>Days trained</span><i aria-hidden="true"><i style={{ width: 100 * m.days / PROVEN + "%" }} /></i><b>{m.days} of {PROVEN}</b></div>}
-            {isOpen && <button className="best-lift" onClick={() => nav.exercise(m.exId)}><Thumb e={e} size={44} /><span>Best lift<b>{fullName(e)}</b></span><strong>{setText(m.set, setKind(m.set, e), m.unit)}</strong></button>}
+            {isOpen && <button className="best-lift" onClick={() => nav.exercise(m.exId)}><Thumb e={e} size={60} /><span>Best lift<b>{fullName(e)}</b></span><strong>{setText(m.set, setKind(m.set, e), m.unit)}</strong></button>}
           </li>); })}
       </ol>
       {s.missing.length > 0 && <p className="muted missing">{s.missing.join(", ")}: 0 until you train {s.missing.length > 1 ? "them" : "it"}</p>}

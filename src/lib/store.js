@@ -126,6 +126,13 @@ export function saveRoutine(r) {
   write({ ...state, routines: [routine, ...state.routines.filter((x) => x.id !== routine.id)] });
   return routine;
 }
+// Saves how you split your week, with a routine for each day. New ones replace the routines the last split made, unless
+// you changed those yourself. Your own routines are never touched.
+export function saveSplit(split, made = []) {
+  const keep = state.routines.filter((r) => !r.fromSplit || r.exercises.map((x) => x.exId).join() !== r.fromSplit);
+  const fresh = made.map((r) => ({ ...r, id: newId(), fromSplit: r.exercises.map((x) => x.exId).join() }));
+  write({ ...state, routines: split ? [...fresh, ...keep] : state.routines, profile: { ...state.profile, split } });
+}
 export const deleteRoutine = (id) => write({ ...state, routines: state.routines.filter((r) => r.id !== id) });
 
 export function routineFromWorkout(w) {

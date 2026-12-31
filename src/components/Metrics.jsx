@@ -1,4 +1,4 @@
-import { switchUnits } from "../lib/stats.js";
+import { MeasureRow } from "./Wheel.jsx";
 
 export default function Metrics({ fields, errors, change, gym, birthday = false }) {
   const us = fields.units === "us";
@@ -12,15 +12,10 @@ export default function Metrics({ fields, errors, change, gym, birthday = false 
   </label>;
   return <>
     <h2 className="display-md">About you</h2>
-    <div className="plan-mode" role="group" aria-label="Measurement units">
-      {["us", "metric"].map(unit => <button key={unit} aria-pressed={fields.units === unit}
-        disabled={!!Object.keys(errors).length} onClick={() => change(switchUnits(fields, unit))}>
-        {unit === "us" ? "lb and ft" : "kg and cm"}</button>)}
-    </div>
-    <div className="form metric-fields">
-      {!birthday && input("age", "Age in years", true)}
-      {input("weight", "Weight (" + mass + ")")}
-      {us ? <>{input("feet", "Height (ft)", true)}{input("inches", "Height (in)")}</> : input("height", "Height (cm)")}
+    {!birthday && <div className="form metric-fields">{input("age", "Age in years", true)}</div>}
+    <div className="lines">
+      <MeasureRow kind="height" m={fields} change={change} />
+      <MeasureRow kind="weight" m={fields} change={change} />
     </div>
     <label className="set-row">Gender
       <select value={fields.gender || ""} onChange={event => change({...fields, gender: event.target.value})}>

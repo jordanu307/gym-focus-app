@@ -4,20 +4,14 @@ import { fullName } from "../data/exercises.js";
 import { haptic } from "../lib/haptics.js";
 import { HowToSheet } from "./HowTo.jsx";
 import Thumb from "./Thumb.jsx";
+import EquipGrid from "./EquipGrid.jsx";
 import Sheet from "./Sheet.jsx";
 
-export function Equipment({ draft, set }) {
-  const gear = gearFor(draft);
-  const toggle = key => {
-    haptic();
-    const next = gear.includes(key) ? gear.filter(x => x !== key) : [...gear, key];
-    set({ ...draft, gear: next, equipment: next.length ? "gym" : "home" });
-  };
-  return <details className="gear">
-    <summary>Pick equipment</summary>
-    <div className="coach-options">{Object.entries(gearLabels).map(([key, label]) =>
-      <button key={key} aria-pressed={gear.includes(key)} onClick={() => toggle(key)}>{label}</button>)}</div>
-  </details>;
+// The pictures for each piece of gear Spotter asks about.
+const PICTURE = { db: "dumbbell", bar: "barbell", press: "machine" };
+export function Equipment({ draft, set, label = "What do you have?" }) {
+  const change = next => set({ ...draft, gear: next, equipment: next.length ? "gym" : "home" });
+  return <>{label && <h3 className="gear-title">{label}</h3>}<EquipGrid label={label || "Equipment"} options={Object.entries(gearLabels).map(([key, name]) => [key, name, PICTURE[key] || key])} value={gearFor(draft)} change={change} /></>;
 }
 
 export function WorkoutBuilder({ plan, profile, check, update, find }) {
@@ -46,7 +40,7 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
     </div>
     {exercises.map(({ exId, sets, target, alternatives, spot }) => <div className="coach-move" key={exId}>
       <div className="move-line">
-        <button aria-label={"Show " + fullName(find(exId))} onClick={() => setDemo(find(exId))}><Thumb e={find(exId)} /></button>
+        <button aria-label={"Show " + fullName(find(exId))} onClick={() => setDemo(find(exId))}><Thumb e={find(exId)} size={68} /></button>
         <div><strong>{fullName(find(exId))}</strong>
           <span>{sets.length} {sets.length === 1 ? "set" : "sets"}, {target.text}</span>
           {spot && <small className="spot-tag">{spot}</small>}
@@ -58,7 +52,7 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
     {demo && <HowToSheet e={demo} onClose={() => setDemo(null)} />}
     {selected && <Sheet title="Swap exercise" onClose={() => setSwap(null)}>
       {selected.alternatives.map(id => <button key={id} className="row-btn" onClick={() => replace(id)}>
-        <Thumb e={find(id)} /><span>{fullName(find(id))}</span>
+        <Thumb e={find(id)} size={60} /><span>{fullName(find(id))}</span>
       </button>)}
     </Sheet>}
   </>;

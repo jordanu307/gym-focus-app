@@ -7,9 +7,14 @@ import { addCustomExercise, useStore } from "../lib/store.js";
 import { haptic } from "../lib/haptics.js";
 import { IconCheck, IconNext, IconSearch, IconPlus, IconPlay, IconInfo, IconClose } from "./icons.jsx";
 import { HowToSheet } from "./HowTo.jsx";
-import { ALL_SPOTS, spotsOf } from "../data/spots.js";
+import { SPOTS, findSpot, spotsOf } from "../data/spots.js";
+import { groupLabel } from "../data/groups.js";
+import { matches, recommend } from "../lib/filter.js";
+import { gearKey } from "../lib/pictures.js";
+import EquipGrid from "./EquipGrid.jsx";
+import { MuscleSheet } from "./MusclePicker.jsx";
 
-const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Smith Machine", "Bodyweight", "Kettlebell", "EZ bar", "Band", "Medicine ball", "Other"];
+const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Smith Machine", "Bodyweight", "Kettlebell", "EZ bar", "Band", "Medicine ball", "Exercise ball", "Other"];
 const KINDS = [
   { id: "weight", label: "Weight and reps" },
   { id: "reps", label: "Reps only" },
@@ -18,11 +23,10 @@ const KINDS = [
 
 // Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
 function ExerciseBrowser({ picked = [], onRow, mode, timed = false }) {
-  const { customExercises: custom, workouts } = useStore();
+  const { customExercises: custom, workouts, profile } = useStore();
   const [q, setQ] = useState("");
-  const [muscle, setMuscle] = useState("all");   // a group id, or "t:Lats" for one muscle
-  const [part, setPart] = useState(null);         // an exact part, like upper chest
-  const [equip, setEquip] = useState("all");
+  const [{ groups: muscles, parts }, setMuscles] = useState({ groups: [], parts: [] }); // like arms, and only the long head
+  const [equip, setEquip] = useState([]);
   const [filter, setFilter] = useState(null);    // "muscle" | "equipment"
   const [how, setHow] = useState(null);          // exercise to preview
 
@@ -34,43 +38,39 @@ function ExerciseBrowser({ picked = [], onRow, mode, timed = false }) {
     return seen.slice(0, 8);
   }, [workouts]);
 
-  const inMuscle = (e) => muscle === "all" || (muscle.startsWith("t:") ? e.target === muscle.slice(2) : e.muscle === muscle);
-  // The parts you can narrow a muscle down to, once you've picked one.
-  const parts = useMemo(() => {
-    if (muscle === "all") return [];
-    const ids = new Set(EXERCISES.filter(inMuscle).flatMap(spotsOf)), list = ALL_SPOTS.filter((s) => ids.has(s.id));
-    return list.length > 1 ? list : [];
-  }, [muscle]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pickMuscle = (id) => { setMuscle(id); setPart(null); };
+  const one = muscles.length === 1 && SPOTS[muscles[0]] ? SPOTS[muscles[0]] : [];
+  const flipPart = (id) => { haptic(); setMuscles({ groups: muscles, parts: parts.includes(id) ? parts.filter((x) => x !== id) : [...parts, id] }); };
+  const filters = { groups: muscles, parts, equip };
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = (e) => {
-    if (!inMuscle(e) || (part && !spotsOf(e).includes(part))) return false;
-    if (equip !== "all" && e.equipment !== equip) return false;
+    if (!matches(e, filters)) return false;
     const name = fullName(e).toLowerCase();
     return words.every((w) => name.includes(w) || (e.target || "").toLowerCase().includes(w));
   };
   const list = all.filter(match);
+  const best = !words.length ? recommend(all, filters, { coach: profile.coach, workouts }) : [];
   const recent = !words.length ? recentIds.map((id) => all.find((e) => e.id === id)).filter((e) => e && match(e)) : [];
   // Searching: best matches first (name starts with the search, then your own, then A to Z).
   const searched = words.length ? [...list].sort((a, b) =>
     (fullName(b).toLowerCase().startsWith(words[0]) - fullName(a).toLowerCase().startsWith(words[0])) || (!!b.custom - !!a.custom) || fullName(a).localeCompare(fullName(b))) : null;
-  const groups = !words.length ? (timed ? [...MUSCLES].sort((a, b) => (b.id === "cardio") - (a.id === "cardio")) : MUSCLES).map((m) => ({ ...m, items: list.filter((e) => e.muscle === m.id).sort((a, b) => (part ? spotsOf(a).length - spotsOf(b).length : 0) || fullName(a).localeCompare(fullName(b))) })).filter((g) => g.items.length) : [];
-  const muscleLabel = muscle === "all" ? "All muscles" : muscle.startsWith("t:") ? muscle.slice(2) : muscleName(muscle);
+  const groups = !words.length ? (timed ? [...MUSCLES].sort((a, b) => (b.id === "cardio") - (a.id === "cardio")) : MUSCLES).map((m) => ({ ...m, items: list.filter((e) => e.muscle === m.id).sort((a, b) => (parts.length ? spotsOf(a).length - spotsOf(b).length : 0) || fullName(a).localeCompare(fullName(b))) })).filter((g) => g.items.length) : [];
+  const muscleLabel = !muscles.length ? "All muscles" : parts.length === 1 && muscles.length === 1 ? findSpot(parts[0]).label : muscles.length === 1 ? groupLabel(muscles[0]) : muscles.length + " muscles";
+  const equipLabel = !equip.length ? "All equipment" : equip.length === 1 ? equip[0] : equip.length + " types";
 
-  const row = (e) => {
+  const row = (e, tag) => {
     const on = picked.includes(e.id);
     const demo = hasRig(e); // your own exercises have no demo, only tips
     return (
       <li key={e.id} className={"ex-li" + (on ? " on" : "")}>
         <button className="thumb-btn" onClick={() => { haptic(); setHow(e); }}
           aria-label={"How to do " + fullName(e)}>
-          <Thumb e={e} size={52} badge={false}/>
+          <Thumb e={e} size={76} />
           <span className="video-badge">{demo ? <IconPlay size={14} /> : <IconInfo size={14} />}</span>
         </button>
         <button className={"ex-row" + (on ? " on" : "")} onClick={() => { haptic(); onRow(e); }} aria-pressed={mode === "pick" ? on : undefined}>
           <span className="ex-row-text">
             <b>{fullName(e)}</b>
-            <span>{e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
+            <span>{typeof tag === "string" ? tag : e.target || muscleName(e.muscle)}{e.custom ? ", yours" : ""}</span>
           </span>
           {mode === "pick"
             ? <span className={"pick-mark" + (on ? " on" : "")}>{on && <IconCheck size={16} />}</span>
@@ -88,50 +88,38 @@ function ExerciseBrowser({ picked = [], onRow, mode, timed = false }) {
         {q && <button aria-label="Clear search" onClick={() => setQ("")}><IconClose size={19}/></button>}
       </div>
       <div className="filter-row">
-        <button className={"filter-btn" + (equip !== "all" ? " on" : "")} onClick={() => setFilter("equipment")}>{equip === "all" ? "All equipment" : equip}</button>
-        <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
+        <button className={"filter-btn" + (muscles.length ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
+        <button className={"filter-btn" + (equip.length ? " on" : "")} onClick={() => setFilter("equipment")}>{equipLabel}</button>
       </div>
-      {parts.length > 0 && <div className="part-row" role="group" aria-label="Exact part">
-        {parts.map((s) => <button key={s.id} aria-pressed={part === s.id} onClick={() => { haptic(); setPart(part === s.id ? null : s.id); }}>{s.label}</button>)}
+      {one.length > 1 && <div className="part-row" role="group" aria-label="Exact part">
+        {one.map((s) => <button key={s.id} aria-pressed={parts.includes(s.id)} onClick={() => flipPart(s.id)}>{s.label}</button>)}
       </div>}
       <span className="sr-only" role="status">{list.length} exercises</span>
-      {(q || equip !== "all" || muscle !== "all") && <button className="text-btn clear-filters" onClick={() => { setQ(""); setEquip("all"); pickMuscle("all"); }}>Clear filters</button>}
+      {(q || equip.length > 0 || muscles.length > 0) && <button className="text-btn clear-filters" onClick={() => { setQ(""); setEquip([]); setMuscles({ groups: [], parts: [] }); }}>Clear filters</button>}
+      {best.length > 0 && <>
+        <h2 className="group-head">Recommended for you</h2>
+        <ul className="ex-rows best-rows">{best.map((x) => row(x.e, x.part || (x.times ? "You do this one" : undefined)))}</ul>
+      </>}
       {recent.length > 0 && <>
         <h2 className="group-head">Recent</h2>
-        <ul className="ex-rows">{recent.map(row)}</ul>
+        <ul className="ex-rows">{recent.map((e) => row(e))}</ul>
       </>}
-      {searched && <ul className="ex-rows">{searched.map(row)}</ul>}
+      {searched && <ul className="ex-rows">{searched.map((e) => row(e))}</ul>}
       {groups.map((g) => (
         <section key={g.id}>
           <h2 className="group-head">{g.name}</h2>
-          <ul className="ex-rows">{g.items.map(row)}</ul>
+          <ul className="ex-rows">{g.items.map((e) => row(e))}</ul>
         </section>
       ))}
       {!list.length && <p className="muted small pad">No matches</p>}
 
       {how && <HowToSheet e={how} onClose={() => setHow(null)} />}
-      {filter && (
-        <Sheet title={filter === "muscle" ? "Muscle" : "Equipment"} onClose={() => setFilter(null)} tall={filter === "muscle"}>
-          <ul className="menu">
-            <li><button className={(filter === "muscle" ? muscle : equip) === "all" ? "on" : ""} onClick={() => { filter === "muscle" ? pickMuscle("all") : setEquip("all"); setFilter(null); }}>
-              {filter === "muscle" ? "All muscles" : "All equipment"}{(filter === "muscle" ? muscle : equip) === "all" && <IconCheck size={18} />}
-            </button></li>
-            {filter === "equipment" && EQUIPMENT.map((x) => (
-              <li key={x}><button className={equip === x ? "on" : ""} onClick={() => { setEquip(x); setFilter(null); }}>{x}{equip === x && <IconCheck size={18} />}</button></li>
-            ))}
-            {filter === "muscle" && MUSCLES.flatMap((m) => [
-              <li key={m.id}><button className={muscle === m.id ? "on" : ""} onClick={() => { pickMuscle(m.id); setFilter(null); }}>
-                <span className="menu-label"><i className={"dot bg-" + m.id} /><b>{m.name}</b></span>{muscle === m.id && <IconCheck size={18} />}
-              </button></li>,
-              ...(m.targets.length > 1 ? m.targets.map((t) => (
-                <li key={t}><button className={muscle === "t:" + t ? "on" : ""} onClick={() => { pickMuscle("t:" + t); setFilter(null); }}>
-                  <span className="menu-label" style={{ paddingLeft: 21 }}>{t}</span>{muscle === "t:" + t && <IconCheck size={18} />}
-                </button></li>
-              )) : []),
-            ])}
-          </ul>
-        </Sheet>
-      )}
+      {filter === "muscle" && <MuscleSheet groups={muscles} parts={parts} change={setMuscles} count={list.length} onClose={() => setFilter(null)} />}
+      {filter === "equipment" && <Sheet title="Equipment" tall onClose={() => setFilter(null)}
+        foot={<div className="foot-row last-big"><button className="btn panel" disabled={!equip.length} onClick={() => { haptic(); setEquip([]); }}>Clear</button>
+          <button className="btn accent" onClick={() => setFilter(null)}>{list.length === 1 ? "Show 1 exercise" : `Show ${list.length} exercises`}</button></div>}>
+        <EquipGrid options={EQUIPMENT.map((x) => [x, x, gearKey(x)])} value={equip} change={setEquip} />
+      </Sheet>}
     </div>
   );
 }
