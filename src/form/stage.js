@@ -85,7 +85,7 @@ export function stage(canvas,{shadows=true}={}) {
       cache.delete(old);
     }
     const root=group(scene);
-    const glow=lift.motion==="stretch"&&{parts:lift.glow,side:lift.both?0:lift.direction};
+    const glow=["stretch","warmup"].includes(lift.motion)&&{parts:lift.glow,side:lift.both?0:lift.direction};
     const move=athlete(root,modelTarget(lift),female,glow||undefined),gear=apparatus(root,lift,female);
     function shadow(x,z,w,d,a){
       const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:a,depthWrite:false}));

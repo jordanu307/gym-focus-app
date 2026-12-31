@@ -1,17 +1,21 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { useStore, updateProfile, getState } from "../lib/store.js";
+import { freshCheckIn } from "../lib/checkin.js";
 
 const Check = createContext(null);
 export const useCheck = () => useContext(Check);
-const empty = { sore: [], sleep: "", pulse: "", pain: false };
+const SAVED = ["sore", "pain", "feel"];
 
-// Shared with Recovery. Never write daily responses into a profile or workout.
+// What today's workout and Recovery share. How you feel (sore spots, pain, how hard the last workout was) is
+// saved on this phone for two days. What you picked for today (muscles, time, swaps) lasts until reload or midnight.
 export function CheckProvider({ children }) {
   const [day, setDay] = useState(new Date().toDateString());
-  const [check, set] = useState(empty);
+  const [today, setToday] = useState({});
+  const saved = useStore((s) => s.profile.checkIn);
   useEffect(() => {
     const refresh = () => {
       const date = new Date().toDateString();
-      if (date !== day) { set(empty); setDay(date); }
+      if (date !== day) { setToday({}); setDay(date); }
     };
     const timer = setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
@@ -22,6 +26,11 @@ export function CheckProvider({ children }) {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [day]);
-  const update = patch => set(prev => ({ ...prev, ...patch }));
-  return <Check.Provider value={{ check, update, day }}>{children}</Check.Provider>;
+  const update = (patch) => {
+    const feel = Object.fromEntries(Object.entries(patch).filter(([k]) => SAVED.includes(k)));
+    const rest = Object.fromEntries(Object.entries(patch).filter(([k]) => !SAVED.includes(k)));
+    if (Object.keys(feel).length) updateProfile({ checkIn: { ...freshCheckIn(getState().profile.checkIn), ...feel, at: Date.now() } });
+    if (Object.keys(rest).length) setToday((prev) => ({ ...prev, ...rest }));
+  };
+  return <Check.Provider value={{ check: { ...freshCheckIn(saved), ...today }, update, day }}>{children}</Check.Provider>;
 }

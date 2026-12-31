@@ -1,4 +1,4 @@
-import { BUILD, buildFamilies } from "./goals.js";
+import { BUILD, buildFamilies, phasesFor } from "./goals.js";
 import { restFor } from "./rest.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
 export const LB_PER_KG = 2.20462;
@@ -136,14 +136,23 @@ export const setKind = (s, e) => (isTimedSet(s) ? "time" : e.kind);
 
 // `timed` true or false looks only for timed or only for counted sets, so 40 seconds of squats never
 // shows up as "last time" for a set of 8.
-export function previousSets(workouts, exId, before = Infinity, timed = null) {
+// With a routine id, the last time you did that routine wins over other workouts.
+export function previousSets(workouts, exId, before = Infinity, timed = null, routineId = null) {
   const counts = (s) => s.done && (timed === null || isTimedSet(s) === timed);
   const past = workouts.filter((w) => w.startedAt < before).sort((a, b) => b.startedAt - a.startedAt);
+  if (routineId) past.sort((a, b) => (b.routineId === routineId) - (a.routineId === routineId));
   for (const w of past) {
     const ex = w.exercises.find((e) => e.exId === exId && e.sets.some(counts));
     if (ex) return { unit: w.unit, sets: ex.sets.filter(counts) };
   }
   return null;
+}
+
+// Which of last time's sets lines up with set `i`: warm-ups with warm-ups, working sets with working sets.
+export function matchPrevious(previous, sets, i) {
+  const warm = (s) => s.type === "warmup", kind = warm(sets[i]);
+  const nth = sets.slice(0, i).filter((s) => warm(s) === kind).length;
+  return previous.filter((s) => warm(s) === kind)[nth] || null;
 }
 
 // Best numbers ever for an exercise, in `unit`.
@@ -267,8 +276,9 @@ export function timeByMuscle(w, find) {
   return parts;
 }
 
-// Last `n` weeks (oldest first): { start, workouts, ms, volume, reps }
-export function weeks(workouts, n = 8, unit, now = Date.now()) {
+// Last `n` weeks (oldest first): { start, workouts, ms, volume, reps }. With `find`, each week also gets
+// parts: { ms, volume, reps }, the same totals split by muscle.
+export function weeks(workouts, n = 8, unit, now = Date.now(), find) {
   const cur = weekStart(now);
   return Array.from({ length: n }, (_, i) => {
     const start = shiftDays(cur, (i + 1 - n) * 7);
@@ -279,8 +289,21 @@ export function weeks(workouts, n = 8, unit, now = Date.now()) {
       ms: ws.reduce((a, w) => a + (w.groupMs ?? workoutMs(w)), 0),
       volume: ws.reduce((a, w) => a + workoutVolume(w, unit), 0),
       reps: ws.reduce((a, w) => a + workoutReps(w), 0),
+      ...(find ? { parts: weekParts(ws, unit, find) } : {}),
     };
   });
+}
+function weekParts(ws, unit, find) {
+  const parts = { ms: {}, volume: {}, reps: {} };
+  const add = (kind, id, n) => { if (n > 0) parts[kind][id] = (parts[kind][id] || 0) + n; };
+  for (const w of ws) {
+    for (const [id, ms] of Object.entries(timeByMuscle(w, find))) add("ms", id, ms);
+    for (const ex of w.exercises) {
+      const one = { ...w, exercises: [ex] }, id = find(ex.exId).muscle || "other";
+      add("volume", id, workoutVolume(one, unit)); add("reps", id, workoutReps(one));
+    }
+  }
+  return parts;
 }
 
 // Weeks in a row (ending this week or last week) with at least one workout.
@@ -441,7 +464,7 @@ export function recentAreas(workouts, find, areas, now = Date.now()) {
 // Rep windows and the two-session check are Spotter defaults, not clinical thresholds.
 export function trainingPhase(coach) {
   const { age } = parseMetrics(coach.metrics ?? {});
-  return age >= 18 && ["cut", "bulk"].includes(coach.phase) ? coach.phase : "base";
+  return phasesFor(age)[coach.phase] ? coach.phase : "base";
 }
 
 export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = false) {
@@ -449,7 +472,8 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const age = parseMetrics(coach?.metrics ?? {}).age;
   const adult = age >= 18;
   const regular = coach?.experience === "regular";
-  const strength = adult && regular && coach.goal === "strength" && e.compound && e.kind === "weight";
+  const phase = trainingPhase(coach ?? {}), maintain = ["cut", "maintain"].includes(phase);
+  const strength = adult && regular && (coach.goal === "strength" || phase === "strength") && e.compound && e.kind === "weight";
   const [low, high] = strength ? [5, 8] : [8, 12];
   const sessions = [];
   const past = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt)
@@ -472,10 +496,9 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   if (e.id === "assisted-pull-up" || /assisted/i.test(e.name)) return result("Comfortable assistance", "Use enough support for controlled reps. More assistance makes the move easier.");
   if (e.muscle === "cardio") return result("Easy pace", "Use a comfortable pace and duration.");
   if (timed) {
-    const seconds = min ? Math.min(60, min + (easy || !adult || !last.clean || trainingPhase(coach ?? {}) === "cut" ? 0 : 5)) : 15;
+    const seconds = min ? Math.min(60, min + (easy || !adult || !last.clean || maintain ? 0 : 5)) : 15;
     return result(seconds + " sec", min ? "Based on your shortest recent hold. Stop if form slips." : "Start with a comfortable hold.");
   }
-  const maintain = trainingPhase(coach ?? {}) === "cut";
   const reps = min ? Math.min(high, min + (easy || !adult || maintain || !last.clean ? 0 : 1)) : low;
   if (e.kind === "reps") return result(reps + " reps", min ? "Build from your last sets with steady form." : "Start with comfortable bodyweight reps.");
   const weights = sets.map(s => s.weight);
@@ -493,7 +516,7 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const ready = sessions.length === 2 && sessions.every(met) && dayStart(sessions[0].end) !== dayStart(sessions[1].end);
   const keep = label(weight) + " × " + reps;
   if (!adult) return result(keep, "Check any load increase with a qualified coach. Keep reps controlled.");
-  if (maintain) return result(keep, "Maintain comfortable performance. No automatic increases during a cut.");
+  if (maintain) return result(keep, "Maintain comfortable performance. No automatic increases in this phase.");
   if (regular && ready) {
     const jump = unit === "kg" ? 1.25 : 2.5;
     const step = Math.max(jump, Math.floor(weight * .05 / jump) * jump);
@@ -551,7 +574,7 @@ const priority = {
 
 export function dailyPlan(workouts, profile, check, find, areas, now = Date.now()) {
   const { goal, equipment, experience, pushups } = profile.coach;
-  const { sore, sleep, pulse, pain } = check;
+  const { sore, feel, pain } = check;
   const rest = reason => ({ name: "Rest day", reasons: [reason], exercises: [] });
   if (pain) return rest("Skip training with pain or injury. Ask a healthcare professional for guidance.");
   const today = dayStart(now);
@@ -567,9 +590,8 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   if (sore.length) reasons.push("Working around sore areas — " + names(sore) + ".");
   if (Object.keys(last).length) reasons.push("Resting yesterday’s targets — " + names(Object.keys(last)) + ".");
   if (Object.keys(history).length) reasons.push("Muscles with fewer sets in the last 72 hours come first.");
-  const easy = sleep === "less" || pulse === "higher";
-  if (easy) reasons.push("One easy set per move because you reported " +
-    [sleep === "less" && "less sleep", pulse === "higher" && "a higher resting pulse"].filter(Boolean).join(" and ") + ".");
+  const easy = feel === "much";
+  if (easy) reasons.push("One easy set per move because your last workout was too much.");
   const { age, height, weight, space, capacity } = parseMetrics(profile.coach.metrics ?? {});
   const youth = age !== null && age < 18;
   const limitedSpace = height && space && height > space;

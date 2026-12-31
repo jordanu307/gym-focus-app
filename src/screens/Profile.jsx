@@ -4,7 +4,6 @@ import { useStore } from "../lib/store.js";
 import EditProfile from "../components/EditProfile.jsx";
 import { safeLink } from "../lib/links.js";
 import { useSocial } from "../lib/social.js";
-import { SignInCard } from "../components/Account.jsx";
 import { findExercise, fullName } from "../data/exercises.js";
 import Muscles from "./Muscles.jsx";
 import Badges, { BadgeSheet, BadgeTile, useBadges } from "./Badges.jsx";
@@ -15,16 +14,16 @@ import { trainedMuscles } from "../lib/muscles.js";
 import { strengthScores } from "../lib/strength.js";
 import { reviewYear, yearReview } from "../lib/year.js";
 import { allRecords, weeks, weekStart, weekStreak, weekSummary, rangeStart, shiftDays, workoutMs, workoutVolume, fmtDuration, fmtNum } from "../lib/stats.js";
-import { DayStack, WeekBars, MuscleTime } from "../components/Charts.jsx";
+import { DayStack, WeekStack, MuscleTime } from "../components/Charts.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
 import { haptic } from "../lib/haptics.js";
 import { IconBack, IconNext, IconSettings, IconShare } from "../components/icons.jsx";
 
 const compact = new Intl.NumberFormat("en", { notation:"compact", maximumFractionDigits:1 });
 const METRICS = [
-  { id: "ms", label: "Time", head: fmtDuration, axis: fmtDuration },
-  { id: "volume", label: "Volume", head: (v, u) => `${fmtNum(v)} ${u}`, axis: compact.format },
-  { id: "reps", label: "Reps", head: v => `${fmtNum(v)} reps`, axis: compact.format },
+  { id: "ms", label: "Time", head: fmtDuration, short: fmtDuration, axis: fmtDuration },
+  { id: "volume", label: "Volume", head: (v, u) => `${fmtNum(v)} ${u}`, short: (v, u) => `${compact.format(v)} ${u}`, axis: compact.format },
+  { id: "reps", label: "Reps", head: v => `${fmtNum(v)} reps`, short: v => fmtNum(v), axis: compact.format },
 ];
 
 export default function Profile({ nav }) {
@@ -77,7 +76,6 @@ export default function Profile({ nav }) {
         <button className="btn panel" onClick={() => setSheet("edit")}>Edit profile</button>
         <button className="btn accent" onClick={nav.friends}>{social.friends.length ? "Friends" : "Add friends"}</button>
       </div>
-      <SignInCard />
       {requests > 0 && <button className="tile request-banner" onClick={nav.friends}><Art name="friends" color="blue" size={38} /><b>{requests} friend request{requests === 1 ? "" : "s"}</b><IconNext size={20} /></button>}
 
       <div className="icon-tabs" role="tablist">
@@ -133,7 +131,7 @@ function Trainings({ workouts, find, unit }) {
         {[[1, "Week"], [6, "6 weeks"], [12, "3 months"]].map(([n, label]) =>
           <button key={n} className={"chip" + (range === n ? " solid" : "")} aria-pressed={range === n} onClick={() => { haptic(); setRange(n); }}>{label}</button>)}
       </div>
-      {range === 1 ? <Week workouts={workouts} find={find} /> : <Trend workouts={workouts} unit={unit} range={range} />}
+      {range === 1 ? <Week workouts={workouts} find={find} /> : <Trend workouts={workouts} find={find} unit={unit} range={range} />}
     </section>
   );
 }
@@ -155,18 +153,21 @@ function Week({ workouts, find }) {
   </div>;
 }
 
-function Trend({ workouts, unit, range }) {
+function Trend({ workouts, find, unit, range }) {
   const [metric, setMetric] = useState("ms");
   const m = METRICS.find((x) => x.id === metric);
-  const wk = weeks(workouts, range, unit);
-  return <>
-    {wk.some(w => w.workouts) ? <WeekBars key={range} axis={m.axis} time={metric === "ms"} format={value => m.head(value, unit)}
-      values={wk.map(w => ({ label: shortDate(w.start), end: shortDate(shiftDays(w.start, 6)), value: w[metric] }))} />
+  const wk = weeks(workouts, range, unit, Date.now(), find);
+  const total = wk.reduce((n, w) => n + w[metric], 0), parts = {};
+  for (const w of wk) for (const [id, n] of Object.entries(w.parts[metric])) parts[id] = (parts[id] || 0) + n;
+  return <div className="week-card">
+    <div className="week-nav solo"><div><b>{m.head(total, unit)}</b><span>{range === 6 ? "Last 6 weeks" : "Last 3 months"}</span></div></div>
+    {wk.some(w => w.workouts) ? <WeekStack key={range + metric} weeks={wk} metric={metric} axis={m.axis} format={(v) => m.short(v, unit)} />
       : <p className="muted chart-empty">No workouts yet</p>}
+    {total > 0 && <MuscleTime total={total} parts={parts} format={(v) => m.short(v, unit)} />}
     <div className="seg-chips" role="tablist">
-      {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => setMetric(x.id)}>{x.label}</button>)}
+      {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => { haptic(); setMetric(x.id); }}>{x.label}</button>)}
     </div>
-  </>;
+  </div>;
 }
 
 const SORTS = {

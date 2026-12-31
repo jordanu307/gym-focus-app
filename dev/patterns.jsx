@@ -1,7 +1,7 @@
 // Dev page: every movement pattern, with real exercises from the library that use it.
 // Open with: npm run dev, then go to /dev/patterns.html
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/rubik/wght.css";
 import "../src/styles.css";
 import { filmFor } from "../src/data/films.js";
 import Thumb from "../src/components/Thumb.jsx";

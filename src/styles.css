@@ -38,7 +38,7 @@
   --m-other: #7d8196;
 
   /* the body picture */
-  --map-body: #e3e4ee; --map-rest: #cccfde; --map-line: #ffffff;
+  --map-body: #e3e4ee; --map-rest: #cccfde; --map-line: #ffffff; --map-recent: #ffb877;
   --heat-1: #cfc8ff; --heat-2: #a296ff; --heat-3: #7a66ff; --heat-4: #4c36dd;
 
   /* One scale for the whole app. Use these instead of new pixel values. */
@@ -80,7 +80,7 @@
   --red: #ff7383;
   --stage: #1e2130;
   --m-chest: #4da0ff; --m-back: #9a85ff; --m-legs: #ff8a63; --m-shoulders: #ffb92e; --m-arms: #ff6fa6; --m-core: #2cc7be; --m-cardio: #49d081; --m-other: #969bb2;
-  --map-body: #2e3246; --map-rest: #454a63; --map-line: #11121a;
+  --map-body: #2e3246; --map-rest: #454a63; --map-line: #11121a; --map-recent: #b06a26;
   --heat-1: #4a4387; --heat-2: #6555cf; --heat-3: #8a79ff; --heat-4: #c1b7ff;
   color-scheme: dark;
 }
@@ -552,13 +552,10 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .week-total b { font:710 clamp(26px,7.5vw,32px)/1.15 var(--font); }
 .week-total span { color:var(--mute); font-weight:500; font-size:var(--t2); }
 .chart-fig .week-total { justify-content:space-between; margin:0 0 16px; }
-.daystack,.weekbars { width:100%; height:auto; display:block; }
+.daystack { width:100%; height:auto; display:block; }
 :is(.daystack,.weekbars,.chart-fig) .grid { stroke:var(--line); stroke-width:1; stroke-dasharray:4 4; }
 :is(.daystack,.weekbars,.chart-fig) .axis { fill:var(--mute); font:520 var(--t2) var(--font); font-variant-numeric:tabular-nums; }
 .daystack .axis.today { fill:var(--accent); font-weight:750; }
-.weekbars .baseline-dot { fill:var(--line-2); }
-.weekbars .bar { fill:var(--bar-soft); }
-.weekbars .bar.now { fill:var(--accent); }
 @media(max-width:350px) {
   :is(.daystack,.weekbars,.chart-fig) .axis { font-size:var(--t3); }
   .week-total span { font-size:var(--t2); }
@@ -652,7 +649,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .btn.google { background: var(--text); color: #fafafd; }
 .err-text { color: var(--red); }
 .about a { color: var(--accent); }
-.account-note { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-m); background: rgba(255, 93, 85, .1); color: #a52636; }
 
 /* Friends */
 .search-box input { width: 100%; height: 50px; padding: 0 16px; border-radius: var(--r-m); background: var(--panel); border: 1px solid var(--line); color: var(--text); font: 600 var(--t3)/1 var(--font); }

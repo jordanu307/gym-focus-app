@@ -4,13 +4,15 @@ import { IconPlay, IconPause, IconDots } from "./icons.jsx";
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
-// `once` is the stretch player: move into the stretch, then stay there. No controls.
-export default function Form3D({ rig:initialRig, onVideo, once=false, paused=false, fallback }) {
+// `once` is the stretch player: move into the stretch, then stay there. `bare` keeps looping (warm-ups).
+// Neither shows controls.
+export default function Form3D({ rig:initialRig, onVideo, once=false, bare=false, paused=false, fallback }) {
   const [rig,setRig]=useState(initialRig);
   const preferred=useStore(s=>(s.profile.metrics??s.profile.coach?.metrics)?.gender==="female");
   const [female,setFemale]=useState(preferred);
   const [playing,setPlaying]=useState(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [tools,showTools]=useState(false);
+  const [moved,setMoved]=useState(false);
   const [slow,setSlow]=useState(false);
   const [status,setStatus]=useState("loading");
   const canvas=useRef(null), slider=useRef(null);
@@ -76,8 +78,9 @@ export default function Form3D({ rig:initialRig, onVideo, once=false, paused=fal
     <button className="filter-btn" onClick={onVideo}>Show video</button>
   </div>;
 
-  const turn=(dx,dy)=>change({yaw:view.current.yaw+dx,pitch:clamp(view.current.pitch+dy,0,79)});
-  const zoom=by=>change({zoom:clamp(view.current.zoom*by,.7,2.3)});
+  const turn=(dx,dy)=>{setMoved(true);change({yaw:view.current.yaw+dx,pitch:clamp(view.current.pitch+dy,0,79)});};
+  const zoom=by=>{setMoved(true);change({zoom:clamp(view.current.zoom*by,.7,2.3)});};
+  const reset=()=>{setMoved(false);change({yaw:rig.angle,pitch:rig.pitch,zoom:1});};
   return <div className="form-demo form-rig">
     <div className="rig-stage">
       <canvas ref={canvas} tabIndex={0} aria-label={rig.name+" in 3D. Drag or use the arrow keys to rotate."}
@@ -96,8 +99,9 @@ export default function Form3D({ rig:initialRig, onVideo, once=false, paused=fal
           if(step){e.preventDefault();turn(...step);}
         }} />
       {status==="loading"&&<span role="status">Loading</span>}
+      {moved&&<button className="view-reset" onClick={reset}>Reset view</button>}
     </div>
-    {!once&&<>
+    {!once&&!bare&&<>
     <div className="film-controls">
       <button className="play-btn" aria-label={playing?"Pause":"Play"} onClick={()=>setPlaying(!playing)}>{playing?<IconPause size={22}/>:<IconPlay size={24}/>}</button>
       <input ref={slider} type="range" min="0" max="1000" defaultValue="250" aria-label={stretch?"Stretch position":"Rep position"}
@@ -112,7 +116,6 @@ export default function Form3D({ rig:initialRig, onVideo, once=false, paused=fal
       </div>
       <button aria-label="Zoom out" onClick={()=>zoom(1/1.2)}>−</button>
       <button aria-label="Zoom in" onClick={()=>zoom(1.2)}>+</button>
-      <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset</button>
     </div>}
     </>}
   </div>;

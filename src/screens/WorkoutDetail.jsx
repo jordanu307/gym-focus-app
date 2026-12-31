@@ -11,7 +11,7 @@ import Split from "../components/Split.jsx";
 import Art from "../components/Art.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { Avatar } from "../components/Cover.jsx";
-import { ScoreRing, GradeRows, TipList, TargetList } from "../components/Grade.jsx";
+import { ScoreRing, GradeRows, tone, TipList, TargetList } from "../components/Grade.jsx";
 import { trainedMuscles } from "../lib/muscles.js";
 import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
@@ -41,6 +41,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const [story, showStory] = useState(!!fresh && mine);
   const [menu, setMenu] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [seen, setSeen] = useState(false); // the check-in is only asked once, right after the workout
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
   const best = topRecords(w, workouts);
@@ -59,7 +60,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
     onBack();
   };
 
-  if (story) return <WorkoutStory w={w} g={g} history={workouts} find={find} unit={profile.unit} close={() => showStory(false)} />;
+  if (story) return <WorkoutStory w={w} g={g} history={workouts} find={find} unit={profile.unit} fresh={!!fresh && !seen} close={() => { showStory(false); setSeen(true); }} />;
   return (
     <Screen className="workout-page" title={fresh ? "Workout complete" : ""} label={w.title} onBack={onBack}
       right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={26} /></button>}>
@@ -72,13 +73,14 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       </div>
       <h1 className="display-lg">{w.title}</h1>
       {w.notes && <p className="detail-notes">{w.notes}</p>}
-      <dl className="facts-row">
-        <div><dt>Time</dt><dd>{timedOnly(w) ? fmtClock(timed.seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
-        {timed.miles > 0 && <div><dt>Miles</dt><dd>{fmtMiles(timed.miles)}</dd></div>}
-        {pace && <div><dt>Pace</dt><dd>{pace}/mi</dd></div>}
-        {volume > 0 && <div><dt>Volume</dt><dd>{fmtNum(volume)} {profile.unit}</dd></div>}
-        {best.length > 0 ? <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={20} />{best.length}</dd></div>
-          : <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>}
+      <dl className="stat-tiles">
+        <Tile art="clock" color="orange" label="Time" value={timedOnly(w) ? fmtClock(timed.seconds * 1000) : fmtDuration(workoutMs(w))} />
+        {timed.miles > 0 && <Tile art="target" color="blue" label="Miles" value={fmtMiles(timed.miles)} />}
+        {pace && <Tile art="bolt" color="yellow" label="Pace" value={pace} unit="/mi" />}
+        {volume > 0 && <Tile art="dumbbell" color="violet" label="Volume" value={fmtNum(volume)} unit={profile.unit} />}
+        <Tile art="chart" color="blue" label="Sets" value={doneSets(w)} />
+        {best.length > 0 && <Tile art="trophy" color="yellow" label={best.length === 1 ? "Record" : "Records"} value={best.length} />}
+        {w.heart && <Tile art="heart" color="pink" label="Avg heart rate" value={w.heart.avg} unit="bpm" />}
       </dl>
       {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
       {!mine && w.video && <RemoteClip path={w.video} className="big" />}
@@ -88,29 +90,29 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       )}
       <Responses w={w} />
 
-      <section className="band score-band">
+      <section className={"box score-box tone-" + tone(g.score)}>
         <div className="score-top">
-          <ScoreRing score={g.score} size={104} />
+          <ScoreRing score={g.score} size={120} />
           <div><h2>Workout score</h2><p>{g.summary}</p></div>
         </div>
         {mine && g.parts.length > 0 && <GradeRows g={g} />}
         {mine && <button className="btn panel wide" onClick={() => showStory(true)}><IconPlay size={20} /> Play recap</button>}
       </section>
 
-      {best.length > 0 && <section className="band">
+      {best.length > 0 && <section className="box record-box">
         <h2>{best.length === 1 ? "New record" : "New records"}</h2>
-        <ul className="medals">{best.map((r) => <li key={r.exId}><Art name="medal" color="yellow" size={46} />
+        <ul className="medals">{best.map((r) => <li key={r.exId}><Art name="medal" color="yellow" size={52} />
           <span><b>{fullName(find(r.exId))}</b><small>{r.label}</small></span><strong>{setText(r.set, find(r.exId).kind, w.unit)}</strong></li>)}</ul>
       </section>}
 
       {lifted.length > 0 && <Muscles trained={trained} groups={lifted} />}
 
-      <section className="band workout-log">
-        <h2>Workout</h2>
+      <section className="workout-log">
+        <h2 className="section-title">Every set</h2>
         {w.exercises.map((ex) => <Exercise key={ex.key} ex={ex} e={find(ex.exId)} unit={w.unit} medals={medals} onOpen={() => nav.exercise(ex.exId)} />)}
       </section>
 
-      {mine && (g.tips.length > 0 || g.next.length > 0) && <section className="band next-time">
+      {mine && (g.tips.length > 0 || g.next.length > 0) && <section className="box next-box">
         <h2>Next time</h2>
         <TargetList g={g} find={find} />
         <TipList tips={g.tips} />
@@ -130,9 +132,11 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   );
 }
 
+const Tile = ({ art, color, label, value, unit }) => <div className={"tint-" + color}><Art name={art} color={color} size={30} /><dt>{label}</dt><dd>{value}{unit && <small>{unit}</small>}</dd></div>;
+
 function Muscles({ trained, groups }) {
   const [view, show] = useState(groups.length > 2 ? "Chart" : "Body"); // a chart needs three muscles to have a shape
-  return <section className="band">
+  return <section className="box">
     <div className="band-head"><h2>Muscles</h2>
       <div className="mini-seg" role="group" aria-label="Muscle view">{["Chart", "Body"].map((v) =>
         <button key={v} aria-pressed={view === v} onClick={() => show(v)}>{v}</button>)}</div>
@@ -149,7 +153,8 @@ function Exercise({ ex, e, unit, medals, onOpen }) {
   const rests = useMemo(() => ex.sets.map((s, i) => (i && s.doneAt && ex.sets[i - 1].doneAt
     ? Math.max(0, (s.doneAt - ex.sets[i - 1].doneAt) / 1000 - ((s.seconds || 0) + (s.reps || 0) * 3 + 10)) : null)), [ex]);
   let n = 0;
-  return <article className="log-ex">
+  return <article className={"box log-ex mc-" + e.muscle}>
+    {ex.superset && <span className={"superset-tag s-" + ex.superset}>Superset {ex.superset}</span>}
     <button className="log-head" onClick={onOpen}><Thumb e={e} size={48} /><h3>{fullName(e)}</h3></button>
     {ex.notes && <p className="log-note">{ex.notes}</p>}
     <table className="log-sets">
@@ -159,7 +164,7 @@ function Exercise({ ex, e, unit, medals, onOpen }) {
         const medal = medals.get(s.key);
         return <tr key={s.key} className={medal ? "best" : ""}>
           <td><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span></td>
-          <td><span className="log-val">{setText(s, timed ? "time" : e.kind, unit)}{medal && <span className="log-medal" title={medal}><IconTrophyFill size={18} /><span className="sr-only">{medal}</span></span>}</span></td>
+          <td><span className="log-val">{setText(s, timed ? "time" : e.kind, unit)}{s.rpe && <small className="log-rpe">RPE {s.rpe}</small>}{medal && <span className="log-medal" title={medal}><IconTrophyFill size={18} /><span className="sr-only">{medal}</span></span>}</span></td>
           <td>{rests[i] != null ? fmtClock(rests[i] * 1000) : ""}</td>
         </tr>;
       })}</tbody>

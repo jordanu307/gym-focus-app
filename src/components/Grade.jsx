@@ -1,5 +1,7 @@
 // The workout score: one number from 0 to 100, the parts it's made of, and what to do next time.
 import "./recap.css";
+import Thumb from "./Thumb.jsx";
+import { IconUp } from "./icons.jsx";
 import { fullName } from "../data/exercises.js";
 
 // Green, violet, orange, pink: the same steps everywhere a score is shown.
@@ -27,11 +29,12 @@ export function GradeRows({ g }) {
 }
 
 export function TipList({ tips }) {
-  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><b>{t.title}</b></li>)}</ul>;
+  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><IconUp size={26} /><b>{t.title}</b></li>)}</ul>;
 }
 
+// What to aim for next time: one box per lift, with the number big.
 export function TargetList({ g, find }) {
-  return <ul className="aim-list">{g.next.map((n, i) => (
-    <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>
+  return g.next.length > 0 && <ul className="aim-list">{g.next.map((n, i) => (
+    <li key={i}><Thumb e={find(n.exId)} size={48} /><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>
   ))}</ul>;
 }

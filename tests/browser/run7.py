@@ -36,8 +36,8 @@ async def main():
         await pg.click("button[aria-label='Complete set 2'] >> nth=0"); await pg.wait_for_timeout(300)
         await pg.evaluate("document.querySelector('.active-body').scrollTo(0, 560)"); await shot(pg,"08-sets-rest")
         await pg.click("text=Settings"); await pg.wait_for_timeout(400)
-        await pg.select_option(".sheet select >> nth=0", "10"); await pg.wait_for_timeout(200)
-        await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(7600)
+        await pg.select_option(".workout-settings label:has-text('Dim while resting') select", "10"); await pg.wait_for_timeout(200)
+        await pg.click(".screen button[aria-label='Back']"); await pg.wait_for_timeout(7600)
         assert not await pg.locator(".dim").count(), "Dimmed before the idle delay"
         await shot(pg,"09-rest")
         await pg.wait_for_selector(".dim[open]", timeout=5000)

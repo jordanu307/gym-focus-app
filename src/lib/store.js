@@ -69,7 +69,7 @@ export function startWorkout(routine = null) {
     unit: state.profile.unit,
     notes: "",
     exercises: routine
-      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile), r.timed), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
+      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile), r.timed), ...(r.superset ? { superset: r.superset } : {}), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
       : [],
     timelapse: null,
   };
@@ -83,7 +83,7 @@ export function updateActive(fn) {
 }
 
 // Keeps only completed sets (and exercises that have some), like Hevy does.
-export function finishActive({ title, notes, visibility = "friends" }) {
+export function finishActive({ title, notes, visibility = "friends", heart = null }) {
   const a = state.active;
   if (!a) return null;
   // Remember how many sets were planned, so the grade can tell finished from skipped.
@@ -91,7 +91,8 @@ export function finishActive({ title, notes, visibility = "friends" }) {
   const exercises = a.exercises
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
     .filter((e) => e.sets.length);
-  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility };
+  const { warmedUp, ...log } = a; // only matters while you train
+  const done = { ...log, ...(heart ? { heart } : {}), title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility };
   write({ ...state, active: null, workouts: [done, ...state.workouts].sort((x, y) => y.startedAt - x.startedAt) });
   return done;
 }
@@ -126,7 +127,7 @@ export const deleteRoutine = (id) => write({ ...state, routines: state.routines.
 export function routineFromWorkout(w) {
   return {
     name: w.title,
-    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
+    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), ...(e.superset ? { superset: e.superset } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
   };
 }
 

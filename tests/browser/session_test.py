@@ -113,11 +113,15 @@ with sync_playwright() as p:
     shot("targets")
     tap("Previous slide")
     tap("Next")
+    # The check-in comes last, and only right after the workout.
+    tap("Next")
+    expect(page.locator(".story-stage h2")).to_have_text("How do you feel?")
     tap("See full workout")
     expect(page.locator(".workout-page")).to_be_visible()
     page.locator(".muscle-view").scroll_into_view_if_needed()
     shot("muscles")
     tap("Play recap")
+    expect(page.get_by_role("button", name="Show How do you feel?")).to_have_count(0)
     tap("Skip")
     expect(page.locator(".workout-page")).to_be_visible()
     assert not errors, errors

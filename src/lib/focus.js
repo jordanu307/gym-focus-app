@@ -92,13 +92,13 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   const yesterday = recentAreas(saved.filter((w) => w.endedAt >= dayStart(dayStart(now) - 1)), find, areas, now);
   const uses = (b, list) => list.some((area) => AREAS[b.id].includes(area));
   const sore = picked.filter((b) => uses(b, check.sore)), fresh = picked.filter((b) => !sore.includes(b) && uses(b, Object.keys(yesterday)));
-  const tired = check.sleep === "less" || check.pulse === "higher";
-  const light = tired || sore.length > 0 || fresh.length > 0;
+  const tired = check.feel === "much", phase = trainingPhase(coach), deload = phase === "deload";
+  const light = tired || deload || sore.length > 0 || fresh.length > 0;
   const join = (list) => list.map((b) => b.label.toLowerCase()).join(" and ");
   const notes = [
     sore.length && `Lighter today: your ${join(sore)} ${sore.length > 1 || /s$/.test(sore[0].id) ? "are" : "is"} sore`,
     fresh.length && `Lighter today: you trained ${join(fresh)} yesterday`,
-    tired && "Lighter today: go easy", youth && "Under 18: train with a coach watching",
+    tired && "Lighter today: your last workout was too much", deload && "Deload week: lighter on purpose", youth && "Under 18: train with a coach watching",
   ].filter(Boolean);
 
   const allowed = (id) => {
@@ -108,7 +108,7 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   };
   const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(SLOTS[b.id].flat())].filter(allowed)]));
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
-  const full = youth || coach.experience === "new" || trainingPhase(coach) === "cut" ? 2 : minutes >= 30 ? 3 : 2;
+  const full = youth || coach.experience === "new" || ["cut", "maintain"].includes(phase) ? 2 : phase === "bulk" && minutes >= 60 ? 4 : minutes >= 30 ? 3 : 2;
   const sets = Math.max(1, full - (light ? 1 : 0) - (minutes <= 15 ? 1 : 0));
 
   // Take the first slot of every muscle, then the second, and so on, until the time is used up.
@@ -135,7 +135,7 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
     estimate: Math.ceil(minutes - left / 60),
     exercises: chosen.map(({ id, muscle, restSec }) => ({
       exId: id, restSec, sets: Array.from({ length: sets }, () => ({ type: "normal" })),
-      target: exerciseTarget(find(id), saved, profile, now, light || trainingPhase(coach) === "cut"),
+      target: exerciseTarget(find(id), saved, profile, now, light || phase === "cut"),
       alternatives: usable[muscle].filter((x) => !used.has(x)),
     })),
   };
@@ -146,6 +146,15 @@ const AREAS = {
   chest: ["chest"], back: ["upper", "lower"], shoulders: ["shoulders"], arms: ["biceps", "triceps", "forearms"],
   abs: ["sides"], glutes: ["glutes"], legs: ["quads", "hamstrings", "inner"], calves: ["calves"],
 };
+
+// Nothing is filled in for people. When they skip a question, this fills the gap from what they've logged,
+// or with the choice that works for anyone: no equipment, easy sets.
+export function fillCoach(answers, workouts, profile, find) {
+  const used = workouts.flatMap((w) => w.exercises.map((x) => find(x.exId))), gear = new Set(used.map((e) => e.equipment));
+  const experience = answers.experience ?? (workouts.length >= 8 ? "regular" : "new");
+  const equipment = answers.equipment ?? (["Barbell", "Machine", "Cable", "Smith Machine"].some((x) => gear.has(x)) ? "gym" : gear.has("Dumbbell") ? "db" : "home");
+  return { ...answers, goal: answers.goal ?? profile.aim ?? "muscle", experience, equipment, pushups: answers.pushups ?? (experience === "regular" || used.some((e) => /push-up/i.test(e.name) ) ? 10 : 0) };
+}
 
 // "Pick for me": one sensible day, never a random mix. Beginners train the whole body; everyone else gets
 // the split that has rested longest. Sore muscles and yesterday's muscles sit out, and the muscles you

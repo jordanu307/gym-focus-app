@@ -106,11 +106,11 @@ export function apparatus(root,r,female=false){
   const frame=group(root),moving=group(root),updates=[];
   frame.name="stationary";
   const p=sample(r,0,female);
-  if(m==="stretch"){
+  if(m==="stretch"||m==="warmup"){
     const hold=sample(r,.5,female);
     if(p.seated)seat(frame,.434,-.02,.35,.64);
     if(p.wall)box(frame,trim,0,.98,p.wall+.019,1.02,1.96,.038,.012);
-    if(hold.sidewall)box(frame,trim,hold.sidewall+Math.sign(hold.sidewall)*.02,.98,r.move==="wallbiceps"?-.43:-.27,.038,1.96,.74,.012);
+    if(hold.sidewall)box(frame,trim,hold.sidewall+Math.sign(hold.sidewall)*.02,.98,r.move==="wallbiceps"?-.43:r.move==="legswing"?.1:-.27,.038,1.96,.74,.012);
     if(hold.frame){
       const {x,z}=hold.frame;
       for(const s of sides)box(frame,trim,s*x,1.04,z,.1,2.08,.08,.012);
@@ -118,7 +118,7 @@ export function apparatus(root,r,female=false){
     }
     if(p.mat)box(frame,mat,0,-.009,p.mat[0],.78,.024,p.mat[1],.008);
     if(r.move==="shelf"){box(frame,pad,0,.92,1.19,1.1,.05,.32,.018);box(frame,trim,0,.45,1.24,.98,.9,.2,.012);}
-    if(r.move!=="towel")return ()=>{};
+    if(m==="warmup"||r.move!=="towel")return ()=>{};
     const towel=sides.map(()=>link(moving,accent,.015));
     const loop=link(moving,accent,.023);
     return q=>{

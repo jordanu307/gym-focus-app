@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SLOTS, autoFocus, focusPlan, focusName, planToday, canUse } from "../src/lib/focus.js";
+import { phasesFor } from "../src/lib/goals.js";
+import { SLOTS, autoFocus, fillCoach, focusPlan, focusName, planToday, canUse } from "../src/lib/focus.js";
 import { COLLECTIONS, EXPLORE } from "../src/data/explore.js";
 import { EXERCISES, findExercise as find } from "../src/data/exercises.js";
 import { stretches } from "../src/data/stretches.js";
@@ -8,7 +9,7 @@ import { stretches } from "../src/data/stretches.js";
 const now = new Date(2026, 11, 30, 18).getTime(), day = 864e5;
 const profile = (coach = {}) => ({ unit: "lb", weekGoal: 3, sessionMinutes: 45, restByEx: {}, suggestRest: true,
   coach: { goal: "muscle", equipment: "gym", experience: "regular", pushups: true, metrics: { units: "us", age: "22" }, ...coach } });
-const check = (x = {}) => ({ sore: [], sleep: "", pulse: "", pain: false, ...x });
+const check = (x = {}) => ({ sore: [], feel: "", pain: false, ...x });
 const workout = (exId, ago) => ({ id: exId + ago, unit: "lb", startedAt: now - ago - 36e5, endedAt: now - ago,
   exercises: [{ exId, sets: [1, 2, 3].map(() => ({ type: "normal", weight: 135, reps: 8, done: true })) }] });
 const plan = (ids, w = [], c = {}, p = {}) => focusPlan(ids, w, profile(p), check(c), find, stretches, now);
@@ -50,6 +51,22 @@ test("two picks share the workout and swaps stay on the same muscle", () => {
   assert.ok(groups.includes("chest") && groups.includes("back"));
   for (const x of p.exercises) for (const alt of x.alternatives) assert.equal(find(alt).muscle, find(x.exId).muscle);
   assert.equal(new Set(p.exercises.map((x) => x.exId)).size, p.exercises.length);
+});
+test("each training phase changes something, and under 18 only the easier week does", () => {
+  const sets = (phase, minutes = 60, age = "22") => plan(["legs"], [], { minutes }, { phase, metrics: { units: "us", age } }).exercises[0].sets.length;
+  assert.deepEqual(["base", "lean", "bulk", "cut", "recomp", "maintain", "strength", "deload"].map((x) => sets(x)), [3, 3, 4, 2, 3, 2, 3, 2]);
+  assert.deepEqual(["base", "bulk", "cut", "strength", "deload"].map((x) => sets(x, 60, "16")), [2, 2, 2, 2, 1]);
+  assert.deepEqual([Object.keys(phasesFor(16)), Object.keys(phasesFor(undefined)), Object.keys(phasesFor(18)).length], [["base", "deload"], ["base", "deload"], 8]);
+  assert.match(plan(["legs"], [], {}, { phase: "deload" }).notes[0], /Deload/);
+  assert.match(plan(["legs"], [workout("squat-bb", 9 * day)], {}, { phase: "strength" }).exercises[0].target.text, /× (5|8)/);
+});
+test("skipped questions are filled from what you've logged, or with what works for anyone", () => {
+  const blank = fillCoach({}, [], {}, find);
+  assert.deepEqual(blank, { goal: "muscle", experience: "new", equipment: "home", pushups: 0 });
+  assert.ok(planToday([], { ...profile(), coach: { ...blank, metrics: {} } }, check(), find, stretches, now).exercises.length >= 3);
+  const lifter = fillCoach({ goal: "strength" }, Array.from({ length: 9 }, (_, i) => workout("leg-press", (i + 3) * day)), {}, find);
+  assert.deepEqual([lifter.goal, lifter.experience, lifter.equipment], ["strength", "regular", "gym"]);
+  assert.equal(fillCoach({ equipment: "db", pushups: 0 }, [workout("bench-bb", day)], {}, find).equipment, "db");
 });
 test("lifts you already do come first", () => {
   assert.equal(plan(["legs"], [workout("leg-press", 9 * day)]).exercises[0].exId, "leg-press");

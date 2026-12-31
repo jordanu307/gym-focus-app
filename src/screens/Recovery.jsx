@@ -1,13 +1,14 @@
 // Recovery: tap what's sore, or pick a quick routine, then follow along.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useCheck } from "../components/CheckIn.jsx";
 import { Screen } from "../components/Sheet.jsx";
 import Art from "../components/Art.jsx";
 import StretchDemo from "../components/StretchDemo.jsx";
 import BodyMap from "../components/BodyMap.jsx";
-import { IconBack, IconNext, IconCheck, IconPause, IconPlay, IconDown } from "../components/icons.jsx";
+import MovePlayer, { HowTo } from "../components/MovePlayer.jsx";
+import { IconCheck, IconDown } from "../components/icons.jsx";
 import { useStore, updateProfile, getState } from "../lib/store.js";
-import { haptic, chime } from "../lib/haptics.js";
+import { haptic } from "../lib/haptics.js";
 import { findExercise } from "../data/exercises.js";
 import { GROUPS, RECOVERY_ROUTINES, stretches, groupsFor, defaultPicks, buildRoutine, routineSeconds, library } from "../data/stretches.js";
 import { recentAreas, fmtClock } from "../lib/stats.js";
@@ -21,11 +22,15 @@ export default function RecoveryTab() {
 
 // Tap a group to mark every sore spot in it, or clear them all. Shared with the workout check-in.
 export function SorePicker() {
+  const { workouts, customExercises } = useStore();
   const { check: { sore }, update } = useCheck();
+  const recent = useMemo(() => Object.keys(recentAreas(workouts, (id) => findExercise(id, customExercises), stretches)), [workouts, customExercises]);
   const on = (g) => g.areas.some((a) => sore.includes(a));
   const toggle = (g) => { haptic(); update({ sore: on(g) ? sore.filter((a) => !g.areas.includes(a)) : [...sore, ...g.areas] }); };
   return <>
-    <BodyMap selected={sore} toggle={(area) => toggle(GROUPS.find((g) => g.areas.includes(area)))} />
+    <div className="map-head"><h2 className="page-q">Where are you sore?</h2>
+      <ul className="map-key" aria-label="What the colors mean"><li className="is-sore">Sore</li><li className="is-recent">Trained</li></ul></div>
+    <BodyMap selected={sore} recent={recent} toggle={(area) => toggle(GROUPS.find((g) => g.areas.includes(area)))} />
     <div className="area-tiles" role="group" aria-label="Sore areas">
       {GROUPS.map((g) => <button key={g.id} aria-pressed={on(g)} onClick={() => toggle(g)}>{g.label}</button>)}
     </div>
@@ -52,7 +57,6 @@ function Recovery() {
       <header className="top"><h1 className="title">Recovery</h1>
         {sore.length > 0 && <button className="text-btn accent" onClick={() => { haptic(); update({ sore: [] }); }}>Clear</button>}
       </header>
-      <h2 className="page-q">Where are you sore?</h2>
       <SorePicker />
       <h2 className="section-title">Quick stretches</h2>
       <div className="quick-rows">
@@ -78,7 +82,10 @@ function Routine({ title, ids, on, onClose }) {
   const [playing, play] = useState(false);
   const list = ids.filter((id) => picked.includes(id));
   const groups = [...new Set(ids.map((id) => library[id].group))].map((id) => GROUPS.find((g) => g.id === id));
-  if (playing) return <StretchPlayer ids={list} onClose={() => play(false)} onDone={onClose} />;
+  if (playing) return <MovePlayer steps={buildRoutine(list)} verb="Hold" ready={5} onClose={() => play(false)} onDone={onClose}
+    demo={(move, paused) => <StretchDemo id={move.id} side={move.side} once paused={paused} />}
+    onFinish={() => { const day = new Date().toDateString(), days = getState().profile.stretchDays || []; if (!days.includes(day)) updateProfile({ stretchDays: [...days, day] }); }}
+    end={{ title: "Nice stretching", art: "stretch", color: "violet", facts: [["Time", fmtClock(routineSeconds(list) * 1000)], ["Stretches", list.length]] }} />;
   return (
     <Screen title={title} className="recovery routine-page" onBack={onClose}
       foot={<div className="foot-row"><span><b>{fmtClock(routineSeconds(list) * 1000)}</b><small>{list.length} {list.length === 1 ? "stretch" : "stretches"}</small></span>
@@ -98,62 +105,6 @@ function Routine({ title, ids, on, onClose }) {
           </article>;
         })}
       </section>)}
-    </Screen>
-  );
-}
-
-const HowTo = ({ cue }) => <details className="how-drop"><summary>How to do it</summary><p>{cue}</p></details>;
-
-const READY = 5000; // time to get into the stretch, while the figure shows you
-
-function StretchPlayer({ ids, onClose, onDone }) {
-  const steps = useMemo(() => buildRoutine(ids), [ids]);
-  const [at, setAt] = useState({ step: 0, holding: false, end: Date.now() + READY, left: READY });
-  const { step, holding, end, left } = at;
-  const move = steps[step], total = move ? (holding ? move.seconds * 1000 : READY) : 0;
-  const go = (n) => setAt({ step: Math.max(0, n), holding: false, end: Date.now() + READY, left: READY });
-  const next = useRef(); next.current = () => {
-    if (!holding) { haptic(); return setAt({ step, holding: true, end: Date.now() + move.seconds * 1000, left: move.seconds * 1000 }); }
-    chime(); haptic("success"); go(step + 1);
-  };
-  useEffect(() => {
-    if (!end || !move) return;
-    const id = setInterval(() => {
-      const ms = end - Date.now();
-      if (ms <= 0) next.current(); else setAt((a) => ({ ...a, left: ms }));
-    }, 100);
-    return () => clearInterval(id);
-  }, [end, move]);
-  // Keep the screen on while you hold still.
-  useEffect(() => {
-    let lock;
-    navigator.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {});
-    return () => { lock?.release().catch(() => {}); };
-  }, []);
-  const finished = !move;
-  useEffect(() => { if (finished) { const day = new Date().toDateString(), days = getState().profile.stretchDays || []; if (!days.includes(day)) updateProfile({ stretchDays: [...days, day] }); } }, [finished]);
-
-  if (finished) return (
-    <Screen title="Done" label="Stretching done" className="recovery rec-end" onBack={onDone} foot={<button className="btn accent wide" onClick={() => { haptic(); onDone(); }}>Done</button>}>
-      <Art name="stretch" color="violet" size={132} />
-      <h2 className="page-q">Nice stretching</h2>
-      <dl className="end-facts"><div><dt>Time</dt><dd>{fmtClock(routineSeconds(ids) * 1000)}</dd></div><div><dt>Stretches</dt><dd>{ids.length}</dd></div></dl>
-    </Screen>
-  );
-  const paused = !end;
-  return (
-    <Screen title={move.name} className="recovery rec-player" onBack={onClose} dismiss
-      head={<div className="step-bar" role="progressbar" aria-label="Routine" aria-valuemin="0" aria-valuemax={steps.length} aria-valuenow={step}><i style={{ width: ((step + (holding ? 1 - left / total : 0)) / steps.length) * 100 + "%" }} /></div>}
-      foot={<div className="player-keys">
-        <button aria-label="Previous" disabled={!step} onClick={() => { haptic(); go(step - 1); }}><IconBack size={28} /></button>
-        <button className="main" aria-label={paused ? "Resume" : "Pause"} onClick={() => { haptic(); setAt({ ...at, end: paused ? Date.now() + left : 0 }); }}>{paused ? <IconPlay size={36} /> : <IconPause size={32} />}</button>
-        <button aria-label="Skip" onClick={() => { haptic(); go(step + 1); }}><IconNext size={28} /></button>
-      </div>}>
-      <StretchDemo key={step} id={move.id} side={move.side} once paused={paused} />
-      <h2 className="page-q">{move.name}</h2>
-      {!move.both && <p className="side">{move.side} side</p>}
-      <p className={"count" + (holding ? " on" : "")} role="timer"><small>{paused ? "Paused" : holding ? "Hold" : "Get ready"}</small><b>{Math.ceil(left / 1000)}</b></p>
-      <HowTo key={move.id} cue={move.cue} />
     </Screen>
   );
 }

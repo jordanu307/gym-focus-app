@@ -3,7 +3,7 @@
 .screen.exercise-view,.screen:has(.browser),.browser .group-head { background:var(--bg); }
 .screen .browser .search { background:var(--panel-2); color:var(--mute); padding:0 12px; gap:8px; border-radius:var(--r-m); }
 .screen .browser .search input[type=text] { border:0; background:transparent; padding:0; box-shadow:none; outline:none; color:var(--text); height:100%; width:100%; font-size:var(--t3); }
-.browser .search:focus-within { box-shadow:0 0 0 2px var(--accent); }
+.browser .search:focus-within { box-shadow:inset 0 0 0 2px var(--accent); }
 .browser .search input::placeholder { color:var(--mute); opacity:1; }
 .browser .search button { height:44px; width:34px; }
 .exercise-tabs { display:flex; gap:4px; margin:12px 0; border-bottom:1px solid var(--line); }

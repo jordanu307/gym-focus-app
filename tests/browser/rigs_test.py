@@ -40,12 +40,12 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('.form-rig input').valueAsNumber > 200")
     tap("Pause")
     assert canvas.screenshot() != start
-    tap("Reset")
+    tap("Reset view")
     for width in [320, 390, 768]:
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         controls = page.locator(".rig-tools button, .film-controls button, .rig-model button")
-        expect(controls).to_have_count(8)
+        expect(controls).to_have_count(7)
         assert controls.evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)")
         assert page.locator(".form-rig").evaluate("el => el.scrollWidth <= el.clientWidth")
         page.screenshot(path=SHOTS / f"rig-{width}.png")

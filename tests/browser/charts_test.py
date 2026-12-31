@@ -44,13 +44,27 @@ with sync_playwright() as p:
         last = int(slider.get_attribute("max"))
         latest = slider.get_attribute("aria-valuetext")
         for index in indices:
-            point = page.locator(".weekbars rect" if name == "Selected week" else ".chart-fig .pt:not(.selected)").nth(index).bounding_box()
+            point = page.locator(".chart-fig .pt:not(.selected)").nth(index).bounding_box()
             page.touchscreen.tap(point["x"]+point["width"]/2, box["y"]+box["height"]/2)
             expect(slider).to_have_value(str(index))
         assert slider.get_attribute("aria-valuetext") != latest
         slider.press("End")
         expect(slider).to_have_value(str(last))
         expect(slider).to_have_attribute("aria-valuetext", latest)
+
+    def weeks(indices):
+        """6 weeks and 3 months work like the days: tap a bar and its details pop out next to it."""
+        card, tip = page.locator(".trend"), page.locator(".day-detail")
+        bars = page.locator(".day-taps button")
+        box = card.bounding_box()
+        for index in indices:
+            bars.nth(index).tap()
+            expect(tip).to_be_visible()
+            expect(page.locator(".boxes.picked")).to_have_count(1)
+            bounds = tip.bounding_box()
+            assert box["x"] - 1 <= bounds["x"] and bounds["x"] + bounds["width"] <= box["x"] + box["width"] + 1, (index, box, bounds)
+        page.keyboard.press("Escape")
+        expect(tip).to_have_count(0)
 
     expect(page.locator(".quest strong").first).to_have_text("3 / 3", timeout=30000)
     widths = (390, 320, 1024)
@@ -91,10 +105,10 @@ with sync_playwright() as p:
         for metric in ("Time","Volume","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend", f"{metric}-{width}")
-        inspect_points("Selected week", [0, 3, 4])
+        weeks([0, 3, 4])
         tap("3 months")
         check(".trend", f"12weeks-{width}")
-        inspect_points("Selected week", [0, 5, 10])
+        weeks([0, 5, 10])
         tap("Week")
     tap("Previous week")
     expect(page.locator(".week-nav")).to_contain_text("Dec 6 to Dec 12")
@@ -119,7 +133,7 @@ with sync_playwright() as p:
     page.locator(".post-main").first.click(timeout=30000)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".band:has(.muscle-view)", f"muscles-{width}")
+        check(".box:has(.muscle-view)", f"muscles-{width}")
     tap("Body")
     expect(page.locator(".muscle-view .muscle-map")).to_be_visible()
     tap("Chart")

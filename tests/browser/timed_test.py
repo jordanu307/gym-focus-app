@@ -20,7 +20,7 @@ with sync_playwright() as p:
 
     # Each place shows only the numbers that exist, each with its label.
     def totals(root, **values):
-        spot = {"active": ".active-stats", "sheet": ".sheet .facts", "recap": ".workout-page > .screen-body > .facts-row"}[root]
+        spot = {"active": ".active-stats", "sheet": ".sheet .facts", "recap": ".workout-page .stat-tiles"}[root]
         for label, value in values.items():
             expect(page.locator(spot + " > div").filter(has_text=label)).to_contain_text(value)
 

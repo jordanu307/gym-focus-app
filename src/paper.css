@@ -35,7 +35,6 @@
  .home .feed { grid-row:2/7; margin-top:42px; }
  .home :is(.coach-card,.goal-home,.goal-invite) { grid-column:1; }
 }
-.coach .coach-check { border-radius:var(--r-m); padding:12px 15px; }
 .coach .coach-move p { margin-left:54px; }
 .coach .coach-move { border-color:var(--line); }
 .coach .display-md { font-size:var(--t6); font-weight:700; }

@@ -130,7 +130,6 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
 .coach details[open] { padding-bottom:16px; }
 .coach .set-row,.plan-row { margin:14px 0; padding:8px 16px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--panel); }
 .plan-row span { display:flex; align-items:center; gap:6px; color:var(--mute); font-weight:550; }
-.coach .coach-check { min-height:58px; padding:12px 16px; border-radius:var(--r-m); font-size:var(--t3); }
 .coach-time { margin:18px 0 6px; }
 .coach-time select { border:0; }
 .coach-time .text-btn,.coach .text-btn { color:var(--accent); font-size:var(--t2); }
@@ -201,7 +200,9 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
   .tab { flex-direction:row; justify-content:flex-start; gap:14px; height:54px; padding:0 16px; font-size:var(--t3); }
   .screen { left:var(--side); z-index:40; }
   .active { left:0; z-index:42; --gutter:max(40px,calc((100vw - 760px) / 2)); }
-  .story,.screen.week-edit { left:0; z-index:90; --gutter:max(40px,calc((100vw - 620px) / 2)); }
+  /* Screens opened from a live workout sit on top of it and use its full width. */
+  body:has(.active:not(.minimized)) > .screen { left:0; z-index:43; }
+  body > .story,body > .screen.week-edit { left:0; z-index:90; --gutter:max(40px,calc((100vw - 620px) / 2)); }
   .sheet-wrap { align-items:center; }
   .sheet { border-radius:var(--r-l); border-bottom:1px solid var(--line); padding:20px 24px 24px; }
   .mini-bar { left:calc(50% + var(--side) / 2); bottom:24px; }

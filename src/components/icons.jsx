@@ -12,6 +12,7 @@ export const IconYou = (p) => <S {...p}><circle cx="12" cy="8" r="3.8" /><path d
 export const IconYouFill = (p) => <S {...p}><circle cx="12" cy="8" r="3.8" fill="currentColor" /><path d="M4.5 20.2c.9-3.7 3.9-5.8 7.5-5.8s6.6 2.1 7.5 5.8z" fill="currentColor" /></S>;
 export const IconCamera = (p) => <S {...p}><path d="M3.5 8.2c0-.7.6-1.2 1.2-1.2h2.6l1.6-2.2h6.2L16.7 7h2.6c.7 0 1.2.5 1.2 1.2v10c0 .7-.5 1.2-1.2 1.2H4.7c-.6 0-1.2-.5-1.2-1.2z" /><circle cx="12" cy="13" r="3.6" /></S>;
 export const IconFlip = (p) => <S {...p}><path d="M3.5 8.2c0-.7.6-1.2 1.2-1.2h2.6l1.6-2.2h6.2L16.7 7h2.6c.7 0 1.2.5 1.2 1.2v10c0 .7-.5 1.2-1.2 1.2H4.7c-.6 0-1.2-.5-1.2-1.2z" /><path d="M8.6 12.4a3.5 3.5 0 0 1 6-1.6M15.4 13.6a3.5 3.5 0 0 1-6 1.6" /><path d="M14.8 9.2v1.8H13M9.2 16.8V15H11" /></S>;
+export const IconPlates = (p) => <S {...p}><path d="M2.5 12h4M17.5 12h4" /><rect x="6.5" y="4.5" width="4" height="15" rx="1.5" /><rect x="13.5" y="7" width="4" height="10" rx="1.5" /><path d="M10.5 12h3" /></S>;
 export const IconCheck = (p) => <S sw={2.6} {...p}><path d="M5 12.6l4.4 4.4L19 7.4" /></S>;
 export const IconDots = (p) => <S {...p}><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none" /></S>;
 export const IconDotsV = (p) => <S {...p}><circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none" /></S>;
@@ -19,6 +20,7 @@ export const IconTrophyFill = (p) => <S {...p}><path d="M8 4h8v5.2a4 4 0 0 1-8 0
 export const IconTimer = (p) => <S {...p}><circle cx="12" cy="13.5" r="7.2" /><path d="M12 9.6v4l2.6 1.6M9.6 3.4h4.8M18.6 6.2l1.4-1.4" /></S>;
 export const IconBack = (p) => <S sw={2} {...p}><path d="M14.5 5.5 8 12l6.5 6.5" /></S>;
 export const IconArrowLeft = (p) => <S sw={2} {...p}><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5" /></S>;
+export const IconUp = (p) => <S sw={3} {...p}><path d="M12 19V6M6 11.5 12 5.5l6 6" /></S>;
 export const IconNext = (p) => <S sw={2} {...p}><path d="M9.5 5.5 16 12l-6.5 6.5" /></S>;
 export const IconDown = (p) => <S sw={2} {...p}><path d="M6 9.5l6 6 6-6" /></S>;
 export const IconSearch = (p) => <S {...p}><circle cx="11" cy="11" r="6.4" /><path d="M20 20l-4.4-4.4" /></S>;

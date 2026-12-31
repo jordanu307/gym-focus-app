@@ -65,8 +65,8 @@ export const GROUPS = [
     m("glutes", "Figure four", "Glutes", "Glutes", 25, "Lie on your back. Cross one ankle over the other knee. Pull the bottom thigh toward you.", nhs),
     m("hipflexor", "Kneeling hip stretch", "Front of the hip", "Hip flexors Quads", 25, "Kneel on one knee with the other foot in front. Stay tall, squeeze your glutes and move your hips forward.", "https://www.hss.edu/health-library/move-better/hip-flexor-stretch"),
     m("chairfour", "Seated figure four", "Glutes", "Glutes", 20, "Sit and rest one ankle on the other knee. Keep your back long and lean forward.", mobility),
-    m("inner", "Butterfly", "Inner thighs", "Inner thighs", 25, "Sit with the soles of your feet together. Hold your feet, let your knees drop and lean forward.", nhs, both),
-    m("shift", "Side lunge", "Inner thigh", "Inner thighs", 20, "Stand wide. Bend one knee and sit into that side. Keep the other leg straight with its foot flat.", mobility),
+    m("inner", "Butterfly", "Hips and thighs", "Inner thighs", 25, "Sit with the soles of your feet together. Hold your feet, let your knees drop and lean forward.", nhs, both),
+    m("shift", "Side lunge", "Hips and thighs", "Inner thighs", 20, "Stand wide. Bend one knee and sit into that side. Keep the other leg straight with its foot flat.", mobility),
   ] },
   { id: "quads", label: "Quads", areas: ["quads"], moves: [
     m("quads", "Standing quad stretch", "Front of the thigh", "Quads", 20, "Hold a wall. Pull one heel to your seat, with your knees together and your chest tall.", nhs),

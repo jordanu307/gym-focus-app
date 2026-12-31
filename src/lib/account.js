@@ -141,7 +141,9 @@ function fingerprint(row) {
 function toRow(w, all, find) {
   const g = gradeWorkout(w, all.filter((x) => x.id !== w.id), find);
   // The photos and videos stay on the phone; only whether there is one goes online.
-  const data = { ...w, timelapse: w.timelapse ? { video: !!w.timelapse.video, seconds: w.timelapse.seconds ?? null } : null };
+  // Heart rate is private too.
+  const { heart, ...log } = w; // eslint-disable-line no-unused-vars
+  const data = { ...log, timelapse: w.timelapse ? { video: !!w.timelapse.video, seconds: w.timelapse.seconds ?? null } : null };
   return {
     id: w.id,
     title: (w.title || "").slice(0, 80),

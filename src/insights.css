@@ -10,16 +10,15 @@
 .week-nav b { font:720 var(--t6)/1.1 var(--font); }
 .week-nav span { color:var(--mute); font-size:var(--t2); font-weight:550; }
 .day-plot { position:relative; }
-.daystack .faded :is(rect,circle) { opacity:.26; }
-.day-taps { position:absolute; display:grid; grid-template-columns:repeat(7,1fr); inset:0 auto 0 0; }
-.day-taps button { border-radius:var(--r-s); }
-.day-taps button:is(:focus-visible,:active) { background:#544ade18; }
+.boxes { transform-box:fill-box; transform-origin:50% 100%; } .boxes.picked { transform:scale(1.12,1.02); }
+.day-taps { position:absolute; display:grid; inset:0 auto 0 0; }
+.day-taps button { border-radius:var(--r-s); background:none; -webkit-tap-highlight-color:transparent; }
 /* The callout never blocks a tap or changes the chart's height. */
-.day-detail { position:absolute; bottom:20%; width:min(210px,50%); padding:12px 14px; border-radius:var(--r-m); background:#242538; color:#fff; box-shadow:0 5px 16px #16193129; font-size:var(--t2); font-weight:580; pointer-events:none; }
+.day-detail { position:absolute; bottom:20%; width:min(200px,47%); padding:11px 12px; border-radius:var(--r-m); background:#242538; color:#fff; box-shadow:0 5px 16px #16193129; font-size:var(--t2); font-weight:580; pointer-events:none; }
 .day-detail > div { display:flex; align-items:center; gap:6px; line-height:1.6; }
-.day-detail > div:first-child { flex-wrap:wrap; gap:0 6px; }
-.day-detail strong { font-weight:720; }
-.day-detail > p { color:#c8cadb; margin:2px 0; }
+.day-detail strong { display:block; font-weight:600; }
+.day-detail em { display:block; margin-top:3px; font-size:var(--t4); font-style:normal; font-weight:800; line-height:1.15; font-variant-numeric:tabular-nums; }
+.day-detail > p { color:#c8cadb; margin:0 0 4px; }
 .day-detail b { margin-left:auto; font-weight:550; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .profile-page .bg-other { background:var(--m-other); }
 .muscle-time { display:grid; grid-template-columns:96px minmax(0,1fr); gap:20px; align-items:center; margin-top:20px; padding-top:20px; border-top:1px solid var(--line); }
@@ -91,11 +90,16 @@
   .record-star i:nth-child(3n) { background:var(--panel); width:15px; }
   .record-star i:nth-child(3n+1) { background:#c9beff; width:31px; }
   .board .stand { transform-origin:bottom; animation:grow-stand .5s cubic-bezier(.2,.85,.35,1.22) both; }
-  .day-detail { animation:appear-up .14s both; }
+  /* Only the boxes of the tapped bar move; then the details flick out from that side. */
+  .boxes.picked { animation:box-hop .28s cubic-bezier(.3,1.6,.5,1) both; }
+  .day-detail { transform-origin:100% 70%; animation:flick-out .24s cubic-bezier(.2,1.5,.4,1) both; }
+  .day-detail.from-left { transform-origin:0 70%; }
   .daystack rect { transition:opacity .16s; }
 }
 @keyframes star-veil { 0%,100% { opacity:0; } 14%,78% { opacity:1; } }
 @keyframes star-pop { 0% { transform:scale(.12) rotate(-18deg); } 26% { transform:scale(1.12) rotate(4deg); } 41%,80% { opacity:1; transform:scale(1); } 100% { transform:scale(1.22); opacity:0; } }
 @keyframes star-flight { from { transform:scale(.25); opacity:0; } 22%,65% { opacity:1; } to { transform:translate(var(--x),var(--y)) rotate(var(--spin)) scale(.6); opacity:0; } }
-@keyframes appear-up { from { transform:translateY(9px); opacity:0; } }
+@keyframes box-hop { 0% { transform:none; } 45% { transform:scale(1.22,1.05); } 100% { transform:scale(1.12,1.02); } }
+@keyframes flick-out { from { opacity:0; transform:scale(.35); } }
+
 @keyframes grow-stand { from { transform:scaleY(.2); } }

@@ -8,13 +8,17 @@ import MuscleMap from "./MuscleMap.jsx";
 import Split from "./Split.jsx";
 import { IconTrophyFill, IconArrowLeft } from "./icons.jsx";
 import { haptic } from "../lib/haptics.js";
+import { useCheck } from "./CheckIn.jsx";
+import { Choices } from "./DailyCoach.jsx";
+import { FEELS } from "../lib/checkin.js";
+import { GROUPS } from "../data/stretches.js";
 import { useCountUp } from "../lib/useCountUp.js";
 import { setBars, workoutType, FULL_SETS } from "../lib/grade.js";
 import { trainedMuscles } from "../lib/muscles.js";
 import { fullName } from "../data/exercises.js";
 import { timedOnly, timedTotals, workoutPace, workoutReps, fmtMiles, fmtClock, doneSets, fmtNum, fmtWeight, workoutMs, workoutVolume, topRecords } from "../lib/stats.js";
 
-export default function WorkoutStory({ w, g, history = [], find, unit, close }) {
+export default function WorkoutStory({ w, g, history = [], find, unit, close, fresh = false }) {
   const [at, setAt] = useState(0);
   const start = useRef(null);
   const best = useMemo(() => topRecords(w, history), [w, history]);
@@ -25,6 +29,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close }) 
     ...(Object.keys(trained.regions).length ? [{ id: "muscles", title: "What you trained" }] : []),
     { id: "grade", title: "Your score" },
     { id: "next", title: "Next time" },
+    ...(fresh ? [{ id: "feel", title: "How do you feel?" }] : []),
   ];
   const { id, title } = slides[at];
   const last = at === slides.length - 1;
@@ -62,12 +67,29 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close }) 
       </>}
       {id === "grade" && <GradeSlide g={g} />}
       {id === "next" && <>
+        <TargetList g={g} find={find} />
         <TipList tips={g.tips} />
-        {g.next.length > 0 && <><h3>Aim for</h3><TargetList g={g} find={find} /></>}
         {!g.tips.length && !g.next.length && <p>{g.workSets ? "Keep it up." : "Log a working set to get targets."}</p>}
       </>}
+      {id === "feel" && <Feel />}
     </div>
   </Screen>;
+}
+
+// The check-in: three quick questions, all optional. They only change what Spotter suggests next.
+function Feel() {
+  const { check, update } = useCheck();
+  const [before] = useState(check.sore); // still sore from an earlier workout: kept, and shown on Recovery
+  const [picked, pick] = useState({ sore: [] });
+  useEffect(() => { update({ feel: "" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const answer = (patch) => { pick((p) => ({ ...p, ...patch })); update({ ...patch, ...(patch.sore ? { sore: [...new Set([...before, ...patch.sore])] } : {}), ...("feel" in patch ? { feel: patch.feel ?? "" } : {}), ...("pain" in patch ? { pain: patch.pain === "yes" } : {}) }); };
+  return <div className="feel">
+    <Choices label="How hard was it?" options={FEELS} value={picked.feel} change={(feel) => answer({ feel })} />
+    <Choices label="Any pain?" options={{ no: "No", yes: "Yes" }} value={picked.pain} change={(pain) => answer({ pain })} />
+    {picked.pain === "yes" && <p className="feel-note">Rest until it’s gone. If it doesn’t go away, see a doctor.</p>}
+    <div className="coach-options sore-options" role="group" aria-label="Sore anywhere?"><h3>Sore anywhere?</h3>
+      {GROUPS.map((x) => { const on = x.areas.some((a) => picked.sore.includes(a)); return <button key={x.id} aria-pressed={on} onClick={() => { haptic(); answer({ sore: on ? picked.sore.filter((a) => !x.areas.includes(a)) : [...picked.sore, ...x.areas] }); }}>{x.label}</button>; })}</div>
+  </div>;
 }
 
 function Figure({ value, format = fmtNum, unit, label, delay }) {

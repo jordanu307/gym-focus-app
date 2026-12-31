@@ -51,9 +51,9 @@ export function FigureSymbols() {
   </svg>;
 }
 
-// Front and back, side by side. Tap a muscle to pick it. The buttons under the picture do the same for keyboards.
-export default function BodyMap({ selected, toggle }) {
-  const state = (id) => (selected.includes(id) ? "chosen" : "");
+// Front and back, side by side. Tap a muscle to pick it. `recent` areas (trained lately) are orange. The buttons under the picture do the same for keyboards.
+export default function BodyMap({ selected, recent = [], toggle }) {
+  const state = (id) => (selected.includes(id) ? "chosen" : recent.includes(id) ? "recent" : "");
   return <div className="body-map" aria-hidden="true">
     {[false, true].map((rear) => <svg key={String(rear)} viewBox="78 0 204 400"><Figure {...{ rear, state, toggle }} /></svg>)}
   </div>;

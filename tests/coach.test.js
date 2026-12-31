@@ -38,12 +38,11 @@ test("assist muscles, pain, weekly goal and finished sessions can block training
   for (const p of [plan({pain:true}), plan({sore:Object.keys(stretches)}), plan({},[workout(0,"curl-db")]),
     plan({},[workout(1,"curl-db")], {}, {weekGoal:1})]) assert.deepEqual(ids(p), []);
 });
-test("sleep and pulse independently reduce volume", () => {
-  for (const input of [{sleep:"less"}, {pulse:"higher"}]) {
-    const p = plan(input);
-    assert.equal(p.exercises.length, 2);
-    assert.ok(p.exercises.every(e => e.sets.length === 1));
-  }
+test("a last workout that was too much reduces volume", () => {
+  const p = plan({feel:"much"});
+  assert.equal(p.exercises.length, 2);
+  assert.ok(p.exercises.every(e => e.sets.length === 1));
+  assert.deepEqual(ids(plan({feel:"hard"})), ids(plan()));
 });
 
 test("optional measurements validate independently and convert in both directions", () => {
@@ -65,7 +64,7 @@ test("age limits volume without overriding rest days or an easier check-in", () 
   assert.equal(youth.exercises.length, 3);
   assert.ok(youth.exercises.every(e => e.sets.length === 1));
   assert.equal(plan({}, [], {metrics:{age:"18"}}).exercises[0].sets.length, 2);
-  assert.equal(plan({sleep:"less"}, [], teen).exercises.length, 2);
+  assert.equal(plan({feel:"much"}, [], teen).exercises.length, 2);
   assert.deepEqual(ids(plan({pain:true}, [], teen)), []);
 });
 test("height and weight apply to space and user limits, never to lifting loads", () => {

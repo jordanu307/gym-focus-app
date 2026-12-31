@@ -46,7 +46,7 @@ def run(p, width, height, name):
     tap("Continue")
     tap("Full gym")
     tap("Continue")
-    tap("See today’s plan")
+    tap("See my workout")
     expect(page.locator(".coach h2")).to_have_text("Arm day")
     expect(page.get_by_role("button", name="Arms", exact=True).last).to_have_attribute("aria-pressed", "true")
     names = " ".join(page.locator(".coach-move strong").all_text_contents())

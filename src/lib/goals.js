@@ -14,3 +14,11 @@ export const AIMS = { muscle: "Build muscle", strength: "Get stronger", habit: "
 
 export const buildRegions = (ids = []) => Object.fromEntries(BUILD.filter((b) => ids.includes(b.id)).flatMap((b) => b.regions.map((r) => [r, 1])));
 export const buildFamilies = (ids = []) => new Set(BUILD.filter((b) => ids.includes(b.id)).flatMap((b) => b.families));
+
+// Training phases. Most are about eating more or less, or lifting very heavy, which isn't for anyone still
+// growing, so under 18 (or with no age) only the standard plan and the easier week show up. What each one changes is in focus.js (sets) and stats.js (targets).
+export const PHASES = {
+  base: "Standard", lean: "Lean bulk", bulk: "Bulk", cut: "Cut",
+  recomp: "Recomp", maintain: "Maintain", strength: "Strength block", deload: "Deload week",
+};
+export const phasesFor = (age) => (age >= 18 ? PHASES : { base: PHASES.base, deload: PHASES.deload });

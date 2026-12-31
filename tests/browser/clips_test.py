@@ -73,7 +73,8 @@ async def main():
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps({"profile":{"name":"Jordan","username":"jordan.u","unit":"lb","weekGoal":3},"workouts":[],"routines":[],"customExercises":[],"active":None}))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'me@example.com', password:'x'})")
-        await pg.get_by_role("button", name="Skip", exact=True).click()
+        await pg.get_by_role("button", name="Skip", exact=True).click()  # goes straight to a workout
+        await pg.click(".screen.coach button[aria-label='Back']")
         await pg.wait_for_timeout(3000)
         # Part 2 first (feed is visible now): Maya's clip autoplays.
         await pg.evaluate("document.querySelector('.cover.clip')?.scrollIntoView({block:'center'})")
