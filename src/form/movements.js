@@ -514,7 +514,7 @@ export function sample(r,c,female=false) {
     } else if(m==="spread"){grip=at(hip,.264*s,.052,-.073);}
     else if(m==="apart"){bend(sweep(1.57,.146+1.315*t),sweep(1.636,.146+1.315*t));horizontal();}
     else if(m==="hipband") {grip=hand(.106,-.232,.432);}
-    else if(m==="jacks"){const a=.14+2.84*t;bend(sweep(.043,a),sweep(.156,a));}
+    else if(m==="jacks"){const a=.14+2.78*t,b=a+.06;bend(v(s*sin(a),-cos(a),.03),v(s*sin(b),-cos(b),.16));}
     else if(m==="deadbug"&&h("bicycle")){grip=local(.69,.017);grip.x=s*.116;pole=v(s,0,.15);}
     else if(m==="deadbug"){const a=PI+1.48*phaseAt(c+(s===1?.5:0));bend(sweep(a),sweep(a+.055));}
     else if(m==="leglift"&&h("cocoon")){const b=4.596-2.156*t;bend(sweep(b),sweep(b+.136));}
@@ -542,8 +542,9 @@ export function sample(r,c,female=false) {
       else {grip=at(hip,.163*s,.153,.054);pole=v(s*.4,0,-1);}
     } else throw new Error("Unknown motion "+m);
     if(one&&!["row","skull","fly","press"].includes(m))rest();
-    elbow??=joint(sh,grip,arm,forearm,pole);
-    return {s,ankle,knee,socket,shoulder:sh,elbow,grip,axis,shoe};
+    let fold;
+    if(!elbow){pole=pole.clone();elbow=joint(sh,grip,arm,forearm,pole);fold=pole.negate();}
+    return {s,ankle,knee,socket,shoulder:sh,elbow,grip,axis,shoe,fold};
   });
   if(!bar)bar=h("one")||m==="concentration"?limbs[1].grip.clone():limbs[0].grip.clone().lerp(limbs[1].grip,.5);
   return {id:r.id,hip,tilt,head,bar,limbs,up,front,shoulder,local,waistTurn,t,c};

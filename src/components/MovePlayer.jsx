@@ -9,7 +9,7 @@ import { haptic, chime } from "../lib/haptics.js";
 export const HowTo = ({ cue }) => <details className="how-drop"><summary>How to do it</summary><p>{cue}</p></details>;
 
 // steps: [{ id, name, seconds, side, both, cue }]. `ready` is the time to get into position, in seconds.
-export default function MovePlayer({ steps, verb, ready, demo, end: finish, onClose, onDone, onFinish }) {
+export default function MovePlayer({ steps, verb, ready = 3, demo, end: finish, onClose, onDone, onFinish }) {
   const list = useRef(steps).current, wait = ready * 1000;
   const [at, setAt] = useState({ step: 0, going: false, end: Date.now() + wait, left: wait });
   const { step, going, end, left } = at;

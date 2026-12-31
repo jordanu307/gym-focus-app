@@ -159,6 +159,27 @@ function leg(parent,id,s,female,paint,glow) {
   };
 }
 
+// Which way each half of the arm faces (the biceps side). It follows the bend of the elbow, but a straight arm has
+// no bend to follow and used to spin at random. So as the arm straightens, it eases over to the side the elbow
+// would fold toward: known when the pose names an elbow direction, otherwise worked out from how arms hang.
+const flat=(d,y)=>d.clone().addScaledVector(y,-d.dot(y));
+const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+export function armFacing({s,shoulder,elbow,grip,fold},curl,{up=UP,front=FRONT}={}) {
+  const upperY=shoulder.clone().sub(elbow).normalize(),bend=grip.clone().sub(elbow).normalize();
+  let hint=fold;
+  if(!hint){
+    // Swing a relaxed arm (down, a little forward and out) to where this arm points, and see where its biceps lands.
+    const side=up.clone().cross(front),from=up.clone().multiplyScalar(-.8).addScaledVector(front,.5).addScaledVector(side,s*.35).normalize();
+    hint=flat(front,from).normalize().applyQuaternion(new Quaternion().setFromUnitVectors(from,grip.clone().sub(shoulder).normalize()));
+  }
+  const blend=(want,y)=>{
+    const across=flat(want,y),amount=across.length(),w=ease((amount-.02)/.1),rest=flat(hint,y);
+    if(w===1||rest.length()<.05)return want;
+    return rest.normalize().multiplyScalar(1-w).addScaledVector(across,w/Math.max(amount,1e-6));
+  };
+  return {upper:curl?v(.09*s,0,1):blend(bend,upperY),lower:blend(upperY,bend)};
+}
+
 function arm(parent,id,s,female,paint,glow) {
   const upper=group(parent),lower=group(parent),hand=group(parent);
   const bulk=female?.84:1;
@@ -181,12 +202,11 @@ function arm(parent,id,s,female,paint,glow) {
   }
   oval(hand,porcelain,-s*.036,0,.02,.016,.034,.017).rotation.z=-s*.55;
   let open;
-  return limb=>{
+  return (limb,pose)=>{
     const {elbow,grip,shoulder,axis}=limb;
-    const upperY=shoulder.clone().sub(elbow).normalize();
-    const bend=grip.clone().sub(elbow).normalize();
-    orient(upper,elbow,shoulder,id==="curl"?v(.09*s,0,1):bend);
-    orient(lower,grip,elbow,upperY);
+    const bend=grip.clone().sub(elbow).normalize(),facing=armFacing(limb,id==="curl",pose);
+    orient(upper,elbow,shoulder,facing.upper);
+    orient(lower,grip,elbow,facing.lower);
     if(limb.fingers){
       if(!open){
         hand.visible=false;
@@ -230,7 +250,7 @@ export function athlete(parent,id,female,stretch) {
     head.rotation.y=p.headTurn||0;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);
-      arms[i](limb);
+      arms[i](limb,p);
     });
   };
 }

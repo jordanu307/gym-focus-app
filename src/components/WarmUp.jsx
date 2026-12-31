@@ -12,7 +12,7 @@ import { haptic } from "../lib/haptics.js";
 export const warmUpMinutes = (ids) => `${Math.max(1, Math.round(warmUpSeconds(ids) / 60))} min`;
 
 export function WarmUpPlayer({ ids, onClose, onDone }) {
-  return <MovePlayer steps={warmUpSteps(ids)} verb="Go" ready={4} onClose={onClose} onDone={onDone}
+  return <MovePlayer steps={warmUpSteps(ids)} verb="Go" onClose={onClose} onDone={onDone}
     demo={(move, paused) => { const rig = warmUpRig(move.id, move.side); return <Form3D key={rig.id} rig={rig} bare paused={paused} fallback={<div className="stretch-placeholder" />} />; }}
     end={{ title: "You’re warm", art: "flame", color: "orange", button: "Start lifting", facts: [["Time", fmtClock(warmUpSeconds(ids) * 1000)], ["Moves", ids.length]] }} />;
 }

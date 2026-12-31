@@ -82,7 +82,7 @@ function Routine({ title, ids, on, onClose }) {
   const [playing, play] = useState(false);
   const list = ids.filter((id) => picked.includes(id));
   const groups = [...new Set(ids.map((id) => library[id].group))].map((id) => GROUPS.find((g) => g.id === id));
-  if (playing) return <MovePlayer steps={buildRoutine(list)} verb="Hold" ready={5} onClose={() => play(false)} onDone={onClose}
+  if (playing) return <MovePlayer steps={buildRoutine(list)} verb="Hold" onClose={() => play(false)} onDone={onClose}
     demo={(move, paused) => <StretchDemo id={move.id} side={move.side} once paused={paused} />}
     onFinish={() => { const day = new Date().toDateString(), days = getState().profile.stretchDays || []; if (!days.includes(day)) updateProfile({ stretchDays: [...days, day] }); }}
     end={{ title: "Nice stretching", art: "stretch", color: "violet", facts: [["Time", fmtClock(routineSeconds(list) * 1000)], ["Stretches", list.length]] }} />;

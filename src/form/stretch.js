@@ -326,9 +326,10 @@ function finish(pose,id,d,S,T){
     const resting=SEATED.has(id)||SITTING.has(id)||id==="hipflexor"&&!mine,flat=id==="sidequad"&&mine;
     const natural=resting?v(0,-.04,1):flat?v(0,-.02,-1):LYING.has(id)?v(0,.02,1):grip.clone().sub(elbow).normalize();
     const plain=resting||flat?v(0,-1,0):v(-s,0,.08);
-    const face=(fingers,palm,u=S)=>{
+    // `over` is where the palm faces halfway, so a hand that turns right around does it smoothly.
+    const face=(fingers,palm,u=S,over=back.clone().multiplyScalar(pose.turn?.5:0))=>{
       limb.fingers=natural.clone().lerp(fingers,u).normalize();
-      limb.palm=plain.clone().lerp(palm,u).addScaledVector(back,pose.turn?.5*sin(PI*u):0);
+      limb.palm=plain.clone().lerp(palm,u).addScaledVector(over,sin(PI*u));
     };
     face(natural,plain);
     switch(id){
@@ -338,7 +339,7 @@ function finish(pose,id,d,S,T){
       case "shelf":face(front,down);break;
       case "doorway":face(up,front);break;
       case "wallchest":if(mine)face(up,v(d,0,0));break;
-      case "wallbiceps":if(mine)face(v(0,.12,-1),v(d,0,0));break;
+      case "wallbiceps":if(mine)face(v(0,.12,-1),v(d,0,0),S,v(0,.8,-.8));break;
       case "clasp":face(v(-s*.5,-.6,-.8),v(0,-1,.6));break;
       case "triceps":if(!mine)face(v(d,.1,.35),front,step(S,.4,1));break;
       case "forearms":case "palm":{
@@ -349,7 +350,7 @@ function finish(pose,id,d,S,T){
       }
       case "child":case "cat":face(front,down,1);break;
       case "cobra":face(front,down,1);break;
-      case "round":face(v(-s,.1,.4),v(0,0,1));break;
+      case "round":face(v(-s,.1,.4),v(0,0,1),S,v(0,-1,0));break;
       case "twist":mine?face(v(s*.35,-.25,-1),down):face(v(d*.3,-.75,.6),v(d,.2,0));break;
       case "crescent":if(!mine)face(v(0,-1,.1),v(-s,0,0));break;
       case "shift":face(v(-s*.35,.8,.4),v(-s,0,0));break;
