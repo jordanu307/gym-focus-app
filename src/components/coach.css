@@ -27,7 +27,7 @@
 .coach-time select { padding:10px; background:var(--panel-2); color:var(--text); border:1px solid var(--line); min-height:44px; border-radius:var(--r-m); font:inherit; }
 .coach .coach-move { display:block; }
 .move-line > div { flex:1; min-width:0; }
-.move-line span { display:block; color:var(--accent); margin-top:4px; font-variant-numeric:tabular-nums; font-size:var(--t3); }
+.move-line span { display:block; color:var(--accent); margin-top:4px; font-size:var(--t3); }
 .coach-move .text-btn { flex:none; }
 .coach .coach-move p { font-weight:450; font-size:var(--t2); margin:8px 0 0; }
 .coach .ready { color:var(--accent); }
