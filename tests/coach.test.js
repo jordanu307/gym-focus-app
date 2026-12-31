@@ -1,6 +1,8 @@
+import { BUILD, buildRegions } from "../src/lib/goals.js";
+import { regions } from "../src/data/muscleRegions.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyPlan, parseMetrics, switchUnits } from "../src/lib/stats.js";
+import { dailyPlan, movements, parseMetrics, switchUnits } from "../src/lib/stats.js";
 import { findExercise } from "../src/data/exercises.js";
 import { stretches } from "../src/data/stretches.js";
 
@@ -75,4 +77,25 @@ test("height and weight apply to space and user limits, never to lifting loads",
   assert.ok(ids(restricted).includes("goblet-squat"));
   assert.ok(ids(restricted).every(id => !["Machine","Cable"].includes(findExercise(id).equipment)));
   assert.ok(ids(plan({}, [], {metrics:{...metrics, capacity:"75"}})).includes("leg-press"));
+});
+
+test("muscles picked on the Goals page come first in the suggested workout", () => {
+  const first = (build) => plan({}, [], {}, { build }).exercises.map((x) => findExercise(x.exId).muscle);
+  assert.equal(first(["arms"])[0], "arms");
+  assert.equal(first(["shoulders"])[0], "shoulders");
+  assert.ok(first(["abs"]).includes("core"));
+  assert.deepEqual(first([]), first(undefined));
+});
+
+test("a sore muscle is still skipped even when it's a goal", () => {
+  assert.ok(!plan({ sore: ["biceps", "triceps"] }, [], {}, { build: ["arms"] }).exercises.some((x) => findExercise(x.exId).muscle === "arms"));
+});
+
+test("every goal lights up real muscles and leads to real movements", () => {
+  const families = new Set(movements.map(([f]) => f));
+  for (const b of BUILD) {
+    assert.ok(b.regions.every((r) => r in regions), b.id);
+    assert.ok(b.families.every((f) => families.has(f)), b.id);
+  }
+  assert.deepEqual(buildRegions(["calves"]), { gastroc: 1, soleus: 1 });
 });

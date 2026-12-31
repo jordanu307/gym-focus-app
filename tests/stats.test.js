@@ -144,3 +144,49 @@ test("ago reads naturally", () => {
   assert.equal(ago(now - 3 * 864e5, now), "3 days ago");
   assert.equal(ago(now - 2 * 3600e3, now), "2h ago");
 });
+
+import { rangeStart, shiftDays, timeByMuscle } from "../src/lib/stats.js";
+
+test("day detail splits mixed sessions without losing timed work or counting warmups", () => {
+  const min = 60000;
+  const w = { startedAt: now, endedAt: now + 18 * min, exercises: [
+    { exId: "chest", sets: [{done:true}, {done:true,type:"warmup"}] },
+    { exId: "cardio", sets: [{done:true,seconds:600}] },
+    { exId: "legs", sets: [{done:true}, {done:true}, {done:false}] },
+  ] };
+  const find = muscle => ({ muscle });
+  assert.deepEqual(timeByMuscle(w, find), { chest:2*min, legs:4*min, cardio:12*min });
+  assert.equal(weekSummary([w], weekStart(now), find, "legs").total, 4*min);
+  assert.equal(timeByMuscle({...w, endedAt: now + min}, find).cardio, min);
+});
+
+test("set ranges clamp month boundaries and local weeks start on Sunday", () => {
+  const t = new Date(2024,2,31,14).getTime();
+  assert.equal(rangeStart("month",t), new Date(2024,1,29,14).getTime());
+  assert.equal(rangeStart("half",t), new Date(2023,8,30,14).getTime());
+  assert.equal(rangeStart("year",t), new Date(2023,2,31,14).getTime());
+  assert.equal(rangeStart("week",t), shiftDays(t,-7));
+  assert.equal(rangeStart("day",t), t-864e5);
+  const spring = new Date(2026,2,8).getTime();
+  const testWeek = weeks([], 2, "lb", shiftDays(spring, 7));
+  assert.deepEqual(testWeek.map(w => w.start), [spring, new Date(2026,2,15).getTime()]);
+});
+
+test("daily counts and weekly muscle totals agree across mixed workouts and filters", () => {
+  const ws = [
+    W(2, [["bench-bb", [[135,5]]], ["row-bb", [[95,8]]]]),
+    W(2, [["row-bb", [[95,8]]]], "lb", 15),
+    W(3, [["bench-bb", [[135,5]]]], "lb", 10),
+    W(8, [["row-bb", [[95,8]]]]),
+  ];
+  const week = muscle => weekSummary(ws, weekStart(now), id => findExercise(id), muscle);
+  const all = week("all");
+  assert.equal(all.days[4].sessions, 2);
+  assert.equal(all.days[0].sessions, 0);
+  assert.equal(all.sessions, 3);
+  assert.deepEqual(all.parts, { chest: 40 * 60000, back: 45 * 60000 });
+  assert.equal(week("chest").days[4].sessions, 1);
+  assert.equal(week("chest").sessionAvg, 20 * 60000);
+  assert.deepEqual(week("legs").parts, {});
+  assert.equal(week("legs").sessions, 0);
+});

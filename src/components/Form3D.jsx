@@ -8,6 +8,7 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
   const preferred=useStore(s=>s.profile.coach?.metrics?.gender==="female");
   const [female,setFemale]=useState(preferred);
   const [playing,setPlaying]=useState(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [tools,showTools]=useState(false);
   const [slow,setSlow]=useState(false);
   const [status,setStatus]=useState("loading");
   const canvas=useRef(null), slider=useRef(null);
@@ -92,26 +93,27 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
           if(step){e.preventDefault();turn(...step);}
         }} />
       {status==="loading"&&<span role="status">Loading 3D…</span>}
-      <div className="rig-tools">
+      {(!stretch || tools || holding) && <div className="rig-tools">
         <button aria-label="Zoom out" onClick={()=>zoom(1/1.2)}>−</button>
         <button aria-label="Zoom in" onClick={()=>zoom(1.2)}>+</button>
         <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset view</button>
-      </div>
+      </div>}
     </div>
     {!holding&&<>
     <div className="film-controls">
       <button aria-label={stretch?(playing?"Pause demo":"Play demo"):undefined} onClick={()=>setPlaying(!playing)}>{playing?"Pause":"Play"}</button>
       <input ref={slider} type="range" min="0" max="1000" defaultValue="250" aria-label={stretch?"Stretch position":"Rep position"}
         onChange={e=>{setPlaying(false);change({cycle:e.target.valueAsNumber/1000,playing:false});}}/>
-      <button aria-pressed={slow} onClick={()=>setSlow(!slow)}>½× Slow</button>
+      {stretch && <button aria-expanded={tools} onClick={()=>showTools(!tools)}>View</button>}
+      {(!stretch || tools) && <button aria-pressed={slow} onClick={()=>setSlow(!slow)}>½× Slow</button>}
     </div>
-    <div className="film-info">
+    {(!stretch || tools) && <div className="film-info">
       <span>Drag to rotate</span>
       <div className="rig-model">
         <button aria-pressed={!female} onClick={()=>setFemale(false)}>Male</button>
         <button aria-pressed={female} onClick={()=>setFemale(true)}>Female</button>
       </div>
-    </div>
+    </div>}
     </>}
   </div>;
 }

@@ -21,6 +21,13 @@ export function useBoard(metric) {
   return { rows: board(metric, { ...profile, week }, friends), unit: profile.unit, friendCount: friends.length };
 }
 
+function Result({ row, metric, unit }) {
+  const value = row.week[metric.id];
+  if (metric.id !== "grade") return metric.fmt(value, unit);
+  if (!row.week.workouts) return "–";
+  return <span className="board-score">{metric.fmt(value)} <small>{value}/100</small></span>;
+}
+
 export function BoardRows({ rows, metric, unit, limit = rows.length }) {
   const m = METRICS.find((x) => x.id === metric);
   const shown = rows.slice(0, limit);
@@ -33,7 +40,7 @@ export function BoardRows({ rows, metric, unit, limit = rows.length }) {
         <span className={"lb-rank r" + rank}>{rank}</span>
         <Avatar name={r.name} photo={r.photo} size={40} />
         <span className="lb-name"><b>{r.me ? `${r.name} (you)` : r.name}</b>{r.username && <span>@{r.username}</span>}</span>
-        <span className="lb-val">{m.fmt(r.week[metric], unit)}</span>
+        <span className="lb-val"><Result row={r} metric={m} unit={unit} /></span>
       </div>
     );
   });
@@ -47,29 +54,28 @@ export default function Leaderboard({ onBack, nav }) {
   const m = METRICS.find((x) => x.id === metric);
   const top = rows.slice(0, 3);
   return (
-    <Screen title="Leaderboard" serif onBack={onBack}>
+    <Screen title="Leaderboard" className="board" serif onBack={onBack}>
       <div className="chips scroll" role="tablist">
         {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => { haptic(); setMetric(x.id); }}>{x.label}</button>)}
       </div>
-      <p className="muted small">{m.note} Resets every Sunday.</p>
+      <h2 className="board-heading">This week</h2>
       {rows.length >= 3 && (
-        <div className="podium" aria-hidden="true">
+        <div key={metric} className="podium" aria-hidden="true">
           {[top[1], top[0], top[2]].map((r, i) => (
             <div key={r.id} className={"p" + [2, 1, 3][i]}>
               <Avatar name={r.name} photo={r.photo} size={[48, 60, 44][i]} />
               <b>{r.me ? "You" : r.name}</b>
-              <span>{m.fmt(r.week[metric], unit)}</span>
+              <span><Result row={r} metric={m} unit={unit} /></span>
               <span className="stand">{[2, 1, 3][i]}</span>
             </div>
           ))}
         </div>
       )}
-      <div className="lb-card"><BoardRows rows={rows} metric={metric} unit={unit} /></div>
+      <div className="lb-card" key={"list-" + metric}><BoardRows rows={rows} metric={metric} unit={unit} /></div>
       {IS_DEMO
-        ? <p className="demo-note">These friends are samples so you can try the leaderboard.</p>
+        ? <p className="demo-note">Sample friends</p>
         : !friendCount && (
           <div className="demo-note">
-            <p>{user ? "Add friends and they show up here with their week." : "Sign in and add friends to see how your week stacks up."}</p>
             {nav?.friends && <button className="btn accent small" onClick={nav.friends}>{user ? "Add friends" : "Sign in"}</button>}
           </div>
         )}

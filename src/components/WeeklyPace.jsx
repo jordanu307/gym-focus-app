@@ -39,7 +39,7 @@ export function Plan({ profile, onClose }) {
   const step = delta => { haptic(); setGoal(goal + delta); };
   return (
     <Screen className="week-edit" dismiss title="Weekly plan" onBack={onClose} foot={<button className="btn accent wide" disabled={byTime && !valid} onClick={save}>
-      {byTime && !valid ? "Enter weekly minutes" : `Save ${times(byTime ? sessions : goal)}${byTime ? " · " + planned + " min" : ""}`}
+      {byTime && !valid ? "Enter weekly minutes" : `Save ${times(byTime ? sessions : goal)}${byTime ? ", " + planned + " min" : ""}`}
     </button>}>
       <div className="plan-mode">
         <button aria-pressed={!byTime} onClick={() => setByTime(false)}>Workouts</button>
@@ -66,14 +66,11 @@ export function Plan({ profile, onClose }) {
             return <i key={d} className={active ? "train" : ""} />;
           })}</div>
           <div className="plan-result">
-            <b>{times(count)}</b> · {byTime ? planned + " min" : (7-count) + " open " + (count === 6 ? "day" : "days")}
+            <b>{times(count)}</b>, {byTime ? planned + " min" : (7-count) + (count === 6 ? " rest day" : " rest days")}
             {byTime && shortfall > 0 && <p>{shortfall} min short of your goal</p>}
           </div>
         </>}
       </section>
-      <details className="pace-help"><summary>How does “on track” work?</summary>
-        We spread your goal across Sunday to Saturday and check progress through yesterday. Rest between sets counts toward time.
-      </details>
     </Screen>
   );
 }

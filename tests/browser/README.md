@@ -78,7 +78,7 @@ Run `python tests/browser/paper_test.py` on preview to check the feed, illustrat
 
 With a production preview running, run `python tests/browser/forms_test.py`. It checks local and YouTube videos, reduced motion, playback speed, seeking, narrow layouts and whether each local exercise and stretch video loads at its expected resolution. The test saves five frames per clip to `v7/review-*.jpg`. Inspect the movement, equipment, hands, feet and camera angle when changing clips. Watch the full rep too. A stand-in for YouTube checks that the player loads only on a tap, stays on the same page and closes. Check real availability and exercise form separately. Use a browser with H.264 support. For example, on a Mac with Chrome installed, run `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" python tests/browser/forms_test.py`.
 
-Run `python tests/browser/session_test.py` against preview. It checks weekly minutes, the hip thrust video, camera preview, record celebrations, returning to busy equipment, switching routines, playing a demo without selecting the exercise, all four recap slides, replay and opening form from the next target. It uses demo data.
+Run `python tests/browser/session_test.py` against preview. It checks weekly minutes, the hip thrust video, camera preview, record celebrations, returning to busy equipment, switching routines, playing a demo without selecting the exercise, recap navigation, the star animation, replay and the workout chart. It uses demo data.
 
 ### 3D exercise demos
 
@@ -101,8 +101,13 @@ Run `python tests/browser/timed_test.py` against the production preview. It logs
 
 - With the production preview running, use `python tests/browser/muscles_test.py` to check muscle names, switching between front and back close-ups and resetting the view at two phone widths.
 - Run `python tests/browser/recovery_test.py` and `python tests/browser/forms_test.py` on preview for 3D stretch selection, the optional video and the hold timer.
-- With the development server running, use `python tests/browser/rig_review.py --stretches` to render four frames for each of the 39 stretches into `v7/stretch-review-*.jpg`. Check the opening position, transition, hold and opposite side against the instructions. Look closely at hand placement, foot contact and fixed supports. The script checks for empty frames. A human still needs to judge technique.
+- With the development server running, use `python tests/browser/rig_review.py --stretches` to render four frames for each of the 40 stretches into `v7/stretch-review-*.jpg`. Check the opening position, transition, hold and opposite side against the instructions. Look closely at hand placement, foot contact and fixed supports. The script checks for empty frames. A human still needs to judge technique.
 
 ### Weekly goals and charts
 
-Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, Training time, weekly totals, six- and twelve-week trends, exercise progress and muscle balance at 320, 390 and 1024 pixels. It taps graph points, uses the keyboard, checks for overlapping labels and checks the wide layout and empty weeks. Look at `v7/chart-*.png` for the graph labels and goal layout.
+Run `python tests/browser/charts_test.py` against a fresh production preview. It uses a Friday demo with the three-workout goal met. It checks Home, Training time, weekly totals, six- and twelve-week trends, exercise progress and muscle balance at 320, 390 and 1024 pixels. It checks that tapping across the week leaves the chart in place without a sheet, dismisses the details by keyboard and outside tap, checks for overlapping labels and checks the wide layout and empty weeks. Look at `v7/chart-*.png` for the graph labels and goal layout.
+
+
+### Profile, grades and replies
+
+Run `python tests/browser/insights_test.py` on preview. It checks the leaderboard scores, estimated day breakdown, weekly ring, sorted timelapses, profile editing from Settings, muscle ranges page and new neck demo at 320, 390 and 430 pixels. The chart test also checks selecting rolling ranges and switching the workout chart to the body view. The paper test covers local replies and hearts across closing and reopening a thread. The friends test covers replies and hearts with a fake server. Neither test runs a database migration or verifies live access policies.

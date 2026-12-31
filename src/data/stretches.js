@@ -6,16 +6,16 @@ const desk = "https://www.newcastle-hospitals.nhs.uk/services/newcastle-occupati
 export const stretches = {
   chest: {
     label: "Chest", targets: ["Chest"], name: "Chest opener", seconds: 20, both: true, source: upper,
-    cue: "Sit tall and relax your shoulders. Bring your shoulder blades slightly closer together until you feel a gentle pull across your chest.",
+    cue: "Sit tall. Draw your elbows back and gently squeeze your shoulder blades.",
   },
   shoulders: {
     label: "Shoulders", targets: ["Shoulders"], name: "Cross-body reach", seconds: 20, source: upper,
-    cue: "Bring one arm across your chest. Support it just above the elbow with your other hand. Keep your torso facing forward and your shoulder relaxed.",
+    cue: "Bring your arm across your chest. Support it above the elbow. Keep your shoulder down.",
   },
   biceps: {
-    label: "Biceps", targets: ["Biceps"], name: "Low arm reach", seconds: 15,
+    label: "Biceps", targets: ["Biceps"], name: "Standing biceps stretch", seconds: 15,
     source: "https://myhealth.alberta.ca/Health/aftercareinformation/pages/conditions.aspx?hwid=zp4494",
-    cue: "Stand tall. Reach one arm out slightly to the side, hand near hip height. Gently tip the fingers toward the floor, keeping the shoulder down.",
+    cue: "Straighten your arm out to the side at hip height. Ease your wrist back, fingers down. Relax the shoulder.",
   },
   forearms: {
     label: "Forearms", targets: ["Forearms"], name: "Wrist release", seconds: 15,
@@ -25,24 +25,24 @@ export const stretches = {
   sides: {
     label: "Sides", targets: ["Abs"], name: "Standing side bend", seconds: 2, repeats: 3,
     source: "https://www.nhs.uk/live-well/exercise/flexibility-exercises/",
-    cue: "Stand with feet hip-width apart. To stretch the selected side, slide your opposite hand down the outside of that thigh. Keep facing forward. Return upright between holds.",
+    cue: "Slide the opposite hand down your thigh without twisting. Stand tall between holds.",
   },
   quads: {
     label: "Quads", targets: ["Quads"], name: "Supported quad stretch", seconds: 20, source: lower,
-    cue: "Steady yourself against a wall. Bend one knee and take hold of that foot. Ease the heel toward your seat, with knees close and your torso upright.",
+    cue: "Hold a wall for balance. Bring your heel toward your seat, knees together and chest tall.",
   },
   inner: {
     label: "Inner thigh", targets: ["Adductors"], name: "Seated butterfly", seconds: 15, both: true, source: lower,
     cue: "Sit upright with the soles of your feet touching. Hold your feet and let your knees open naturally. Keep your hands off your knees.",
   },
   upper: {
-    label: "Upper back", targets: ["Upper back", "Traps", "Lats"], name: "Seated rotation", seconds: 10, source: desk,
+    label: "Upper back", targets: ["Upper back", "Traps", "Lats", "Neck"], name: "Seated rotation", seconds: 10, source: desk,
     cue: "Sit tall with both feet flat. Fold your arms across your chest. Turn your upper body gently toward the selected side while your hips stay still.",
   },
   lower: {
     label: "Low back", targets: ["Lower back"], name: "Knee to chest", seconds: 5, repeats: 3,
     source: "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/back-pain/art-20546859",
-    cue: "Lie on your back. Keep one leg resting on the floor. Bring the other knee toward your chest with both hands. Keep your shoulders relaxed. Lower your foot between holds.",
+    cue: "Lie on your back. Draw one knee toward your chest. Relax your shoulders and lower the foot between holds.",
   },
   triceps: {
     label: "Triceps", targets: ["Triceps"], name: "Overhead reach", seconds: 20, source: upper,
@@ -50,15 +50,15 @@ export const stretches = {
   },
   glutes: {
     label: "Glutes", targets: ["Glutes", "Abductors"], name: "Figure four", seconds: 20, source: lower,
-    cue: "Lie on your back with knees bent. Rest the selected ankle across the other thigh, above the knee. Hold behind the supporting thigh and draw it gently toward you.",
+    cue: "Lie on your back. Cross your ankle above the other knee. Pull gently behind the supporting thigh.",
   },
   hamstrings: {
     label: "Hamstrings", targets: ["Hamstrings"], name: "Lying leg raise", seconds: 20, source: lower,
-    cue: "Lie on your back with one leg resting on the floor. Lift the other leg and hold behind its thigh. Slowly straighten that knee as far as feels comfortable.",
+    cue: "Lie on your back. Lift one thigh, support it from behind and slowly straighten the knee.",
   },
   calves: {
     label: "Calves", targets: ["Calves"], name: "Wall calf stretch", seconds: 20, source: lower,
-    cue: "Face a wall and rest your hands on it. Step the selected foot back, toes forward. Keep that heel grounded and knee straight as you bend the front knee.",
+    cue: "Hands on the wall, step back. Keep the rear leg straight and heel down as you bend the front knee.",
   },
 };
 
@@ -98,7 +98,8 @@ const more = {
     option("widechair", "Wide seated stretch", "Sit near the front of a stable chair with feet wide and knees over your feet. Hinge slightly forward, resting your hands on your thighs.", mobility, true),
   ],
   upper: [
-    option("round", "Forward reach", "Clasp your hands at chest height. Reach forward as you spread your shoulder blades and gently round your upper back.", desk, true),
+    option("tilt", "Seated neck tilt", "Sit tall with shoulders relaxed. To stretch the selected side, tip your ear toward the opposite shoulder. Keep facing forward.", "https://www.cuh.nhs.uk/patient-information/neck-exercises-and-advice/"),
+    option("round", "Forward reach", "Clasp your hands at chest height. Reach forward as you spread your shoulder blades and gently round your upper back.", "https://www.mayoclinic.org/img-20076836", true, 20),
     option("chairreach", "Seated overhead reach", "Sit upright with feet flat. Reach both hands up and lengthen through your sides without arching your back.", mobility, true),
   ],
   lower: [
@@ -118,14 +119,44 @@ const more = {
     option("hinge", "Standing heel reach", "Step the selected heel forward with toes lifted. Bend the supporting leg slightly and send your hips back, keeping your back long.", lower),
   ],
   calves: [
-    option("soleus", "Bent-knee wall stretch", "Place both hands on a wall. Step the selected foot back a short distance. Bend both knees gently with your back heel down.", guide),
+    option("soleus", "Bent-knee wall stretch", "Place both hands on a wall. Step the selected foot back a short distance. Bend both knees gently with your back heel down.", "https://roh.nhs.uk/services-information/foot-and-ankle/calf-stretching"),
     option("towel", "Seated towel stretch", "Sit with the selected leg extended. Loop a towel around the ball of that foot and gently draw the toes toward you.", mobility),
   ],
 };
 
+// Specific cues for the illustrated position. Do not claim to isolate a muscle.
+const focus = {
+  chest: "Chest", goalpost: "Chest", clasp: "Chest & front shoulders",
+  shoulders: "Back of shoulder", hug: "Rear shoulders & upper back", shelf: "Lats & shoulders",
+  biceps: "Biceps", palms: "Front of upper arms", wide: "Biceps & chest",
+  forearms: "Outer forearm", palm: "Inner forearm", prayer: "Inner forearms",
+  sides: "Side waist", crescent: "Side waist & lats", chairsides: "Side waist",
+  quads: "Front thigh", sidequad: "Front thigh", chairquad: "Front hip & thigh",
+  inner: "Inner thighs", shift: "Inner thigh", widechair: "Inner thighs",
+  upper: "Mid-back rotation", tilt: "Side of neck & upper traps", round: "Between shoulder blades", chairreach: "Lats",
+  lower: "Lower back", double: "Lower back", cat: "Back mobility",
+  triceps: "Triceps", seatedtri: "Triceps", elbowwall: "Triceps & lats",
+  glutes: "Deep glutes", chairfour: "Deep glutes", glutehug: "Outer hip",
+  hamstrings: "Back of thigh", chairham: "Back of thigh", hinge: "Back of thigh",
+  calves: "Upper calf", soleus: "Lower calf", towel: "Calf & ankle",
+};
+
+// Use a specific target within broad map regions. Never add an unselected area.
+export function recommendedMove(area, target) {
+  if (area === "upper") {
+    if (target === "Lats") return "chairreach";
+    if (target === "Traps" || target === "Neck") return "tilt";
+    return "round";
+  }
+  if (area === "glutes" && target === "Abductors") return "glutehug";
+  if (area === "sides") return "crescent";
+  return area;
+}
+
 export function optionsFor(area) {
   const { label, targets } = stretches[area];
-  return [{ ...stretches[area], id: area }, ...more[area].map(move => ({ ...move, label, targets }))];
+  return [{ ...stretches[area], id: area }, ...more[area].map(move => ({ ...move, label, targets }))]
+    .map(move => ({ ...move, focus: focus[move.id] }));
 }
 
 export const library = Object.fromEntries(Object.keys(stretches).flatMap(optionsFor).map(move => [move.id, move]));

@@ -56,14 +56,16 @@ test("a routine alternates sides, supports repeats and counts shared holds once"
   }
 });
 
-import { library, optionsFor } from "../src/data/stretches.js";
+import { library, optionsFor, recommendedMove } from "../src/data/stretches.js";
 import { stretchPose } from "../src/data/stretchPoses.js";
 
-test("each area offers three unique demos and honors the selected holds", () => {
-  assert.equal(Object.keys(library).length, 39);
+test("each area offers at least three unique demos and honors the selected holds", () => {
+  assert.equal(Object.keys(library).length, 40);
   for (const area in stretches) {
     const moves = optionsFor(area);
-    assert.equal(moves.length, 3);
+    assert.ok(moves.length >= 3);
+    assert.equal(new Set(moves.map(m => m.id)).size, moves.length);
+    assert.ok(moves.every(m => m.focus));
     for (const move of moves) {
       const steps = buildRoutine([area], { [area]: [move.id] });
       assert.equal(steps.length, (move.both ? 1 : 2) * (move.repeats || 1));
@@ -85,5 +87,16 @@ test("all stretch poses stay in frame, with fixed supports and moving joints", (
         assert.ok(x >= 5 && x <= 215 && y >= -19 && y <= 162, id);
       }
     }
+  }
+});
+
+test("back and hip recommendations follow the specific muscle and stay in the chosen region", () => {
+  for (const [area, target, expected] of [
+    ["upper", "Lats", "chairreach"], ["upper", "Traps", "tilt"],
+    ["upper", "Upper back", "round"], ["glutes", "Abductors", "glutehug"],
+  ]) {
+    const id = recommendedMove(area, target);
+    assert.equal(id, expected);
+    assert.ok(optionsFor(area).some(move => move.id === id));
   }
 });

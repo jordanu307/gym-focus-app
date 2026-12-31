@@ -8,8 +8,6 @@ import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName, muscleName } from "../data/exercises.js";
 import { mileTimes, exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
-import { goalText, headline, useGoals } from "./Goals.jsx";
-import { canSetGoal } from "../lib/goals.js";
 import { IconNext } from "../components/icons.jsx";
 import { setText } from "./WorkoutDetail.jsx";
 
@@ -31,7 +29,6 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   const r = records(workouts, id, u);
   const hist = exerciseHistory(workouts, id, u);
   const miles = e.kind === "time" ? mileTimes(hist) : [];
-  const goal = useGoals().find((x) => x.g.exId === id && x.p.status !== "reached");
   const charts = CHARTS[e.kind];
   const [view, setView] = useState("How to");
   const [metric, setMetric] = useState(charts[0]?.id);
@@ -54,15 +51,12 @@ export default function ExerciseDetail({ id, onBack, nav }) {
       </div> : !r.sessions ? (
         <div className="first-session">
           <Targets e={e} />
-          <h2>No workouts logged yet</h2>
-          <p>Your {view.toLowerCase()} starts with the first saved set.</p>
+          <h2>No sets yet</h2>
+          
           <button className="btn panel wide" onClick={() => setView("How to")}>View exercise</button>
         </div>
       ) : view === "Progress" ? (
         <>
-          {canSetGoal(e) && <button className="goal-invite" onClick={() => (goal ? nav.goal(goal.g.id) : nav.newGoal(id))}>
-            <span><b>{goal ? `Goal: ${goalText(goal.g)}` : "Set a goal"}</b><small>{goal ? headline(goal.p, goal.g) : "See when you'd get there."}</small></span><IconNext size={18} />
-          </button>}
           {miles.length > 1 && <div className="card">
             <h2 className="card-title">Mile times</h2>
             <ProgressLine points={miles} lowerIsBetter format={seconds => fmtClock(seconds * 1000)} />
@@ -79,10 +73,6 @@ export default function ExerciseDetail({ id, onBack, nav }) {
             </div>
           )}
 
-          {e.kind === "weight" && metric === "bestE1rm" && <details className="estimate-note">
-            <summary>What is my estimated max?</summary>
-            <p>The most you could probably lift once, worked out from your sets: weight × (1 + reps ÷ 30).</p>
-          </details>}
           <div className="records-heading">
             <h2>Personal bests</h2>
             <span>{r.sessions} {r.sessions === 1 ? "workout" : "workouts"}</span>

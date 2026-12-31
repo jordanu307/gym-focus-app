@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { gearFor, gearLabels, trainingPhase } from "../lib/stats.js";
+import { gearFor, gearLabels } from "../lib/stats.js";
 import { fullName } from "../data/exercises.js";
 import { haptic } from "../lib/haptics.js";
 import { HowToSheet } from "./HowTo.jsx";
@@ -14,8 +14,7 @@ export function Equipment({ draft, set }) {
     set({ ...draft, gear: next, equipment: next.length ? "gym" : "home" });
   };
   return <details className="gear">
-    <summary>Choose individual equipment · {gear.length}</summary>
-    <p className="muted small">Bodyweight moves are always available. Select only equipment you can use. A bench for incline presses needs an adjustable back.</p>
+    <summary>Pick equipment</summary>
     <div className="coach-options">{Object.entries(gearLabels).map(([key, label]) =>
       <button key={key} aria-pressed={gear.includes(key)} onClick={() => toggle(key)}>{label}</button>)}</div>
   </details>;
@@ -25,7 +24,6 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
   const [demo, setDemo] = useState(null);
   const [swap, setSwap] = useState(null);
   const { exercises, canRefresh } = plan;
-  const phase = trainingPhase(profile.coach);
   const selected = exercises.find(x => x.exId === swap);
   const replace = id => {
     haptic();
@@ -46,26 +44,20 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
         update({ picks: [], rotation: (check.rotation ?? 0) + 1 });
       }}>Refresh workout</button>
     </div>
-    <p className="small muted" aria-live="polite">{phase === "cut" ? "Cut · " : phase === "bulk" ? "Bulk · " : ""}
-      Includes warm-up, setup and rest.</p>
     {exercises.map(({ exId, sets, target, alternatives }) => <div className="coach-move" key={exId}>
       <div className="move-line">
         <button aria-label={"Show " + fullName(find(exId))} onClick={() => setDemo(find(exId))}><Thumb e={find(exId)} /></button>
         <div><strong>{fullName(find(exId))}</strong>
-          <span>{sets.length} {sets.length === 1 ? "set" : "sets"} · {target.text}</span>
+          <span>{sets.length} {sets.length === 1 ? "set" : "sets"}, {target.text}</span>
         </div>
         {!!alternatives.length && <button className="text-btn" aria-label={"Swap " + fullName(find(exId))}
           onClick={() => setSwap(exId)}>Swap</button>}
       </div>
-      <details><summary>{find(exId).target} · Why this target?</summary>
-        <p>{target.why}</p><p>{profile.coach.experience === "new" ? "One set while starting out." : "Set count follows your goal, time and recovery check."} Rest up to your selected timer between sets.</p>
-      </details>
     </div>)}
     {demo && <HowToSheet e={demo} onClose={() => setDemo(null)} />}
     {selected && <Sheet title="Swap exercise" onClose={() => setSwap(null)}>
-      <p className="small muted">Replacing {fullName(find(swap))}. Your time, equipment and recovery checks still apply.</p>
       {selected.alternatives.map(id => <button key={id} className="row-btn" onClick={() => replace(id)}>
-        <Thumb e={find(id)} /><span>{fullName(find(id))} · {find(id).target}</span>
+        <Thumb e={find(id)} /><span>{fullName(find(id))}</span>
       </button>)}
     </Sheet>}
   </>;

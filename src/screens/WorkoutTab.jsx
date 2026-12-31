@@ -52,7 +52,6 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
         <h2>Routines</h2>
         <button className="chip" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><IconClipboard size={18} /> New routine</button>
       </div>
-      {!routines.length && <p className="muted small pad">Save a routine to repeat it in one tap.</p>}
 
 
       <div className="routines">
@@ -111,7 +110,6 @@ function RoutineEditor({ routine, find, profile, onClose }) {
     <Screen title={routine.id ? "Edit routine" : "New routine"} onBack={onClose}
       right={<button className="text-btn accent" disabled={!ok} onClick={save}>Save</button>}>
       <input className="big-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Routine name" aria-label="Routine name" />
-      {!list.length && <p className="muted small pad">Add the exercises you do in this routine. You can change sets and weights when you start it.</p>}
       <ul className="routine-edit">
         {list.map((x) => (
           <li key={x.key}>

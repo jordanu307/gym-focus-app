@@ -21,7 +21,7 @@ def run(page, width):
         page.get_by_role("button", name=name, exact=True).click()
 
     page.locator(".coach-card").click()
-    tap("Build strength")
+    tap("Get stronger")
     tap("Train regularly")
     tap("Continue")
     tap("Full gym")
@@ -50,7 +50,7 @@ def run(page, width):
     expect(sheet).not_to_contain_text("Chest Press")
     page.wait_for_timeout(300)
     page.screenshot(path=SHOTS / f"swap-{width}.png")
-    sheet.get_by_role("button", name="Goblet Squat (Dumbbell) · Quads").click()
+    sheet.get_by_role("button", name="Goblet Squat (Dumbbell)").click()
     expect(moves.first).to_contain_text("Goblet Squat")
     tap("Refresh workout")
     page.get_by_label("Time today").select_option("45")
@@ -60,7 +60,8 @@ def run(page, width):
     tap("Continue")
     tap("Cut")
     tap("See today’s plan")
-    expect(page.locator(".screen-body")).to_contain_text("Maintain strength")
+    # Cut allows at most two sets per move.
+    expect(page.locator(".screen-body")).not_to_contain_text("3 sets")
     expect(page.locator(".screen-body")).not_to_contain_text("Ready to go up")
     tap("Start suggested workout")
     field = page.get_by_label("Set 1 weight", exact=True).first

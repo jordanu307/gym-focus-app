@@ -21,8 +21,8 @@ with sync_playwright() as p:
         panel = page.locator(selector).first
         panel.scroll_into_view_if_needed()
         panel.screenshot(path=SHOTS / f"chart-{name}.png")
-        tabs = panel.locator(".seg-chips .chip")
-        if tabs.count():
+        for row in panel.locator(".seg-chips").all():
+            tabs = row.locator(".chip")
             assert tabs.evaluate_all("""tabs=>tabs.every(t=>t.offsetTop===tabs[0].offsetTop &&
                 Math.abs(t.offsetWidth-tabs[0].offsetWidth)<=1 && t.scrollWidth<=t.clientWidth)"""), name
         assert panel.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), name
@@ -52,7 +52,7 @@ with sync_playwright() as p:
         expect(slider).to_have_value(str(last))
         expect(slider).to_have_attribute("aria-valuetext", latest)
 
-    expect(page.locator(".week-summary .metric-status").first).to_have_text("Goal met", timeout=30000)
+    expect(page.locator(".week-summary .metric-ring small").first).to_have_text("of 3", timeout=30000)
     expect(page.locator(".week-strip")).not_to_contain_text("workouts logged")
     widths = (390, 320, 1024)
     for width in widths:
@@ -66,39 +66,53 @@ with sync_playwright() as p:
     tap("Profile")
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".week-card", f"days-{width}")
+        card = page.locator(".trend-card")
         labels = page.locator(".daystack .axis:not(.day)").all_text_contents()
         assert len({label[-1] for label in labels}) == 1
+        days = page.locator(".day-taps button")
+        tip = page.locator(".day-detail")
+        box = card.bounding_box()
+        for index in (0, 3, 6, 2):
+            days.nth(index).tap()
+            expect(tip).to_be_visible()
+            expect(days.nth(index)).to_have_attribute("aria-pressed", "true")
+            expect(page.locator(".sheet-wrap")).to_have_count(0)
+            bounds = tip.bounding_box()
+            assert box["x"] <= bounds["x"] and bounds["x"] + bounds["width"] <= box["x"] + box["width"]
+            assert box["height"] == card.bounding_box()["height"]
+            if index == 6:
+                expect(tip).to_contain_text("No workouts")
+        page.keyboard.press("Escape")
+        expect(tip).to_have_count(0)
+        days.first.tap()
+        page.locator(".muscle-time").tap()
+        expect(tip).to_have_count(0)
+        check(".trend-card", f"days-{width}")
+        tap("6 weeks")
         for metric in ("Time","Lifted","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend-card", f"{metric}-{width}")
-        if width == 1024:
-            check(".profile-graphs", "side-by-side")
-            daily = page.locator(".daystack").bounding_box()
-            trend = page.locator(".weekbars").bounding_box()
-            assert daily["x"] + daily["width"] < trend["x"]
-            assert abs(daily["y"] - trend["y"]) < 2
         inspect_points("Selected week", [0, 3, 4])
-        tap("12 weeks")
+        tap("3 months")
         check(".trend-card", f"12weeks-{width}")
         inspect_points("Selected week", [0, 5, 10])
-        tap("6 weeks")
+        tap("Week")
     tap("Previous week")
-    expect(page.locator(".week-pill")).to_have_text("Last week")
+    expect(page.locator(".week-nav")).to_contain_text("Dec 6 to Dec 12")
     for _ in range(6):
         tap("Previous week")
     expect(page.locator(".week-card .chart-empty")).to_be_visible()
-    page.locator(".week-pill").click()
-    expect(page.locator(".daystack")).to_be_visible()
-    tap("Previous week")
-    tap("Next week")
+    for _ in range(7):
+        tap("Next week")
+    expect(page.locator(".week-nav")).to_contain_text("This week")
+    expect(page.get_by_role("button", name="Next week")).to_be_disabled()
     tap("Exercises")
     page.locator(".browser .search input").fill("bench press barbell")
     page.locator(".browser .ex-row").first.click()
     tap("Progress")
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".card:has(.chart-fig)", f"progress-{width}")
+        check(".screen .card:has(.chart-fig)", f"progress-{width}")
         inspect_points("Selected workout", [0, 2])
         check(".stat-grid", f"bests-{width}")
         assert page.locator(".stat-grid dd").evaluate_all("nodes => nodes[0].offsetTop === nodes[1].offsetTop && nodes[2].offsetTop > nodes[0].offsetTop")
@@ -107,13 +121,19 @@ with sync_playwright() as p:
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".recap .trained-card", f"muscles-{width}")
+    tap("Body")
+    expect(page.locator(".trained-card .muscle-map")).to_be_visible()
+    tap("Chart")
+    expect(page.locator(".trained-card .balance")).to_be_visible()
     tap("Back")
     tap("Profile")
     page.locator(".muscles-card").click()
     expect(page.locator(".muscles-page .muscle-rows li")).to_have_count(5)
     page.locator(".muscles-page .muscle-rows button").first.click()
     expect(page.locator(".muscles-page .muscle-rows button").first).to_have_attribute("aria-pressed", "true")
-    tap("Last 7 days")
+    for interval in ["Last 24 hours", "Last year", "Last 6 months", "Last month", "Last 7 days"]:
+        tap(interval)
+        expect(page.locator(".range-total")).to_contain_text(interval)
     expect(page.locator(".muscles-page .muscle-rows [aria-pressed=true]")).to_have_count(0)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})

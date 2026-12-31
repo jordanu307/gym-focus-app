@@ -9,7 +9,6 @@ import { findExercise, fullName } from "../data/exercises.js";
 import { weeklyPace, workoutPace, fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import { gradeWorkout, letterFor } from "../lib/grade.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
-import { GoalCard } from "./Goals.jsx";
 import { Avatar } from "../components/Cover.jsx";
 import AutoPlayer from "../components/AutoPlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
@@ -20,9 +19,8 @@ import { IconBell, IconCalendar, IconCheck, IconNext, IconPlus, IconTrophyFill, 
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function Metric({ label, value, target, status, time }) {
+function Metric({ label, value, target, time }) {
   const progress = Math.min(100, 100 * value / target);
-  const complete = status === "Goal met" || status === "Plan reached";
   return <span className={"metric" + (time ? " minutes" : "")}>
     <strong>{label}</strong>
     <span className="metric-ring">
@@ -31,9 +29,6 @@ function Metric({ label, value, target, status, time }) {
         {progress > 0 && <circle cx="44" cy="44" r="40" pathLength="100" strokeDasharray={progress + " 100"} />}
       </svg>
       <span><b>{value}</b><small>of {target}</small></span>
-    </span>
-    <span className={"metric-status" + (complete ? " met" : "")}>
-      {complete && <IconCheck size={14} />}{status}
     </span>
   </span>;
 }
@@ -61,7 +56,6 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const newRecords = allRecords(workouts).filter((r) => r.w.startedAt >= Date.now() - 7 * 864e5).length;
   const [timeView, showTime] = useState(false);
   const { minutes, count: weekCount } = pace;
-  const timeStatus = pace.minutesStatus || (minutes >= minuteTarget ? "Plan reached" : `${minuteTarget - minutes} min to go`);
   const { rows } = useBoard("grade");
 
   return (
@@ -85,11 +79,10 @@ export default function Home({ nav, onStart, onOpenActive }) {
         <div className="week-overview">
           <div className="week-summary">
             <button onClick={nav.calendar} aria-label={`This week: ${weekCount} of ${profile.weekGoal} workouts. ${pace.workoutsStatus}. Open calendar`}>
-              <Metric label="Workouts" value={weekCount} target={profile.weekGoal} status={pace.workoutsStatus} />
+              <Metric label="Workouts" value={weekCount} target={profile.weekGoal} />
             </button>
             <button onClick={() => showTime(true)}>
-              <Metric time label="Minutes" value={minutes} target={minuteTarget}
-                status={timeStatus} />
+              <Metric time label="Minutes" value={minutes} target={minuteTarget} />
             </button>
           </div>
           <ol>
@@ -116,7 +109,6 @@ export default function Home({ nav, onStart, onOpenActive }) {
                 <span>{daily[i] ? fmtDuration(daily[i]) : "—"}</span>
               </div>
             ))}
-            <p className="muted small">Includes time between sets.</p>
           </div>
           <h2 className="section-title">Workouts</h2>
           {week.length ? <div className="card time-list">{week.map(w =>
@@ -128,13 +120,12 @@ export default function Home({ nav, onStart, onOpenActive }) {
       </div>
 
       <DailyCoach onOpenActive={onOpenActive} />
-      <GoalCard nav={nav} />
 
       {(workouts.length > 0 || social.friends.length > 0) && (
         <button className="lb-card" onClick={nav.leaderboard}>
-          <div className="card-head"><b className="card-title"><IconTrophyFill size={17} /> Leaderboard</b><span className="muted small">By grade <IconNext size={14} /></span></div>
+          <div className="card-head"><b className="card-title"><IconTrophyFill size={17} /> Leaderboard</b><IconNext size={18} /></div>
           {rows.length > 1 && <div className="podium-line">{rows.slice(0,3).map((row,i) =>
-            <span key={row.id}>{i + 1} · {row.me ? "You" : row.name}</span>)}</div>}
+            <span key={row.id}>{i + 1}. {row.me ? "You" : row.name}</span>)}</div>}
 
         </button>
       )}
@@ -142,7 +133,6 @@ export default function Home({ nav, onStart, onOpenActive }) {
       {!feed.length ? (
         <div className="empty-hero">
           <h2 className="display-md">No workouts yet</h2>
-          <p className="muted">Log your first set to get started. You can film a timelapse as you go.</p>
           <button className="btn accent" onClick={() => { haptic(); onStart(); }}><IconPlus size={20} /> Start a workout</button>
         </div>
       ) : (
@@ -188,7 +178,7 @@ function Post({ w, profile, workouts, onOpen, onExercise }) {
       <button className="post-main" onClick={onOpen}>
         <h2>{w.title}</h2>
         <dl className="post-stats">
-          <div><dt>Grade</dt><dd className="accent-text">{g.letter}</dd></div>
+          <div><dt>Grade</dt><dd className="accent-text">{g.letter} <small>{g.score}</small></dd></div>
           <PostMetrics w={w} unit={profile.unit} />
           {prs > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={17} /> {prs}</dd></div>}
         </dl>
@@ -223,7 +213,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
       <button className="post-main" onClick={onOpen}>
         <h2>{w.title}</h2>
         <dl className="post-stats">
-          {w.grade != null && <div><dt>Grade</dt><dd className="accent-text">{letterFor(w.grade)}</dd></div>}
+          {w.grade != null && <div><dt>Grade</dt><dd className="accent-text">{letterFor(w.grade)} <small>{w.grade}</small></dd></div>}
           <PostMetrics w={w} unit={unit} />
         </dl>
       </button>
