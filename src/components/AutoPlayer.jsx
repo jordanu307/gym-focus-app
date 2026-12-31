@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { loadCover, loadFrames, loadVideo } from "../lib/frames.js";
 import { playbackFps, paceVideo } from "../lib/timelapse.js";
-import { fmtDuration, workoutMs } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
-import { IconPause, IconPlay } from "./icons.jsx";
+import { IconPlay } from "./icons.jsx";
 
 const REDUCED = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -19,7 +18,7 @@ export default function AutoPlayer({ w }) {
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(REDUCED);
   const [started, setStarted] = useState(false);
-  const [pos, setPos] = useState(0);
+  const at = useRef(0);   // the photo it stopped on
 
   useEffect(() => {
     let u, alive = true;
@@ -59,7 +58,7 @@ export default function AutoPlayer({ w }) {
 
   useEffect(() => {
     if (isVideo || !playing || !blobs?.length) return;
-    let raf, last = 0, busy = false, i = pos, next = null;
+    let raf, last = 0, busy = false, i = at.current, next = null;
     const tick = (t) => {
       raf = requestAnimationFrame(tick);
       if (busy || t - last < 1000 / playbackFps(blobs.length)) return;
@@ -75,13 +74,12 @@ export default function AutoPlayer({ w }) {
         }
         bmp.close?.();
         i = n;
-        if (n % 6 === 0) setPos(n);
         next = createImageBitmap(blobs[(n + 1) % blobs.length]);
         busy = false;
       }).catch(() => { busy = false; next = null; });
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); setPos(i); };
+    return () => { cancelAnimationFrame(raf); at.current = i; };
   }, [isVideo, playing, blobs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -90,13 +88,9 @@ export default function AutoPlayer({ w }) {
       {cover ? <img src={cover} alt="" /> : <span className="cover-blank" />}
       {isVideo
         ? vidUrl && <video onLoadedMetadata={e => paceVideo(e.currentTarget)} ref={vidRef} src={vidUrl} muted playsInline loop style={{ opacity: started ? 1 : 0 }}
-            onPlaying={() => setStarted(true)}
-            onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setPos(v.currentTime / v.duration); }} />
+            onPlaying={() => setStarted(true)} />
         : <canvas ref={canvasRef} style={{ opacity: started ? 1 : 0 }} />}
-      <span className="glass-badge">{playing ? <IconPause size={12} /> : <IconPlay size={12} />}{fmtDuration(workoutMs(w))}</span>
-      {isVideo
-        ? vidUrl && <span className="auto-bar"><i style={{ width: `${100 * pos}%` }} /></span>
-        : blobs?.length > 0 && <span className="auto-bar"><i style={{ width: `${(100 * pos) / Math.max(1, blobs.length - 1)}%` }} /></span>}
+      {paused && <span className="player-big"><IconPlay size={30} /></span>}
     </button>
   );
 }

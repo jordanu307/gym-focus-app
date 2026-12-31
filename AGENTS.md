@@ -215,6 +215,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 
 ## Recent changes
 
+- Claude made the last 5 seconds of rest flash the whole screen with a countdown, the next set and "Go" (`GetReady` in `Film.jsx`, off switch in Workout settings), let the dimmed screen go fully black, made the camera reach every edge (and hide the browser bars where the phone allows it), opened the 3D how-to from the camera, and left only the video on Home posts.
+
 - Claude made filming a full-screen page (big clock that turns into the rest countdown, tap the picture to log a set, 0.5×/1×/2×/3× and pinch zoom, flip mid-film, dimming on your own timer with the camera still going, brightness sliders), made timelapses loop with no bar, tidied the checked "today" circle on Home and the calendar, and fixed a countdown that could skip a stretch on slow phones.
 
 - Claude added the welcome pages and login, exact muscle parts, "you missed this part" suggestions, a strength score that has to be earned, weekly points and a new leaderboard, page-by-page Skip and Spotter's own "Are you sure?" pop-up; fixed spinning arms in 3D, unreadable text (the camera box in dark mode) and Google replacing the name you typed; and hid the year in review until December 2027.

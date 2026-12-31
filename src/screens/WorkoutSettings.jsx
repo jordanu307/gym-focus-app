@@ -40,6 +40,7 @@ export default function WorkoutSettings({ onBack }) {
         {Object.keys(profile.restByEx || {}).length > 0 && <button className="opt-row" onClick={() => set({ restByEx: {} })}><Art name="clock" color="grey" size={30} /><span>Reset rests I changed</span></button>}
         {pick("bell", "yellow", "Sound", profile.sound || "chime", Object.entries(SOUNDS).map(([id, x]) => [id, x.label]), (v) => { updateProfile({ sound: v }); chime(); })}
         {toggle("phone", "blue", "Vibration", "haptics")}
+        {toggle("bolt", "yellow", "Flash the last 5 seconds", "restFlash")}
         <button className="opt-row" role="switch" aria-checked={!!profile.restAlerts} onClick={alerts}><Art name="bell" color="red" size={30} /><span>Notify me when rest ends</span><i className={"switch" + (profile.restAlerts ? " on" : "")} aria-hidden="true"><i /></i></button>
         {note.alerts && <p role="status">{note.alerts}</p>}
       </div>

@@ -16,7 +16,7 @@ import { recommendedRest } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { useLast } from "../lib/useLast.js";
 import { onNow, setLabel } from "../lib/quicklog.js";
-import Film, { Dimmed, FilmSettings } from "./Film.jsx";
+import Film, { Dimmed, FilmSettings, GetReady, Go, INSTALLED } from "./Film.jsx";
 import DecimalField from "../components/DecimalField.jsx";
 import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
@@ -58,7 +58,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const [settings, setSettings] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [toast, setToast] = useState(null);
-  const [flash, setFlash] = useState(0);
+  const [flash, setFlash] = useState(null);       // rest just ended: { at, go }, where go is the full-screen "Go"
+  const goRef = useRef(false);
   const [lastDone, setLastDone] = useState(null); // { exKey, setKey, next }: the set you ticked and where to go after it
   const [film, setFilm] = useState(false);        // the full-screen camera is open
   const [log, setLog] = useState(false);          // its log panel is open
@@ -80,6 +81,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); }, [toast]);
 
+  useEffect(() => { if (!flash) return; const id = setTimeout(() => setFlash(null), 1400); return () => clearTimeout(id); }, [flash]);
+
   // ---------- Rest timer: light up 5 seconds before the end, then sound and buzz ----------
   useEffect(() => {
     if (!rest) return;
@@ -92,9 +95,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         catch { /* Some mobile browsers support only in-app alerts. */ }
       }
       haptic("alert");
-      setFlash(Date.now());
+      setFlash({ at: Date.now(), go: goRef.current });
       setRest(null);
-      setToast({ title: "Rest is over", body: "Time for your next set." });
+      if (!goRef.current) setToast({ title: "Rest is over", body: "Time for your next set." });
     }, Math.max(0, left));
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [rest, profile.restAlerts]);
@@ -123,7 +126,13 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   });
 
   useEffect(() => { if (hidden && !tl.on) { tl.stop(); setFilm(false); } }, [hidden, tl.on, tl.stop]);
-  const openFilm = () => { haptic(); setLog(false); setFilm(true); if (!tl.on) tl.view(); };
+  const openFilm = () => {
+    haptic(); setLog(false); setFilm(true); if (!tl.on) tl.view();
+    // Hide the browser's own bars on phones that allow it. iPhones only do that for apps on the Home Screen.
+    if (!INSTALLED && matchMedia("(pointer: coarse)").matches) document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.catch(() => {});
+  };
+  useEffect(() => { if (!(film && !hidden) && document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, [film, hidden]);
+  useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, []);
   const closeFilm = () => { setFilm(false); setLog(false); if (!tl.on) tl.stop(); };
   useEffect(() => { if (!log) pick(null); }, [log]);
 
@@ -273,6 +282,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const filmEx = (picked && w.exercises.find((x) => x.key === picked)) || nowEx;
   const current = nowEx && { name: fullName(find(nowEx.exId)), set: setLabel(nowEx.sets, nowEx.sets.findIndex((x) => !x.done)) };
   const filming = film && !hidden;
+  const history = { workouts, routineId: profile.prevFrom === "routine" ? w.routineId : null };
+  goRef.current = !!(filming && !log && !busy && nowEx && profile.restFlash !== false);
   const changeRest = (d) => { haptic(); setRest((x) => (x ? { ...x, endsAt: x.endsAt + d * 1000, total: Math.max(1, x.total + d) } : x)); };
   const skipRest = () => { haptic(); setRest(null); };
 
@@ -342,15 +353,16 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       </div>
 
       {rest && !filming && <RestBar rest={rest} onChange={changeRest} onSkip={skipRest} />}
-      <Film tl={tl} open={filming} dimmed={dimmed && canDim} w={w} ex={filmEx} info={info} history={{ workouts, routineId: profile.prevFrom === "routine" ? w.routineId : null }}
+      <Film tl={tl} open={filming} dimmed={dimmed && canDim} w={w} ex={filmEx} info={info} history={history}
         rest={rest} timing={timing} log={log} setLog={setLog} onPick={pick} onSet={(set, patch) => editSet(filmEx.key, set.key, patch)} onLog={filmLog}
         onAddSet={() => addSet(filmEx)} onTime={setTiming} onUndo={undone ? undoLast : null} onRest={changeRest} onSkipRest={skipRest} onStartRest={() => setManualRest(true)}
-        onList={() => setFilm(false)} onClose={closeFilm} onFinish={() => { haptic(); setFinishing(true); }} onAddExercise={() => { haptic(); setPicker({}); }} onSettings={() => setFilmSettings(true)} />
+        onList={() => setFilm(false)} onClose={closeFilm} onFinish={() => { haptic(); setFinishing(true); }} onAddExercise={() => { haptic(); setPicker({}); }} onSettings={() => setFilmSettings(true)} onHow={(id) => { haptic(); setHowTo(id); }} />
+      {rest && nowEx && !hidden && profile.restFlash !== false && <GetReady rest={rest} w={w} ex={nowEx} info={info} history={history} full={goRef.current} />}
 
       {toast?.record && !replacement && !dimmed && !hidden &&
         <RecordStar key={toast.title + toast.body} title="Personal record" detail={toast.body} />}
       {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
-      {flash > 0 && !hidden && <div className="flash" key={flash} aria-hidden="true" />}
+      {flash && !hidden && (flash.go ? <Go key={flash.at} /> : <div className="flash" key={flash.at} aria-hidden="true" />)}
       {dimmed && canDim && <Dimmed film={film} w={w} rest={rest} timing={timing} current={current} onWake={() => { haptic(); setDimmed(false); if (film && !rest) setLog(true); }} />}
 
       {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
