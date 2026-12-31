@@ -4,7 +4,7 @@ from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME_PATH)
-    page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    page = browser.new_page(bypass_csp=True, viewport={"width": 390, "height": 844}, reduced_motion="reduce")
     errors, external = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("https://www.youtube-nocookie.com/**", lambda route: (external.append(route.request.url), route.abort()))

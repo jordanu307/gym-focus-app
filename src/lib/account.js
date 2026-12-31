@@ -10,7 +10,9 @@ import { gradeWorkout } from "./grade.js";
 import { workoutVolume } from "./stats.js";
 import { findExercise } from "../data/exercises.js";
 import { removeAllClips, uploadPendingClips } from "./clips.js";
+import { cleanWorkout, forOnline, safePicture } from "./clean.js";
 import { clearSocial, refreshSocial } from "./social.js";
+import { eraseFrames } from "./frames.js";
 
 const AUTO_USERNAME = /^user[0-9a-f]{10}$/; // the temporary username a new account starts with
 const USERNAME = /^[a-z0-9._]{3,20}$/;
@@ -40,8 +42,9 @@ export async function signOut() {
 
 // Deletes your account and everything saved in it. Workouts on this phone stay on this phone.
 export async function deleteAccount() {
-  // Shared clips first (they're files, not database rows), then the account and everything in it.
-  await removeAllClips().catch(() => {});
+  // Shared clips first (they're files, not database rows), then the account and everything in it. If the clips can't
+  // be deleted, stop: once the account is gone nobody could delete them anymore.
+  try { await removeAllClips(); } catch { return "Your shared clips couldn't be deleted. Check your connection and try again."; }
   const { error } = await supabase.rpc("delete_my_account");
   if (error) return error.message;
   await supabase.auth.signOut();
@@ -49,6 +52,17 @@ export async function deleteAccount() {
   localStorage.removeItem(SYNC_KEY);
   set({ user: null, profile: null, note: "" });
   return null;
+}
+
+// Clears everything Spotter saved on this phone (for selling it, or if someone else uses it). Your account isn't touched.
+export async function eraseThisPhone() {
+  if (!IS_DEMO) {
+    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    await eraseFrames().catch(() => {});
+  }
+  const mine = IS_DEMO ? ["spotter.demo"] : ["spotter.", "sb-"];
+  for (const key of Object.keys(localStorage)) if (mine.some((m) => key.startsWith(m))) localStorage.removeItem(key);
+  location.replace(location.pathname + (IS_DEMO ? "?demo" : ""));
 }
 
 if (!IS_DEMO) {
@@ -73,7 +87,8 @@ async function afterSignIn(user) {
 async function loadProfile(user) {
   const { data: server, error } = await supabase.from("profiles").select("id, username, name, avatar").eq("id", user.id).single();
   if (error || !server) return;
-  const local = getState().profile;
+  // If someone else was signed in on this phone before, their name and photo aren't copied into this account.
+  const before = readSync()?.user, local = before && before !== user.id ? {} : getState().profile;
   if (AUTO_USERNAME.test(server.username) && (USERNAME.test(local.username || "") || (local.name && local.name !== server.name))) {
     // A new account: bring over the profile you already set up on this phone, not your full Google name.
     const res = await saveProfileOnline({ username: local.username, name: local.name || server.name, photo: local.photo }, user.id);
@@ -83,9 +98,9 @@ async function loadProfile(user) {
   }
   // An account that already has a profile: show it on this phone too.
   updateProfile({
-    username: AUTO_USERNAME.test(server.username) ? local.username : server.username,
-    name: server.name || local.name,
-    photo: server.avatar || local.photo,
+    username: (AUTO_USERNAME.test(server.username) ? local.username : server.username) || "",
+    name: server.name || local.name || "",
+    photo: safePicture(server.avatar) || local.photo || "",
   });
   set({ profile: server });
 }
@@ -140,10 +155,6 @@ function fingerprint(row) {
 
 function toRow(w, all, find) {
   const g = gradeWorkout(w, all.filter((x) => x.id !== w.id), find);
-  // The photos and videos stay on the phone; only whether there is one goes online.
-  // Heart rate is private too.
-  const { heart, ...log } = w; // eslint-disable-line no-unused-vars
-  const data = { ...log, timelapse: w.timelapse ? { video: !!w.timelapse.video, seconds: w.timelapse.seconds ?? null } : null };
   return {
     id: w.id,
     title: (w.title || "").slice(0, 80),
@@ -152,7 +163,7 @@ function toRow(w, all, find) {
     grade: g?.score ?? null,
     volume: Math.round(workoutVolume(w)),
     visibility: w.visibility === "private" ? "private" : "friends",
-    data,
+    data: forOnline(w),
   };
 }
 
@@ -166,7 +177,9 @@ export function syncNow() {
     try {
       const me = acct.user.id;
       let saved = readSync();
-      if (saved?.user !== me) saved = { user: me, done: {} };
+      // On a shared phone, workouts that belong to the last person's account never go into yours.
+      if (saved?.user !== me) saved = { user: me, done: {}, others: [...(saved?.others || []), ...Object.keys(saved?.done || {})] };
+      const others = new Set(saved.others || []);
 
       // 1. Workouts you deleted on this phone are deleted from your account first, so they don't come back.
       const localIds = new Set(getState().workouts.map((w) => w.id));
@@ -182,7 +195,7 @@ export function syncNow() {
       const { data: mine, error: pullError } = await supabase.from("workouts").select("id, data").eq("user_id", me);
       if (pullError) throw pullError;
       const have = new Set(getState().workouts.map((w) => w.id));
-      const missing = (mine || []).filter((r) => !have.has(r.id)).map((r) => ({ ...r.data, id: r.id, timelapse: null }));
+      const missing = (mine || []).filter((r) => !have.has(r.id)).map((r) => cleanWorkout(r.data, r.id));
       if (missing.length) mergeWorkouts(missing);
       // Anything in your account counts as saved, so deleting it on this phone deletes it online too.
       for (const r of mine || []) if (!saved.done[r.id]) saved.done[r.id] = "remote";
@@ -192,6 +205,7 @@ export function syncNow() {
       const find = (id) => findExercise(id, st.customExercises);
       const rows = [];
       for (const w of st.workouts) {
+        if (others.has(w.id) && !saved.done[w.id]) continue;
         const row = toRow(w, st.workouts, find);
         const fp = fingerprint(row);
         if (saved.done[w.id] !== fp && !missing.some((m) => m.id === w.id)) rows.push([row, fp]);

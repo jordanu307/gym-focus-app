@@ -1,0 +1,6 @@
+/* Scroll wheels (Wheel.jsx). The band in the middle marks the number you're on. */
+.wheels { position:relative; display:flex; justify-content:center; align-items:center; height:240px; margin-top:16px; }
+.wheels > i { position:absolute; left:0; right:0; top:96px; height:48px; border-radius:var(--r-m); background:var(--panel-2); }
+.wheel { position:relative; flex:1; max-width:200px; height:240px; padding:96px 0; overflow-y:auto; overscroll-behavior:contain; scroll-snap-type:y mandatory; scrollbar-width:none; outline:none; -webkit-mask:linear-gradient(#0000,#000 38%,#000 62%,#0000); mask:linear-gradient(#0000,#000 38%,#000 62%,#0000); } .wheel::-webkit-scrollbar { display:none; }
+.wheel div { display:grid; place-items:center; height:48px; scroll-snap-align:center; font-size:var(--t4); font-weight:600; color:var(--mute); font-variant-numeric:tabular-nums; cursor:pointer; } .wheel .on { color:var(--text); font-size:var(--t5); font-weight:700; }
+.wheel:focus-visible .on { color:var(--accent); } .wheel-unit { position:relative; flex:none; min-width:44px; font-size:var(--t4); font-weight:700; }

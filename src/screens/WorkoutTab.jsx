@@ -7,11 +7,14 @@ import { COLLECTIONS, goalText, toRoutine } from "../data/explore.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
+import { splitDays, splitName } from "../data/splits.js";
 import Art from "../components/Art.jsx";
+import SplitPicker, { MiniBody } from "../components/SplitPicker.jsx";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { IconCheck, IconDots, IconPlus } from "../components/icons.jsx";
+import { HowToSheet } from "../components/HowTo.jsx";
+import { IconCheck, IconDots, IconNext, IconPlus } from "../components/icons.jsx";
 
 export default function WorkoutTab({ onOpenActive, onReplace }) {
   const { routines, active, customExercises, profile } = useStore();
@@ -21,6 +24,8 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
   const [timed, setTimed] = useState(false);
   const [menu, setMenu] = useState(null);
   const [shelf, openShelf] = useState(null);
+  const [splitting, chooseSplit] = useState(false);
+  const days = splitDays(profile);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!active) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [active]);
 
@@ -62,6 +67,9 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
         {COLLECTIONS.map((c) => <button key={c.id} className={"shelf-tile tint-" + c.color} onClick={() => { haptic(); openShelf(c); }}>
           <Art name={c.art} color={c.color} size={52} /><b>{c.name}</b></button>)}
       </div> : <>
+        <button className="split-card" onClick={() => { haptic(); chooseSplit(true); }}>
+          {days.length ? <MiniBody muscles={[...new Set(days.flatMap((d) => d.muscles))]} /> : <Art name="calendar" color="violet" size={44} />}
+          <span><b>{days.length ? splitName(profile) : "Choose your split"}</b><small>{days.length ? `${days.length} ${days.length === 1 ? "day" : "days"}` : "Get a routine for each day"}</small></span><IconNext size={22} /></button>
         <div className="routines">
           {routines.map((r) => (
             <article key={r.id} className="routine">
@@ -69,6 +77,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
                 <h3>{r.name}</h3>
                 <button className="round-btn" onClick={() => setMenu(r)} aria-label={`Options for ${r.name}`}><IconDots size={24} /></button>
               </header>
+              <Strip list={r.exercises} find={find} />
               <p>{r.exercises.map((x) => fullName(find(x.exId))).join(", ")}</p>
               <button className="btn accent wide" onClick={() => begin(r)}>{active ? "Switch to this" : "Start routine"}</button>
             </article>
@@ -87,20 +96,24 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
         </Sheet>
       )}
 
+      {splitting && <SplitPicker onClose={() => chooseSplit(false)} />}
       {shelf && <Shelf shelf={shelf} find={find} onClose={() => openShelf(null)} onStart={(r) => { openShelf(null); begin(r); }} />}
       {editing && <RoutineEditor routine={editing} find={find} profile={profile} onClose={() => setEditing(null)} />}
     </section>
   );
 }
 
+// The first few exercises of a routine, as pictures.
+const Strip = ({ list, find }) => <span className="move-strip" aria-hidden="true">{list.slice(0, 5).map((x) => <Thumb key={x.exId} e={find(x.exId)} size={60} />)}</span>;
+
 // One Explore collection: its routines, then one routine with every exercise.
 function Shelf({ shelf, find, onClose, onStart }) {
-  const [routine, open] = useState(null);
+  const [routine, open] = useState(null), [how, show] = useState(null);
   const saved = useStore((s) => s.routines);
   if (!routine) return (
     <Screen title={shelf.name} className="shelf" onBack={onClose}>
-      <div className="shelf-list">{shelf.routines.map((r) => <button key={r.id} className={"quick-row tint-" + shelf.color} onClick={() => { haptic(); open(r); }}>
-        <span><Art name={shelf.art} color={shelf.color} size={34} /></span><b>{r.name}</b><small>{r.minutes} min</small></button>)}</div>
+      <div className="shelf-list">{shelf.routines.map((r) => <button key={r.id} className="explore-row" onClick={() => { haptic(); open(r); }}>
+        <span><b>{r.name}</b><small>{r.minutes} min</small></span><Strip list={r.exercises} find={find} /></button>)}</div>
     </Screen>
   );
   const mine = toRoutine(routine), has = saved.some((r) => r.name === mine.name);
@@ -109,7 +122,8 @@ function Shelf({ shelf, find, onClose, onStart }) {
       <button className="btn panel" disabled={has} onClick={() => { haptic("success"); saveRoutine(mine); }}>{has ? <><IconCheck size={20} /> Saved</> : "Save"}</button>
       <button className="btn accent" onClick={() => onStart(mine)}>Start</button></div>}>
       <dl className="facts-row"><div><dt>Time</dt><dd>{routine.minutes} min</dd></div><div><dt>Level</dt><dd>{routine.level}</dd></div><div><dt>Exercises</dt><dd>{routine.exercises.length}</dd></div></dl>
-      <ul className="move-rows">{routine.exercises.map((x) => <li key={x.exId}><Thumb e={find(x.exId)} size={52} /><b>{fullName(find(x.exId))}</b><span>{goalText(x)}</span></li>)}</ul>
+      <ul className="move-rows">{routine.exercises.map((x) => <li key={x.exId}><button aria-label={"How to do " + fullName(find(x.exId))} onClick={() => { haptic(); show(find(x.exId)); }}><Thumb e={find(x.exId)} size={68} /></button><b>{fullName(find(x.exId))}</b><span>{goalText(x)}</span></li>)}</ul>
+      {how && <HowToSheet e={how} onClose={() => show(null)} />}
     </Screen>
   );
 }
@@ -136,7 +150,7 @@ function RoutineEditor({ routine, find, profile, onClose }) {
       <ul className="routine-edit">
         {list.map((x) => (
           <li key={x.key}>
-            <Thumb e={find(x.exId)} size={44} />
+            <Thumb e={find(x.exId)} size={60} />
             <span className="re-name">{fullName(find(x.exId))}</span>
             <span className="stepper">
               <button onClick={() => setCount(x.key, x.sets.length - 1)} aria-label="One less set">−</button>

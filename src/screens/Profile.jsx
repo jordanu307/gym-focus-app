@@ -10,6 +10,7 @@ import Badges, { BadgeSheet, BadgeTile, useBadges } from "./Badges.jsx";
 import YearReview from "./YearReview.jsx";
 import Art from "../components/Art.jsx";
 import MuscleMap from "../components/MuscleMap.jsx";
+import { yearsText } from "../components/Wheel.jsx";
 import { trainedMuscles } from "../lib/muscles.js";
 import { strengthScores } from "../lib/strength.js";
 import { reviewTime, yearReview } from "../lib/year.js";
@@ -44,7 +45,7 @@ export default function Profile({ nav }) {
   const favorite = profile.favorite && findExercise(profile.favorite, customExercises);
   const ms = workouts.reduce((n, w) => n + workoutMs(w), 0), hours = Math.round(ms / 36e5), volume = workouts.reduce((n, w) => n + workoutVolume(w, profile.unit), 0);
   const show = (v) => { if (view !== v) haptic(); setView(v); };
-  const about = [profile.gym, profile.since && `Training since ${profile.since}`, favorite && `Loves ${fullName(favorite)}`].filter(Boolean);
+  const about = [profile.gym, profile.since && `Training for ${yearsText(profile.since).toLowerCase()}`, favorite && `Loves ${fullName(favorite)}`].filter(Boolean);
   const share = async () => {
     const url = "https://jordanu307.github.io/gym-focus-app/", text = `${profile.username ? "@" + profile.username : name} on Spotter`;
     try { if (navigator.share) await navigator.share({ title: "Spotter", text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); say("Copied"); setTimeout(() => say(""), 2500); } } catch { /* closed the share sheet */ }

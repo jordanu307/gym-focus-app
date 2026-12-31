@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore, updateProfile } from "../lib/store.js";
 import { saveProfile } from "../lib/account.js";
-import { metricsOf, parseMetrics, switchUnits } from "../lib/stats.js";
+import { metricsOf, parseMetrics } from "../lib/stats.js";
+import { MeasureRow, YearsRow } from "./Wheel.jsx";
 import { findExercise, fullName } from "../data/exercises.js";
 import { haptic } from "../lib/haptics.js";
 import { safeLink } from "../lib/links.js";
@@ -28,7 +29,6 @@ export default function EditProfile({ onClose, at }) {
   const link = safeLink(f.link), { errors } = parseMetrics(metrics);
   const ok = okName && f.name.trim() && link !== null && !Object.keys(errors).length;
   const favorite = f.favorite && findExercise(f.favorite, customExercises);
-  const us = metrics.units === "us", year = new Date().getFullYear();
 
   const save = async () => {
     setSaving(true);
@@ -57,10 +57,6 @@ export default function EditProfile({ onClose, at }) {
       setErr("");
     } catch { setErr("That photo couldn't be opened. Try a different one."); }
   };
-  const number = (key, label, whole) => <label className="line"><span>{label}</span>
-    <input inputMode={whole ? "numeric" : "decimal"} autoComplete="off" placeholder="Add" value={metrics[key] ?? ""} aria-invalid={!!errors[key]} onChange={(e) => setMetrics({ ...metrics, [key]: e.target.value })} />
-    {errors[key] && <small role="alert">{errors[key]}</small>}</label>;
-
   return (
     <Screen title="Edit profile" className="edit-profile" onBack={onClose}
       right={<button className="text-btn" disabled={!ok || saving} onClick={save}>{saving ? "Saving" : "Save"}</button>}>
@@ -87,8 +83,8 @@ export default function EditProfile({ onClose, at }) {
       <h2 className="list-title">Your training</h2>
       <div className="lines">
         <label className="line"><span>Gym</span><input value={f.gym} onChange={(e) => set("gym")(e.target.value.slice(0, 40))} placeholder="Where you train" /></label>
-        <label className="line"><span>Training since</span><select value={f.since} onChange={(e) => set("since")(e.target.value)}><option value="">Add</option>{Array.from({ length: 40 }, (_, i) => <option key={i}>{year - i}</option>)}</select></label>
-        <button className="line" onClick={() => setPicking(true)}><span>Favorite lift</span>{favorite ? <b>{fullName(favorite)}</b> : <em>Add</em>}{favorite ? <Thumb e={favorite} size={36} /> : <IconNext size={20} />}</button>
+        <YearsRow since={f.since} change={set("since")} />
+        <button className="line" onClick={() => setPicking(true)}><span>Favorite lift</span>{favorite ? <b>{fullName(favorite)}</b> : <em>Add</em>}{favorite ? <Thumb e={favorite} size={60} /> : <IconNext size={20} />}</button>
       </div>
       <div className="style-chips" role="group" aria-label="Training style">{STYLES.map((s) => { const on = f.styles.includes(s); return (
         <button key={s} aria-pressed={on} onClick={() => { haptic(); set("styles")(on ? f.styles.filter((x) => x !== s) : [...f.styles, s].slice(-3)); }}>{s}</button>); })}</div>
@@ -98,11 +94,9 @@ export default function EditProfile({ onClose, at }) {
         <label className="line"><span>Birthday</span><input type="date" value={f.birthday} min="1920-01-01" max={new Date().toISOString().slice(0, 10)} onChange={(e) => set("birthday")(e.target.value)} /></label>
         <label className="line"><span>Sex</span><select value={metrics.gender || ""} onChange={(e) => setMetrics({ ...metrics, gender: e.target.value })}>
           <option value="">Add</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
-        {number("weight", us ? "Weight (lb)" : "Weight (kg)")}
-        {us ? <>{number("feet", "Height (ft)", true)}{number("inches", "Height (in)")}</> : number("height", "Height (cm)")}
+        <MeasureRow kind="height" m={metrics} change={setMetrics} />
+        <MeasureRow kind="weight" m={metrics} change={setMetrics} />
       </div>
-      <div className="mini-seg units" role="group" aria-label="Units">{[["us", "lb and ft"], ["metric", "kg and cm"]].map(([id, label]) =>
-        <button key={id} aria-pressed={metrics.units === id} disabled={!!Object.keys(errors).length} onClick={() => setMetrics(switchUnits(metrics, id))}>{label}</button>)}</div>
       {picking && <ExercisePicker title="Favorite lift" single onClose={() => setPicking(false)} onPick={([id]) => { set("favorite")(id); setPicking(false); }} />}
     </Screen>
   );

@@ -32,7 +32,13 @@ def run(p, width, height, name):
     for label in ["Chest", "Arms"]:
         tap(label)
     expect(screen.locator(".pick[aria-pressed=true]")).to_have_count(2)
-    expect(screen.get_by_role("img", name="Building Chest, Arms")).to_be_visible()
+    lit = screen.locator(".body-pick .map-region.on")
+    whole = lit.count()
+    assert whole > 8, "Both muscles light up on the body"
+    # Touching the body does the same as the buttons.
+    screen.locator('.body-pick [data-muscle="lats"]').first.click()
+    assert profile()["build"] == ["chest", "arms", "back"]
+    screen.locator('.body-pick [data-muscle="lats"]').first.click()
     tap("Get stronger")
     assert profile()["build"] == ["chest", "arms"] and profile()["aim"] == "strength"
     tap("Chest")
@@ -44,6 +50,7 @@ def run(p, width, height, name):
     tap("Triceps long head")
     expect(page.locator(".spots [aria-pressed=true]")).to_have_count(1)
     assert profile()["spots"] == ["tricepsLong"]
+    assert 0 < lit.count() < whole
 
     # Setup already knows the focus, and the workout is only for the muscles you picked.
     tap("Make my workout")

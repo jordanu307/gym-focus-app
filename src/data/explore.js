@@ -10,6 +10,11 @@ import { findExercise } from "./exercises.js";
 export const COLLECTIONS = [
   { id: "gym", name: "Gym", color: "blue", art: "rack", routines: [
     r("gym-full", "Full body", 45, "Beginner", "leg-press:3:10 chest-press-m:3:10 cable-row:3:10 shoulder-press-m:2:12 leg-curl:2:12 plank:2:30s"),
+    r("gym-upper", "Upper body", 55, "Any level", "bench-db:3:8-10 lat-pulldown:3:8-10 shoulder-press-db:3:10 cable-row:3:10 curl-db:2:12 pushdown:2:12"),
+    r("gym-lower", "Lower body", 55, "Any level", "squat-bb:3:8-10 rdl:3:8-10 leg-press:3:10 leg-curl:2:12 calf-raise:3:15 hanging-leg-raise:3:10"),
+    r("gym-chest-back", "Chest and back", 55, "Intermediate", "bench-bb:3:6-8 row-bb:3:8-10 incline-bench-db:3:8-10 lat-pulldown:3:10 cable-fly:2:12 face-pull:2:15"),
+    r("gym-shoulders-arms", "Shoulders and arms", 50, "Any level", "shoulder-press-db:3:8-10 lateral-raise-db:3:12 rear-delt-fly:3:15 curl-db:3:10 pushdown:3:12 hammer-curl:2:12"),
+    r("gym-glutes", "Glutes and legs", 50, "Any level", "hip-thrust:3:8-10 split-squat:3:10 rdl:3:10 fx-thigh_abductor:3:15 leg-curl:2:12"),
     r("gym-push", "Push day", 55, "Intermediate", "bench-bb:3:6-8 incline-bench-db:3:8-10 shoulder-press-db:3:8-10 cable-fly:2:12 lateral-raise-db:3:12 pushdown:3:12"),
     r("gym-pull", "Pull day", 55, "Intermediate", "lat-pulldown:3:8-10 cable-row:3:10 row-db:3:10 face-pull:3:15 curl-bb:3:10 hammer-curl:2:12"),
     r("gym-legs", "Leg day", 60, "Intermediate", "squat-bb:3:6-8 rdl:3:8-10 leg-press:3:10 leg-ext:2:12 leg-curl:2:12 calf-raise:3:15"),

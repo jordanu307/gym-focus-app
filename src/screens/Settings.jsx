@@ -1,7 +1,7 @@
 import { ask } from "../components/Ask.jsx";
 import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
-import { useStore, updateProfile, getState, setTimelapse } from "../lib/store.js";
+import { useStore, updateProfile, setTimelapse } from "../lib/store.js";
 import { keepCoverOnly } from "../lib/frames.js";
 import { haptic } from "../lib/haptics.js";
 import EditProfile from "../components/EditProfile.jsx";
@@ -11,6 +11,8 @@ import { IconBody, IconCalendar, IconClipboard, IconDumbbell, IconMedal, IconNex
 import WorkoutSettings from "./WorkoutSettings.jsx";
 import { Setup } from "../components/DailyCoach.jsx";
 import { AccountSettings } from "../components/Account.jsx";
+import { eraseThisPhone, useAccount } from "../lib/account.js";
+import { exportData } from "../lib/export.js";
 
 const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0, Math.round(b / 1e6))} MB`);
 const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
@@ -34,6 +36,14 @@ export default function Settings({ onBack }) {
     setBusy("Removing…");
     for (const w of list) setTimelapse(w.id, await keepCoverOnly(w.id, w.timelapse.chunks));
     setBusy("Done.");
+  };
+
+  const { user } = useAccount();
+  const erase = async () => {
+    if (!await ask({ title: "Erase everything on this phone?", yes: "Erase everything",
+      body: user ? "Your workouts, videos and settings are deleted from this phone and you’re signed out. Workouts saved in your account stay there. Videos and notes can’t be brought back."
+        : "Your workouts, videos and settings are deleted for good. You don’t have an account, so there’s no other copy." })) return;
+    await eraseThisPhone();
   };
 
   const Choice = ({ icon: Icon, label, value, options, onPick }) => (
@@ -87,9 +97,10 @@ export default function Settings({ onBack }) {
       <h2 className="list-title">Your data</h2>
       <div className="set-group pad-in">
         <button className="btn panel wide" onClick={exportData}>Export my workouts</button>
+        <button className="btn panel danger wide" onClick={erase}>Erase this phone’s data</button>
       </div>
 
-      <p className="about"><a href="privacy.html">Privacy and credits</a></p>
+      <p className="about"><a href="about.html">About</a><a href="privacy.html">Privacy and credits</a><a href="terms.html">Terms</a></p>
     </Screen>
   );
 }
@@ -116,17 +127,4 @@ function InviteFriends() {
     <button onClick={() => send(false)}><IconClipboard size={20} />Copy link</button>
     {message && <p role="status">{message}</p>}
   </div>;
-}
-
-function exportData() {
-  const { workouts, routines, customExercises, goals, profile } = getState();
-  const { photo, coach, metrics, birthday, checkIn, ...rest } = profile; // Keep private answers out of exports.
-  const blob = new Blob([JSON.stringify({ app: "spotter", exportedAt: new Date().toISOString(), profile: rest, workouts, routines, customExercises, goals }, null, 1)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `spotter-workouts-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

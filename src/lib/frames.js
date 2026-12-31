@@ -25,6 +25,8 @@ function tx(mode, fn) {
   }));
 }
 
+export const eraseFrames = () => tx("readwrite", (s) => s.clear());
+
 const key = (workoutId, n) => `${workoutId}:${n}`;
 const videoKey = (workoutId) => `${workoutId}:video`;
 const coverKey = (workoutId) => `${workoutId}:cover`;

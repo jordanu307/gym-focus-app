@@ -168,7 +168,7 @@ function Lifts({ w, find, onOpen, onExercise }) {
     <ul className="post-lifts">
       {w.exercises.slice(0, 3).map((ex) => {
         const e = find(ex.exId), best = bestSet(ex.sets);
-        return <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={e} size={44} /><span>{fullName(e)}</span>{best && <b>{setText(best, setKind(best, e), w.unit)}</b>}</button></li>;
+        return <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={e} size={58} /><span>{fullName(e)}</span>{best && <b>{setText(best, setKind(best, e), w.unit)}</b>}</button></li>;
       })}
     </ul>
     {more > 0 && <button className="see-more" onClick={onOpen}>See {more} more exercise{more === 1 ? "" : "s"}</button>}

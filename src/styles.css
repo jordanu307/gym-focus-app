@@ -573,7 +573,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 
 /* Exercise figure equipment */
 .thumb-wrap { position: relative; display: inline-block; flex: none; }
-.equip-badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 42%; height: 42%; min-width: 18px; min-height: 18px; border-radius: 50%; background: var(--panel-3); color: var(--text); box-shadow: 0 0 0 2px var(--bg); }
 .motion .fig-bar { stroke: #c9cfda; stroke-linecap: round; }
 .motion .fig-plate { fill: #2b303b; stroke: #9aa3b3; stroke-width: 2.4; }
 .motion .fig-plate.far { opacity: .5; }

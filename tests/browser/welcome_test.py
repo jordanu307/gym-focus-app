@@ -52,7 +52,7 @@ def everything(browser, width):
     title(page, "Any exact parts?")
     tap(page, "Upper chest")
     go.click()
-    for answer in ["I train regularly", "More than 10", "Full gym", "4 days", "45 min"]:
+    for answer in ["I train regularly", "More than 10", "Full gym", "4 days", "Upper and lower", "45 min"]:
         expect(page.locator("[aria-checked=true]")).to_have_count(0)
         pick(page, answer)
         assert page.locator(".welcome main").evaluate("el => el.scrollWidth <= el.clientWidth")
@@ -65,13 +65,18 @@ def everything(browser, width):
     go.click()
     pick(page, "Male")
     go.click()
-    page.get_by_label("height", exact=True).fill("70")
-    expect(page.locator(".dial strong")).to_have_text("5 ft 10 in")
-    tap(page, "kg and cm")
-    expect(page.locator(".dial strong")).to_have_text("178 cm")
-    tap(page, "lb and ft")
+    def wheel(name, key, times=1):
+        for _ in range(times): page.get_by_role("spinbutton", name=name).press(key)
+    # The wheels: 5 ft 7 in to start, three clicks down is 5 ft 10 in, and centimeters say the same height.
+    wheel("Inches", "ArrowDown", 3)
+    expect(page.get_by_role("spinbutton", name="Inches")).to_have_attribute("aria-valuetext", "10 in")
+    tap(page, "Centimeters")
+    expect(page.get_by_role("spinbutton", name="Centimeters")).to_have_attribute("aria-valuetext", "178")
+    tap(page, "Feet and inches")
+    expect(page.locator(".wheel .on").last).to_have_text("10 in")
     go.click()
-    page.get_by_label("weight", exact=True).fill("165")
+    wheel("Pounds", "PageDown", 3)
+    expect(page.get_by_role("spinbutton", name="Pounds")).to_have_attribute("aria-valuetext", "165")
     tap(page, "Make my plan")
     title(page, "Your plan is ready, Jordan")
     expect(page.locator(".plan-week .on")).to_have_count(4)
@@ -84,6 +89,10 @@ def everything(browser, width):
     assert (p["name"], p["aim"], p["build"], p["spots"], p["weekGoal"], p["sessionMinutes"], p["birthday"]) == ("Jordan", "strength", ["chest", "legs"], ["upperChest"], 4, 45, "2000-02-20"), p
     assert (p["metrics"]["weight"], p["metrics"]["feet"], p["metrics"]["inches"], p["metrics"]["gender"]) == ("165", "5", "10", "male"), p["metrics"]
     assert (p["coach"]["equipment"], p["coach"]["experience"], p["coach"]["pushups"]) == ("gym", "regular", 10), p["coach"]
+    # The split became a routine for each day.
+    assert p["split"]["id"] == "upper"
+    routines = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('spotter.') && JSON.parse(localStorage.getItem(k)).routines))).routines.map(r => r.name)")
+    assert routines[:2] == ["Upper body", "Lower body"], routines
     tap(page, "Not now")
     # Home already has a workout ready, and the welcome pages never come back.
     expect(page.locator(".coach-card")).to_contain_text("Today’s workout")
@@ -102,10 +111,11 @@ def skipping(browser):
         seen.append(page.locator(".welcome h1").inner_text())
         tap(page, "Skip")  # one page at a time
         page.wait_for_timeout(60)
-    assert len(seen) == 12 == len(set(seen)), seen
+    assert len(seen) == 13 == len(set(seen)), seen
     title(page, "Your plan is ready")
     p = profile(page)
     assert p["name"] == "" and p["coach"]["equipment"] == "home" and p["weekGoal"] == 3 and p["birthday"] == "", p
+    assert not p["metrics"].get("weight") and not p["metrics"].get("feet"), "Skipping must not save the number the wheel showed"
     page.get_by_role("button", name="Continue", exact=True).click()
     tap(page, "Not now")
     expect(page.locator(".coach-card")).to_be_visible()

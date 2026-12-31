@@ -5,6 +5,8 @@ import { BUILD } from "./goals.js";
 import { dailyPlan, dayStart, exerciseTarget, gearFor, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
 import { restFor } from "./rest.js";
 import { spotsIn, spotsOf } from "../data/spots.js";
+import { nextDay, splitDays } from "../data/splits.js";
+import { groupOf } from "../data/groups.js";
 
 // Each muscle has slots, one kind of movement each, best choice first. The first exercise you have the
 // equipment for fills the slot, so a chest day is a flat press, an incline press and a fly, not three presses.
@@ -82,8 +84,9 @@ export function focusName(ids) {
   return labels[0] + (rest.length > 1 ? ", " + rest.slice(0, -1).join(", ") : "") + " and " + rest.at(-1);
 }
 
+const LATER = { glutes: 1, calves: 2, abs: 3 };
 export function focusPlan(ids, workouts, profile, check, find, areas, now = Date.now()) {
-  const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id)).sort((a, b) => (a.id === "abs") - (b.id === "abs")); // abs last, so they aren’t tired for the big lifts
+  const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id)).sort((a, b) => (LATER[a.id] || 0) - (LATER[b.id] || 0)); // big lifts first, abs last
   const name = focusName(ids);
   if (check.pain) return { name: "Rest day", reasons: ["Skip training with pain or an injury. Ask a doctor or physical therapist."], notes: [], exercises: [] };
   const { age, weight, capacity } = parseMetrics(coach.metrics ?? {});
@@ -193,6 +196,13 @@ export function planToday(workouts, profile, check, find, areas, now = Date.now(
   if (check.focus?.length) return focusPlan(check.focus, workouts, profile, check, find, areas, now);
   const rest = dailyPlan(workouts, profile, check, find, areas, now);
   if (/^Rest/.test(rest.name)) return rest;
+  // With a split of your own, today is simply the next day of it.
+  const days = splitDays(profile);
+  if (days.length) {
+    const last = workouts.filter((w) => w.endedAt <= now).sort((a, b) => b.endedAt - a.endedAt)[0];
+    const day = days[nextDay(days, last ? [...new Set(last.exercises.filter((x) => x.sets.some(isWork)).map((x) => groupOf(find(x.exId))))] : [])];
+    return { ...focusPlan(day.muscles, workouts, profile, { ...check, spots: check.spots ?? day.spots ?? profile.spots }, find, areas, now), name: day.name };
+  }
   const ids = autoFocus(workouts, profile, check, find, areas, now);
   return ids.length ? focusPlan(ids, workouts, profile, check, find, areas, now) : rest;
 }

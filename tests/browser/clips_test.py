@@ -95,8 +95,15 @@ async def main():
         if await pg.locator(".dim").count(): await pg.click(".dim"); await pg.wait_for_timeout(300)
         await pg.click(".active-top >> text=Finish"); await pg.wait_for_timeout(700)
         print("A1. share switch on the finish screen, on by default:", await pg.locator(".share-row[aria-checked='true']").count() == 1)
+        assert await pg.get_by_role("switch", name="Share the video too").get_attribute("aria-checked") == "false"; await pg.screenshot(path=SHOTS / "c2-finish.png")
         await pg.click("text=Save workout")
         await pg.get_by_role("button", name="Skip", exact=True).click()
+        # Nobody asked to share the video, so it stays on the phone even though the workout is shared.
+        for i in range(20):
+            await pg.wait_for_timeout(1000); st = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))
+            if (st["workouts"][0]["timelapse"] or {}).get("clip") == "ready" and st["workouts"][0]["id"] in mine: break
+        await pg.wait_for_timeout(5000); assert not any(l.startswith("upload") for l in log), log; print("The video stays on the phone until you share it")
+        await pg.click(".screen >> nth=-1 >> button[aria-label='Workout options']"); await pg.click("text=Share the video for 7 days")
         for i in range(25):
             await pg.wait_for_timeout(1000)
             if any(l.startswith("upload") for l in log) and any("video_key=" in l and "None" not in l for l in log): break
@@ -115,6 +122,7 @@ async def main():
         await pg.wait_for_timeout(1500)
         st = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')")); w = st["workouts"][0]
         print("A6. made private -> clip removed:", [l for l in log if l.startswith("remove")], "| row video_key:", mine.get(w["id"],{}).get("video_key"), "| visibility online:", mine.get(w["id"],{}).get("visibility"), "| local clip:", w["timelapse"].get("clip"))
-        print("errors:", errs)
+        assert any(l.startswith("remove") for l in log) and not mine[w["id"]].get("video_key")
+        print("errors:", errs); assert not errs
         await b.close()
 asyncio.run(main())

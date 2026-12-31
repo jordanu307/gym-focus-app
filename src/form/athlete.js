@@ -6,13 +6,15 @@ const porcelain=material(0xc3c8d5), light=material(0xd6dbe4), shadow=material(0x
 const shorts=material(0x252940), seam=material(0x454c6b), sole=material(0xf9f9ff);
 const ink=material(0x1c2034), hair=material(0x343950), violet=material(0x6547ff);
 const highlight=material(0x8571ff);
+// The working muscle. It has its own material so the exercise pictures can make it stand out (scripts/make_pictures.py).
+export const working=material(0x6547ff);
 const COLD=new Color(0xc3c8d5),WARM=new Color(0x7a62ff),CLOTH=new Color(0x252940);
 
 // During a stretch the muscle being stretched fades from grey to violet. `paint` picks the material for one
 // muscle on one side: the fading one, the usual violet for exercises, or plain skin.
 function painter(id,glow){
   const parts=glow?.parts||[];
-  return (part,s,base,also=part)=>glow?(parts.includes(also)&&(!glow.side||glow.side===s)?glow.mat:base):id===part?violet:base;
+  return (part,s,base,also=part)=>glow?(parts.includes(also)&&(!glow.side||glow.side===s)?glow.mat:base):id===part?working:base;
 }
 
 function head(parent,female) {
@@ -69,11 +71,11 @@ function trunk(parent,id,female,paint,glow) {
   torso.geometry.computeVertexNormals();
   const pecs=[];
   for(const s of sides) {
-    if(id==="Abs"||lit("Abs",s)) for(let i=0;i<3;i++) oval(core,glow?glow.mat:violet,s*.042,.211+i*.058,.09+i*.012,.039,.035,.021);
-    if(id==="Lower back"||lit("Lower back",s))oval(core,glow?glow.mat:violet,s*.048,.215,-.081,.04,.103,.022);
+    if(id==="Abs"||lit("Abs",s)) for(let i=0;i<3;i++) oval(core,glow?glow.mat:working,s*.042,.211+i*.058,.09+i*.012,.039,.035,.021);
+    if(id==="Lower back"||lit("Lower back",s))oval(core,glow?glow.mat:working,s*.048,.215,-.081,.04,.103,.022);
     if(lit("Upper back",s)){oval(core,glow.mat,s*.05,.42,-.094,.043,.1,.03).rotation.z=s*.12;oval(core,glow.mat,s*.088,.47,-.093,.04,.07,.026).rotation.z=s*.6;}
     if(lit("Obliques",s)){oval(core,glow.mat,s*.108,.2,.028,.033,.082,.062).rotation.z=-s*.08;oval(core,glow.mat,s*.126,.31,.02,.032,.07,.07).rotation.z=-s*.2;}
-    if(lit("Neck",s)){oval(core,glow.mat,s*.047,.628,-.004,.023,.075,.036).rotation.z=s*.32;oval(core,glow.mat,s*.088,.585,-.012,.024,.062,.045).rotation.z=s*1.08;}
+    if(id==="Neck"||lit("Neck",s)){const m=glow?glow.mat:working;oval(core,m,s*.047,.628,-.004,.023,.075,.036).rotation.z=s*.32;oval(core,m,s*.088,.585,-.012,.024,.062,.045).rotation.z=s*1.08;}
     oval(core,paint("Traps",s,porcelain),s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
     if(!female) {
       // One broad, flat muscle from the breastbone out to the shoulder.
@@ -88,7 +90,7 @@ function trunk(parent,id,female,paint,glow) {
   }
   if(female) {
     // Her top changes color, never the skin under it.
-    const fabric=glow?.parts.includes("Chest")?glow.cloth:id==="bench"?violet:shorts;
+    const fabric=glow?.parts.includes("Chest")?glow.cloth:id==="bench"?working:shorts;
     form(core,fabric,[[.34,.164,.121],[.376,.185,.131,0,.004],[.441,.205,.149,0,.017],[.511,.204,.133,0,.016],[.536,.2,.11,0,.009]]);
     form(core,seam,[[.337,.164,.122],[.355,.176,.128,0,.002]]);
     for(const s of sides) {
@@ -103,6 +105,7 @@ function trunk(parent,id,female,paint,glow) {
   form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
   for(const s of sides){
     oval(hips,paint("hip",s,shorts,"Glutes"),s*.068,-.004,-.044,.083,.098,.088);
+    if(id==="Abductors")oval(hips,working,s*.118,.03,-.012,.052,.078,.07);
     if(lit("Hip flexors",s))oval(hips,glow.mat,s*.074,.012,.077,.05,.082,.042).rotation.z=s*.24;
   }
   // Bend the trunk smoothly in local coordinates, keeping the neck and pelvis joined.
@@ -121,13 +124,13 @@ function trunk(parent,id,female,paint,glow) {
 
 function leg(parent,id,s,female,paint,glow) {
   const upper=group(parent),lower=group(parent);
-  const skin=paint("squat",s,porcelain,"Quads"),inner=glow?.parts.includes("Inner thighs")&&(!glow.side||glow.side===s);
+  const skin=paint("squat",s,porcelain,"Quads"),inner=id==="Adductors"||glow?.parts.includes("Inner thighs")&&(!glow.side||glow.side===s);
   const L=lengths.thigh;
   form(upper,porcelain,[[-.036,.034,.036],[.009,.057,.059],[.088,.065,.074],[.227,.086,.098],[.323,.086,.095],[L,.068,.07]]);
   if(paint("Hamstrings",s,null))oval(upper,paint("Hamstrings",s),0,.165,-.066,.061,.119,.042);
   oval(upper,skin,0,.173,.046,.068,.148,.053);
   oval(upper,skin,s*.038,.18,.017,.044,.145,.07);
-  if(inner)oval(upper,glow.mat,-s*.05,.2,.004,.046,.128,.066);
+  if(inner)oval(upper,glow?glow.mat:working,-s*.05,.2,.004,.046,.128,.066);
   oval(upper,id==="squat"?highlight:light,-s*.024,.102,.042,.038,.069,.034);
   oval(upper,porcelain,0,0,.016,.05,.06,.043);
   const hem=female?.295:.254;

@@ -56,6 +56,8 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
   - `Settings.jsx`: theme, units, goals, storage, export. `WorkoutSettings.jsx`: everything about the live workout (rest, sound, vibration, alerts, previous values, RPE, plates, stopwatch, supersets, warm-up, records, keep awake, dimming, heart rate). It opens from Settings and from inside a workout
 - `src/data/spots.js`: the exact parts of each muscle (upper chest, biceps long head), which exercises work each one more (`spotsOf`) and the best moves for it. Say "works it more", never "isolates". `src/lib/spots.js` finds the parts a workout missed for "Next time". `components/SpotPicker.jsx` picks them on Goals, in today's workout and in the welcome pages (`profile.spots`; today only: `check.spots`)
 - `src/components/Ask.jsx`: `await ask({ title, body, yes })` for "Are you sure?". Never use the browser's `confirm` or `alert`
+- Pictures: `public/moves/m` and `/f` (every exercise, male and female figure) and `public/gear` (equipment) are photos of our own 3D model. After adding an exercise or changing how one looks, run `npm run dev` and `python3 scripts/make_pictures.py <ids>` (it uses `dev/pictures.js`). `tests/pictures.test.js` fails if one is missing. `Thumb` shows them everywhere
+- `MusclePicker` (`BodyMuscles` whole body, `MuscleParts` close-up, `MuscleSheet` filter), `EquipGrid`, `Wheel` (`MeasureRow`, `YearsRow`, `MeasureWheels`), `SplitPicker`. The data behind them: `src/data/groups.js` (which drawn regions belong to a muscle, close-up boxes), `src/data/splits.js`, `src/lib/filter.js` (`matches`, `recommend`), `src/lib/split.js` (`splitRoutines`). `profile.split = { id, days: [{ name, muscles, spots? }] }`; without it Spotter picks the day itself
 - `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score ring, score bars, tips, targets), `Split` (percent bars by muscle), `Art` (Spotter’s own color icons and badges), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
 - `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pattern keys for cues.
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
@@ -134,6 +136,20 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
 - Previous values come from the most recent earlier workout with that exercise (or the same routine, if chosen in Workout settings). `matchPrevious` lines up warm-ups with warm-ups and working sets with working sets. Empty boxes use them when you tick a set.
 
+## The website
+
+`about.html` is a second page next to the app, at jordanu307.github.io/gym-focus-app/about.html. The code is in `src/site/`: `Site.jsx` (all the sections), `LivePhone.jsx` (the phone at the top, which works), `site.css`, `qr.js`. It uses the app's own parts, so it changes when they do. Only say things there that are true: no made-up reviews, ratings or user numbers. After changing how the app looks, run `scripts/make_site.py` for new pictures, then `tests/browser/site_test.py`.
+
+## Safety
+
+Read `SECURITY.md` first. In short:
+
+- `supabase/migrations/*_safety.sql` holds the rules: profiles are only visible to people you're connected to, search goes through `find_people` (start of a username, 3 letters or more), blocks, reports (only Jordan reads them, in the Supabase dashboard), daily limits, clips tied to a workout that's still shared. `tests/database/rules.mjs` tries to break them on a throwaway Postgres. Run it after any change to the database, before touching the real one, and ask Jordan before applying anything.
+- `src/lib/clean.js`: rebuilds every workout that comes from the internet, and lists exactly what goes online (notes and heart rate never do). Videos only go online when someone turns on "Share the video too" for that workout (`shareVideo`, off by default). `src/lib/age.js`: 13 and up for accounts, asked by every sign-in button (`SignInButton` in `Account.jsx`).
+- `src/components/Report.jsx` (report and block), `Oops.jsx` (what you see if a screen breaks), `src/lib/export.js`, `eraseThisPhone` in `account.js`, `src/lib/frame.js` (other sites can't show Spotter in a frame).
+- `vite.config.js` adds the list of places the finished app may talk to. If you add a new one, it's blocked until it's on that list. Test with the built app, because the dev server doesn't have the list.
+- `.github/workflows/deploy.yml` uses exact versions (long codes) and no package setup scripts. Keep it that way.
+
 ## Rules for changes
 
 - Keep math in `src/lib/stats.js` or `src/lib/grade.js` and add a test in `tests/` when you change it.
@@ -155,7 +171,8 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 2. Accounts with Sign in with Google (v0.9), friends with requests, profiles, their workouts in the feed and a real leaderboard (v0.10), friends' timelapse clips in the feed for 7 days (v0.11). Props and comments are ready for database setup.
 3. Weekly leaderboards with friends (volume, sets, workouts, time)
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
-5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
+5. Later, not now: creator pages. People post their own workout videos (not only timelapses) in a vertical feed like Reels, search other people's workouts, and follow gym pages. Needs a plan for video storage and cost, reporting and blocking, and rules for users under 18 before any code
+6. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
 Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch needs an App Store app, so it stays a future project.
 
@@ -214,6 +231,12 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude added a website about Spotter (`about.html`, `src/site/`): a working copy of the filming page, real pages of the app, a dimming slider, a body you tap to see exercises, the real demo in a phone, privacy facts, home screen steps with a QR code, and questions. Its pictures come from `scripts/make_site.py`.
+
+- Claude did a safety pass: a database update (not live until Jordan says yes) that hides profiles from strangers and adds blocking, reporting, daily limits and stricter clip rules, a test that tries to break those rules, an age question before sign-in, notes kept on the phone, videos shared only if you turn that on, "Erase this phone's data", a page for when something breaks, a list of the only places the app may talk to, locked-down publish steps, `terms.html`, a fuller `privacy.html` and `SECURITY.md`.
+
+- Claude gave every exercise a picture of our 3D model doing it with the working muscle lit up, turned the equipment and muscle lists into a picture grid and a body you tap (it zooms in to the exact parts), added "Recommended for you", splits people choose themselves with a routine for each day, scroll wheels for height, weight and years trained, and more Explore routines that aren't push, pull, legs.
 
 - Claude made the last 5 seconds of rest flash the whole screen with a countdown, the next set and "Go" (`GetReady` in `Film.jsx`, off switch in Workout settings), let the dimmed screen go fully black, made the camera reach every edge (and hide the browser bars where the phone allows it), opened the 3D how-to from the camera, and left only the video on Home posts.
 

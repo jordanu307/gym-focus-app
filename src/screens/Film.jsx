@@ -147,7 +147,7 @@ function NowCard({ w, ex, info, history, onOpen, onAddExercise, onHow }) {
 function NowSet({ w, ex, e, history, onOpen, onHow }) {
   const { shown, i } = useNext(w, ex, e, history);
   return <div className="film-now">
-    <button className="film-how" onClick={() => onHow(ex.exId)} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={56} badge={false} /><i><IconPlay size={16} /></i></button>
+    <button className="film-how" onClick={() => onHow(ex.exId)} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={60} /><i><IconPlay size={16} /></i></button>
     <button className="film-next" onClick={onOpen} aria-label={`Log ${fullName(e)}`}><div><b>{e.name}</b><span>{setLabel(ex.sets, i)}{shown && setWords(e, shown, w.unit) && <em>{setWords(e, shown, w.unit)}</em>}</span>
       <p className="film-sets" aria-hidden="true">{ex.sets.map((s) => <i key={s.key} className={s.done ? "done" : ""} />)}</p></div>
     <strong>Log</strong></button>

@@ -117,7 +117,7 @@ with sync_playwright() as p:
     page.locator(".film-tap").click(position={"x": 180, "y": 200}); tap("Camera settings")
     for name in ("Camera brightness", "Clock brightness"): page.get_by_label(name).fill("0")
     page.locator(".sheet [aria-label=Close]").click(); page.wait_for_selector(".dim[open]", timeout=8000); page.wait_for_timeout(3400)
-    dark = page.evaluate("""async (png) => { const b = await createImageBitmap(await (await fetch(png)).blob()), c = document.createElement('canvas');
+    dark = page.evaluate("""async (png) => { const b = new Image(); b.src = png; await b.decode(); const c = document.createElement('canvas');
       c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0);
       return g.getImageData(0, 0, b.width, b.height).data.reduce((m, v, i) => i % 4 === 3 ? m : Math.max(m, v), 0); }""",
       "data:image/png;base64," + base64.b64encode(page.screenshot()).decode())

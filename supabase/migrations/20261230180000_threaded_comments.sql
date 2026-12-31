@@ -5,18 +5,19 @@ alter table public.workout_responses
 create index response_parent on public.workout_responses(parent_id);
 grant insert(parent_id) on public.workout_responses to authenticated;
 
--- Match only a visible top-level comment on this same workout. SELECT on
--- workout_responses continues to use its existing visibility policy.
-create policy "Reply within the same shared workout" on public.workout_responses
-  as restrictive for insert to authenticated with check (
-    parent_id is null or exists (
-      select 1 from public.workout_responses parent
-      where parent.id = workout_responses.parent_id
-        and parent.owner_id = workout_responses.owner_id
-        and parent.workout_id = workout_responses.workout_id
-        and parent.body is not null and parent.parent_id is null
-    )
+-- A reply has to answer a top-level comment on this same workout. The look-up lives in its own function, because a rule
+-- on this table that reads this table would go around in circles and stop every comment from saving.
+create or replace function private.can_reply(parent uuid, owner uuid, workout text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.workout_responses r
+    where r.id = parent and r.owner_id = owner and r.workout_id = workout and r.body is not null and r.parent_id is null
   );
+$$;
+revoke all on function private.can_reply(uuid, uuid, text) from public, anon;
+grant execute on function private.can_reply(uuid, uuid, text) to authenticated;
+create policy "Reply within the same shared workout" on public.workout_responses
+  as restrictive for insert to authenticated with check (parent_id is null or private.can_reply(parent_id, owner_id, workout_id));
 
 create table public.comment_hearts (
   comment_id uuid not null references public.workout_responses(id) on delete cascade,

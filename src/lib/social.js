@@ -1,12 +1,13 @@
 // Friends: finding people, friend requests, and friends' workouts.
 //
 // Everything here goes through the database rules (supabase/migrations), so the app can only ever
-// see what those rules allow: profiles are searchable when you're signed in, and a workout shows up
+// see what those rules allow: you find people by the start of their username, and a workout shows up
 // only for its owner and the owner's accepted friends (and never if it's marked private).
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase.js";
 import { getAccount } from "./account.js";
 import { IS_DEMO } from "./store.js";
+import { cleanWorkout } from "./clean.js";
 
 const PROFILE = "id, username, name, avatar";
 const WORKOUT = "user_id, id, title, started_at, ended_at, grade, volume, visibility, data, video_key, video_expires_at";
@@ -25,7 +26,7 @@ export const clearSocial = () => { loadedAt = 0; set({ loaded: false, friends: [
 const me = () => getAccount().user?.id;
 
 // A friend's workout as the app's usual workout shape, plus who it belongs to.
-export const fromRow = (r) => ({ ...r.data, id: r.id, owner: r.user_id, grade: r.grade, timelapse: null, video: r.video_key && new Date(r.video_expires_at) > new Date() ? r.video_key : null });
+export const fromRow = (r) => ({ ...cleanWorkout(r.data, r.id), owner: r.user_id, grade: r.grade, video: r.video_key && new Date(r.video_expires_at) > new Date() ? r.video_key : null });
 
 // Reloads friends, requests and friends' recent workouts. Quiet if it ran in the last `maxAge` ms.
 let running = null;
@@ -69,17 +70,41 @@ export function refreshSocial(maxAge = 0) {
 }
 
 // ---------- Finding people ----------
+// The database only answers to the start of a username, so real names and long lists of people stay private.
+const met = new Map(); // people from a search, so their page can open before you're connected
 export async function searchPeople(text) {
-  const q = text.trim().toLowerCase().replace(/^@/, "").replace(/[%_,()]/g, "");
-  if (q.length < 2 || !me()) return [];
-  const { data } = await supabase.from("profiles").select(PROFILE)
-    .or(`username.ilike.${q}*,name.ilike.*${q}*`).neq("id", me()).order("username").limit(20);
+  const q = text.trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9._]/g, "").slice(0, 20);
+  if (q.length < 3 || !me()) return [];
+  const { data } = await supabase.rpc("find_people", { q });
+  for (const p of data || []) met.set(p.id, p);
   return data || [];
 }
 
 export async function getProfile(id) {
-  const { data } = await supabase.from("profiles").select(PROFILE).eq("id", id).single();
+  if (met.has(id)) return met.get(id);
+  const { data } = await supabase.from("profiles").select(PROFILE).eq("id", id).maybeSingle();
   return data || null;
+}
+
+// ---------- Blocking and reporting ----------
+export async function blockPerson(id) {
+  const { error } = await supabase.from("blocks").insert({ blocked: id });
+  if (error && error.code !== "23505") return "That didn't work. Try again.";
+  met.delete(id);
+  return done(null);
+}
+export async function unblockPerson(id) {
+  const { error } = await supabase.from("blocks").delete().eq("blocker", me()).eq("blocked", id);
+  return error ? "That didn't work. Try again." : null;
+}
+export async function blockedPeople() {
+  const { data, error } = await supabase.from("blocks").select(`blocked, person:profiles!blocks_blocked_fkey(${PROFILE})`).eq("blocker", me());
+  return error ? null : (data || []).map((b) => b.person).filter(Boolean);
+}
+export const REASONS = { bullying: "Bullying or threats", inappropriate: "Something inappropriate", spam: "Spam", pretending: "Pretending to be someone", other: "Something else" };
+export async function reportPerson({ person, response = null, reason, details = "" }) {
+  const { error } = await supabase.from("reports").insert({ person, response_id: response, reason, details: details.trim().slice(0, 500) || null });
+  return error ? "Your report didn't send. Check your connection and try again." : null;
 }
 
 // A friend's workouts (only works for friends, because of the database rules).
