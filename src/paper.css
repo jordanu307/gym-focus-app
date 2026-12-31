@@ -42,7 +42,7 @@
 @media(max-width:370px) { .coach .coach-move p { margin-left:0; } .post { padding:12px; } }
 .screen.feedback { z-index:85; background:var(--panel); }
 .feedback .grade { margin-top:14px; }
-.glass-badge,.auto .glass-badge { color:white; }
+.glass-badge { color:white; }
 .responses { display:flex; gap:4px 24px; flex-wrap:wrap; border-top:1px solid var(--line); margin:12px 0 -8px; padding-top:4px; }
 .responses button { display:flex; align-items:center; gap:7px; min-height:44px; font-size:var(--t3); font-weight:640; }
 .responses svg { width:21px; height:21px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }

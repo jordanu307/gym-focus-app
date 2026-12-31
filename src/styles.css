@@ -447,7 +447,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .player.empty { padding: 30px; text-align: center; color: var(--mute); background: var(--panel); border-radius: var(--r-l); }
 .player-view { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 74vh; border-radius: var(--r-l); overflow: hidden; background: #000; }
 .player-view canvas, .player-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.glass-badge.tl { top: 14px; bottom: auto; left: 14px; font-size: var(--t2); }
 .player-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: rgba(11, 12, 15, .5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .player-row { display: flex; align-items: center; gap: 12px; }
 .player-row > span { flex: 1; }
@@ -571,8 +570,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .ex-li .ex-row.on { box-shadow: none; padding-left: 0; }
 .thumb-btn { position: relative; flex: none; border-radius: 50%; }
 .cover.auto canvas, .cover.auto video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transition: opacity .2s; }
-.auto-bar { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .22); overflow: hidden; }
-.auto-bar i { display: block; height: 100%; background: var(--text); }
 
 /* Exercise figure equipment */
 .thumb-wrap { position: relative; display: inline-block; flex: none; }

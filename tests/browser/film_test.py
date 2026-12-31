@@ -1,6 +1,6 @@
 # The full-screen filming page: zoom and lenses, tap to log, dimming, and what ends up in the photos.
 # The phone's cameras are pretend ones that behave like an iPhone's: each lens is its own named camera.
-import json
+import base64, json
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, SHOTS, PREVIEW_URL, SEEN_WELCOME
 
@@ -111,8 +111,30 @@ with sync_playwright() as p:
     tap("Skip rest"); page.wait_for_selector(".dim[open]", timeout=8000)
     page.locator(".dim button").click(); expect(page.locator(".film-log")).to_be_visible()
 
+    # Both sliders go down to nothing, and then the dimmed screen is completely black.
+    page.locator(".film-log").get_by_role("button", name="How to").click()
+    expect(page.locator(".rig-stage canvas")).to_be_visible(); page.locator(".sheet [aria-label=Close]").first.click()
+    page.locator(".film-tap").click(position={"x": 180, "y": 200}); tap("Camera settings")
+    for name in ("Camera brightness", "Clock brightness"): page.get_by_label(name).fill("0")
+    page.locator(".sheet [aria-label=Close]").click(); page.wait_for_selector(".dim[open]", timeout=8000); page.wait_for_timeout(3400)
+    dark = page.evaluate("""async (png) => { const b = await createImageBitmap(await (await fetch(png)).blob()), c = document.createElement('canvas');
+      c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0);
+      return g.getImageData(0, 0, b.width, b.height).data.reduce((m, v, i) => i % 4 === 3 ? m : Math.max(m, v), 0); }""",
+      "data:image/png;base64," + base64.b64encode(page.screenshot()).decode())
+    assert dark == 0, f"Fully dark still shows light: {dark}"
+    page.locator(".dim button").click(); page.locator(".film-tap").click(position={"x": 180, "y": 200})
+
+    # The last five seconds of rest flash the whole screen, name the next set, then say Go. It wakes a dimmed screen.
+    tap("Start a rest timer"); page.locator(".sheet").get_by_role("button", name="0:30").click()
+    page.get_by_role("button", name="−15").click()
+    page.wait_for_selector(".ready.full", timeout=16000)
+    expect(page.locator(".dim")).to_have_count(0); expect(page.locator(".ready")).to_contain_text("Bench Press")
+    expect(page.locator(".ready")).to_contain_text("140 lb × 8")
+    expect(page.locator(".ready")).to_have_css("pointer-events", "none")
+    expect(page.locator(".ready.go")).to_be_visible(timeout=7000); expect(page.locator(".ready")).to_have_count(0, timeout=4000)
+
     # Going to the full workout keeps filming; Stop saves the photos exactly as they looked.
-    page.locator(".film-log").get_by_role("button", name="Full workout").click(); expect(page.get_by_label("Set 2 weight")).to_be_visible()
+    tap("Full workout"); expect(page.get_by_label("Set 2 weight")).to_be_visible()
     page.wait_for_timeout(800); page.get_by_role("button", name="Back to camera").click()
     tap("Stop filming"); expect(page.locator(".film.away")).to_have_count(1); page.wait_for_timeout(500)
     photos = page.evaluate(CORNERS)

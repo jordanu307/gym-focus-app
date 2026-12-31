@@ -46,6 +46,7 @@ async def main():
         await pg.click(".tab >> nth=0"); await pg.locator(".cover.auto").first.scroll_into_view_if_needed(); await pg.wait_for_timeout(2500)
         fv = await pg.evaluate("(()=>{const v=document.querySelector('.cover.auto video');return v?{t:v.currentTime,paused:v.paused}:null})()")
         print("feed video autoplay:", fv)
+        assert not await pg.locator(".cover.auto .glass-badge, .cover.auto .auto-bar").count(), "Feed videos should show only the video"
         await pg.screenshot(path=SHOTS / "v2-feed.png")
         await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.click("button[aria-label='Settings']"); await pg.wait_for_timeout(700)
         txt = (await pg.inner_text(".screen")).lower()

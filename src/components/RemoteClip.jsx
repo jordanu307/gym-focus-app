@@ -11,7 +11,6 @@ export default function RemoteClip({ path, className = "" }) {
   const [visible, setVisible] = useState(false);
   const [url, setUrl] = useState(null);
   const [paused, setPaused] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [pos, setPos] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -38,10 +37,8 @@ export default function RemoteClip({ path, className = "" }) {
   return (
     <div ref={boxRef} className={"cover post auto clip " + className} onClick={(e) => { e.stopPropagation(); setPaused((p) => !p); }}
       role="button" aria-label={paused ? "Play timelapse" : "Pause timelapse"}>
-      {url && <video onLoadedMetadata={e => paceVideo(e.currentTarget)} ref={vidRef} src={url} muted playsInline loop preload="metadata"
-        onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setPos(v.currentTime / v.duration); }} />}
+      {url && <video onLoadedMetadata={e => paceVideo(e.currentTarget)} ref={vidRef} src={url} muted playsInline loop preload="metadata" />}
       {paused && <span className="player-big"><IconPlay size={28} /></span>}
-      {url && <span className="auto-bar"><i style={{ width: `${100 * pos}%` }} /></span>}
     </div>
   );
 }

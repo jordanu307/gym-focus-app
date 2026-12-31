@@ -19,7 +19,7 @@ export default function Cover({ w, onOpen, kind = "post", label }) {
     <button className={"cover " + kind} onClick={onOpen} aria-label={label || `${still ? "Cover" : "Timelapse"} of ${w.title}${shared ? ", shared with friends" : ""}`}>
       {url ? <img src={url} alt="" /> : <span className="cover-blank" />}
       {kind === "cell" && <span className="media-type">{shared ? <IconUsers size={14} /> : still ? <IconImage size={14} /> : <IconPlay size={13} />}</span>}
-      {kind !== "mini" && <span className="glass-badge">{kind === "post" && <IconPlay size={12} />}{fmtDuration(workoutMs(w))}</span>}
+      {kind === "cell" && <span className="glass-badge">{fmtDuration(workoutMs(w))}</span>}
     </button>
   );
 }
