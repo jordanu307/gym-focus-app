@@ -1,4 +1,5 @@
 """Check onboarding, shared soreness and the handoff to the workout logger."""
+import re
 from datetime import datetime
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
@@ -12,7 +13,8 @@ def check(page, width, demo):
     card = page.locator(".coach-card")
 
     def tap(name):
-        page.get_by_role("button", name=name, exact=True).click()
+        spot = page.locator(".screen-head") if name == "Back" else page  # "Back" is also a muscle to pick
+        spot.get_by_role("button", name=name, exact=True).click()
 
     card.click()
     tap("Get stronger")
@@ -36,7 +38,9 @@ def check(page, width, demo):
         page.wait_for_timeout(300)
         page.screenshot(path=SHOTS / "measurements.png")
         tap("See today’s plan")
-        expect(page.locator(".coach-move").first).to_contain_text("1 set")
+        # Under 18: fewer sets, and a reminder to train with a coach.
+        expect(page.locator(".coach-move").first).to_contain_text("2 sets")
+        expect(page.locator(".plan-note")).to_contain_text("coach")
         page.reload()
         card.click()
         tap("Edit")
@@ -50,19 +54,23 @@ def check(page, width, demo):
     tap("Less")
     tap("Quads")
     tap("See updated plan")
-    expect(page.locator(".coach-move")).to_have_count(2)
-    expect(page.locator(".coach-move").first).to_contain_text("1 set")
-    expect(page.locator(".screen-body")).to_contain_text("quads")
+    # Tired: lighter. Quads sore: no leg day unless you pick it yourself.
+    expect(page.locator(".coach-move").first).to_contain_text("2 sets")
+    expect(page.locator(".coach h2")).not_to_contain_text(re.compile("legs", re.I))
+    tap("Legs")
+    expect(page.locator(".coach h2")).to_have_text("Leg day")
+    expect(page.locator(".screen-body")).to_contain_text("your legs are sore")
+    tap("Pick for me")
     page.wait_for_timeout(300)
     page.screenshot(path=SHOTS / f"daily-{width}.png")
     tap("Back")
     tap("Workout")
     tap("Recovery")
     expect(page.get_by_role("button", name="Quads", exact=True)).to_have_attribute("aria-pressed", "true")
-    tap("Biceps")
+    tap("Arms")
     tap("Home")
     card.click()
-    expect(page.locator(".screen-body")).to_contain_text("biceps")
+    expect(page.locator(".coach h2")).not_to_contain_text(re.compile("arms", re.I))
     page.locator(".coach-check").click()
     tap("Yes")
     tap("See updated plan")
@@ -70,10 +78,10 @@ def check(page, width, demo):
     tap("Done")
     page.reload()
     card.click()
-    expect(page.locator(".screen-body")).not_to_contain_text("Skipping")
-    expect(page.locator(".coach-move").first).to_contain_text("2 sets")
+    expect(page.locator(".screen-body")).not_to_contain_text("Lighter")
+    expect(page.locator(".coach-move").first).to_contain_text("3 sets")
     assert page.locator(".screen-body").evaluate("el => el.scrollWidth <= el.clientWidth")
-    tap("Start suggested workout")
+    tap("Start workout")
     # Suggested sessions may include timed movements, which use the Elapsed label.
     expect(page.locator(".active-stats")).to_be_visible()
     timer = "Time"

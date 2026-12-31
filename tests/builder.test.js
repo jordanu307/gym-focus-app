@@ -31,8 +31,8 @@ test("increase only after repeat sets at the same load on two different days", (
   const failure = lift(2);
   failure.exercises[0].sets[1].type = "failure";
   assert.equal(target([failure,lift(4)]).increase,false);
-  assert.match(target([lift(31)]).text,/Light/);
-  assert.match(target([]).text,/Light/);
+  assert.match(target([lift(31)]).text,/easy reps/);
+  assert.match(target([]).text,/easy reps/);
   assert.equal(target([lift(1,[8,8],10),lift(5,[8,8],10)]).increase,false);
 });
 test("goals, readiness, unit conversion and age gate progression", () => {

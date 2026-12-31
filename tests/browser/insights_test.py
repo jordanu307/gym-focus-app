@@ -24,13 +24,13 @@ with sync_playwright() as p:
               .every(el=>el.scrollWidth<=el.clientWidth+1)"""), name
 
         shot("home")
-        page.locator(".home .lb-card").tap()
-        expect(page.locator(".lb-val").first).to_contain_text("/100")
-        expect(page.locator(".board .lb-name")).to_have_count(5)
+        page.locator(".board-tile").tap()
+        expect(page.locator(".ranks li")).to_have_count(5)
+        expect(page.locator(".ranks strong").first).to_have_text("91")
         shot("rank")
-        for metric in ("Lifted","Rest","Workouts","Grade"):
+        for metric in ("Volume","Workouts","Score"):
             page.get_by_role("tab", name=metric, exact=True).tap()
-            expect(page.locator(".lb-val").first).to_be_visible()
+            expect(page.locator(".ranks strong").first).to_be_visible()
         tap("Back")
         tap("Profile")
         shot("profile")
@@ -38,7 +38,8 @@ with sync_playwright() as p:
         shot("settings")
         tap("Edit my profile")
         expect(page.get_by_role("dialog", name="Edit profile")).to_be_visible()
-        tap("Close")
+        shot("edit")
+        tap("Back")
         tap("Back")
         page.locator(".day-taps button").nth(4).tap()
         expect(page.locator(".day-detail")).to_contain_text("Chest")
@@ -49,8 +50,12 @@ with sync_playwright() as p:
         expect(page.locator(".week-nav b")).to_have_text("2h 13m")
         expect(page.locator(".time-ring")).to_be_visible()
         page.get_by_role("tab", name="Timelapses").tap()
-        page.get_by_label("Sort timelapses").select_option("longest")
-        expect(page.locator(".tl-grid .glass-badge").first).to_have_text("58m")
+        times = {}
+        for order in ("Newest", "Oldest", "Shortest", "Longest"):
+            page.get_by_role("radio", name=order, exact=True).tap()
+            times[order] = page.locator(".tl-grid .glass-badge").all_text_contents()
+        assert times["Longest"][0] == "58m" and times["Newest"] == times["Oldest"][::-1], times
+        assert [int(t[:-1]) for t in times["Shortest"]] == sorted(int(t[:-1]) for t in times["Longest"]), times
         expect(page.locator(".tl-grid img")).to_have_count(7)
         page.locator(".tl-grid img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
         shot("grid")
@@ -59,14 +64,12 @@ with sync_playwright() as p:
         shot("sets")
         tap("Back")
         tap("Recovery")
-        tap("Back view")
-        tap("Upper back")
-        page.locator(".rec-actions .btn").tap()
-        tap("Preview Seated neck tilt")
-        expect(page.locator("canvas[aria-label^='Seated neck tilt']")).to_be_visible()
+        tap("Neck")
+        tap("Show my stretches")
+        expect(page.locator("canvas[aria-label^='Ear to shoulder']")).to_be_visible()
         page.wait_for_timeout(500)
         shot("neck")
-        tap("View")
+        tap("View options")
         expect(page.locator(".rig-model")).to_be_visible()
         shot("view")
         assert not errors, errors

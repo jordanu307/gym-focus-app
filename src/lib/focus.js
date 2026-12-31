@@ -76,7 +76,7 @@ export function focusName(ids) {
   if (ids.length >= 6 || (has(ids, ["chest", "back", "legs"]))) return "Full body";
   if (has(ids, ["chest", "back"]) && ids.length > 2 && ids.every((x) => upper.includes(x))) return "Upper body";
   if (ids.length > 2 && ids.every((x) => lower.includes(x))) return "Lower body";
-  if (labels.length === 1) return labels[0] + " day";
+  if (labels.length === 1) return ({ Calves: "Calf", Abs: "Abs" }[labels[0]] ?? labels[0].replace(/s$/, "")) + " day";
   const rest = labels.slice(1).map((x) => x.toLowerCase());
   return labels[0] + (rest.length > 1 ? ", " + rest.slice(0, -1).join(", ") : "") + " and " + rest.at(-1);
 }
@@ -108,11 +108,11 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   };
   const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(SLOTS[b.id].flat())].filter(allowed)]));
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
-  const full = youth || coach.experience === "new" ? 2 : minutes >= 30 ? 3 : 2;
+  const full = youth || coach.experience === "new" || trainingPhase(coach) === "cut" ? 2 : minutes >= 30 ? 3 : 2;
   const sets = Math.max(1, full - (light ? 1 : 0) - (minutes <= 15 ? 1 : 0));
 
   // Take the first slot of every muscle, then the second, and so on, until the time is used up.
-  const used = new Set(), chosen = [];
+  const used = new Set(), chosen = [], known = new Set(saved.flatMap((w) => w.exercises.filter((x) => x.sets.some(isWork)).map((x) => x.exId)));
   let left = minutes * 60 - 300; // warm-up
   const add = (id, muscle) => {
     if (!id || used.has(id) || chosen.length >= 6) return;
@@ -123,7 +123,8 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   const swaps = (check.picks ?? []).map((id) => [id, picked.find((b) => usable[b.id].includes(id))?.id]).filter(([, m]) => m);
   if (swaps.length) swaps.forEach(([id, m]) => add(id, m));
   else for (let slot = 0; slot < 5; slot++) for (const b of picked) {
-    const options = (SLOTS[b.id][slot] || []).filter((id) => usable[b.id].includes(id) && !used.has(id));
+    // Lifts you already do come first, so you can build on them.
+    const options = (SLOTS[b.id][slot] || []).filter((id) => usable[b.id].includes(id) && !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
     if (options.length) add(options[turn % options.length], b.id);
   }
   const missing = picked.filter((b) => !usable[b.id].length);

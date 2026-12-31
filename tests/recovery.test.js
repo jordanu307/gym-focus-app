@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recentAreas, recoveryOrder, weeklyPace, weeklySchedule } from "../src/lib/stats.js";
-import { stretches, buildRoutine } from "../src/data/stretches.js";
+import { recentAreas, weeklyPace, weeklySchedule } from "../src/lib/stats.js";
+import { stretches, buildRoutine, defaultPicks, groupsFor, groupOf, library, routineSeconds, GROUPS, RECOVERY_ROUTINES } from "../src/data/stretches.js";
 import { findExercise } from "../src/data/exercises.js";
 
 const now = new Date(2026, 11, 15, 18).getTime(); // Tuesday
@@ -30,7 +30,7 @@ test("recommend enough sessions for partial days and flag infeasible minutes", (
   assert.deepEqual(weeklySchedule(120, 30, 3), { sessions: 3, planned: 90, shortfall: 30 });
 });
 
-test("recent work orders chosen areas without guessing soreness or adding areas", () => {
+test("recent training is counted per area, for the last three days only", () => {
   const ex = (exId, n) => ({ exId, sets: [...Array(n).fill({ done: true }), { done: true, type: "warmup" }, { done: false }] });
   const workouts = [
     { ...session(72), exercises: [ex("bench-bb", 3), ex("squat-bb", 2), ex("missing", 8)] },
@@ -42,61 +42,38 @@ test("recent work orders chosen areas without guessing soreness or adding areas"
   const recent = recentAreas(workouts, find, stretches, now);
   assert.deepEqual(Object.keys(recent).sort(), ["calves", "chest", "quads"]);
   assert.equal(recent.chest.count, 5);
-  const picks = ["hamstrings", "quads", "chest"];
-  assert.deepEqual(recoveryOrder(picks, recent), ["chest", "quads", "hamstrings"]);
-  assert.deepEqual(recoveryOrder(picks, {}), picks);
 });
 
 test("a routine alternates sides, supports repeats and counts shared holds once", () => {
-  assert.deepEqual(buildRoutine(["chest", "calves"]).map(m => m.side), ["Both sides", "Left", "Right"]);
-  assert.equal(buildRoutine(["lower"]).length, 6);
+  assert.deepEqual(buildRoutine(["doorway", "calves"]).map(m => m.side), ["Both sides", "Left", "Right"]);
+  assert.equal(buildRoutine(["cat"]).length, library.cat.repeats);
   assert.deepEqual(buildRoutine([]), []);
-  for (const move of buildRoutine(Object.keys(stretches))) {
-    assert.ok(move.seconds > 0 && move.cue && move.source.startsWith("https://"));
-  }
+  assert.equal(routineSeconds(["doorway", "calves"]), library.doorway.seconds + 2 * library.calves.seconds);
+  for (const move of buildRoutine(Object.keys(library))) assert.ok(move.seconds > 0 && move.cue && move.source.startsWith("https://"));
 });
 
-import { library, optionsFor, recommendedMove } from "../src/data/stretches.js";
-import { stretchPose } from "../src/data/stretchPoses.js";
-
-test("each area offers at least three unique demos and honors the selected holds", () => {
-  assert.equal(Object.keys(library).length, 40);
-  for (const area in stretches) {
-    const moves = optionsFor(area);
-    assert.ok(moves.length >= 3);
-    assert.equal(new Set(moves.map(m => m.id)).size, moves.length);
-    assert.ok(moves.every(m => m.focus));
-    for (const move of moves) {
-      const steps = buildRoutine([area], { [area]: [move.id] });
-      assert.equal(steps.length, (move.both ? 1 : 2) * (move.repeats || 1));
-      assert.ok(steps.every(s => s.id === move.id && s.seconds > 0 && s.cue));
-    }
+test("every sore spot belongs to one broad area, and each area has stretches to pick", () => {
+  assert.deepEqual(GROUPS.flatMap(g => g.areas).sort(), Object.keys(stretches).sort());
+  assert.ok(!GROUPS.some(g => /thigh/i.test(g.label)), "areas stay broad");
+  assert.equal(groupOf("inner").label, "Hips and glutes");
+  for (const g of GROUPS) {
+    assert.ok(g.moves.length >= 2, g.id);
+    assert.equal(defaultPicks(g).length, 2);
+    assert.ok(defaultPicks(g).every(id => g.moves.some(m => m.id === id)));
   }
-  assert.deepEqual(buildRoutine(["chest"], { chest: ["goalpost","clasp"] }).map(m => m.id), ["goalpost","clasp"]);
+  assert.deepEqual(groupsFor(["quads", "chest"]).map(g => g.id), ["chest", "quads"]);
 });
 
-test("all stretch poses stay in frame, with fixed supports and moving joints", () => {
-  for (const id in library) {
-    const start = stretchPose(id,0);
-    assert.notDeepEqual(start,stretchPose(id,1),id);
-    for (let i=0; i<=40; i++) {
-      const p = stretchPose(id,i/40);
-      assert.deepEqual(p.seat,start.seat,id);
-      assert.equal(p.wall,start.wall,id);
-      for (const [x,y] of [p.head,p.hip,p.shoulder,...p.arms.flat(),...p.legs.flat()]) {
-        assert.ok(x >= 5 && x <= 215 && y >= -19 && y <= 162, id);
-      }
-    }
-  }
+test("the stretches picked for you match the muscle you trained", () => {
+  const arms = groupOf("triceps"), back = groupOf("upper");
+  assert.equal(defaultPicks(arms, ["Triceps"])[0], "triceps");
+  assert.equal(defaultPicks(back, ["Lower back"])[0], "lower");
+  assert.ok(defaultPicks(arms, ["Quads"]).every(id => library[id].group === "arms"));
 });
 
-test("back and hip recommendations follow the specific muscle and stay in the chosen region", () => {
-  for (const [area, target, expected] of [
-    ["upper", "Lats", "chairreach"], ["upper", "Traps", "tilt"],
-    ["upper", "Upper back", "round"], ["glutes", "Abductors", "glutehug"],
-  ]) {
-    const id = recommendedMove(area, target);
-    assert.equal(id, expected);
-    assert.ok(optionsFor(area).some(move => move.id === id));
-  }
+test("quick routines only use real stretches from the part of the body they name", () => {
+  for (const r of RECOVERY_ROUTINES) assert.ok(r.ids.every(id => library[id]), r.id);
+  const groups = id => RECOVERY_ROUTINES.find(r => r.id === id).ids.map(x => library[x].group);
+  assert.ok(groups("upper").every(g => ["chest", "shoulders", "arms", "back", "neck"].includes(g)));
+  assert.ok(groups("lower").every(g => ["quads", "hamstrings", "hips", "calves"].includes(g)));
 });

@@ -1,7 +1,8 @@
 // You: who you are, how strong you are, what you've earned, and all your timelapses.
 import { useMemo, useState } from "react";
 import { useStore } from "../lib/store.js";
-import EditProfile, { safeLink } from "../components/EditProfile.jsx";
+import EditProfile from "../components/EditProfile.jsx";
+import { safeLink } from "../lib/links.js";
 import { useSocial } from "../lib/social.js";
 import { SignInCard } from "../components/Account.jsx";
 import { findExercise, fullName } from "../data/exercises.js";

@@ -24,10 +24,10 @@
 .target-body svg { display:block; width:100%; max-height:230px; }
 .target-body .map-region.trained { fill:var(--assist-muscle); }
 .target-body .map-region.chosen { fill:var(--primary-muscle); }
-.muscle-key { padding-left:8px; }
+.muscle-key { min-width:0; padding-left:8px; }
 .muscle-group + .muscle-group { margin-top:10px; }
 .muscle-group small { color:var(--mute); font-size:var(--t2); }
-.muscle-group button { display:flex; align-items:center; gap:9px; width:100%; min-height:40px; font-size:var(--t2); font-weight:500; line-height:1.2; text-align:left; }
+.muscle-group button { overflow-wrap:anywhere; display:flex; align-items:center; gap:9px; width:100%; min-height:40px; font-size:var(--t2); font-weight:500; line-height:1.2; text-align:left; }
 .muscle-group button::before { content:""; flex:none; width:12px; height:12px; border-radius:4px; background:var(--primary-muscle); }
 .muscle-group button.trained::before { background:var(--assist-muscle); }
 .muscle-group button[aria-pressed=true] { color:var(--accent); font-weight:600; }

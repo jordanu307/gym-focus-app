@@ -1,4 +1,5 @@
 """Viewfinder, workout switching, occupied equipment, personal records and form checks."""
+import re
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import PREVIEW_URL, CHROME_PATH, SHOTS
 
@@ -18,7 +19,7 @@ with sync_playwright() as p:
         page.screenshot(path=SHOTS / ("session-" + name + ".png"))
     def active():
         return page.evaluate("JSON.parse(localStorage.getItem('spotter.demo.v5')).active")
-    page.locator(".week-summary button").last.click()
+    page.locator(".quest").last.click()
     expect(page.locator(".day-time")).to_have_count(7)
     shot("minutes")
     tap("Back")
@@ -83,12 +84,12 @@ with sync_playwright() as p:
     assert active()["exercises"][0]["sets"][1]["done"]
     old = active()["id"]
     tap("Minimize workout")
-    page.get_by_role("button",name="Switch routine").nth(1).click()
+    page.get_by_role("button",name="Switch to this").nth(1).click()
     shot("switch")
     tap("Keep Push day")
     assert active()["id"] == old
     tap("Minimize workout")
-    page.get_by_role("button",name="Switch routine").nth(1).click()
+    page.get_by_role("button",name="Switch to this").nth(1).click()
     tap("Discard & start Leg day")
     expect(page.locator(".title-input")).to_have_value("Leg day")
     assert active()["id"] != old
@@ -104,7 +105,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(100)
     # One working set is a start, not a good grade, and no category may say otherwise.
     page.wait_for_timeout(2600)
-    expect(page.locator(".story .grade-ring b")).to_have_text("F")
+    expect(page.locator(".story .grade-ring b")).to_have_text(re.compile(r"^\d$|^1\d$"))
     assert all(int(x) < 30 for x in page.locator(".story .score-rows strong").all_text_contents())
     shot("letter")
     tap("Next")
@@ -113,12 +114,12 @@ with sync_playwright() as p:
     tap("Previous slide")
     tap("Next")
     tap("See full workout")
-    expect(page.locator(".fresh")).to_be_visible()
-    page.locator(".trained-card").scroll_into_view_if_needed()
+    expect(page.locator(".workout-page")).to_be_visible()
+    page.locator(".muscle-view").scroll_into_view_if_needed()
     shot("muscles")
     tap("Play recap")
     tap("Skip")
-    expect(page.locator(".fresh")).to_be_visible()
+    expect(page.locator(".workout-page")).to_be_visible()
     assert not errors, errors
     print("Session passed")
     browser.close()

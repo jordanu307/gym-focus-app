@@ -5,6 +5,7 @@ import { saveProfile } from "../lib/account.js";
 import { metricsOf, parseMetrics, switchUnits } from "../lib/stats.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { haptic } from "../lib/haptics.js";
+import { safeLink } from "../lib/links.js";
 import { Avatar, AVATAR_COLORS } from "./Cover.jsx";
 import ExercisePicker from "./ExercisePicker.jsx";
 import Thumb from "./Thumb.jsx";
@@ -13,16 +14,6 @@ import { Screen } from "./Sheet.jsx";
 
 export const STYLES = ["Bodybuilding", "Powerlifting", "Strength", "Calisthenics", "Running", "Sports", "Yoga", "Just starting"];
 const LIMIT = 120;
-// Only plain web addresses are allowed as a link, so a saved profile can never run code when tapped.
-export function safeLink(text) {
-  const raw = (text || "").trim();
-  if (!raw) return "";
-  try {
-    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : "https://" + raw);
-    return ["https:", "http:"].includes(url.protocol) && url.hostname.includes(".") && !url.username ? url.href : null;
-  } catch { return null; }
-}
-
 export default function EditProfile({ onClose, at }) {
   const { profile, customExercises } = useStore();
   const [f, setF] = useState({ name: "", username: "", photo: "", bio: "", link: "", gym: "", since: "", styles: [], favorite: "", color: "violet", birthday: "", ...profile });

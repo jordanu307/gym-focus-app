@@ -51,12 +51,16 @@ test("two picks share the workout and swaps stay on the same muscle", () => {
   for (const x of p.exercises) for (const alt of x.alternatives) assert.equal(find(alt).muscle, find(x.exId).muscle);
   assert.equal(new Set(p.exercises.map((x) => x.exId)).size, p.exercises.length);
 });
+test("lifts you already do come first", () => {
+  assert.equal(plan(["legs"], [workout("leg-press", 9 * day)]).exercises[0].exId, "leg-press");
+});
 test("pain means no workout, and short days stay short", () => {
   assert.equal(plan(["legs"], [], { pain: true }).exercises.length, 0);
   const short = plan(["legs"], [], { minutes: 15 });
   assert.ok(short.exercises.length >= 1 && short.estimate <= 16);
 });
 test("names", () => {
+  assert.deepEqual(["legs", "arms", "chest", "calves", "abs"].map((x) => focusName([x])), ["Leg day", "Arm day", "Chest day", "Calf day", "Abs day"]);
   assert.equal(focusName(["chest", "back"]), "Chest and back");
   assert.equal(focusName(["chest", "shoulders", "arms"]), "Chest, shoulders and arms");
   assert.equal(focusName(["chest", "back", "shoulders"]), "Upper body");

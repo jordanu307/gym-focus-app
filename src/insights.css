@@ -15,7 +15,7 @@
 .day-taps button { border-radius:var(--r-s); }
 .day-taps button:is(:focus-visible,:active) { background:#544ade18; }
 /* The callout never blocks a tap or changes the chart's height. */
-.day-detail { position:absolute; bottom:20%; width:min(210px,56%); padding:12px 14px; border-radius:var(--r-m); background:#242538; color:#fff; box-shadow:0 5px 16px #16193129; font-size:var(--t2); font-weight:580; pointer-events:none; }
+.day-detail { position:absolute; bottom:20%; width:min(210px,50%); padding:12px 14px; border-radius:var(--r-m); background:#242538; color:#fff; box-shadow:0 5px 16px #16193129; font-size:var(--t2); font-weight:580; pointer-events:none; }
 .day-detail > div { display:flex; align-items:center; gap:6px; line-height:1.6; }
 .day-detail > div:first-child { flex-wrap:wrap; gap:0 6px; }
 .day-detail strong { font-weight:720; }

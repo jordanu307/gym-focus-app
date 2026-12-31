@@ -18,7 +18,7 @@ def run(page, width):
     page.goto(PREVIEW_URL + "?demo")
 
     def tap(name):
-        page.get_by_role("button", name=name, exact=True).click()
+        page.get_by_role("button", name=name, exact=True).last.click()
 
     page.locator(".coach-card").click()
     tap("Get stronger")
@@ -36,6 +36,7 @@ def run(page, width):
     tap("Bulk")
     tap("See today’s plan")
     moves = page.locator(".coach-move")
+    tap("Legs")
     expect(moves.first).to_contain_text("3 sets")
     expect(moves.first).to_contain_text("105 lb × 5")
     expect(page.locator(".screen-body")).not_to_contain_text("Chest Press")
@@ -43,7 +44,7 @@ def run(page, width):
     page.wait_for_timeout(300)
     page.screenshot(path=SHOTS / f"workout-builder-{width}.png")
     page.get_by_label("Time today").select_option("10")
-    expect(moves).to_have_count(1)
+    expect(moves).to_have_count(2)
     expect(moves.first).to_contain_text("1 set")
     moves.first.get_by_role("button", name="Swap Leg Press (Machine)").click()
     sheet = page.get_by_role("dialog", name="Swap exercise")
@@ -52,9 +53,9 @@ def run(page, width):
     page.screenshot(path=SHOTS / f"swap-{width}.png")
     sheet.get_by_role("button", name="Goblet Squat (Dumbbell)").click()
     expect(moves.first).to_contain_text("Goblet Squat")
-    tap("Refresh workout")
+    tap("Shuffle")
     page.get_by_label("Time today").select_option("45")
-    expect(moves).not_to_have_count(1)
+    expect(moves).not_to_have_count(2)
     tap("Edit")
     tap("Continue")
     tap("Continue")
@@ -63,7 +64,7 @@ def run(page, width):
     # Cut allows at most two sets per move.
     expect(page.locator(".screen-body")).not_to_contain_text("3 sets")
     expect(page.locator(".screen-body")).not_to_contain_text("Ready to go up")
-    tap("Start suggested workout")
+    tap("Start workout")
     field = page.get_by_label("Set 1 weight", exact=True).first
     field.press_sequentially("21.25")
     expect(field).to_have_value("21.25")

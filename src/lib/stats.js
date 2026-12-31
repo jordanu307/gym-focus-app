@@ -114,7 +114,7 @@ export function workoutPace(w) {
 
 export function timedSetText(set) {
   const clock = fmtClock((set.seconds || 0) * 1000);
-  return set.miles > 0 ? clock + " · " + fmtMiles(set.miles) + " mi" : clock;
+  return set.miles > 0 ? clock + ", " + fmtMiles(set.miles) + " mi" : clock;
 }
 
 // Logged intervals include warm-ups. Elapsed session time also includes breaks.
@@ -448,10 +448,6 @@ export function recentAreas(workouts, find, areas, now = Date.now()) {
     };
   }
   return result;
-}
-
-export function recoveryOrder(ids, history) {
-  return [...ids].sort((a, b) => (history[b]?.count || 0) - (history[a]?.count || 0));
 }
 
 // ACSM overview (2026, PMID 41843416) and progression guidance (PMID 11828249).
