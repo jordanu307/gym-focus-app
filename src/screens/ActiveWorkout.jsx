@@ -257,9 +257,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const justTimed = hasTimed && w.exercises.every(ex => info(ex).kind === "time");
   const sets = doneSets(w);
 
-  const finish = async (visibility = "friends") => {
+  const finish = async (visibility = "friends", shareVideo = false) => {
     await tl.stop();
-    const saved = finishActive({ title: w.title, visibility, heart: heart.status === "on" ? takeHeart() : null });
+    const saved = finishActive({ title: w.title, visibility, shareVideo, heart: heart.status === "on" ? takeHeart() : null });
     haptic("success");
     onFinished(saved.id);
     // Turn the photos into a short video in the background.
@@ -622,7 +622,7 @@ function RestBar({ rest, onChange, onSkip }) {
 function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
   const [saving, setSaving] = useState(false);
   const { user } = useAccount();
-  const [share, setShare] = useState(true);
+  const [share, setShare] = useState(true), [video, setVideo] = useState(false);
   const sets = doneSets(w);
   const unticked = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
   const preview = useMemo(() => ({
@@ -641,7 +641,7 @@ function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
   return (
     <Sheet title="Finish workout" onClose={onClose}
       foot={<div className="two-btns"><button className="btn panel" onClick={onClose}>Keep going</button>
-        <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private"); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
+        <button className="btn accent" disabled={saving} onClick={async () => { setSaving(true); await onSave(share ? "friends" : "private", !!user && share && video && tlFrames > 0); }}>{saving ? "Saving…" : "Save workout"}</button></div>}>
       <dl className="facts">
         <div><dt>Time</dt><dd>{timedOnly(preview) ? fmtClock(timedTotals(preview).seconds * 1000) : fmtDuration(workoutMs(preview))}</dd></div>
         <div><dt>Sets</dt><dd>{sets}</dd></div>
@@ -654,6 +654,12 @@ function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
         <button className="set-row share-row" role="switch" aria-checked={share} onClick={() => { haptic(); setShare((x) => !x); }}>
           <span>Share with friends<small>{share ? "Your friends can see this workout." : "Only you can see this workout."}</small></span>
           <span className={"switch" + (share ? " on" : "")} aria-hidden="true"><i /></span>
+        </button>
+      )}
+      {user && share && tlFrames > 0 && (
+        <button className="set-row share-row" role="switch" aria-checked={video} onClick={() => { haptic(); setVideo((x) => !x); }}>
+          <span>Share the video too<small>{video ? "Friends can watch it for 7 days." : "The video stays on your phone."}</small></span>
+          <span className={"switch" + (video ? " on" : "")} aria-hidden="true"><i /></span>
         </button>
       )}
       {unticked > 0 && <p className="muted">{unticked} unticked {unticked === 1 ? "set" : "sets"} won’t be saved.</p>}

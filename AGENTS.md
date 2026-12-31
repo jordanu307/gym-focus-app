@@ -141,7 +141,7 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 Read `SECURITY.md` first. In short:
 
 - `supabase/migrations/*_safety.sql` holds the rules: profiles are only visible to people you're connected to, search goes through `find_people` (start of a username, 3 letters or more), blocks, reports (only Jordan reads them, in the Supabase dashboard), daily limits, clips tied to a workout that's still shared. `tests/database/rules.mjs` tries to break them on a throwaway Postgres. Run it after any change to the database, before touching the real one, and ask Jordan before applying anything.
-- `src/lib/clean.js`: rebuilds every workout that comes from the internet, and lists exactly what goes online (notes and heart rate never do). `src/lib/age.js`: 13 and up for accounts, asked by every sign-in button (`SignInButton` in `Account.jsx`).
+- `src/lib/clean.js`: rebuilds every workout that comes from the internet, and lists exactly what goes online (notes and heart rate never do). Videos only go online when someone turns on "Share the video too" for that workout (`shareVideo`, off by default). `src/lib/age.js`: 13 and up for accounts, asked by every sign-in button (`SignInButton` in `Account.jsx`).
 - `src/components/Report.jsx` (report and block), `Oops.jsx` (what you see if a screen breaks), `src/lib/export.js`, `eraseThisPhone` in `account.js`, `src/lib/frame.js` (other sites can't show Spotter in a frame).
 - `vite.config.js` adds the list of places the finished app may talk to. If you add a new one, it's blocked until it's on that list. Test with the built app, because the dev server doesn't have the list.
 - `.github/workflows/deploy.yml` uses exact versions (long codes) and no package setup scripts. Keep it that way.
@@ -228,7 +228,7 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 
 ## Recent changes
 
-- Claude did a safety pass: a database update (not live until Jordan says yes) that hides profiles from strangers and adds blocking, reporting, daily limits and stricter clip rules, a test that tries to break those rules, an age question before sign-in, notes kept on the phone, "Erase this phone's data", a page for when something breaks, a list of the only places the app may talk to, locked-down publish steps, `terms.html`, a fuller `privacy.html` and `SECURITY.md`.
+- Claude did a safety pass: a database update (not live until Jordan says yes) that hides profiles from strangers and adds blocking, reporting, daily limits and stricter clip rules, a test that tries to break those rules, an age question before sign-in, notes kept on the phone, videos shared only if you turn that on, "Erase this phone's data", a page for when something breaks, a list of the only places the app may talk to, locked-down publish steps, `terms.html`, a fuller `privacy.html` and `SECURITY.md`.
 
 - Claude gave every exercise a picture of our 3D model doing it with the working muscle lit up, turned the equipment and muscle lists into a picture grid and a body you tap (it zooms in to the exact parts), added "Recommended for you", splits people choose themselves with a routine for each day, scroll wheels for height, weight and years trained, and more Explore routines that aren't push, pull, legs.
 

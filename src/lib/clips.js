@@ -4,8 +4,8 @@
 // who can watch: you, and your friends for 7 days. Each person can keep at most 12 there, so the
 // free 1 GB can't fill up. The full-quality video never leaves your phone.
 //
-// A workout's clip goes through: "ready" (made on this phone) -> "shared" (uploaded) -> gone after 7
-// days. Making the workout private takes the clip back down; sharing it again puts it back up.
+// A clip only goes up if you turned on "Share the video too" for that workout. It goes through: "ready" (made on this
+// phone) -> "shared" (uploaded) -> gone after 7 days. Turning it off, or making the workout private, takes it back down.
 import { supabase } from "./supabase.js";
 import { getAccount } from "./account.js";
 import { getState, setTimelapse, IS_DEMO } from "./store.js";
@@ -17,6 +17,7 @@ const KEEP = 10; // stay under the database's limit of 12
 const day = 864e5;
 
 const ext = (type) => (type.includes("mp4") ? "mp4" : "webm");
+const wanted = (w) => w.shareVideo === true && w.visibility !== "private";
 const age = (w) => Date.now() - (w.endedAt || w.startedAt);
 
 let running = null;
@@ -40,8 +41,8 @@ export function uploadPendingClips() {
           setTimelapse(w.id, { clip: null, clipPath: null, clipUntil: null });
           continue;
         }
-        if (t.clip === "ready" && w.visibility !== "private") await share(user.id, w);
-        else if (t.clip === "shared" && w.visibility === "private") await unshare(user.id, w);
+        if (t.clip === "ready" && wanted(w)) await share(user.id, w);
+        else if (t.clip === "shared" && !wanted(w)) await unshare(user.id, w);
       }
       await tidy(user.id);
     } catch (e) {

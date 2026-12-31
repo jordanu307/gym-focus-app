@@ -16,7 +16,8 @@ import { ScoreRing, GradeRows, tone, TipList, TargetList } from "../components/G
 import { trainedMuscles } from "../lib/muscles.js";
 import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setVisibility } from "../lib/store.js";
+import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setShareVideo, setVisibility } from "../lib/store.js";
+import { useAccount } from "../lib/account.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { milePace, timedOnly, timedTotals, timedSetText, topRecords, doneSets, fmtDuration, fmtMiles, fmtNum, fmtWeight, fmtClock, workoutMs, workoutPace, workoutVolume } from "../lib/stats.js";
 import { IconDots, IconPlay, IconTrophyFill } from "../components/icons.jsx";
@@ -34,6 +35,7 @@ export function setText(s, kind, unit) {
 
 // Your own workout, or a friend's (remote = { w, history, owner }): a friend's is read-only.
 export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
+  const { user } = useAccount();
   const { workouts: mineAll, customExercises, profile } = useStore();
   const mine = !remote;
   const workouts = remote ? remote.history : mineAll;
@@ -86,7 +88,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
       {!mine && w.video && <RemoteClip path={w.video} className="big" />}
       {mine && w.visibility === "private" && <p className="muted small private-note">Only you can see this workout.</p>}
-      {mine && w.visibility !== "private" && w.timelapse?.clip === "shared" && w.timelapse.clipUntil && (
+      {mine && w.visibility !== "private" && w.shareVideo && w.timelapse?.clip === "shared" && w.timelapse.clipUntil && (
         <p className="muted small private-note">Friends can watch this timelapse until {new Date(w.timelapse.clipUntil).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.</p>
       )}
       <Responses w={w} />
@@ -125,6 +127,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
             <li><button disabled={saved} onClick={() => { saveRoutine(routineFromWorkout(w)); setSaved(true); setMenu(false); }}>{saved ? "Saved as routine" : "Save as routine"}</button></li>
             <li><button onClick={() => { setVisibility(w.id, w.visibility === "private" ? "friends" : "private"); setMenu(false); }}>
               {w.visibility === "private" ? "Share with friends" : "Make private (only me)"}</button></li>
+            {user && w.visibility !== "private" && w.timelapse?.clip && <li><button onClick={() => { setShareVideo(w.id, !w.shareVideo); setMenu(false); }}>{w.shareVideo ? "Stop sharing the video" : "Share the video for 7 days"}</button></li>}
             <li><button className="danger" onClick={() => { setMenu(false); remove(); }}>Delete workout</button></li>
           </ul>
         </Sheet>
