@@ -38,7 +38,7 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Files
 
-- `src/screens/Welcome.jsx`: what new people see first: hello, one question per page (all skippable, nothing picked for them), the plan, then Continue with Google. `profileFrom` turns the answers into the normal profile, saved before sign-in. Accounts are for ages 13 and up, so younger people only get "Start training". Look at it any time at `?demo&welcome`. Never add made-up reviews, ratings, user counts or weight goals here
+- `src/screens/Welcome.jsx`: what new people see first: hello, one question per page (all skippable, nothing picked for them), the plan, then Continue with Google. `profileFrom` turns the answers into the normal profile, saved before sign-in. Accounts are for ages 13 and up, so younger people only get "Start training". `?demo&welcome` is the full tour to show people: the welcome pages, then the app with sample workouts, starting over each time it's opened. Never add made-up reviews, ratings, user counts or weight goals here
 - `src/App.jsx`: `Root` picks the welcome pages or the app. Four tabs (Home, Workout, Recovery, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
 - `src/screens/`
   - `Home.jsx`: the week, today's workout, leaderboard and the feed. Each post shows the best set of an exercise, not how many sets

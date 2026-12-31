@@ -47,6 +47,9 @@ export function profileFrom(a, profile, workouts, find) {
   return { ...next, coach: { ...coach, metrics: metricsOf({ metrics, birthday }) }, trainingPromptSeen: true };
 }
 
+// In the demo, the sample person becomes you: your name, a handle to match, and none of their bio.
+const sampleProfile = (name) => (name?.trim() ? { username: (name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "my") + ".lifts", bio: "", gym: "", since: "" } : {});
+
 export default function Welcome({ onDone }) {
   const { note } = useAccount();
   const [at, go] = useState(-1); // -1 is the hello page
@@ -57,7 +60,7 @@ export default function Welcome({ onDone }) {
   const pages = PAGES.filter((p) => !p.when || p.when(a)), total = pages.length + 2, page = pages[at];
   const next = () => {
     haptic();
-    if (at === pages.length - 1) { const s = getState(); updateProfile(profileFrom(a, s.profile, s.workouts, find)); save(getState().profile); setMade(false); }
+    if (at === pages.length - 1) { const s = getState(); updateProfile({ ...profileFrom(a, s.profile, s.workouts, find), ...(IS_DEMO ? sampleProfile(a.name) : {}) }); save(getState().profile); setMade(false); }
     go(at + 1);
   };
   const finish = () => { haptic("success"); updateProfile({ welcomed: true }); onDone(); };
