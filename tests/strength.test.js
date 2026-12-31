@@ -53,8 +53,9 @@ test("it builds up with every training day, and 100 takes every muscle", () => {
   assert.ok(steps.every((x, i) => !i || x > steps[i - 1]), steps.join());
   assert.equal(steps[0], 40); assert.equal(steps.at(-1), 100);
   assert.ok(after(10, strong.slice(0, 3)) <= 50);
-  // Twice in one day still counts as one day.
-  assert.equal(strengthScores([w(1, strong), w(1.05, strong)], find, profile("165"), now).overall, 40);
+  // Twice in one day still counts as one day. Set by the local clock, so it holds in every time zone.
+  const at = (hour) => ({ ...w(1, strong), id: "h" + hour, startedAt: new Date(2026, 5, 10, hour).getTime() });
+  assert.equal(strengthScores([at(9), at(18)], find, profile("165"), new Date(2026, 5, 11, 12).getTime()).overall, 40);
 });
 test("one typo can't decide the score", () => {
   const normal = [3, 6, 9].map((d) => w(d, [["bench-bb", 135, 5]])), base = strengthScores(normal, find, profile(), now).muscles[0].score;
