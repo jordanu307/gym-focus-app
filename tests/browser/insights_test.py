@@ -1,4 +1,5 @@
 """Phone-sized checks for the weekly board, chart details and stretch controls."""
+import re
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
 
@@ -25,12 +26,15 @@ with sync_playwright() as p:
 
         shot("home")
         page.locator(".board-tile").tap()
-        expect(page.locator(".ranks li")).to_have_count(5)
-        expect(page.locator(".ranks strong").first).to_have_text("91")
+        # Top three on the stage, who you're chasing, then everyone else once.
+        expect(page.locator(".podium li")).to_have_count(3)
+        expect(page.locator(".podium .p1")).to_have_attribute("aria-label", re.compile("^1st: "))
+        expect(page.locator(".ranks li")).to_have_count(2)
+        expect(page.locator(".chase")).to_contain_text(" points ")
         shot("rank")
-        for metric in ("Volume","Workouts","Score"):
+        for metric in ("Volume","Workouts","Points"):
             page.get_by_role("tab", name=metric, exact=True).tap()
-            expect(page.locator(".ranks strong").first).to_be_visible()
+            expect(page.locator(".podium strong").first).to_be_visible()
         tap("Back")
         tap("Profile")
         shot("profile")
@@ -52,7 +56,7 @@ with sync_playwright() as p:
         page.get_by_role("tab", name="Timelapses").tap()
         times = {}
         for order in ("Newest", "Oldest", "Shortest", "Longest"):
-            page.get_by_role("radio", name=order, exact=True).tap()
+            page.get_by_label("Sort by").select_option(label=order)
             times[order] = page.locator(".tl-grid .glass-badge").all_text_contents()
         assert times["Longest"][0] == "58m" and times["Newest"] == times["Oldest"][::-1], times
         assert [int(t[:-1]) for t in times["Shortest"]] == sorted(int(t[:-1]) for t in times["Longest"]), times

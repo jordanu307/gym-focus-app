@@ -1,6 +1,6 @@
 import AskHost from "./components/Ask.jsx";
 import { CheckProvider } from "./components/CheckIn.jsx";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import Home from "./screens/Home.jsx";
 import WorkoutTab from "./screens/WorkoutTab.jsx";
 import Profile from "./screens/Profile.jsx";
@@ -16,7 +16,8 @@ import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
-import { useStore } from "./lib/store.js";
+import { getState, updateProfile, useStore } from "./lib/store.js";
+import { useAccount } from "./lib/account.js";
 import { fmtClock } from "./lib/stats.js";
 import RecoveryTab from "./screens/Recovery.jsx";
 import { IconBody, IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
@@ -28,7 +29,21 @@ const TABS = [
   { id: "profile", label: "Profile", Icon: IconYou, On: IconYouFill },
 ];
 
-export default function App() {
+const Welcome = lazy(() => import("./screens/Welcome.jsx"));
+const PREVIEW = new URLSearchParams(location.search).has("welcome"); // look at the welcome pages any time
+const isNew = ({ profile: p, workouts, routines, active }) => !p.welcomed && !p.name && !p.coach && !workouts.length && !routines.length && !active;
+
+// New people see the welcome pages first. Everyone else, and anyone signed in, goes straight to the app.
+export default function Root() {
+  const { ready, user } = useAccount();
+  const [welcome, show] = useState(() => PREVIEW || isNew(getState()));
+  useEffect(() => { if (user && !getState().profile.welcomed) updateProfile({ welcomed: true }); }, [user]);
+  if (!welcome || (user && !PREVIEW)) return <App />;
+  const done = () => { if (PREVIEW) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]welcome\b(=[^&]*)?/, "").replace(/^&/, "?")); show(false); };
+  return <Suspense fallback={null}>{ready && <Welcome onDone={done} />}</Suspense>;
+}
+
+function App() {
   const active = useStore((s) => s.active);
   const [replacement, replace] = useState(null);
   const [tab, setTab] = useState("home");

@@ -2,7 +2,7 @@
 import re
 from datetime import datetime
 from playwright.sync_api import sync_playwright, expect
-from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
+from browser_settings import CHROME_PATH, PREVIEW_URL, SEEN_WELCOME, SHOTS
 
 
 def feel(page, card):
@@ -44,6 +44,7 @@ def check(page, width, demo):
     page.set_default_timeout(5000)
     # A fixed Monday, so the sample week never already has its three workouts.
     page.clock.install(time=datetime(2026, 12, 21, 12))
+    page.add_init_script(SEEN_WELCOME)
     page.goto(PREVIEW_URL + ("?demo" if demo else ""))
     card = page.locator(".coach-card")
 
@@ -51,6 +52,16 @@ def check(page, width, demo):
         spot = page.locator(".screen-head") if name == "Back" else page  # "Back" is also a muscle to pick
         spot.get_by_role("button", name=name, exact=True).click()
 
+    # Skip moves on one page at a time, and Continue waits for an answer.
+    card.click()
+    for step in ("1 of 3", "2 of 3", "3 of 3"):
+        expect(page.locator(".screen-title")).to_have_text(step)
+        if step != "3 of 3":
+            expect(page.get_by_role("button", name="Continue", exact=True)).to_be_disabled()
+            tap("Skip")
+    for _ in range(3):
+        tap("Back")
+        page.wait_for_timeout(60)
     card.click()
     tap("Get stronger")
     tap("Train regularly")

@@ -74,9 +74,9 @@ async function loadProfile(user) {
   const { data: server, error } = await supabase.from("profiles").select("id, username, name, avatar").eq("id", user.id).single();
   if (error || !server) return;
   const local = getState().profile;
-  if (AUTO_USERNAME.test(server.username) && USERNAME.test(local.username || "")) {
-    // A new account: bring over the profile you already set up on this phone.
-    const res = await saveProfileOnline({ username: local.username, name: local.name, photo: local.photo }, user.id);
+  if (AUTO_USERNAME.test(server.username) && (USERNAME.test(local.username || "") || (local.name && local.name !== server.name))) {
+    // A new account: bring over the profile you already set up on this phone, not your full Google name.
+    const res = await saveProfileOnline({ username: local.username, name: local.name || server.name, photo: local.photo }, user.id);
     const note = res.taken ? `Someone already has @${local.username}. Pick a new username in Edit profile so friends can find you.` : res.error || "";
     set({ profile: res.profile || server, note });
     return;

@@ -70,6 +70,8 @@ python tests/browser/recovery_test.py
 
 Run `python tests/browser/coach_test.py` against the production preview. It checks the training setup, weekly planner, warm-up, soreness shared with Recovery and forgotten after two days, the check-in after a workout, and a rest day for pain. It uses a temporary browser with empty and demo history.
 
+Run `python tests/browser/welcome_test.py` against preview to check the welcome pages: every question, skipping, the plan, ages under 13, and that people who already use Spotter never see them. Other tests start with `SEEN_WELCOME`.
+
 Run `python tests/browser/logging_test.py` against preview to check Workout settings, the warm-up player, plates, effort, supersets and the stopwatch at three sizes.
 
 Run `python tests/browser/builder_test.py` against preview to check gym equipment, time changes, swaps and next weights with synthetic history.

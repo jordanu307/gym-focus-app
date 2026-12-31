@@ -1,6 +1,6 @@
 import asyncio, json
 from playwright.async_api import async_playwright
-from browser_settings import CHROME_PATH, SHOTS, PREVIEW_URL
+from browser_settings import CHROME_PATH, SHOTS, PREVIEW_URL, SEEN_WELCOME
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME_PATH,
@@ -8,6 +8,7 @@ async def main():
         ctx = await b.new_context(viewport={"width":390,"height":844}, device_scale_factor=2, permissions=["camera"])
         pg = await ctx.new_page(); errs=[]
         pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.add_init_script(SEEN_WELCOME)
         await pg.goto(PREVIEW_URL); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.click(".tab >> nth=1"); await pg.click("text=Empty workout"); await pg.wait_for_timeout(800)
         await pg.screenshot(path=SHOTS / "h1-before.png")

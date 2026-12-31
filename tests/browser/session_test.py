@@ -87,6 +87,13 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Switch to this").nth(1).click()
     shot("switch")
     tap("Keep Push day")
+    # Discard asks first, in Spotter's own pop-up, and "Keep going" changes nothing.
+    tap("Discard")
+    pop = page.get_by_role("dialog", name="Discard this workout?")
+    expect(pop).to_be_visible()
+    shot("discard")
+    pop.get_by_role("button", name="Keep going").click()
+    expect(pop).to_have_count(0)
     assert active()["id"] == old
     tap("Minimize workout")
     page.get_by_role("button",name="Switch to this").nth(1).click()

@@ -82,15 +82,14 @@ async def main():
         # Deleting a workout deletes it online.
         await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('spotter.v4')); return s.workouts.length }""")
         await pg.click(".tab >> nth=0"); await pg.wait_for_timeout(600)
-        await pg.get_by_role("button", name="Skip", exact=True).click()  # goes straight to a workout
-        await pg.click(".screen.coach button[aria-label='Back']")
+        await pg.click(".screen.coach button[aria-label='Back']")  # not now
         await pg.click("text=Push day >> nth=0"); await pg.wait_for_timeout(700)
         await pg.click(".screen button[aria-label='Workout options']")
         await pg.wait_for_timeout(300)
         dele = pg.locator("text=/Delete workout/")
         if await dele.count():
             print("   menu items:", await dele.count(), await dele.first.is_visible())
-            await dele.first.click(); await pg.wait_for_timeout(800)
+            await dele.first.click(); await pg.locator(".ask").get_by_role("button", name="Delete", exact=True).click(); await pg.wait_for_timeout(800)
             st2 = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))
             print("   local workouts right after delete:", [w["id"] for w in st2["workouts"]])
             await pg.wait_for_timeout(3700)

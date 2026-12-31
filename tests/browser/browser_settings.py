@@ -13,3 +13,6 @@ def base_url(port):
 
 DEV_URL = base_url(5173)
 PREVIEW_URL = base_url(4173)
+
+# Tests that aren't about the welcome pages start as someone who has already seen them.
+SEEN_WELCOME = "try { if (!localStorage.getItem('spotter.v4')) localStorage.setItem('spotter.v4', JSON.stringify({ profile: { welcomed: true } })); } catch {}"
