@@ -21,7 +21,7 @@ const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 export function setText(s, kind, unit) {
   if (kind === "time" || s.seconds > 0) {
     const pace = milePace(s);
-    return <>{timedSetText(s)}{pace && <small className="interval-pace">{pace}/mi</small>}</>;
+    return <>{timedSetText(s)}{s.weight > 0 && ` with ${fmtWeight(s.weight)} ${unit}`}{pace && <small className="interval-pace">{pace}/mi</small>}</>;
   }
   if (kind === "reps") return `${s.reps} reps`;
   return `${fmtWeight(s.weight || 0)} ${unit} × ${s.reps}`;

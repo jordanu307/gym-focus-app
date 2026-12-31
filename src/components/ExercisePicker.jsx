@@ -16,7 +16,7 @@ const KINDS = [
 ];
 
 // Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
-function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
+function ExerciseBrowser({ picked = [], onRow, mode, timed = false }) {
   const { customExercises: custom, workouts } = useStore();
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState("all");   // a group id, or "t:Lats" for one muscle
@@ -24,10 +24,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
   const [filter, setFilter] = useState(null);    // "muscle" | "equipment"
   const [how, setHow] = useState(null);          // exercise to preview
 
-  const all = useMemo(() => {
-    const list = [...custom, ...EXERCISES];
-    return timedOnly ? list.filter(e => e.kind === "time") : list;
-  }, [custom, timedOnly]);
+  const all = useMemo(() => [...custom, ...EXERCISES], [custom]);
   const recentIds = useMemo(() => {
     const seen = [];
     for (const w of [...workouts].sort((a, b) => b.startedAt - a.startedAt))
@@ -47,7 +44,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
   // Searching: best matches first (name starts with the search, then your own, then A to Z).
   const searched = words.length ? [...list].sort((a, b) =>
     (fullName(b).toLowerCase().startsWith(words[0]) - fullName(a).toLowerCase().startsWith(words[0])) || (!!b.custom - !!a.custom) || fullName(a).localeCompare(fullName(b))) : null;
-  const groups = !words.length ? MUSCLES.map((m) => ({ ...m, items: list.filter((e) => e.muscle === m.id).sort((a, b) => fullName(a).localeCompare(fullName(b))) })).filter((g) => g.items.length) : [];
+  const groups = !words.length ? (timed ? [...MUSCLES].sort((a, b) => (b.id === "cardio") - (a.id === "cardio")) : MUSCLES).map((m) => ({ ...m, items: list.filter((e) => e.muscle === m.id).sort((a, b) => fullName(a).localeCompare(fullName(b))) })).filter((g) => g.items.length) : [];
   const muscleLabel = muscle === "all" ? "All muscles" : muscle.startsWith("t:") ? muscle.slice(2) : muscleName(muscle);
 
   const row = (e) => {
@@ -77,18 +74,15 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
     <div className="browser">
       <div className="search">
         <IconSearch size={20} />
-        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${all.length} exercises`} aria-label="Search exercises" />
+        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search exercises" aria-label="Search exercises" />
         {q && <button aria-label="Clear search" onClick={() => setQ("")}><IconClose size={19}/></button>}
       </div>
       <div className="filter-row">
         <button className={"filter-btn" + (equip !== "all" ? " on" : "")} onClick={() => setFilter("equipment")}>{equip === "all" ? "All equipment" : equip}</button>
         <button className={"filter-btn" + (muscle !== "all" ? " on" : "")} onClick={() => setFilter("muscle")}>{muscleLabel}</button>
       </div>
-      <div className="result-count" role="status">
-        {list.length} {list.length === 1 ? "exercise" : "exercises"}
-        {(q || equip !== "all" || muscle !== "all") &&
-          <button onClick={() => { setQ(""); setEquip("all"); setMuscle("all"); }}>Clear filters</button>}
-      </div>
+      <span className="sr-only" role="status">{list.length} exercises</span>
+      {(q || equip !== "all" || muscle !== "all") && <button className="text-btn clear-filters" onClick={() => { setQ(""); setEquip("all"); setMuscle("all"); }}>Clear filters</button>}
       {recent.length > 0 && <>
         <h2 className="group-head">Recent</h2>
         <ul className="ex-rows">{recent.map(row)}</ul>
@@ -96,11 +90,11 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
       {searched && <ul className="ex-rows">{searched.map(row)}</ul>}
       {groups.map((g) => (
         <section key={g.id}>
-          <h2 className="group-head"><i className={"dot bg-" + g.id} />{g.name}<span>{g.items.length}</span></h2>
+          <h2 className="group-head">{g.name}</h2>
           <ul className="ex-rows">{g.items.map(row)}</ul>
         </section>
       ))}
-      {!list.length && <p className="muted small pad">No matches. Clear filters or tap Create.</p>}
+      {!list.length && <p className="muted small pad">No matches</p>}
 
       {how && <HowToSheet e={how} onClose={() => setHow(null)} />}
       {filter && (
@@ -130,21 +124,20 @@ function ExerciseBrowser({ picked = [], onRow, mode, timedOnly = false }) {
 }
 
 // Pick one or more exercises, or make your own.
-export default function ExercisePicker({ onPick, onClose, multi = true, title = "Add exercise", timedOnly = false }) {
+export default function ExercisePicker({ onPick, onClose, title = "Add exercise", timed = false }) {
   const [picked, setPicked] = useState([]);
   const [creating, setCreating] = useState(false);
   const toggle = (id) => {
-    if (!multi) { onPick([id]); return; }
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   };
   return (
     <Screen title={title} onBack={onClose} className="picker"
       right={<button className="text-btn accent" onClick={() => setCreating(true)}>Create</button>}
-      foot={multi && picked.length > 0 && (
-        <button className="btn accent wide" onClick={() => onPick(picked)}>Add {picked.length} exercise{picked.length === 1 ? "" : "s"}</button>
+      foot={picked.length > 0 && (
+        <button className="btn accent wide" onClick={() => onPick(picked)}>{timed ? "Start with" : "Add"} {picked.length} exercise{picked.length === 1 ? "" : "s"}</button>
       )}>
-      <ExerciseBrowser mode="pick" timedOnly={timedOnly} picked={picked} onRow={(e) => toggle(e.id)} />
-      {creating && <CustomExercise timedOnly={timedOnly} onDone={(ex) => { setCreating(false); if (ex) toggle(ex.id); }} />}
+      <ExerciseBrowser mode="pick" timed={timed} picked={picked} onRow={(e) => toggle(e.id)} />
+      {creating && <CustomExercise timed={timed} onDone={(ex) => { setCreating(false); if (ex) toggle(ex.id); }} />}
     </Screen>
   );
 }
@@ -161,12 +154,12 @@ export function ExercisesScreen({ onBack, onOpen }) {
   );
 }
 
-export function CustomExercise({ onDone, timedOnly = false }) {
+export function CustomExercise({ onDone, timed = false }) {
   const [name, setName] = useState("");
-  const [muscle, setMuscle] = useState(timedOnly ? "cardio" : "chest");
-  const [target, setTarget] = useState(timedOnly ? "Cardio" : "Chest");
-  const [equipment, setEquipment] = useState(timedOnly ? "Bodyweight" : "Machine");
-  const [kind, setKind] = useState(timedOnly ? "time" : "weight");
+  const [muscle, setMuscle] = useState(timed ? "cardio" : "chest");
+  const [target, setTarget] = useState(timed ? "Cardio" : "Chest");
+  const [equipment, setEquipment] = useState(timed ? "Bodyweight" : "Machine");
+  const [kind, setKind] = useState(timed ? "time" : "weight");
   const targets = MUSCLES.find((m) => m.id === muscle).targets;
   return (
     <Sheet title="Create exercise" onClose={() => onDone(null)} tall
@@ -191,7 +184,7 @@ export function CustomExercise({ onDone, timedOnly = false }) {
           </select>
         </label>
         <label>What you log
-          <select disabled={timedOnly} value={kind} onChange={(e) => setKind(e.target.value)}>
+          <select disabled={timed} value={kind} onChange={(e) => setKind(e.target.value)}>
             {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
           </select>
         </label>

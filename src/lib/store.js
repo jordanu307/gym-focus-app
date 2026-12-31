@@ -52,8 +52,8 @@ export const updateProfile = (patch) => write({ ...state, profile: { ...state.pr
 // ---------- Live workout ----------
 const blankSet = (from = {}) => ({ key: newId(), type: "normal", weight: null, reps: null, seconds: null, done: false, ...from });
 
-export function newExercise(exId, sets = 3, restSec = restFor(findExercise(exId, state.customExercises), state.profile)) {
-  return { key: newId(), exId, notes: "", restSec, sets: Array.from({ length: sets }, () => blankSet()) };
+export function newExercise(exId, sets = 3, restSec = restFor(findExercise(exId, state.customExercises), state.profile), timed = false) {
+  return { key: newId(), exId, notes: "", restSec, ...(timed ? { timed: true } : {}), sets: Array.from({ length: sets }, () => blankSet()) };
 }
 
 export function startWorkout(routine = null) {
@@ -64,11 +64,12 @@ export function startWorkout(routine = null) {
     id: newId(),
     title: routine?.name || `${part} workout`,
     routineId: routine?.id || null,
+    ...(routine?.timed ? { timed: true } : {}),
     startedAt: Date.now(),
     unit: state.profile.unit,
     notes: "",
     exercises: routine
-      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile)), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
+      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile), r.timed), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
       : [],
     timelapse: null,
   };
@@ -125,7 +126,7 @@ export const deleteRoutine = (id) => write({ ...state, routines: state.routines.
 export function routineFromWorkout(w) {
   return {
     name: w.title,
-    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, sets: e.sets.map((s) => ({ type: s.type })) })),
+    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
   };
 }
 

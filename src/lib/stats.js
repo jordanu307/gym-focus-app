@@ -1,4 +1,4 @@
-import { buildFamilies } from "./goals.js";
+import { BUILD, buildFamilies } from "./goals.js";
 import { restFor } from "./rest.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
 export const LB_PER_KG = 2.20462;
@@ -130,11 +130,18 @@ export function timedTotals(w) {
 }
 
 // The sets you did for this exercise last time (most recent finished workout that has it).
-export function previousSets(workouts, exId, before = Infinity) {
+// Any exercise can be done for time. A set with seconds and no reps is a timed set, whatever the exercise is.
+export const isTimedSet = (s) => s.seconds > 0 && !s.reps;
+export const setKind = (s, e) => (isTimedSet(s) ? "time" : e.kind);
+
+// `timed` true or false looks only for timed or only for counted sets, so 40 seconds of squats never
+// shows up as "last time" for a set of 8.
+export function previousSets(workouts, exId, before = Infinity, timed = null) {
+  const counts = (s) => s.done && (timed === null || isTimedSet(s) === timed);
   const past = workouts.filter((w) => w.startedAt < before).sort((a, b) => b.startedAt - a.startedAt);
   for (const w of past) {
-    const ex = w.exercises.find((e) => e.exId === exId && e.sets.some((s) => s.done));
-    if (ex) return { unit: w.unit, sets: ex.sets.filter((s) => s.done) };
+    const ex = w.exercises.find((e) => e.exId === exId && e.sets.some(counts));
+    if (ex) return { unit: w.unit, sets: ex.sets.filter(counts) };
   }
   return null;
 }
@@ -324,7 +331,7 @@ export function weekSummary(workouts, start, find, muscle = "all") {
   return { days, parts, total, lastTotal, change: total - lastTotal, dailyAvg: total / 7, sessions, sessionAvg: sessions ? total / sessions : 0 };
 }
 
-const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 export const longestWorkout = (workouts) => Math.max(0, ...workouts.map(workoutMs));
 export const totalTime = (workouts) => workouts.reduce((n, w) => n + workoutMs(w), 0);
@@ -518,7 +525,7 @@ export function gearFor(coach) {
     : coach.equipment === "db" ? ["db"] : []);
 }
 
-const requirements = {
+export const requirements = {
   "leg-press": ["legs"], "leg-ext": ["extension"], "leg-curl": ["curl"], "calf-raise": ["calves"],
   "chest-press-m": ["press"], "shoulder-press-m": ["shoulder"], "lat-pulldown": ["pulldown"],
   "row-db": ["db", "bench"], "bench-db": ["db", "bench"], "bench-bb": ["bar", "bench", "rack"],
@@ -583,7 +590,8 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   if (skipMachines) reasons.push("Skipping machines and cables because your weight exceeds the equipment limit you entered. Check any bench separately.");
   else if (equipment === "gym" && weight && !capacity) reasons.push("Check the user-weight limit and seat fit on each machine before training.");
   // Short lines for the plan screen: only things you told Spotter that changed the workout.
-  const notes = [sore.length && "Skipping " + names(sore), easy && "One easy set each today",
+  const resting = BUILD.filter(b => (profile.build || []).includes(b.id) && movements.filter(([f]) => b.families.includes(f)).every(([, m]) => m.split(" ").some(id => blocked.has(id))));
+  const notes = [resting.length && resting.map(b => b.label).join(" and ") + (resting.length === 1 && !resting[0].label.endsWith("s") ? " rests" : " rest") + " today", sore.length && "Skipping " + names(sore), easy && "One easy set each today",
     youth && "Under 18: one set each, with a coach watching", limitedSpace && "Skipping floor moves",
     skipMachines && "Skipping machines and cables", !skipMachines && equipment === "gym" && weight && !capacity && "Check each machine’s weight limit"].filter(Boolean);
   const gear = gearFor(profile.coach);

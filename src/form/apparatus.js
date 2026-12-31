@@ -2,12 +2,13 @@ import {variationGear} from "./variationGear.js";
 // Static equipment is built once. Only handles, cables and articulated parts
 // are updated in the rep loop. All endpoints use the athlete's world coordinates.
 import { TorusGeometry, ConeGeometry } from "three";
-import {group,box,rod,align,oval,mesh} from "./shapes.js";
+import {group,box,rod,align,oval,mesh,material} from "./shapes.js";
 import {v,sides,outlet} from "./poses.js";
 import {equipment,shaft,barbell,dumbbell,pulldown,bench,rubber,pad,trim,chrome,iron,accent} from "./gear.js";
 import {sample,original} from "./movements.js";
 import {props} from "./sequences.js";
 
+const mat=material(0xb9b2ff,.95);
 const at=(p,x,y,z)=>p.clone().add(v(x,y,z));
 function link(root,mat,radius){
   const line=rod(root,mat,v(),v(0,1),radius);
@@ -106,19 +107,28 @@ export function apparatus(root,r,female=false){
   frame.name="stationary";
   const p=sample(r,0,female);
   if(m==="stretch"){
-    if(p.seated)seat(frame,.434,-.02,.35);
-    if(p.wall)box(frame,trim,0,.83,p.wall+.019,.71,1.66,.038,.012);
-    if(r.move==="shelf")seat(frame,.939,1.19,.315,.53);
+    const hold=sample(r,.5,female);
+    if(p.seated)seat(frame,.434,-.02,.35,.64);
+    if(p.wall)box(frame,trim,0,.98,p.wall+.019,1.02,1.96,.038,.012);
+    if(hold.sidewall)box(frame,trim,hold.sidewall+Math.sign(hold.sidewall)*.02,.98,r.move==="wallbiceps"?-.43:-.27,.038,1.96,.74,.012);
+    if(hold.frame){
+      const {x,z}=hold.frame;
+      for(const s of sides)box(frame,trim,s*x,1.04,z,.1,2.08,.08,.012);
+      box(frame,trim,0,2.12,z,2*x+.1,.1,.08,.012);
+    }
+    if(p.mat)box(frame,mat,0,-.009,p.mat[0],.78,.024,p.mat[1],.008);
+    if(r.move==="shelf"){box(frame,pad,0,.92,1.19,1.1,.05,.32,.018);box(frame,trim,0,.45,1.24,.98,.9,.2,.012);}
     if(r.move!=="towel")return ()=>{};
     const towel=sides.map(()=>link(moving,accent,.015));
     const loop=link(moving,accent,.023);
     return q=>{
       const ends=q.limbs.map(({grip,s},i)=>{
-        const point=at(q.toes,.066*s,0,0);
+        const point=at(q.toes,.06*s,0,0);
         towel[i](point,grip);
         return point;
       });
       loop(...ends);
+      moving.visible=q.strap>.02;
     };
   }
   if(r.variation)return variationGear(frame,moving,r,p,{seat,support,link,bell});

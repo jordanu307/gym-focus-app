@@ -1,6 +1,15 @@
 // Static exercise thumbnails, equipment icons and stretch position guides.
 import { useMemo } from "react";
-import { reach } from "../data/stretchPoses.js";
+
+// Two joined bones from a shoulder or hip to a hand or foot, in the picture's coordinates.
+function reach(from, target, sign = 1, upper = 26, lower = 24) {
+  const x = target[0]-from[0], y = target[1]-from[1];
+  const d = Math.max(.001, Math.hypot(x,y)), u = x/d, v = y/d;
+  const r = Math.max(Math.abs(upper-lower), Math.min(d, upper+lower));
+  const a = (upper*upper-lower*lower+r*r)/(2*r);
+  const b = sign*Math.sqrt(Math.max(0,upper*upper-a*a));
+  return [from, [from[0]+a*u-b*v, from[1]+a*v+b*u], [from[0]+r*u,from[1]+r*v]];
+}
 import { useStore } from "../lib/store.js";
 import { PATTERNS, HIGHLIGHT, patternFor } from "../data/patterns.js";
 

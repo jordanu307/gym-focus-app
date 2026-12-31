@@ -1,11 +1,19 @@
 import { group, oval, form, box, rod, material, orient } from "./shapes.js";
-import { Quaternion } from "three";
+import { Color, Quaternion } from "three";
 import { v, sides, lengths } from "./poses.js";
 
 const porcelain=material(0xc3c8d5), light=material(0xd6dbe4), shadow=material(0x919aad);
 const shorts=material(0x252940), seam=material(0x454c6b), sole=material(0xf9f9ff);
 const ink=material(0x1c2034), hair=material(0x343950), violet=material(0x6547ff);
 const highlight=material(0x8571ff);
+const COLD=new Color(0xc3c8d5),WARM=new Color(0x5a35ff),CLOTH=new Color(0x252940);
+
+// During a stretch the muscle being stretched fades from grey to violet. `paint` picks the material for one
+// muscle on one side: the fading one, the usual violet for exercises, or plain skin.
+function painter(id,glow){
+  const parts=glow?.parts||[];
+  return (part,s,base,also=part)=>glow?(parts.includes(also)&&(!glow.side||glow.side===s)?glow.mat:base):id===part?violet:base;
+}
 
 function head(parent,female) {
   const g=group(parent,0,.557,0);
@@ -33,9 +41,9 @@ function head(parent,female) {
   return g;
 }
 
-function trunk(parent,id,female) {
+function trunk(parent,id,female,paint,glow) {
   const g=group(parent);
-  const chest=id==="bench"?violet:light;
+  const lit=(part,s)=>glow?.parts.includes(part)&&(!glow.side||glow.side===s);
   const width=female?.898:1;
   // The chest and head twist at the waist (turn); the hips stay square to the legs.
   const upper=group(g);
@@ -59,22 +67,26 @@ function trunk(parent,id,female) {
   }
   torso.geometry.computeVertexNormals();
   for(const s of sides) {
-    if(id==="Abs") for(let i=0;i<3;i++) oval(core,violet,s*.042,.211+i*.058,.09+i*.012,.039,.035,.021);
-    if(id==="Lower back")oval(core,violet,s*.048,.215,-.081,.04,.103,.022);
-    oval(core,id==="Traps"?violet:porcelain,s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
+    if(id==="Abs"||lit("Abs",s)) for(let i=0;i<3;i++) oval(core,glow?glow.mat:violet,s*.042,.211+i*.058,.09+i*.012,.039,.035,.021);
+    if(id==="Lower back"||lit("Lower back",s))oval(core,glow?glow.mat:violet,s*.048,.215,-.081,.04,.103,.022);
+    if(lit("Upper back",s)){oval(core,glow.mat,s*.05,.42,-.094,.043,.1,.03).rotation.z=s*.12;oval(core,glow.mat,s*.088,.47,-.093,.04,.07,.026).rotation.z=s*.6;}
+    if(lit("Obliques",s)){oval(core,glow.mat,s*.108,.2,.028,.033,.082,.062).rotation.z=-s*.08;oval(core,glow.mat,s*.126,.31,.02,.032,.07,.07).rotation.z=-s*.2;}
+    if(lit("Neck",s)){oval(core,glow.mat,s*.047,.628,-.004,.023,.075,.036).rotation.z=s*.32;oval(core,glow.mat,s*.088,.585,-.012,.024,.062,.045).rotation.z=s*1.08;}
+    oval(core,paint("Traps",s,porcelain),s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
     if(!female) {
-      const pec=oval(core,chest,s*.082,.452,.068,.1,.08,.062);
+      const pec=oval(core,paint("bench",s,light,"Chest"),s*.082,.452,.068,.1,.08,.062);
       pec.rotation.y=s*.32; pec.rotation.z=.12*s;
       oval(core,porcelain,s*.058,.495,-.087,.065,.11,.028).rotation.z=-s*.23;
       oval(core,porcelain,s*.037,.313,-.097,.035,.105,.022);
     }
-    if(!female || id==="lat") {
-      const lat=oval(core,id==="lat"?violet:porcelain,s*.115,.379,-.063,.066,.147,.053);
+    if(!female || id==="lat" || lit("Lats",s)) {
+      const lat=oval(core,paint("lat",s,porcelain,"Lats"),s*.115,.379,-.063,.066,.147,.053);
       lat.rotation.z=-s*.36; lat.rotation.y=-s*.42;
     }
   }
   if(female) {
-    const fabric=id==="bench"?violet:shorts;
+    // Her top changes color, never the skin under it.
+    const fabric=glow?.parts.includes("Chest")?glow.cloth:id==="bench"?violet:shorts;
     form(core,fabric,[[.34,.164,.121],[.376,.185,.131,0,.004],[.441,.205,.149,0,.017],[.511,.204,.133,0,.016],[.536,.2,.11,0,.009]]);
     form(core,seam,[[.337,.164,.122],[.355,.176,.128,0,.002]]);
     for(const s of sides) {
@@ -87,7 +99,10 @@ function trunk(parent,id,female) {
   hips.scale.set((female?1.08:1)*1.03,1,1.05);
   form(hips,shorts,[[-.084,.106,.062],[-.041,.149,.109],[.025,.15,.111],[.089,.14,.102],[.117,.131,.095]]);
   form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
-  for(const s of sides) oval(hips,id==="hip"?violet:shorts,s*.068,-.004,-.044,.083,.098,.088);
+  for(const s of sides){
+    oval(hips,paint("hip",s,shorts,"Glutes"),s*.068,-.004,-.044,.083,.098,.088);
+    if(lit("Hip flexors",s))oval(hips,glow.mat,s*.074,.012,.077,.05,.082,.042).rotation.z=s*.24;
+  }
   // Bend the trunk smoothly in local coordinates, keeping the neck and pelvis joined.
   let rest;
   function arch(depth){
@@ -102,21 +117,22 @@ function trunk(parent,id,female) {
   return {g,upper,hips,arch,head:head(upper,female)};
 }
 
-function leg(parent,id,s,female) {
+function leg(parent,id,s,female,paint,glow) {
   const upper=group(parent),lower=group(parent);
-  const skin=id==="squat"?violet:porcelain;
+  const skin=paint("squat",s,porcelain,"Quads"),inner=glow?.parts.includes("Inner thighs")&&(!glow.side||glow.side===s);
   const L=lengths.thigh;
   form(upper,porcelain,[[-.036,.034,.036],[.009,.057,.059],[.088,.065,.074],[.227,.086,.098],[.323,.086,.095],[L,.068,.07]]);
-  if(id==="Hamstrings")oval(upper,violet,0,.165,-.066,.061,.119,.042);
+  if(paint("Hamstrings",s,null))oval(upper,paint("Hamstrings",s),0,.165,-.066,.061,.119,.042);
   oval(upper,skin,0,.173,.046,.068,.148,.053);
   oval(upper,skin,s*.038,.18,.017,.044,.145,.07);
+  if(inner)oval(upper,glow.mat,-s*.05,.2,.004,.046,.128,.066);
   oval(upper,id==="squat"?highlight:light,-s*.024,.102,.042,.038,.069,.034);
   oval(upper,porcelain,0,0,.016,.05,.06,.043);
   const hem=female?.295:.254;
   form(upper,shorts,[[hem,.093,.111],[hem+.081,.095,.108],[L,.074,.082],[L+.04,.04,.041]]);
   form(upper,seam,[[hem,.094,.112],[hem+.012,.094,.112]]);
   form(lower,porcelain,[[-.018,.036,.033],[.055,.035,.032],[.141,.041,.042],[.256,.061,.068,0,-.012],[.325,.061,.067,0,-.01],[.411,.052,.052],[.445,.041,.039]]);
-  oval(lower,id==="Calves"?violet:light,-s*.02,.265,-.043,.042,.098,.038);
+  oval(lower,paint("Calves",s,light),-s*.02,.265,-.043,.042,.098,.038);
   form(lower,light,[[-.016,.038,.04],[.068,.039,.037],[.133,.046,.048]]);
   form(lower,shorts,[[.101,.044,.045],[.111,.045,.046]]);
   form(lower,violet,[[.116,.046,.047],[.124,.046,.048]]);
@@ -141,16 +157,18 @@ function leg(parent,id,s,female) {
   };
 }
 
-function arm(parent,id,s,female) {
+function arm(parent,id,s,female,paint,glow) {
   const upper=group(parent),lower=group(parent),hand=group(parent);
   const bulk=female?.84:1;
   upper.scale.set(bulk,1,bulk); lower.scale.set(bulk,1,bulk);
   form(upper,porcelain,[[-.033,.026,.027],[.006,.041,.047],[.078,.05,.053],[.182,.059,.063],[.254,.062,.065],[.318,.06,.062]]);
-  oval(upper,id==="Triceps"?violet:porcelain,0,.154,-.029,.058,.121,.049);
-  oval(upper,id==="curl"?violet:light,0,.144,.04,.051,.115,.045);
-  oval(upper,id==="Shoulders"?violet:light,0,.297,.001,.071,.096,.078);
+  oval(upper,paint("Triceps",s,porcelain),0,.154,-.029,.058,.121,.049);
+  oval(upper,paint("curl",s,light,"Biceps"),0,.144,.04,.051,.115,.045);
+  oval(upper,paint("Shoulders",s,light),0,.297,.001,.071,.096,.078);
+  if(glow?.parts.includes("Front shoulders")&&(!glow.side||glow.side===s))oval(upper,glow.mat,0,.285,.034,.056,.082,.056);
   form(lower,porcelain,[[.025,.031,.03],[.082,.03,.029],[.154,.039,.039],[.24,.055,.051],[.296,.049,.048],[.347,.041,.04],[.369,.023,.021]]);
-  oval(lower,id==="Forearms"?violet:light,s*.019,.217,.022,.029,.093,.027);
+  oval(lower,paint("Forearms",s,light),s*.019,.217,.022,.029,.093,.027);
+  if(glow?.parts.includes("Forearms")&&(!glow.side||glow.side===s))oval(lower,glow.mat,-s*.012,.21,-.012,.044,.105,.044);
   form(lower,ink,[[.073,.034,.034],[.099,.035,.034]]);
   // Fingers wrap around the same grip axis as the bar.
   oval(hand,porcelain,0,-.023,0,.046,.036,.03);
@@ -184,11 +202,16 @@ function arm(parent,id,s,female) {
 }
 
 const UP=v(0,1,0),FRONT=v(0,0,1),turnBy=new Quaternion(),twist=new Quaternion(),tip=new Quaternion();
-export function athlete(parent,id,female) {
-  const {g,upper,hips,head,arch}=trunk(parent,id,female);
-  const legs=sides.map(s=>leg(parent,id,s,female));
-  const arms=sides.map(s=>arm(parent,id,s,female));
+export function athlete(parent,id,female,stretch) {
+  const glow=stretch&&{...stretch,mat:material(0xc3c8d5),cloth:material(0x252940)},paint=painter(id,glow);
+  const {g,upper,hips,head,arch}=trunk(parent,id,female,paint,glow);
+  const legs=sides.map(s=>leg(parent,id,s,female,paint,glow));
+  const arms=sides.map(s=>arm(parent,id,s,female,paint,glow));
   return p=>{
+    if(glow){
+      glow.mat.color.lerpColors(COLD,WARM,Math.min(1,p.glow));
+      glow.cloth.color.lerpColors(CLOTH,WARM,Math.min(1,p.glow));
+    }
     if(p.arch!=null)arch(p.arch);
     g.position.copy(p.hip);
     // The pelvis tilts and leans; the whole athlete turns about the vertical (yaw).
@@ -202,6 +225,7 @@ export function athlete(parent,id,female) {
     hips.quaternion.setFromAxisAngle(FRONT,-lean).multiply(twist.setFromAxisAngle(UP,turn*.4)).multiply(tip.setFromAxisAngle(FRONT,lean));
     head.rotation.x=-p.head;
     head.rotation.z=p.headRoll||0;
+    head.rotation.y=p.headTurn||0;
     p.limbs.forEach((limb,i)=>{
       legs[i](limb);
       arms[i](limb);

@@ -18,7 +18,7 @@
 //     and the average stays the same;
 //   - sets ticked faster than they could be lifted are treated as logged together and share the time;
 //   - if almost everything was ticked at once, rest is estimated from the length of the workout.
-import { exerciseTarget, e1rm, isWork, isCardioSet, previousSets, convert, workoutMs, setClusters, setSeconds, typicalMs } from "./stats.js";
+import { setKind, isTimedSet, exerciseTarget, e1rm, isWork, isCardioSet, previousSets, convert, workoutMs, setClusters, setSeconds, typicalMs } from "./stats.js";
 import { recommendedRest } from "./rest.js";
 
 export const FULL_SETS = 15, FULL_MINUTES = 45;
@@ -112,9 +112,9 @@ const roundTo = (x, inc) => Math.round(x / inc) * inc;
 export function nextTargets(w, find) {
   const out = [];
   for (const ex of w.exercises) {
-    const e = find(ex.exId);
     const sets = ex.sets.filter(isWork);
     if (!sets.length) continue;
+    const e = { ...find(ex.exId), kind: setKind(sets[0], find(ex.exId)) };
     if (e.kind === "weight") {
       const top = sets.reduce((b, s) => (e1rm(s.weight || 0, s.reps || 0) > e1rm(b.weight || 0, b.reps || 0) ? s : b), sets[0]);
       const held = sets.every((s) => (s.reps || 0) >= (sets[0].reps || 0) - 1);
@@ -169,7 +169,7 @@ export function gradeWorkout(w, history, find, profile) {
   const others = history.filter((h) => h.id !== w.id && h.startedAt < w.startedAt);
   const type = workoutType(w, find);
   const lifts = [], cardio = [];
-  for (const ex of w.exercises) for (const s of ex.sets.filter(isWork)) (isCardioSet(s, find(ex.exId)) ? cardio : lifts).push({ s, ex, e: find(ex.exId) });
+  for (const ex of w.exercises) for (const s of ex.sets.filter(isWork)) (isCardioSet(s, find(ex.exId)) ? cardio : lifts).push({ s, ex, e: { ...find(ex.exId), kind: setKind(s, find(ex.exId)) } });
   const work = lifts.length + cardio.length;
   const cardioMin = cardio.reduce((n, x) => n + (x.s.seconds || 0), 0) / 60;
   // Three minutes of cardio counts like one set, so a mixed workout adds up to one total.
@@ -188,9 +188,9 @@ export function gradeWorkout(w, history, find, profile) {
   const progressOf = (list, valueOf) => {
     const out = [];
     for (const exId of new Set(list.map((x) => x.ex.exId))) {
-      const prev = previousSets(others, exId, w.startedAt);
+      const mine = list.find((x) => x.ex.exId === exId), kind = mine.e.kind;
+      const prev = previousSets(others, exId, w.startedAt, isTimedSet(mine.s));
       if (!prev) continue;
-      const kind = find(exId).kind;
       const now = Math.max(0, ...list.filter((x) => x.ex.exId === exId).map((x) => valueOf(x.s, kind, w.unit)));
       const then = Math.max(0, ...prev.sets.filter((s) => s.type !== "warmup").map((s) => valueOf(s, kind, prev.unit)));
       if (then && now) out.push(now / then);

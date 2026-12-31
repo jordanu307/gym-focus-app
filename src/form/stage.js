@@ -28,6 +28,8 @@ function bounds(root,apply,steps) {
   }
   return points;
 }
+// Arm and neck stretches zoom in on the upper body, where everything happens.
+const closeUp=(points,floor)=>points.filter(p=>p.y>floor);
 
 export function stage(canvas,{shadows=true}={}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
@@ -81,7 +83,8 @@ export function stage(canvas,{shadows=true}={}) {
       cache.delete(old);
     }
     const root=group(scene);
-    const move=athlete(root,modelTarget(lift),female),gear=apparatus(root,lift,female);
+    const glow=lift.motion==="stretch"&&{parts:lift.glow,side:lift.both?0:lift.direction};
+    const move=athlete(root,modelTarget(lift),female,glow||undefined),gear=apparatus(root,lift,female);
     function shadow(x,z,w,d,a){
       const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:a,depthWrite:false}));
       m.rotation.x=-Math.PI/2; m.position.set(x,.002,z);root.add(m);
@@ -97,6 +100,7 @@ export function stage(canvas,{shadows=true}={}) {
     // The farthest reach of the sprint is between strides, just before the turn.
     const steps=lift.motion==="hopSprint"?40:10;
     item.points=bounds(root,t=>item.draw(sample(lift,t,female),0),steps);
+    if(lift.crop)item.points=closeUp(item.points,lift.crop);
     cache.set(k,item);
     return item;
   }

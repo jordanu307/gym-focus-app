@@ -24,6 +24,8 @@ const TYPE_NAME = { normal: "Normal set", warmup: "Warm-up set", drop: "Drop set
 export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacement, clearReplacement }) {
   const { active: w, workouts, profile, customExercises } = useStore();
   const find = (id) => findExercise(id, customExercises);
+  // The exercise as it is being logged: anything can be done for time.
+  const info = (ex) => (ex.timed ? { ...find(ex.exId), kind: "time" } : find(ex.exId));
   const [picker, setPicker] = useState(null);
   const [setMenu, setSetMenu] = useState(null);   // { exKey, setKey }
   const [exMenu, setExMenu] = useState(null);     // exKey
@@ -81,7 +83,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     const last = lastDoneRef.current && a.exercises.find((e) => e.key === lastDoneRef.current.exKey);
     const ex = last || a.exercises.find((e) => e.sets.some((s) => !s.done)) || a.exercises[a.exercises.length - 1];
     if (!ex) return { title: a.title, clock };
-    const e = find(ex.exId);
+    const e = info(ex);
     const done = ex.sets.filter((s) => s.done);
     const s = done[done.length - 1];
     const what = s ? (e.kind === "weight" ? `${fmtWeight(s.weight || 0)} ${a.unit} × ${s.reps}` : e.kind === "reps" ? `${s.reps} reps` : timedSetText(s)) : "";
@@ -129,7 +131,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
   const toggleDone = (ex, set, prev) => {
     if (set.done) { haptic(); editSet(ex.key, set.key, { done: false, doneAt: null }); return; }
-    const kind = find(ex.exId).kind;
+    const kind = info(ex).kind;
     const patch = { done: true, doneAt: Date.now() };
     // Empty boxes take last time's numbers, like the grey hints show.
     if (kind === "weight" && set.weight == null && prev?.weight != null) patch.weight = prev.weight;
@@ -167,7 +169,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
   const addExercises = (ids) => {
     haptic("success");
-    updateActive((a) => ({ ...a, exercises: [...a.exercises, ...ids.map((id) => newExercise(id, 3))] }));
+    updateActive((a) => ({ ...a, exercises: [...a.exercises, ...ids.map((id) => newExercise(id, 3, undefined, a.timed && find(id).kind !== "time"))] }));
     setPicker(null);
   };
 
@@ -183,8 +185,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   // Left open for hours: say so instead of showing a clock that has run for days.
   const lastTap = Math.max(w.startedAt, ...w.exercises.flatMap((ex) => ex.sets.map((s) => s.doneAt || 0)));
   const stale = Date.now() - lastTap > 3 * 3600e3;
-  const hasTimed = w.exercises.some(ex => find(ex.exId).kind === "time");
-  const justTimed = hasTimed && w.exercises.every(ex => find(ex.exId).kind === "time");
+  const hasTimed = w.exercises.some(ex => info(ex).kind === "time");
+  const justTimed = hasTimed && w.exercises.every(ex => info(ex).kind === "time");
   const sets = doneSets(w);
 
   const finish = async (visibility = "friends") => {
@@ -243,7 +245,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
             updateActive(a => ({ ...a, exercises: [ex, ...a.exercises.filter(x => x.key !== ex.key)] }));
           }}>{find(ex.exId).name}<b>Do now</b></button>)}
         {w.exercises.map((ex) => (
-          <ExerciseCard key={ex.key} ex={ex} e={find(ex.exId)} unit={w.unit} workouts={workouts} startedAt={w.startedAt}
+          <ExerciseCard key={ex.key} ex={ex} e={info(ex)} unit={w.unit} workouts={workouts} startedAt={w.startedAt}
             onSet={(set, patch) => editSet(ex.key, set.key, patch)}
             onToggle={toggleDone}
             onSetMenu={(set) => setSetMenu({ exKey: ex.key, setKey: set.key })}
@@ -348,6 +350,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
                   defer(keys => [...keys, ex.key]);
                   setExMenu(null);
                 }}>Do this later</button></li>}
+              {find(ex.exId).kind !== "time" && !ex.sets.some((s) => s.done) && <li><button onClick={() => { haptic(); editEx(ex.key, (x) => ({ ...x, timed: !x.timed })); setExMenu(null); }}>{ex.timed ? "Log reps" : "Log time instead of reps"}</button></li>}
               <li><button onClick={() => { moveEx(ex.key, -1); setExMenu(null); }}>Move up</button></li>
               <li><button onClick={() => { moveEx(ex.key, 1); setExMenu(null); }}>Move down</button></li>
               <li><button className="danger" onClick={() => { updateActive((a) => ({ ...a, exercises: a.exercises.filter((e) => e.key !== ex.key) })); setExMenu(null); }}>Remove exercise</button></li>
@@ -446,7 +449,7 @@ function DecimalField({ value, change, distance = false, ...props }) {
     }} onBlur={() => setDraft(null)} />;
 }
 
-function TimedFields({ set, previous, index, change }) {
+function TimedFields({ set, previous, index, change, load }) {
   // Preserve the typed digits until blur, including "05" and legacy entries
   // such as "90" seconds. Persist the combined value on every keystroke.
   const [draft, setDraft] = useState(null);
@@ -468,10 +471,10 @@ function TimedFields({ set, previous, index, change }) {
         placeholder={String(hint[field])} onFocus={event => event.target.select()}
         onChange={event => edit(field, event.target.value)} onBlur={() => setDraft(null)} /></td>
     ))}
-    <td><DecimalField distance value={set.miles} aria-label={`Set ${index} miles`}
+    {load ? <td><DecimalField value={set.weight} aria-label={`Set ${index} weight`} placeholder={previous?.weight ? fmtWeight(previous.weight) : "—"} change={weight => change({ weight })} /></td> : <td><DecimalField distance value={set.miles} aria-label={`Set ${index} miles`}
       placeholder="—" change={miles => change({ miles })} />
       {pace && <small className="interval-pace">{pace}/mi</small>}
-    </td>
+    </td>}
   </>;
 }
 
@@ -483,7 +486,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
   const target = useMemo(() => profile.coach && !check.pain
     ? exerciseTarget(e, workouts, { ...profile, unit }, startedAt, easy) : null,
     [profile, workouts, e, unit, startedAt, easy, check.pain]);
-  const prev = useMemo(() => previousSets(workouts, ex.exId, startedAt), [workouts, ex.exId, startedAt]);
+  const prev = useMemo(() => previousSets(workouts, ex.exId, startedAt, ex.timed ? true : e.kind === "time" ? null : false), [workouts, ex.exId, startedAt, ex.timed, e.kind]);
   const prevFor = (i) => {
     const p = prev?.sets[i];
     if (!p) return null;
@@ -517,7 +520,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
             <th>Set</th><th className="prev">Last time</th>
             {e.kind === "weight" && <th>{unit}</th>}
             {e.kind !== "time" && <th>Reps</th>}
-            {e.kind === "time" && <><th aria-label="Minutes">Min</th><th aria-label="Seconds">Sec</th><th>Miles</th></>}
+            {e.kind === "time" && <><th aria-label="Minutes">Min</th><th aria-label="Seconds">Sec</th><th>{ex.timed && e.muscle !== "cardio" ? unit : "Miles"}</th></>}
             <th aria-label="Done"><IconCheck size={15} /></th>
           </tr>
         </thead>
@@ -531,7 +534,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, onSet, onToggle, onSet
                 <td className="prev">{prevText(p)}</td>
                 {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} aria-label={`Set ${i + 1} weight`} /></td>}
                 {e.kind !== "time" && <td><input inputMode="numeric" value={s.reps ?? ""} placeholder={p?.reps ?? ""} onChange={(x) => onSet(s, { reps: num(x.target.value) })} aria-label={`Set ${i + 1} reps`} /></td>}
-                {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} change={patch => onSet(s, patch)} />}
+                {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} load={ex.timed && e.muscle !== "cardio"} change={patch => onSet(s, patch)} />}
                 <td><button className={"check" + (s.done ? " on" : "")} onClick={() => onToggle(ex, s, p)} aria-label={s.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`} aria-pressed={s.done}><IconCheck size={18} /></button></td>
               </tr>
             );

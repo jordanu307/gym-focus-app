@@ -1,0 +1,150 @@
+// "Train chest today" means chest. When you pick muscles, every exercise in the workout is for them.
+// Soreness, yesterday's training or a bad night make the workout lighter; they never swap the muscle.
+// Pain is the one exception: then there is no workout.
+import { BUILD } from "./goals.js";
+import { dailyPlan, dayStart, exerciseTarget, gearFor, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
+import { restFor } from "./rest.js";
+
+// Each muscle has slots, one kind of movement each, best choice first. The first exercise you have the
+// equipment for fills the slot, so a chest day is a flat press, an incline press and a fly, not three presses.
+export const SLOTS = {
+  chest: [
+    ["bench-bb", "bench-db", "chest-press-m", "push-up", "fx-incline_push-up"],
+    ["incline-bench-db", "incline-bench-bb", "fx-incline_push-up"],
+    ["cable-fly", "pec-deck", "fly-db", "fx-push-up_wide"],
+    ["chest-press-m", "chest-dip", "fx-dumbbell_bench_press_with_neutral_grip", "fx-push-ups_with_feet_elevated"],
+    ["fx-incline_dumbbell_flyes", "push-up", "fx-pushups_close_and_wide_hand_positions"],
+  ],
+  back: [
+    ["lat-pulldown", "pull-up", "row-db"],
+    ["cable-row", "row-bb", "tbar-row", "fx-bent_over_two-dumbbell_row"],
+    ["row-db", "assisted-pull-up", "fx-dumbbell_incline_row", "fx-hyperextensions_with_no_hyperextension_bench"],
+    ["face-pull", "shrug-db", "fx-middle_back_shrug"],
+    ["back-ext", "chin-up", "fx-bent_over_two-dumbbell_row_with_palms_in"],
+  ],
+  shoulders: [
+    ["shoulder-press-db", "ohp-bb", "shoulder-press-m", "fx-shoulder_press_-_with_bands"],
+    ["lateral-raise-db", "lateral-raise-cable", "fx-lateral_raise_-_with_bands"],
+    ["rear-delt-fly", "fx-reverse_flyes", "fx-band_pull_apart"],
+    ["fx-front_dumbbell_raise", "arnold-press"],
+    ["arnold-press", "upright-row"],
+  ],
+  arms: [
+    ["curl-db", "curl-bb", "cable-curl"],
+    ["pushdown", "fx-lying_dumbbell_tricep_extension", "skull-crusher", "fx-push-ups_-_close_triceps_position", "fx-bench_dips"],
+    ["hammer-curl", "incline-curl", "preacher-curl"],
+    ["overhead-ext", "fx-seated_triceps_press", "fx-body_tricep_press", "fx-bench_dips"],
+    ["incline-curl", "fx-concentration_curls", "cable-curl"],
+  ],
+  abs: [
+    ["plank"], ["crunch", "cable-crunch"], ["fx-reverse_crunch", "hanging-leg-raise"],
+    ["fx-dead_bug", "russian-twist"], ["fx-side_bridge", "fx-alternate_heel_touchers"],
+  ],
+  glutes: [
+    ["hip-thrust", "fx-butt_lift_bridge"], ["fx-single_leg_glute_bridge", "kb-swing"], ["fx-glute_kickback"],
+    ["fx-step-up_with_knee_raise"], ["fx-flutter_kicks"],
+  ],
+  legs: [
+    ["squat-bb", "leg-press", "goblet-squat", "fx-bodyweight_squat"],
+    ["rdl", "fx-stiff-legged_dumbbell_deadlift", "leg-curl", "fx-bodyweight_walking_lunge"],
+    ["split-squat", "lunge-db", "fx-bodyweight_walking_lunge"],
+    ["leg-ext", "fx-dumbbell_step_ups"],
+    ["leg-curl", "fx-dumbbell_rear_lunge"],
+  ],
+  calves: [["calf-raise", "fx-standing_dumbbell_calf_raise"], ["fx-dumbbell_seated_one-leg_calf_raise"], ["fx-calf_raise_on_a_dumbbell"]],
+};
+
+// Bodyweight moves that still need something to hang from, dip on or hook under.
+const NEEDS_STATION = new Set(["pull-up", "chin-up", "chest-dip", "triceps-dip", "hanging-leg-raise", "back-ext", "ab-wheel"]);
+const NEEDS_BENCH = new Set(["fly-db", "fx-incline_dumbbell_flyes", "fx-dumbbell_bench_press_with_neutral_grip", "fx-dumbbell_incline_row", "incline-curl",
+  "fx-lying_dumbbell_tricep_extension", "fx-dumbbell_seated_one-leg_calf_raise"]);
+const PUSH_UPS = /push-up$|pushups|push-ups/;
+
+export function canUse(e, coach) {
+  const everything = coach.equipment === "gym" && !coach.gear, gear = gearFor(coach);
+  if (NEEDS_STATION.has(e.id)) return everything;
+  if (e.id !== "fx-incline_push-up" && PUSH_UPS.test(e.id) && !coach.pushups) return false;
+  if (e.equipment === "Bodyweight" || everything) return true;
+  const needs = requirements[e.id] ?? { Dumbbell: NEEDS_BENCH.has(e.id) ? ["db", "bench"] : ["db"], Barbell: ["bar"], Cable: ["cable"] }[e.equipment];
+  return !!needs && needs.every((x) => gear.includes(x));
+}
+
+const has = (ids, list) => list.every((x) => ids.includes(x));
+export function focusName(ids) {
+  const labels = BUILD.filter((b) => ids.includes(b.id)).map((b) => b.label);
+  const upper = ["chest", "back", "shoulders", "arms"], lower = ["legs", "glutes", "calves"];
+  if (ids.length >= 6 || (has(ids, ["chest", "back", "legs"]))) return "Full body";
+  if (ids.length > 2 && ids.every((x) => upper.includes(x))) return "Upper body";
+  if (ids.length > 2 && ids.every((x) => lower.includes(x))) return "Lower body";
+  if (labels.length === 1) return labels[0] + " day";
+  return labels.slice(0, 2).join(" and ") + (labels.length > 2 ? " and more" : "");
+}
+
+export function focusPlan(ids, workouts, profile, check, find, areas, now = Date.now()) {
+  const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id));
+  const name = focusName(ids);
+  if (check.pain) return { name: "Rest day", reasons: ["Skip training with pain or an injury. Ask a doctor or physical therapist."], notes: [], exercises: [] };
+  const { age, weight, capacity } = parseMetrics(coach.metrics ?? {});
+  const youth = age !== null && age < 18;
+  const skipMachines = weight && capacity && weight > capacity;
+  const saved = workouts.filter((w) => w.endedAt <= now && w.endedAt > w.startedAt);
+  const yesterday = recentAreas(saved.filter((w) => w.endedAt >= dayStart(dayStart(now) - 1)), find, areas, now);
+  const uses = (b, list) => list.some((area) => AREAS[b.id].includes(area));
+  const sore = picked.filter((b) => uses(b, check.sore)), fresh = picked.filter((b) => !sore.includes(b) && uses(b, Object.keys(yesterday)));
+  const tired = check.sleep === "less" || check.pulse === "higher";
+  const light = tired || sore.length > 0 || fresh.length > 0;
+  const join = (list) => list.map((b) => b.label.toLowerCase()).join(" and ");
+  const notes = [
+    sore.length && `Lighter today: your ${join(sore)} ${sore.length > 1 || /s$/.test(sore[0].id) ? "are" : "is"} sore`,
+    fresh.length && `Lighter today: you trained ${join(fresh)} yesterday`,
+    tired && "Lighter today: go easy", youth && "Under 18: train with a coach watching",
+  ].filter(Boolean);
+
+  const allowed = (id) => {
+    const e = find(id);
+    if (!canUse(e, coach) || (skipMachines && ["Machine", "Cable"].includes(e.equipment))) return false;
+    return !(e.equipment === "Barbell" && (coach.experience !== "regular" || !age || youth));
+  };
+  const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(SLOTS[b.id].flat())].filter(allowed)]));
+  const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
+  const full = youth || coach.experience === "new" ? 2 : minutes >= 30 ? 3 : 2;
+  const sets = Math.max(1, full - (light ? 1 : 0) - (minutes <= 15 ? 1 : 0));
+
+  // Take the first slot of every muscle, then the second, and so on, until the time is used up.
+  const used = new Set(), chosen = [];
+  let left = minutes * 60 - 300; // warm-up
+  const add = (id, muscle) => {
+    if (!id || used.has(id) || chosen.length >= 6) return;
+    const restSec = restFor(find(id), profile), cost = 60 + sets * 60 + (sets - 1) * Math.max(60, restSec);
+    if (cost > left && chosen.length) return;
+    left -= cost; used.add(id); chosen.push({ id, muscle, restSec });
+  };
+  const swaps = (check.picks ?? []).map((id) => [id, picked.find((b) => usable[b.id].includes(id))?.id]).filter(([, m]) => m);
+  if (swaps.length) swaps.forEach(([id, m]) => add(id, m));
+  else for (let slot = 0; slot < 5; slot++) for (const b of picked) {
+    const options = (SLOTS[b.id][slot] || []).filter((id) => usable[b.id].includes(id) && !used.has(id));
+    if (options.length) add(options[turn % options.length], b.id);
+  }
+  const missing = picked.filter((b) => !usable[b.id].length);
+  if (!chosen.length) return { name, reasons: [`${picked.map((b) => b.label).join(" and ")} needs some equipment. Tap Edit to add what you have.`], notes: [], exercises: [] };
+  if (missing.length) notes.push(`${missing.map((b) => b.label).join(" and ")} needs equipment you haven’t added`);
+  return {
+    name, reasons: notes, notes, canRefresh: picked.some((b) => SLOTS[b.id].some((s) => s.filter((id) => usable[b.id].includes(id)).length > 1)),
+    estimate: Math.ceil(minutes - left / 60),
+    exercises: chosen.map(({ id, muscle, restSec }) => ({
+      exId: id, restSec, sets: Array.from({ length: sets }, () => ({ type: "normal" })),
+      target: exerciseTarget(find(id), saved, profile, now, light || trainingPhase(coach) === "cut"),
+      alternatives: usable[muscle].filter((x) => !used.has(x)),
+    })),
+  };
+}
+
+// Which sore spots on the Recovery page belong to each muscle you can pick.
+const AREAS = {
+  chest: ["chest"], back: ["upper", "lower"], shoulders: ["shoulders"], arms: ["biceps", "triceps", "forearms"],
+  abs: ["sides"], glutes: ["glutes"], legs: ["quads", "hamstrings", "inner"], calves: ["calves"],
+};
+
+// The workout on the Home card: your picks if you made any today, otherwise Spotter chooses.
+export const planToday = (workouts, profile, check, ...rest) =>
+  check.focus?.length ? focusPlan(check.focus, workouts, profile, check, ...rest) : dailyPlan(workouts, profile, check, ...rest);
