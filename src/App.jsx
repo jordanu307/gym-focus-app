@@ -1,3 +1,4 @@
+import AskHost from "./components/Ask.jsx";
 import { CheckProvider } from "./components/CheckIn.jsx";
 import { useEffect, useState } from "react";
 import Home from "./screens/Home.jsx";
@@ -113,6 +114,7 @@ export default function App() {
         </nav>
       )}
     </div>
+    <AskHost />
     </CheckProvider>
   );
 }

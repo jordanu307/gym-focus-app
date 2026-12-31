@@ -4,6 +4,7 @@
 import { BUILD } from "./goals.js";
 import { dailyPlan, dayStart, exerciseTarget, gearFor, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
 import { restFor } from "./rest.js";
+import { spotsIn, spotsOf } from "../data/spots.js";
 
 // Each muscle has slots, one kind of movement each, best choice first. The first exercise you have the
 // equipment for fills the slot, so a chest day is a flat press, an incline press and a fly, not three presses.
@@ -57,7 +58,7 @@ export const SLOTS = {
 // Bodyweight moves that still need something to hang from, dip on or hook under.
 const NEEDS_STATION = new Set(["pull-up", "chin-up", "chest-dip", "triceps-dip", "hanging-leg-raise", "back-ext", "ab-wheel"]);
 const NEEDS_BENCH = new Set(["fly-db", "fx-incline_dumbbell_flyes", "fx-dumbbell_bench_press_with_neutral_grip", "fx-dumbbell_incline_row", "incline-curl",
-  "fx-lying_dumbbell_tricep_extension", "fx-dumbbell_seated_one-leg_calf_raise"]);
+  "fx-lying_dumbbell_tricep_extension", "fx-dumbbell_seated_one-leg_calf_raise", "fx-decline_dumbbell_bench_press", "fx-alternate_incline_dumbbell_curl", "fx-decline_barbell_bench_press"]);
 const PUSH_UPS = /push-up$|pushups|push-ups/;
 
 export function canUse(e, coach) {
@@ -106,7 +107,14 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
     if (!canUse(e, coach) || (skipMachines && ["Machine", "Cable"].includes(e.equipment))) return false;
     return !(e.equipment === "Barbell" && (coach.experience !== "regular" || !age || youth));
   };
-  const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(SLOTS[b.id].flat())].filter(allowed)]));
+  // Exact parts (upper chest, biceps long head): today's pick, or the ones from the Goals page. Their moves take
+  // turns with the usual ones and go first, while you're fresh.
+  const parts = spotsIn(ids, check.spots ?? profile.spots), partsOf = (b) => parts.filter((s) => s.muscle === b.id);
+  const slots = Object.fromEntries(picked.map((b) => {
+    const mine = partsOf(b), base = SLOTS[b.id];
+    return [b.id, mine.length ? base.flatMap((slot, i) => [...mine.map((s) => s.moves).filter((_, j) => i < 2 || j === i % mine.length), slot]) : base];
+  }));
+  const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(slots[b.id].flat())].filter(allowed)]));
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
   const full = youth || coach.experience === "new" || ["cut", "maintain"].includes(phase) ? 2 : phase === "bulk" && minutes >= 60 ? 4 : minutes >= 30 ? 3 : 2;
   const sets = Math.max(1, full - (light ? 1 : 0) - (minutes <= 15 ? 1 : 0));
@@ -122,19 +130,21 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   };
   const swaps = (check.picks ?? []).map((id) => [id, picked.find((b) => usable[b.id].includes(id))?.id]).filter(([, m]) => m);
   if (swaps.length) swaps.forEach(([id, m]) => add(id, m));
-  else for (let slot = 0; slot < 5; slot++) for (const b of picked) {
+  else for (let slot = 0; slot < 15; slot++) for (const b of picked) {
     // Lifts you already do come first, so you can build on them.
-    const options = (SLOTS[b.id][slot] || []).filter((id) => usable[b.id].includes(id) && !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
+    const options = (slots[b.id][slot] || []).filter((id) => usable[b.id].includes(id) && !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
     if (options.length) add(options[turn % options.length], b.id);
   }
   const missing = picked.filter((b) => !usable[b.id].length);
   if (!chosen.length) return { name, reasons: [`${picked.map((b) => b.label).join(" and ")} needs some equipment. Tap Edit to add what you have.`], notes: [], exercises: [] };
+  const noMove = parts.filter((s) => !s.moves.some(allowed));
+  if (noMove.length) notes.push(`${noMove.map((s) => s.label).join(" and ")} needs equipment you haven’t added`);
   if (missing.length) notes.push(`${missing.map((b) => b.label).join(" and ")} needs equipment you haven’t added`);
   return {
-    name, reasons: notes, notes, canRefresh: picked.some((b) => SLOTS[b.id].some((s) => s.filter((id) => usable[b.id].includes(id)).length > 1)),
+    name, reasons: notes, notes, canRefresh: picked.some((b) => slots[b.id].some((s) => s.filter((id) => usable[b.id].includes(id)).length > 1)),
     estimate: Math.ceil(minutes - left / 60),
     exercises: chosen.map(({ id, muscle, restSec }) => ({
-      exId: id, restSec, sets: Array.from({ length: sets }, () => ({ type: "normal" })),
+      exId: id, restSec, spot: parts.find((s) => spotsOf(find(id)).includes(s.id))?.label, sets: Array.from({ length: sets }, () => ({ type: "normal" })),
       target: exerciseTarget(find(id), saved, profile, now, light || phase === "cut"),
       alternatives: usable[muscle].filter((x) => !used.has(x)),
     })),

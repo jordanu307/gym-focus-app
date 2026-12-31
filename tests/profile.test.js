@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { badges, balancedWeeks, longestStreak } from "../src/lib/badges.js";
-import { reviewYear, yearReview } from "../src/lib/year.js";
+import { reviewTime, yearReview } from "../src/lib/year.js";
 import { safeLink } from "../src/lib/links.js";
 import { bestSet, metricsOf } from "../src/lib/stats.js";
 import { findExercise as find } from "../src/data/exercises.js";
@@ -32,7 +32,7 @@ test("your year counts only that year", () => {
   assert.equal(r.workouts, 3); assert.equal(r.bestMonth, 5); assert.equal(r.bestDay, 2); assert.equal(r.volume, 4000); assert.equal(r.streak, 2);
   assert.deepEqual(r.top.map((x) => x.count), [2, 2]);
   assert.equal(yearReview([], 2026, find, "lb"), null);
-  assert.equal(reviewYear(new Date(2027, 0, 9)), 2026); assert.equal(reviewYear(new Date(2027, 1, 1)), 2027);
+  assert.deepEqual([new Date(2026, 11, 31), new Date(2027, 0, 9), new Date(2027, 11, 1), new Date(2028, 0, 1), new Date(2028, 11, 31)].map((d) => reviewTime(d)), [false, false, true, false, true]);
 });
 test("profile links can only be web pages", () => {
   assert.equal(safeLink("example.com/me"), "https://example.com/me"); assert.equal(safeLink(""), "");

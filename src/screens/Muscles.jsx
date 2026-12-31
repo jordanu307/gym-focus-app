@@ -13,7 +13,7 @@ import { IconDown } from "../components/icons.jsx";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { rangeStart, setKind } from "../lib/stats.js";
-import { strengthScores } from "../lib/strength.js";
+import { PROVEN, strengthScores } from "../lib/strength.js";
 import { trainedMuscles } from "../lib/muscles.js";
 import { haptic } from "../lib/haptics.js";
 import { setText } from "./WorkoutDetail.jsx";
@@ -38,7 +38,7 @@ function Strength({ workouts, find, profile, nav }) {
   const ask = s.needsWeight && <button className="tile ask-weight" onClick={() => edit(true)}><Art name="scale" color="teal" size={42} /><span><b>Add your weight</b><small>Strength is scored for your size</small></span></button>;
   return <>
     {editing && <EditProfile onClose={() => edit(false)} at="private" />}
-    {s.muscles.length > 0 && <div className="strength-top"><ScoreRing score={s.overall} size={112} /><div><h2>{s.level}</h2><p>Strength score</p></div></div>}
+    {s.muscles.length > 0 && <div className="strength-top"><ScoreRing score={s.overall} size={112} /><div><h2>{s.level}</h2><p>{s.overall < 100 ? `${100 - s.overall} points to 100` : "You made it to 100"}</p></div></div>}
     {ask}
     {!s.muscles.length && !s.needsWeight && <p className="muted pad">Log a workout to see your strength.</p>}
     {s.muscles.length > 0 && <>
@@ -51,10 +51,11 @@ function Strength({ workouts, find, profile, nav }) {
               <i aria-hidden="true"><i className={"bg-" + m.id} style={{ width: m.score + "%" }} /></i>
               <strong>{m.score}</strong><IconDown size={20} />
             </button>
+            {isOpen && m.days < PROVEN && <div className="proof"><span>Days trained</span><i aria-hidden="true"><i style={{ width: 100 * m.days / PROVEN + "%" }} /></i><b>{m.days} of {PROVEN}</b></div>}
             {isOpen && <button className="best-lift" onClick={() => nav.exercise(m.exId)}><Thumb e={e} size={44} /><span>Best lift<b>{fullName(e)}</b></span><strong>{setText(m.set, setKind(m.set, e), m.unit)}</strong></button>}
           </li>); })}
       </ol>
-      {s.missing.length > 0 && <p className="muted missing">Not trained lately: {s.missing.join(", ").toLowerCase()}</p>}
+      {s.missing.length > 0 && <p className="muted missing">{s.missing.join(", ")}: 0 until you train {s.missing.length > 1 ? "them" : "it"}</p>}
     </>}
   </>;
 }

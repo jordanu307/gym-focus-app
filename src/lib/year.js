@@ -22,5 +22,5 @@ export function yearReview(workouts, year, find, unit) {
     top, muscles: trainedMuscles(list, find), films: list.filter((w) => w.timelapse?.frames > 0).length,
   };
 }
-// Shown from the start of December through January.
-export const reviewYear = (now = Date.now()) => { const d = new Date(now); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); };
+// An end-of-year moment: only in December, starting with December 2027 so there's a full year to look back on.
+export const reviewTime = (now = Date.now()) => { const d = new Date(now); return d.getMonth() === 11 && d.getFullYear() >= 2027; };

@@ -1,4 +1,5 @@
 // A finished workout, yours or a friend's: what you did, how it scored, and every set.
+import { ask } from "../components/Ask.jsx";
 import { useMemo, useState } from "react";
 import { MuscleBalance } from "../components/Charts.jsx";
 import WorkoutStory from "../components/WorkoutStory.jsx";
@@ -54,7 +55,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const medals = new Map(best.map((r) => [r.set?.key, r.label]));
 
   const remove = async () => {
-    if (!confirm("Delete this workout and its timelapse? This can't be undone.")) return;
+    if (!await ask({ title: "Delete this workout?", body: w.timelapse?.frames ? "Its timelapse goes too. You can’t undo this." : "You can’t undo this.", yes: "Delete" })) return;
     if (w.timelapse) await deleteTimelapse(w.id, w.timelapse.chunks || 0).catch(() => {});
     deleteWorkout(w.id);
     onBack();

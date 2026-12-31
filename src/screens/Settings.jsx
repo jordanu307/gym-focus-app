@@ -1,3 +1,4 @@
+import { ask } from "../components/Ask.jsx";
 import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import { useStore, updateProfile, getState, setTimelapse } from "../lib/store.js";
@@ -29,7 +30,7 @@ export default function Settings({ onBack }) {
   const clear = async () => {
     const list = old(90).filter((w) => w.timelapse.video || w.timelapse.frames > 1);
     if (!list.length) { setBusy("No timelapses older than 90 days."); return; }
-    if (!confirm(`Delete ${list.length} timelapse${list.length === 1 ? "" : "s"} older than 90 days? Each workout keeps one cover picture. Videos you already saved to Photos aren't affected. This can't be undone.`)) return;
+    if (!await ask({ title: `Delete ${list.length} old timelapse${list.length === 1 ? "" : "s"}?`, body: "They’re older than 90 days. Each workout keeps one cover picture, and videos you saved to Photos stay. You can’t undo this.", yes: "Delete" })) return;
     setBusy("Removing…");
     for (const w of list) setTimelapse(w.id, await keepCoverOnly(w.id, w.timelapse.chunks));
     setBusy("Done.");

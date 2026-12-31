@@ -18,6 +18,7 @@
 //     and the average stays the same;
 //   - sets ticked faster than they could be lifted are treated as logged together and share the time;
 //   - if almost everything was ticked at once, rest is estimated from the length of the workout.
+import { missedSpots } from "./spots.js";
 import { setKind, isTimedSet, exerciseTarget, e1rm, isWork, isCardioSet, previousSets, convert, workoutMs, setClusters, setSeconds, typicalMs } from "./stats.js";
 import { recommendedRest } from "./rest.js";
 
@@ -335,7 +336,7 @@ export function gradeWorkout(w, history, find, profile) {
     score, letter: letterFor(score), type, workSets: work, minutes, hardSets: Math.round(hard * 10) / 10, restAvg,
     parts: merged.map((p) => ({ id: p.side === "cardio" && p.id === "time" && lifts.length ? "cardio" : p.id, label: p.label, detail: p.detail, weight: p.weight, score: Math.round(100 * value(p)) })),
     tips: tips.filter(wantTip).map((t) => ({ ...t, gain: Math.round(gain[t.part] || (t.part === "pace" ? 2 : 0)) })).filter((t) => t.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 2),
-    next, muscles: muscleSets(w, find), summary: ceiling === 90 && points > 90
+    next, missed: missedSpots(w, history, find, profile), muscles: muscleSets(w, find), summary: ceiling === 90 && points > 90
       ? (timeOnly ? "Time alone scores up to 90." : "Up to 90 until you have a past session to compare.")
       : summaryFor(score, work, cardio.length && !lifts.length ? cardioMin : minutes, type),
   };

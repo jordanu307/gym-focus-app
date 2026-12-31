@@ -9,12 +9,14 @@ import { findExercise } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
 import { haptic } from "../lib/haptics.js";
 import { AIMS, BUILD, phasesFor } from "../lib/goals.js";
-import { Screen } from "./Sheet.jsx";
 import { useCheck } from "./CheckIn.jsx";
 import { IconNext, IconCheck } from "./icons.jsx";
 import { Equipment, WorkoutBuilder } from "./WorkoutBuilder.jsx";
 import Art from "./Art.jsx";
 import { WarmUpList } from "./WarmUp.jsx";
+import SpotPicker from "./SpotPicker.jsx";
+import { spotsIn } from "../data/spots.js";
+import Sheet, { Screen } from "./Sheet.jsx";
 import { warmUpForExercises } from "../data/warmups.js";
 import "./coach.css";
 
@@ -33,7 +35,7 @@ export function Choices({ label, options, value, change }) {
   </div>;
 }
 
-// Three pages of questions, all optional. Skip fills the gaps and goes straight to a workout.
+// Three pages of questions, all optional. Skip moves on one page, and what you skip gets a safe default (fillCoach).
 export function Setup({ profile, close, review, settings = false }) {
   const { workouts, customExercises } = useStore();
   const [draft, set] = useState(profile.coach || { goal: profile.aim });
@@ -53,11 +55,13 @@ export function Setup({ profile, close, review, settings = false }) {
     haptic("success");
     review();
   };
+  // Continue wakes up once something on the page is answered. Skip moves on without an answer.
+  const answered = step === 3 || !!profile.coach || (step === 1 ? draft.goal || draft.experience || draft.pushups !== undefined : draft.equipment || draft.gear);
   const reps = draft.pushups === undefined || draft.pushups === null ? undefined : String(draft.pushups === true ? 10 : draft.pushups === false ? 0 : draft.pushups);
   return <Screen key={step} title={step + " of 3"} className="coach"
-    right={!profile.coach && <button className="text-btn" onClick={save}>Skip</button>}
+    right={!profile.coach && <button className="text-btn" onClick={() => { haptic(); step < 3 ? next(step + 1) : save(); }}>Skip</button>}
     onBack={step === 1 ? close : () => next(step - 1)}
-    foot={<button className="btn wide accent" disabled={step === 3 && !!Object.keys(errors).length} onClick={step < 3 ? () => next(step + 1) : save}>
+    foot={<button className="btn wide accent" disabled={!answered || (step === 3 && !!Object.keys(errors).length)} onClick={step < 3 ? () => next(step + 1) : save}>
       {step < 3 ? "Continue" : settings ? "Save" : "See my workout"}</button>}>
     {step === 1 ? <>
       <h2 className="display-md">What brings you here?</h2>
@@ -84,6 +88,7 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
   const { check, update } = useCheck();
   const { user } = useAccount();
   const [screen, show] = useState(null);
+  const [parts, pickParts] = useState(false);
   const onboarding = !label && user && !profile.trainingPromptSeen && !profile.coach && !screen;
   const close = () => show(null);
   const review = () => show("plan");
@@ -102,7 +107,7 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
     close();
     onOpenActive();
   };
-  const train = check.focus || [];
+  const train = check.focus || [], spots = spotsIn(train, check.spots ?? profile.spots);
   const toggle = id => { haptic(); aim(train.includes(id) ? train.filter(x => x !== id) : [...train, id]); };
   return <>
     {label ? <button className="btn accent wide" onClick={openIt}>{label}</button>
@@ -121,6 +126,10 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
         <button aria-pressed={!train.length} onClick={() => { haptic(); aim([]); }}>Pick for me</button>
         {BUILD.map(b => <button key={b.id} aria-pressed={train.includes(b.id)} onClick={() => toggle(b.id)}>{b.label}</button>)}
       </div>
+      {train.length > 0 && <button className="set-row plan-row" onClick={() => { haptic(); pickParts(true); }}>Exact parts<span>{spots.length ? spots.length === 1 ? spots[0].label : spots.length + " picked" : "All"} <IconNext size={18} /></span></button>}
+      {parts && <Sheet title="Exact parts" onClose={() => pickParts(false)} foot={<button className="btn accent wide" onClick={() => pickParts(false)}>Done</button>}>
+        <SpotPicker muscles={train} value={spots.map((s) => s.id)} change={(list) => update({ spots: list, picks: [], rotation: 0 })} />
+      </Sheet>}
       <h2 className="display-md">{plan.name}</h2>
       {!!plan.exercises.length && <p className="plan-size">{plan.exercises.length} exercises, {plan.estimate} min</p>}
       {(plan.exercises.length ? plan.notes : plan.reasons).map(reason => <p className="plan-note" key={reason}>{reason}</p>)}

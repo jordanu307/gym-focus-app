@@ -34,7 +34,8 @@ export function TipList({ tips }) {
 
 // What to aim for next time: one box per lift, with the number big.
 export function TargetList({ g, find }) {
-  return g.next.length > 0 && <ul className="aim-list">{g.next.map((n, i) => (
-    <li key={i}><Thumb e={find(n.exId)} size={48} /><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>
-  ))}</ul>;
+  return g.next.length + g.missed.length > 0 && <ul className="aim-list">
+    {g.next.map((n, i) => <li key={i}><Thumb e={find(n.exId)} size={48} /><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>)}
+    {g.missed.map((m) => <li key={m.spot} className="add"><Thumb e={find(m.exId)} size={48} /><span>Add for {m.label.toLowerCase()}</span><b>{fullName(find(m.exId))}</b></li>)}
+  </ul>;
 }

@@ -1,3 +1,5 @@
+import { spotsIn } from "../data/spots.js";
+
 // What you want to build. No numbers on purpose: goals steer the workouts Spotter suggests, they
 // aren't something to hit. `regions` color the body picture, `families` match movements in stats.js.
 export const BUILD = [
@@ -12,7 +14,11 @@ export const BUILD = [
 ];
 export const AIMS = { muscle: "Build muscle", strength: "Get stronger", habit: "Stay consistent" };
 
-export const buildRegions = (ids = []) => Object.fromEntries(BUILD.filter((b) => ids.includes(b.id)).flatMap((b) => b.regions.map((r) => [r, 1])));
+// The body picture: whole muscles, or only the parts you picked inside a muscle.
+export const buildRegions = (ids = [], parts = []) => Object.fromEntries(BUILD.filter((b) => ids.includes(b.id)).flatMap((b) => {
+  const spots = spotsIn([b.id], parts);
+  return (spots.length ? spots.flatMap((s) => s.regions) : b.regions).map((r) => [r, 1]);
+}));
 export const buildFamilies = (ids = []) => new Set(BUILD.filter((b) => ids.includes(b.id)).flatMap((b) => b.families));
 
 // Training phases. Most are about eating more or less, or lifting very heavy, which isn't for anyone still

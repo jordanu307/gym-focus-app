@@ -1,16 +1,30 @@
-// Strength score: how strong each muscle is for your size, 0 to 100. More sets never raise it; lifting
-// better does. For each muscle it takes your best lift of the last 90 days:
-//   1. your best set becomes an estimated one-rep max (Epley, see stats.js);
-//   2. that is compared with what a strong lifter of your weight and sex would lift on that exercise;
-//   3. the comparison becomes a score that rises quickly at first and slows down near the top.
+// Strength score: something you build up, from 0 to 100. 100 means very strong for your weight, sex and age in
+// every muscle, shown again and again. More sets on one day never raise it. For each muscle, over 90 days:
+//   1. your best set of each day becomes an estimated one-rep max (Epley, see stats.js);
+//   2. that is compared with what a very strong lifter of your weight, sex and age would lift on that exercise;
+//   3. your two best days are averaged, so one lucky set or a typo can't decide it;
+//   4. it has to be proven: one day unlocks 40% of the score, ten different days unlock all of it.
+// The overall score is the average of all six muscle groups. One you haven't trained counts as 0, so a single
+// huge leg day can't get anywhere near 100.
 // Bigger people lift more, but not in proportion, so the comparison uses bodyweight to the power 2/3
-// (the usual allometric rule for strength). The "strong lifter" numbers below are Spotter's own rounded
+// (the usual allometric rule for strength). Over 40 the target follows the powerlifting age table (1.13 at 50,
+// 1.34 at 60, 1.645 at 70). Under 19 it is eased, rounded from average competition results by age. The "strong lifter" numbers below are Spotter's own rounded
 // estimates, meant to compare your muscles with each other. They are not a medical or competition standard.
 import { MUSCLES, fullName } from "../data/exercises.js";
 import { muscleFocus } from "../data/muscleFocus.js";
 import { convert, e1rm, isWork, metricsOf, parseMetrics } from "./stats.js";
 
 const WINDOW = 90 * 864e5, REF = 75; // kg
+export const PROVEN = 10; // training days that unlock a muscle's full score
+const proof = (days) => 0.4 + 0.6 * Math.sqrt(Math.min(PROVEN - 1, days - 1) / (PROVEN - 1));
+const TEEN = { 14: 0.75, 15: 0.8, 16: 0.85, 17: 0.9, 18: 0.95 }, OLDER = [[40, 1], [50, 1.13], [60, 1.34], [70, 1.645], [80, 2.05]];
+export function ageFactor(age) {
+  if (!age) return 1;
+  if (age < 19) return TEEN[Math.max(14, age)];
+  if (age <= 40) return 1;
+  const i = Math.min(OLDER.length - 2, OLDER.findLastIndex(([a]) => a <= age)), [[a, x], [b, y]] = OLDER.slice(i, i + 2);
+  return 1 / (x + (y - x) * Math.min(1, (age - a) / (b - a)));
+}
 // Estimated one-rep max of a strong 75 kg man, in bodyweights. Dumbbells are per hand. First match wins.
 const LIFTS = [
   [/close.grip bench/, 1.1], [/incline.*(bench|press).*dumbbell|dumbbell.*incline.*press/, 0.44], [/incline.*(bench|press)/, 1.1], [/decline.*bench.*dumbbell/, 0.5],
@@ -28,9 +42,10 @@ const REPS = [[/push.?up/, 45], [/pull.?up/, 15], [/chin.?up/, 16], [/dip/, 22],
 const HOLDS = [[/plank/, 150], [/side bridge/, 90]];
 const FALLBACK = { Barbell: 0.8, Dumbbell: 0.25, Cable: 0.5, Machine: 0.9, "Smith Machine": 0.9, Kettlebell: 0.3, "EZ bar": 0.5 };
 
-export const LEVELS = [[75, "Elite"], [60, "Strong"], [45, "Solid"], [25, "Building"], [0, "Starting out"]];
+export const LEVELS = [[90, "Elite"], [70, "Strong"], [45, "Solid"], [20, "Building"], [0, "Starting out"]];
 export const levelFor = (score) => LEVELS.find(([min]) => score >= min)[1];
-const curve = (r) => Math.round(100 * (1 - Math.exp(-1.1 * r)));
+// Quick progress at first, slower near the top. 1 is a strong lifter; 100 points is 10% beyond that.
+const curve = (r) => Math.min(100, 100 * (r / 1.1) ** 0.75);
 const match = (table, name) => table.find(([re]) => re.test(name))?.[1];
 
 // One set's score, or null when Spotter has nothing sensible to compare it with.
@@ -41,47 +56,58 @@ export function setScore(s, e, unit, body) {
     const ratio = match(LIFTS, name) ?? FALLBACK[e.equipment];
     if (!ratio) return null;
     const female = body.female ? (e.muscle === "legs" ? 0.75 : 0.62) : 1;
-    const strong = ratio * female * REF ** (1 / 3) * body.kg ** (2 / 3);
+    const strong = ratio * female * ageFactor(body.age) * REF ** (1 / 3) * body.kg ** (2 / 3);
     return curve(e1rm(convert(s.weight, unit, "kg"), s.reps) / strong);
   }
   const goal = e.kind === "reps" ? match(REPS, name) : e.muscle !== "cardio" && e.kind === "time" ? match(HOLDS, name) : null;
   const value = e.kind === "reps" ? s.reps : s.seconds;
-  return goal && value > 0 ? curve(value / (goal * (body.female ? 0.75 : 1))) : null;
+  return goal && value > 0 ? curve(value / (goal * ageFactor(body.age) * (body.female ? 0.75 : 1))) : null;
 }
 
 export function bodyOf(profile) {
-  const m = metricsOf(profile), { weight } = parseMetrics(m);
-  return { kg: weight ? convert(weight, m.units === "us" ? "lb" : "kg", "kg") : null, female: m.gender === "female" };
+  const m = metricsOf(profile), { weight, age } = parseMetrics(m);
+  return { kg: weight ? convert(weight, m.units === "us" ? "lb" : "kg", "kg") : null, female: m.gender === "female", age };
 }
 
-function bestByMuscle(workouts, find, body, now) {
-  const best = {}, regions = {};
+function byMuscle(workouts, find, body, now) {
+  const out = {};
   for (const w of workouts) {
     if (w.startedAt > now || w.startedAt < now - WINDOW) continue;
+    const day = new Date(w.startedAt).toDateString();
     for (const ex of w.exercises) {
       const e = find(ex.exId);
       if (e.muscle === "cardio") continue;
       for (const s of ex.sets.filter(isWork)) {
         const score = setScore(s, e, w.unit, body);
         if (score == null) continue;
-        if (score > (best[e.muscle]?.score ?? -1)) best[e.muscle] = { score, exId: ex.exId, set: s, unit: w.unit, at: w.startedAt };
-        for (const r of muscleFocus(e).primary) regions[r] = Math.max(regions[r] || 0, score);
+        const m = (out[e.muscle] ??= { days: {}, regions: {}, top: -1 });
+        m.days[day] = Math.max(m.days[day] || 0, score);
+        if (score > m.top) Object.assign(m, { top: score, exId: ex.exId, set: s, unit: w.unit, at: w.startedAt });
+        for (const r of muscleFocus(e).primary) m.regions[r] = Math.max(m.regions[r] || 0, score);
       }
     }
   }
-  return { best, regions };
+  for (const m of Object.values(out)) {
+    const [first, second = first] = Object.values(m.days).sort((a, b) => b - a);
+    m.count = Object.keys(m.days).length;
+    m.score = Math.round((first + second) / 2 * proof(m.count));
+  }
+  return out;
 }
 
 export function strengthScores(workouts, find, profile, now = Date.now()) {
-  const body = bodyOf(profile);
-  const { best, regions } = bestByMuscle(workouts, find, body, now), { best: old } = bestByMuscle(workouts, find, body, now - 30 * 864e5);
-  const muscles = MUSCLES.filter((m) => best[m.id]).map((m) => ({
-    id: m.id, name: m.name, ...best[m.id], level: levelFor(best[m.id].score),
-    change: old[m.id] ? best[m.id].score - old[m.id].score : null,
-  })).sort((a, b) => b.score - a.score);
-  const overall = muscles.length ? Math.round(muscles.reduce((n, m) => n + m.score, 0) / muscles.length) : null;
+  const body = bodyOf(profile), groups = MUSCLES.filter((m) => m.id !== "cardio");
+  const best = byMuscle(workouts, find, body, now), old = byMuscle(workouts, find, body, now - 30 * 864e5);
+  const muscles = groups.filter((m) => best[m.id]).map(({ id, name }) => {
+    const { score, count, exId, set, unit, at } = best[id];
+    return { id, name, score, days: Math.min(count, PROVEN), exId, set, unit, at, level: levelFor(score), change: old[id] ? score - old[id].score : null };
+  }).sort((a, b) => b.score - a.score);
+  // The body picture: each part's best lift, held back by the same proof as its muscle.
+  const regions = {};
+  for (const m of muscles) for (const [r, x] of Object.entries(best[m.id].regions)) regions[r] = Math.max(regions[r] || 0, Math.round(x * proof(m.days)));
+  const overall = muscles.length ? Math.round(muscles.reduce((n, m) => n + m.score, 0) / groups.length) : null;
   return { needsWeight: !body.kg, muscles, regions, overall, level: overall == null ? null : levelFor(overall),
-    missing: MUSCLES.filter((m) => m.id !== "cardio" && !best[m.id]).map((m) => m.name) };
+    missing: groups.filter((m) => !best[m.id]).map((m) => m.name) };
 }
 
 // How a workout (or a month) was shared between muscles, in whole percents that add up to 100.

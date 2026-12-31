@@ -45,7 +45,6 @@ function illustrator() {
       bg.addColorStop(0,"#dee3f5"); bg.addColorStop(.67,"#fafaff"); bg.addColorStop(1,"#c9cfdf");
       g.fillStyle = bg; g.fillRect(0,0,360,640);
       g.fillStyle = "#545877"; g.font = '700 13px "Rubik Variable", sans-serif';
-      g.fillText("SPOTTER     /     DEMO",20,168);
       g.drawImage(cache.get(key),10,173,340,340);
     },
   };

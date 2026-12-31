@@ -1,4 +1,5 @@
 // Start a workout: empty, timed, one of your routines, or a ready-made one from Explore.
+import { ask } from "../components/Ask.jsx";
 import { useEffect, useState } from "react";
 import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
@@ -81,7 +82,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
         <Sheet title={menu.name} onClose={() => setMenu(null)}>
           <ul className="menu">
             <li><button onClick={() => { setEditing(menu); setMenu(null); }}>Edit routine</button></li>
-            <li><button className="danger" onClick={() => { if (confirm(`Delete ${menu.name}?`)) deleteRoutine(menu.id); setMenu(null); }}>Delete routine</button></li>
+            <li><button className="danger" onClick={async () => { const { id, name } = menu; setMenu(null); if (await ask({ title: `Delete ${name}?`, body: "Workouts you did with it stay.", yes: "Delete" })) deleteRoutine(id); }}>Delete routine</button></li>
           </ul>
         </Sheet>
       )}
