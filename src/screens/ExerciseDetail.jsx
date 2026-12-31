@@ -7,7 +7,7 @@ import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { mileTimes, exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
-import { IconNext } from "../components/icons.jsx";
+
 import { setText } from "./WorkoutDetail.jsx";
 
 const CHARTS = {

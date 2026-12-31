@@ -5,7 +5,6 @@ import { GoogleButton } from "../components/Account.jsx";
 import WorkoutDetail from "./WorkoutDetail.jsx";
 import { useAccount } from "../lib/account.js";
 import { useStore, IS_DEMO } from "../lib/store.js";
-import { letterFor } from "../lib/grade.js";
 import { ago, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import {
   useSocial, refreshSocial, searchPeople, sendRequest, acceptRequest, removeFriend, relationTo,
@@ -161,7 +160,7 @@ export function PersonScreen({ id, onBack, nav }) {
           <dl className="post-stats wide">
             <div><dt>This week</dt><dd>{list.filter((w) => w.startedAt >= start).length}</dd></div>
             <div><dt>Workouts</dt><dd>{list.length}</dd></div>
-            <div><dt>Lifted this week</dt><dd>{fmtNum(list.filter((w) => w.startedAt >= start).reduce((n, w) => n + workoutVolume(w, unit), 0))} {unit}</dd></div>
+            <div><dt>Volume this week</dt><dd>{fmtNum(list.filter((w) => w.startedAt >= start).reduce((n, w) => n + workoutVolume(w, unit), 0))} {unit}</dd></div>
           </dl>
           <h2 className="list-title">Workouts</h2>
           {rows === null ? <p className="muted small">Loading…</p> : list.length ? (
@@ -169,7 +168,7 @@ export function PersonScreen({ id, onBack, nav }) {
               {list.map((w) => (
                 <li key={w.id}><button onClick={() => nav.friendWorkout(id, w.id)}>
                   <span><b>{w.title}</b><span className="muted small">{ago(w.startedAt)}, {fmtDuration(workoutMs(w))}, {fmtNum(workoutVolume(w, unit))} {unit}</span></span>
-                  {w.grade != null && <span className="fw-grade accent-text">{letterFor(w.grade)}</span>}
+                  {w.grade != null && <span className="fw-grade accent-text">{w.grade}</span>}
                   <IconNext size={18} className="chev" />
                 </button></li>
               ))}

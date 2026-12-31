@@ -293,19 +293,6 @@ export function weekStreak(workouts, now = Date.now()) {
   return n;
 }
 
-// Completed working sets per muscle group in the last `days` days.
-export function muscleSplit(workouts, find, days = 30, now = Date.now()) {
-  const out = {};
-  for (const w of workouts) {
-    if (w.startedAt < now - days * 864e5) continue;
-    for (const ex of w.exercises) {
-      const m = find(ex.exId).muscle;
-      out[m] = (out[m] || 0) + ex.sets.filter(isWork).length;
-    }
-  }
-  return out;
-}
-
 // One week, Sunday to Saturday, for the stacked day chart. Each workout's time is split across
 // muscle groups by its share of working sets. muscle = "all" or one group id.
 export function weekDays(workouts, start, find, muscle = "all") {

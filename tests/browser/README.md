@@ -52,7 +52,7 @@ python tests/browser/recovery_test.py
 - **video_test** checks how a saved workout becomes a video, what stays in browser storage, playback in workout details, feed autoplay and camera settings.
 - **run7** opens `?demo` and takes screenshots of the feed, leaderboard, routine, filming, rest timer, dimming, exercise picker, finish screen, profile, settings and exercise search.
 
-- **recovery_test** checks saving a weekly plan, tapping front and back muscles, starting and pausing stretches, and clearing soreness choices. It uses demo and empty histories at phone and desktop widths.
+- **recovery_test** checks saving a weekly plan, tapping sore muscles, the closed-by-default descriptions, starting, pausing and skipping stretches, quick stretches, and clearing choices. It uses demo and empty histories at phone and desktop widths.
 
 ## Read the results
 

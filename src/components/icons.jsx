@@ -15,7 +15,6 @@ export const IconFlip = (p) => <S {...p}><path d="M3.5 8.2c0-.7.6-1.2 1.2-1.2h2.
 export const IconCheck = (p) => <S sw={2.6} {...p}><path d="M5 12.6l4.4 4.4L19 7.4" /></S>;
 export const IconDots = (p) => <S {...p}><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none" /></S>;
 export const IconDotsV = (p) => <S {...p}><circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none" /></S>;
-export const IconTrophy = (p) => <S {...p}><path d="M8 4h8v5.2a4 4 0 0 1-8 0zM8 6H5v1.4a3 3 0 0 0 3 3M16 6h3v1.4a3 3 0 0 1-3 3M12 13.2V17M8.5 20h7M9.5 17h5" /></S>;
 export const IconTrophyFill = (p) => <S {...p}><path d="M8 4h8v5.2a4 4 0 0 1-8 0z" fill="currentColor" /><path d="M8 6H5v1.4a3 3 0 0 0 3 3M16 6h3v1.4a3 3 0 0 1-3 3M12 13.2V17M8.5 20h7M9.5 17h5" /></S>;
 export const IconTimer = (p) => <S {...p}><circle cx="12" cy="13.5" r="7.2" /><path d="M12 9.6v4l2.6 1.6M9.6 3.4h4.8M18.6 6.2l1.4-1.4" /></S>;
 export const IconBack = (p) => <S sw={2} {...p}><path d="M14.5 5.5 8 12l6.5 6.5" /></S>;
@@ -31,26 +30,17 @@ export const IconShare = (p) => <S {...p}><path d="M12 14.5V3.8M8 7.6l4-3.8 4 3.
 export const IconFlame = (p) => <S {...p}><path d="M12 21c3.7 0 6.2-2.5 6.2-6 0-3.9-3.1-5.8-3.9-9.5-2 1.4-2.7 3.2-2.7 4.8-1-.6-1.8-1.9-2-3.2C7.6 9 6 11.6 6 15c0 3.5 2.4 6 6 6z" fill="currentColor" stroke="none" /></S>;
 export const IconBell = (p) => <S {...p}><path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.4 1.8H4.8z" /><path d="M10 20.4a2.2 2.2 0 0 0 4 0" /></S>;
 export const IconCalendar = (p) => <S {...p}><rect x="3.8" y="5.2" width="16.4" height="15" rx="2.6" /><path d="M3.8 9.8h16.4M8.2 3.4v3.6M15.8 3.4v3.6" /><circle cx="8.6" cy="13.6" r=".6" fill="currentColor" /><circle cx="12" cy="13.6" r=".6" fill="currentColor" /><circle cx="15.4" cy="13.6" r=".6" fill="currentColor" /><circle cx="8.6" cy="16.8" r=".6" fill="currentColor" /><circle cx="12" cy="16.8" r=".6" fill="currentColor" /></S>;
-export const IconTrend = (p) => <S {...p}><path d="M3.5 17.5l6-6 4 4 7-7.5" /><path d="M15.5 8h5v5" /></S>;
-export const IconGrid = (p) => <S {...p}><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></S>;
-export const IconGridFill = (p) => <S {...p}><rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor" /><rect x="13" y="4" width="7" height="7" rx="2" fill="currentColor" /><rect x="4" y="13" width="7" height="7" rx="2" fill="currentColor" /><rect x="13" y="13" width="7" height="7" rx="2" fill="currentColor" /></S>;
-export const IconMenu = (p) => <S sw={2} {...p}><path d="M5 7.5h14M5 12h14M5 16.5h14" /></S>;
 export const IconClipboard = (p) => <S {...p}><rect x="5" y="4.8" width="14" height="16" rx="2.6" /><path d="M9 4.8V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.8M8.5 11h7M8.5 15h5" /></S>;
 export const IconNote = (p) => <S {...p}><path d="M14 3.8H7a2 2 0 0 0-2 2v12.4a2 2 0 0 0 2 2h5M14 3.8l5 5M14 3.8v5h5v3" /><path d="M17.5 14.5v6M14.5 17.5h6" /></S>;
-export const IconMoon = (p) => <S {...p}><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="currentColor" stroke="none" /></S>;
 export const IconSettings = (p) => <S {...p}><circle cx="12" cy="12" r="3" /><path d="M12 3.2l1.5 2.2 2.6-.5.9 2.5 2.5.9-.5 2.6 2.2 1.5-2.2 1.5.5 2.6-2.5.9-.9 2.5-2.6-.5L12 20.8l-1.5-2.2-2.6.5-.9-2.5-2.5-.9.5-2.6L2.8 12l2.2-1.5-.5-2.6 2.5-.9.9-2.5 2.6.5z" /></S>;
-export const IconSliders = (p) => <S {...p}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></S>;
 export const IconUsers = (p) => <S {...p}><circle cx="9" cy="8.5" r="3.3" /><path d="M3.2 19.5c.7-3.2 3-5 5.8-5s5.1 1.8 5.8 5M15.5 5.4a3.2 3.2 0 0 1 0 6.2M17.2 14.6c2 .5 3.3 2.2 3.7 4.9" /></S>;
 export const IconBody = (p) => <S {...p}><circle cx="12" cy="4.6" r="2" /><path d="M6 8.4l6 1 6-1M12 9.4v5.2M12 14.6l-3 6M12 14.6l3 6" /></S>;
-export const IconRec = (p) => <S {...p}><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none" /></S>;
 export const IconInfo = (p) => <S {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.2M12 7.8v.01" strokeWidth="2.2" /></S>;
 export const IconMedal = (p) => <S {...p}><path d="M8 3.5h8l-2.5 6h-3z" /><circle cx="12" cy="15" r="5.5" /><path d="M12 12.6v4.8" /></S>;
 export const IconGauge = (p) => <S {...p}><path d="M4.5 17a8 8 0 1 1 15 0" /><path d="M12 13l4-4" strokeWidth="2.2" /><circle cx="12" cy="13" r="1.3" fill="currentColor" /></S>;
-export const IconDisk = (p) => <S {...p}><ellipse cx="12" cy="6.5" rx="7.5" ry="2.8" /><path d="M4.5 6.5v11c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-11M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8" /></S>;
 export const IconImage = (p) => <S {...p}><rect x="3.8" y="4.8" width="16.4" height="14.4" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M5 17.5l4.6-4.4 3 2.8 2.4-2.2 4 3.8" /></S>;
 export const IconDim = (p) => <S {...p}><path d="M12 3.8v1.6M12 18.6v1.6M5.5 5.5l1.1 1.1M17.4 17.4l1.1 1.1M3.8 12h1.6M18.6 12h1.6M5.5 18.5l1.1-1.1M17.4 6.6l1.1-1.1" /><path d="M12 8a4 4 0 1 0 0 8z" fill="currentColor" /><circle cx="12" cy="12" r="4" /></S>;
 
-export const IconTarget = (p) => <S {...p}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /></S>;
 
 // Spotter's mark: a record light inside a ring (the camera that spots you).
 export function Logo({ size = 30, word = true }) {

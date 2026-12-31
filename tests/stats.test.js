@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { convert, e1rm, workoutVolume, doneSets, previousSets, records, findPRs, weekStreak, weeks, muscleSplit, fmtClock, fmtDuration, weekStart, weekSummary, restDays, longestWorkout, allRecords, thisWeekCount, ago } from "../src/lib/stats.js";
+import { convert, e1rm, workoutVolume, doneSets, previousSets, records, findPRs, weekStreak, weeks, fmtClock, fmtDuration, weekStart, weekSummary, restDays, longestWorkout, allRecords, thisWeekCount, ago } from "../src/lib/stats.js";
 import { findExercise, fullName, EXERCISES } from "../src/data/exercises.js";
 import { PATTERNS, patternFor } from "../src/data/patterns.js";
 
@@ -70,10 +70,6 @@ test("weekly totals line up oldest to newest", () => {
   assert.equal(Math.round(ws[3].ms / 60e3), 45);
 });
 
-test("muscle split counts working sets per muscle group", () => {
-  const s = muscleSplit([W(1, [["bench-bb", [[1, 1], [1, 1, "warmup"]]], ["squat-bb", [[1, 1], [1, 1]]]])], (id) => findExercise(id), 30, now);
-  assert.deepEqual(s, { chest: 1, legs: 2 });
-});
 
 test("exercise library has unique ids and readable names", () => {
   const ids = EXERCISES.map((e) => e.id);

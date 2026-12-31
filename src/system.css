@@ -187,8 +187,7 @@ select { appearance:none; -webkit-appearance:none; background-image:url("data:im
   .ex-card .sets :is(td,th):first-child { width:34px; } .ex-card .sets :is(td,th):last-child { width:42px; }
   .ex-card .sets :is(td,th).prev { padding-left:2px; }
   .btn { padding-inline:12px; }
-  .tile { padding:10px; gap:8px; font-size:var(--t2); }
-  .tile svg { width:20px; height:20px; }
+  .tile { padding:10px; gap:10px; font-size:var(--t2); } .tile .art { width:32px; }
   .seg-chips,.range-pick { padding:3px; }
   .seg-chips .chip { flex:1 1 0; min-width:0; padding-inline:2px; white-space:nowrap; }
   .range-pick button { padding-inline:2px; }

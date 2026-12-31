@@ -40,10 +40,10 @@ export default function Profile({ nav }) {
   const month = useMemo(() => trainedMuscles(workouts.filter((w) => w.startedAt >= rangeStart("month")), find), [workouts, customExercises]); // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useMemo(() => strengthScores(workouts, find, profile), [workouts, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   const records = useMemo(() => new Set(allRecords(workouts).map((r) => r.w.id + r.exId)).size, [workouts]);
-  const year = reviewYear(), hasYear = useMemo(() => !!yearReview(workouts, year, find, profile.unit), [workouts, year]); // eslint-disable-line react-hooks/exhaustive-deps
+  const year = reviewYear(), hasYear = useMemo(() => yearReview(workouts, year, find, profile.unit)?.workouts >= 3, [workouts, year]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || "You", link = safeLink(profile.link);
   const favorite = profile.favorite && findExercise(profile.favorite, customExercises);
-  const hours = Math.round(workouts.reduce((n, w) => n + workoutMs(w), 0) / 36e5), volume = workouts.reduce((n, w) => n + workoutVolume(w, profile.unit), 0);
+  const ms = workouts.reduce((n, w) => n + workoutMs(w), 0), hours = Math.round(ms / 36e5), volume = workouts.reduce((n, w) => n + workoutVolume(w, profile.unit), 0);
   const show = (v) => { if (view !== v) haptic(); setView(v); };
   const about = [profile.gym, profile.since && `Training since ${profile.since}`, favorite && `Loves ${fullName(favorite)}`].filter(Boolean);
   const share = async () => {
@@ -91,7 +91,7 @@ export default function Profile({ nav }) {
         <div className="overview">
           <button onClick={() => setSheet("muscles")}><Art name="bolt" color="yellow" size={34} /><span><b>{strength.overall ?? "–"}</b><small>Strength score</small></span></button>
           <button onClick={nav.activity}><Art name="medal" color="yellow" size={34} /><span><b>{records}</b><small>Records</small></span></button>
-          <div><Art name="clock" color="orange" size={34} /><span><b>{hours}</b><small>{hours === 1 ? "Hour" : "Hours"} trained</small></span></div>
+          <div><Art name="clock" color="orange" size={34} /><span><b>{hours || fmtDuration(ms)}</b><small>{hours === 1 ? "Hour trained" : hours ? "Hours trained" : "Time trained"}</small></span></div>
           <div><Art name="dumbbell" color="violet" size={34} /><span><b>{compact.format(volume)}</b><small>{profile.unit} lifted</small></span></div>
         </div>
 

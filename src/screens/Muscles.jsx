@@ -59,7 +59,7 @@ function Strength({ workouts, find, profile, nav }) {
   </>;
 }
 
-const RANGES = [["week", "Week", "Last 7 days"], ["month", "Month", "Last month"], ["half", "6 months", "Last 6 months"], ["year", "Year", "Last year"]];
+const RANGES = [["week", "Week", "Last 7 days"], ["month", "Month", "Last month"], ["half", "6 mo", "Last 6 months"], ["year", "Year", "Last year"]];
 
 function Training({ workouts, find }) {
   const [range, setRange] = useState("month");
@@ -73,7 +73,7 @@ function Training({ workouts, find }) {
     <div className="range-pick" role="group" aria-label="Time range">{RANGES.map(([id, label, description]) =>
       <button key={id} aria-label={description} aria-pressed={range === id} onClick={() => { haptic(); setRange(id); }}>{label}</button>)}</div>
     {lifted.length ? <>
-      <div className="band-head"><h2>Where your work went</h2><div className="mini-seg" role="group" aria-label="Muscle view">{["Body", "Chart"].map((v) =>
+      <div className="band-head"><h2>Muscle split</h2><div className="mini-seg" role="group" aria-label="Muscle view">{["Body", "Chart"].map((v) =>
         <button key={v} aria-pressed={view === v} onClick={() => show(v)}>{v}</button>)}</div></div>
       <div className="muscle-view" key={range}>{view === "Body" ? <MuscleMap regions={regions} label={"Trained: " + lifted.map((g) => g.name).join(", ")} /> : <MuscleBalance groups={groups} />}</div>
       <Split groups={lifted} />

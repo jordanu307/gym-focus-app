@@ -610,7 +610,7 @@ function FinishSheet({ w, tlFrames, onSave, onClose, onDiscard }) {
         <div><dt>Sets</dt><dd>{sets}</dd></div>
         {timedTotals(preview).miles > 0 && <div><dt>Miles</dt><dd>{fmtMiles(timedTotals(preview).miles)}</dd></div>}
         {workoutPace(preview) && <div><dt>Pace</dt><dd>{workoutPace(preview)}/mi</dd></div>}
-        {workoutVolume(preview) > 0 && <div><dt>Lifted</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>}
+        {workoutVolume(preview) > 0 && <div><dt>Volume</dt><dd>{fmtNum(workoutVolume(preview))} {w.unit}</dd></div>}
         {tlFrames > 0 && <div><dt>Timelapse</dt><dd>Ready</dd></div>}
       </dl>
       {user && (

@@ -1,6 +1,5 @@
 // Stretches. Cues are Spotter's own short wording. Source links are for whoever maintains this file.
 const mayoArms = "https://www.mayoclinic.org/healthy-lifestyle/adult-health/multimedia/shoulder-stretches/vid-20084699";
-const mayoGuide = "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20546848";
 const mayoBack = "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/back-pain/art-20546859";
 const mayoWrist = "https://www.mayoclinic.org/healthy-lifestyle/adult-health/multimedia/forearm-stretches/vid-20084698";
 const nhs = "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/";

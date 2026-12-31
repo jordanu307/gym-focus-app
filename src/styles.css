@@ -502,7 +502,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 /* ---------- Exercise detail ---------- */
 .ex-hero { margin: 4px 0 16px; }
 .ex-hero h1 { margin-top: 16px; }
-.ex-tags { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .tag { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--panel-2); font: 600 var(--t2)/1 var(--font); }
 .cues { margin: 14px 0 6px; display: flex; flex-direction: column; gap: 8px; counter-reset: cue; }
 .cues li { display: flex; gap: 12px; font-size: var(--t3); line-height: 1.4; }
@@ -646,7 +645,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .motion .fig-pad { fill: #4b5260; }
 .motion .fig-equip-fill.fig-muted { fill: #262a33; }
 .motion .fig-cable { stroke: #b4bcc9; stroke-dasharray: none; }
-.ex-tags .tag svg { color: var(--accent); }
 
 /* Accounts */
 .signin-card { margin-top: 14px; padding: 16px; border-radius: var(--r-l); background: var(--panel); border: 1px solid var(--line); display: grid; gap: 8px; }

@@ -41,7 +41,6 @@ export default function Art({ name, color = "violet", size = 32 }) {
   const [a, b, c] = C[color] || C.violet;
   return <svg className="art" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">{SHAPES[name](a, b, c)}</svg>;
 }
-export const ART_NAMES = Object.keys(SHAPES);
 
 // An achievement: a scalloped medal in color once earned, grey with a lock before.
 const EDGE = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2, r = i % 2 ? 29.5 : 31.5; return `${(32 + r * Math.sin(a)).toFixed(1)} ${(32 - r * Math.cos(a)).toFixed(1)}`; }).join("L");
