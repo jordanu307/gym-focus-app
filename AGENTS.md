@@ -136,6 +136,10 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
 - Previous values come from the most recent earlier workout with that exercise (or the same routine, if chosen in Workout settings). `matchPrevious` lines up warm-ups with warm-ups and working sets with working sets. Empty boxes use them when you tick a set.
 
+## The website
+
+`about.html` is a second page next to the app, at jordanu307.github.io/gym-focus-app/about.html. The code is in `src/site/`: `Site.jsx` (all the sections), `LivePhone.jsx` (the phone at the top, which works), `site.css`, `qr.js`. It uses the app's own parts, so it changes when they do. Only say things there that are true: no made-up reviews, ratings or user numbers. After changing how the app looks, run `scripts/make_site.py` for new pictures, then `tests/browser/site_test.py`.
+
 ## Safety
 
 Read `SECURITY.md` first. In short:
@@ -227,6 +231,8 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch n
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude added a website about Spotter (`about.html`, `src/site/`): a working copy of the filming page, real pages of the app, a dimming slider, a body you tap to see exercises, the real demo in a phone, privacy facts, home screen steps with a QR code, and questions. Its pictures come from `scripts/make_site.py`.
 
 - Claude did a safety pass: a database update (not live until Jordan says yes) that hides profiles from strangers and adds blocking, reporting, daily limits and stricter clip rules, a test that tries to break those rules, an age question before sign-in, notes kept on the phone, videos shared only if you turn that on, "Erase this phone's data", a page for when something breaks, a list of the only places the app may talk to, locked-down publish steps, `terms.html`, a fuller `privacy.html` and `SECURITY.md`.
 

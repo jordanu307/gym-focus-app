@@ -100,7 +100,7 @@ export default function Settings({ onBack }) {
         <button className="btn panel danger wide" onClick={erase}>Erase this phone’s data</button>
       </div>
 
-      <p className="about"><a href="privacy.html">Privacy and credits</a><a href="terms.html">Terms</a></p>
+      <p className="about"><a href="about.html">About</a><a href="privacy.html">Privacy and credits</a><a href="terms.html">Terms</a></p>
     </Screen>
   );
 }

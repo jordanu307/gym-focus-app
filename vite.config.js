@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -22,5 +23,7 @@ const safety = {
 export default defineConfig({
   base: "./",
   plugins: [react(), safety],
+  // Two pages: the app, and the website about it.
+  build: { rolldownOptions: { input: { app: fileURLToPath(new URL("./index.html", import.meta.url)), about: fileURLToPath(new URL("./about.html", import.meta.url)) } } },
   server: { host: true },
 });

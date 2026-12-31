@@ -30,7 +30,7 @@ def work(jobs):
     problems = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None, args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
-        page = browser.new_page()
+        page = browser.new_page(bypass_csp=True)
         page.goto(URL)
         for paths, exercise, options in jobs:
             try:
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
-        page = browser.new_page(); page.goto(URL)
+        page = browser.new_page(bypass_csp=True); page.goto(URL)
         ids = page.evaluate("async () => (await import('/src/data/exercises.js')).EXERCISES.map((e) => e.id)")
         browser.close()
     jobs = [([ROOT / "moves" / who / f"{id}.webp" for who in "mf"], id, {}) for id in ids if (not only and "--gear" not in sys.argv) or id in only]
