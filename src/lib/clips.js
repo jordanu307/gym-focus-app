@@ -93,17 +93,20 @@ async function tidy(uid) {
 export async function removeAllClips() {
   const uid = getAccount().user?.id;
   if (!uid) return;
-  const { data: files } = await supabase.storage.from(BUCKET).list(uid, { limit: 100 });
-  if (files?.length) await supabase.storage.from(BUCKET).remove(files.map((f) => `${uid}/${f.name}`));
+  const { data: files, error } = await supabase.storage.from(BUCKET).list(uid, { limit: 100 });
+  if (error) throw error;
+  if (!files?.length) return;
+  const gone = await supabase.storage.from(BUCKET).remove(files.map((f) => `${uid}/${f.name}`));
+  if (gone.error) throw gone.error;
 }
 
-// A short-lived link to watch a friend's clip (works only if the rules let you see it).
+// A link to watch a friend's clip. It works for 10 minutes, and only if the rules let you see it.
 const links = new Map();
 export async function clipUrl(path) {
   const hit = links.get(path);
   if (hit && hit.until > Date.now() + 60e3) return hit.url;
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 600);
   if (error || !data?.signedUrl) return null;
-  links.set(path, { url: data.signedUrl, until: Date.now() + 3600e3 });
+  links.set(path, { url: data.signedUrl, until: Date.now() + 600e3 });
   return data.signedUrl;
 }

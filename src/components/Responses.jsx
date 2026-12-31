@@ -6,6 +6,7 @@ import { IS_DEMO, newId, useStore } from "../lib/store.js";
 import { supabase } from "../lib/supabase.js";
 import { haptic } from "../lib/haptics.js";
 import Sheet from "./Sheet.jsx";
+import ReportSheet from "./Report.jsx";
 
 export default function Responses({ w }) {
   const { user } = useAccount();
@@ -20,7 +21,7 @@ function Thread({ actor, owner, workout }) {
   const ref = useRef(null);
   const input = useRef(null);
   const profile = useStore(s => s.profile);
-  const [parent, reply] = useState(null);
+  const [parent, reply] = useState(null), [reporting, reportRow] = useState(null);
   const [threaded, enable] = useState(IS_DEMO);
   const [loading, wait] = useState(false);
   const [rows, setRows] = useState([]);
@@ -133,6 +134,7 @@ function Thread({ actor, owner, workout }) {
         <p>{row.body}</p>
         {threaded && <button onClick={() => { reply(root || row); input.current.focus(); }}>Reply</button>}
         {(actor === owner || own) && <button disabled={busy || loading} onClick={() => change(null, row)}>Delete</button>}
+        {!own && !IS_DEMO && <button onClick={() => { haptic(); reportRow(row); }}>Report</button>}
       </div>
       {threaded && <button className="comment-heart" aria-pressed={likes.some(l => l.author_id === actor)}
         aria-label={"Heart comment by " + author(row)} disabled={busy || loading} onClick={() => heart(row)}>
@@ -165,6 +167,8 @@ function Thread({ actor, owner, workout }) {
           {comment(row)}
           {(replies.get(row.id) || []).map(x => comment(x, row))}
         </div>)}
+      {reporting && <ReportSheet person={{ id: reporting.author_id, name: author(reporting) }} response={reporting.id} onClose={() => reportRow(null)}
+        onBlocked={() => setRows(rows.filter((x) => x.author_id !== reporting.author_id))} />}
     </Sheet>}
   </div>;
 }

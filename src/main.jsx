@@ -1,15 +1,18 @@
+import "./lib/frame.js";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/rubik/wght.css";
 import "./styles.css";
 import { FigureSymbols } from "./components/BodyMap.jsx";
 import App from "./App.jsx";
+import Oops from "./components/Oops.jsx";
 import "./paper.css";
 import "./session.css";
 import "./story.css";
 import "./insights.css";
 import "./system.css";
 import "./pages.css";
+import "./safety.css";
 import { IS_DEMO, getState } from "./lib/store.js";
 import { startTheme } from "./lib/theme.js";
 import { unlockAudio } from "./lib/haptics.js";
@@ -22,8 +25,10 @@ document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: 
 
 const render = () => createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <FigureSymbols />
-    <App />
+    <Oops>
+      <FigureSymbols />
+      <App />
+    </Oops>
   </StrictMode>,
 );
 

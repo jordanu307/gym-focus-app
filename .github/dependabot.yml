@@ -1,0 +1,12 @@
+# Once a month, GitHub opens a pull request when a package or a build step has a newer version.
+# Nothing changes on the site until you merge it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups: { packages: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }

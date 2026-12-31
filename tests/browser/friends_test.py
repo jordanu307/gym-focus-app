@@ -24,6 +24,8 @@ def wk(uid, wid, title, daysago, w, reps):
 W = [wk(MAYA,"m1","Leg day",0,185,5), wk(MAYA,"m2","Squat PR",2,195,3)]
 calls = []
 responses = []
+blocks = []
+reports = []
 
 async def handle(route):
     req = route.request; u = urlparse(req.url); path = u.path; q = {k:v[0] for k,v in parse_qs(u.query).items()}
@@ -36,12 +38,21 @@ async def handle(route):
     if path == "/auth/v1/user": return await J(USER)
     if path == "/rest/v1/profiles":
         if req.method == "GET":
-            if "or" in q:
-                term = re.search(r"username\.ilike\.([^*]+)\*", q["or"]).group(1)
-                return await J([p for i,p in P.items() if i != ME and (p["username"].startswith(term) or term in p["name"].lower())])
             pid = q.get("id","").replace("eq.","")
             return await J([P[pid]] if pid in P else [])
         if req.method == "PATCH": return await J(P[ME])
+    if path == "/rest/v1/rpc/find_people":
+        term = req.post_data_json["q"]; assert len(term) >= 3
+        return await J([p for i,p in P.items() if i != ME and p["username"].startswith(term) and i not in blocks])
+    if path == "/rest/v1/blocks":
+        if req.method == "GET": return await J([{"blocked":i,"person":P[i]} for i in blocks])
+        if req.method == "POST":
+            who = req.post_data_json["blocked"]; blocks.append(who)
+            links[:] = [l for l in links if who not in (l["requester"],l["addressee"])]
+            return await route.fulfill(status=201, body="")
+        if req.method == "DELETE": blocks.remove(q["blocked"][3:]); return await route.fulfill(status=204, body="")
+    if path == "/rest/v1/reports":
+        assert req.method == "POST"; reports.append(req.post_data_json); return await route.fulfill(status=201, body="")
     if path == "/rest/v1/friendships":
         if req.method == "GET":
             out = [dict(l, created_at="2026-12-14T00:00:00Z", **{"from":P[l["requester"]],"to":P[l["addressee"]]}) for l in links if ME in (l["requester"], l["addressee"])]
@@ -150,7 +161,9 @@ async def main():
         await pg.screenshot(path=SHOTS / "f2-friends.png")
         await pg.click(".screen >> text=Accept"); await pg.wait_for_timeout(1500)
         print("5. accepted Theo:", any(l["requester"]==THEO and l["status"]=="accepted" for l in links), "| friends now:", "(2)" in await pg.locator(".screen").inner_text())
-        await pg.fill(".search-box input", "sa"); await pg.wait_for_timeout(1500)
+        await pg.fill(".search-box input", "sa"); await pg.wait_for_timeout(900)
+        assert not any("find_people" in c for c in calls), "two letters is too few to search"
+        await pg.fill(".search-box input", "@Sam"); await pg.wait_for_timeout(1500)
         res = await pg.locator(".screen").inner_text()
         print("6. search finds Sam:", "sam.k" in res)
         await pg.click(".screen .person-row:has-text('sam.k') >> text=Add friend"); await pg.wait_for_timeout(1500)
@@ -167,8 +180,25 @@ async def main():
         print("9. Maya's workout opens read-only:", "Maya" in dtxt and "Workout score" in dtxt and "Next time" not in dtxt, "| no options menu:", await pg.locator(".screen >> nth=-1 >> button[aria-label='Workout options']").count() == 0)
         await pg.screenshot(path=SHOTS / "f5-workout.png")
         await pg.click(".screen >> nth=-1 >> button[aria-label='Back']"); await pg.wait_for_timeout(400)
+        # Report Theo and block him in the same step, then find him in Settings and unblock him.
+        await pg.click(".screen >> nth=-1 >> button[aria-label='Back']"); await pg.wait_for_timeout(300)
+        await pg.click(".screen .person-row:has-text('theo_lifts') .person-main"); await pg.wait_for_timeout(700)
+        await pg.get_by_role("button", name="Options for Theo").click(); await pg.get_by_role("button", name="Report", exact=True).click()
+        assert await pg.get_by_role("button", name="Send report").is_disabled()
+        await pg.get_by_role("button", name="Spam").click(); await pg.get_by_label("Anything else").fill("Sends me ads"); await pg.get_by_role("switch", name="Block them too").click()
+        await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "f6-report.png")
+        await pg.get_by_role("button", name="Send report").click(); await pg.get_by_text("Report sent").wait_for(); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "f7-sent.png")
+        assert reports == [{"person":THEO,"response_id":None,"reason":"spam","details":"Sends me ads"}] and blocks == [THEO], (reports, blocks)
+        await pg.get_by_role("button", name="Done", exact=True).click(); await pg.wait_for_timeout(1200)
+        assert "theo_lifts" not in await pg.locator(".screen").inner_text(); print("Report and block passed")
+        await pg.click(".screen .person-row:has-text('maya.squats') .person-main"); await pg.wait_for_timeout(700)
         await pg.click(".screen >> nth=-1 >> text=Remove friend"); await pg.locator(".ask").get_by_role("button", name="Remove", exact=True).click(); await pg.wait_for_timeout(1500)
         print("10. removed Maya:", not any(MAYA in (l["requester"],l["addressee"]) for l in links))
-        print("errors:", errs)
+        await pg.locator(".screen >> nth=-1").get_by_role("button", name="Back").click(); await pg.wait_for_timeout(300)
+        if await pg.locator(".screen").count(): await pg.locator(".screen >> nth=-1").get_by_role("button", name="Back").click(); await pg.wait_for_timeout(300)
+        await pg.click("button[aria-label='Settings']"); await pg.get_by_role("button", name="Blocked people").click(); await pg.get_by_text("@theo_lifts").wait_for()
+        await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "f8-blocked.png")
+        await pg.get_by_role("button", name="Unblock").click(); await pg.get_by_text("Nobody", exact=True).wait_for(); assert blocks == []
+        print("Unblock passed"); print("errors:", errs); assert not errs
         await b.close()
 asyncio.run(main())

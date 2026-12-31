@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotter privacy</title>
 <meta name="theme-color" content="#fafafd">
@@ -15,6 +17,7 @@
   ul { padding-left: 20px; }
   a { color: #4448c9; }
   .muted { color: #5f6274; font-size: 14px; }
+  main > p:last-child a + a { margin-left: 20px; }
 </style>
 </head>
 <body>
@@ -30,18 +33,29 @@
 
   <h2>If you sign in with Google</h2>
   <ul>
-    <li>Accounts are for ages 13 and up. Spotter works without one.</li>
+    <li>Accounts are for ages 13 and up. Before the first sign-in, Spotter asks when you were born. The answer stays on your phone. Spotter works without an account at any age.</li>
     <li>Google tells Spotter your name, email address and Google account ID. Spotter never sees your Google password.</li>
-    <li>Spotter saves your account (email and name), the username and profile picture you choose, the workouts you log, and your friend list.</li>
-    <li>This is stored with Supabase, the service Spotter uses for accounts, on servers in the United States.</li>
+    <li>Spotter saves your account (email and name), the username and profile picture you choose, the workouts you log, your friend list, your props and comments, and who you blocked.</li>
+    <li>Notes you write in a workout, your heart rate, your check-ins and your body measurements are not saved in your account. They stay on your phone.</li>
+    <li>Your profile starts with your first name only. You can change it any time.</li>
+    <li>This is stored with Supabase, the service Spotter uses for accounts, on servers in the United States. The website itself runs on GitHub Pages, which, like any website host, sees the IP address of people who open it.</li>
   </ul>
 
   <h2>Who can see what</h2>
   <ul>
     <li>Props and comments on shared workouts are visible to the workout owner and their accepted friends. You can remove your responses. Workout owners can also remove comments.</li>
-    <li>Anyone signed in to Spotter can find your username, name and profile picture, so friends can add you.</li>
+    <li>Someone signed in can find you by typing the start of your username. They see your username, name and profile picture. Your real name can't be searched, and your email is never shown to other people.</li>
+    <li>If you comment on a workout, the friends of that workout's owner see your name, username and picture next to it.</li>
     <li>Your workouts are visible to you and to people you've accepted as friends. Workouts you mark private are only visible to you.</li>
-    <li>When you choose to share a workout's timelapse with friends, a small copy of the video is stored for up to 7 days and then deleted. Timelapses you don't share stay only on your phone.</li>
+    <li>When you choose to share a workout's timelapse with friends, a small copy of the video is stored online. Friends can watch it for 7 days. After that nobody but you can open it, and it's deleted the next time you open Spotter. Making the workout private or removing a friend stops them right away. Timelapses you don't share stay only on your phone.</li>
+    <li>If other people are around when you film, ask them first. You're responsible for who is in a video you share.</li>
+  </ul>
+
+  <h2>Blocking and reporting</h2>
+  <ul>
+    <li>You can block or report someone from the menu on their page, and report a comment under the comment.</li>
+    <li>Blocking removes the friendship and hides you from each other. They aren't told.</li>
+    <li>A report saves who sent it, who and what it's about, the reason, and the text of the comment. Only the person who runs Spotter can read reports. They're used to keep people safe and for nothing else.</li>
   </ul>
 
   <h2>Credits</h2>
@@ -57,12 +71,16 @@
   </ul>
 
   <h2>Deleting your account</h2>
-  <p>In Spotter, go to Settings, then Account, then Delete account. Your profile, friends and the workouts saved in your account are deleted right away. Workouts on your phone stay on your phone until you delete them there.</p>
+  <p>In Spotter, go to Settings, then Account, then Delete account. Your profile, friends and the workouts saved in your account are deleted right away. Workouts on your phone stay on your phone until you delete them there. To clear a phone, go to Settings, then Your data, then Erase this phone's data.</p>
+  <p>If you're a parent and think your child under 13 made an account, email the address below and it will be deleted.</p>
 
   <h2>Questions</h2>
   <p>Email <a href="mailto:joogiekaboogie@gmail.com">joogiekaboogie@gmail.com</a>.</p>
 
-  <p><a href="./">Back to Spotter</a></p>
+  <h2>Changes</h2>
+  <p>If something important on this page changes, the date at the top changes too.</p>
+
+  <p><a href="./">Back to Spotter</a> <a href="./terms.html">Terms</a></p>
 </main>
 </body>
 </html>

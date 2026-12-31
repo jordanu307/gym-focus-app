@@ -1,0 +1,9 @@
+/* Reporting, blocking, erasing, and the page you see if something breaks. */
+textarea.report-more.report-more { width:100%; min-height:96px; padding:14px 16px; margin:14px 0 4px; border:2px solid var(--line-2); border-radius:var(--r-m); background:var(--panel); color:var(--text); font:500 var(--t3)/1.4 var(--font); resize:vertical; }
+.sheet-line + .sheet-line { margin-top:12px; }
+.born + .sheet-line { margin-top:18px; }
+.blocked-row { margin-top:6px; border-top:1px solid var(--line); border-bottom:0; padding-inline:0; }
+.set-group .btn + .btn { margin-top:10px; }
+.about { display:flex; justify-content:center; gap:24px; }
+.oops { min-height:100dvh; max-width:420px; margin:0 auto; padding:24px 20px; display:grid; align-content:center; gap:14px; }
+.oops h1 { margin:0; font-size:32px; font-weight:800; } .oops p { margin:0 0 10px; font-size:var(--t3); }

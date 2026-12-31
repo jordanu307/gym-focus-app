@@ -7,12 +7,14 @@ import Form3D from "../components/Form3D.jsx";
 import { BodyMuscles } from "../components/MusclePicker.jsx";
 import SpotPicker from "../components/SpotPicker.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { GoogleButton } from "../components/Account.jsx";
+import Birthday from "../components/Birthday.jsx";
+import { GoogleButton, SignInButton } from "../components/Account.jsx";
 import { IconArrowLeft, IconCheck, Logo } from "../components/icons.jsx";
-import { signInWithGoogle, useAccount } from "../lib/account.js";
+import { useAccount } from "../lib/account.js";
 import { AIMS, BUILD } from "../lib/goals.js";
 import { SPOTS, spotsIn } from "../data/spots.js";
 import { stretches } from "../data/stretches.js";
+import { ACCOUNT_AGE, birthdayOf } from "../lib/age.js";
 import { fillCoach, planToday } from "../lib/focus.js";
 import { freshCheckIn } from "../lib/checkin.js";
 import { metricsOf, parseMetrics } from "../lib/stats.js";
@@ -27,14 +29,7 @@ import { splitRoutines } from "../lib/split.js";
 import { haptic } from "../lib/haptics.js";
 import "./welcome.css";
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const ACCOUNT_AGE = 13;
 const LB = 2.2046226218; // pounds in a kilogram, exact enough that 165 lb stays 165 lb
-const birthdayOf = ({ year, month, day }) => {
-  if (!year || !month || !day) return "";
-  const d = new Date(+year, +month - 1, +day);
-  return d.getDate() === +day && d <= new Date() ? [year, String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-") : "";
-};
 const answered = (x) => x !== undefined && x !== "" && x !== null;
 
 // Turns the answers into the same profile the rest of the app uses.
@@ -105,7 +100,7 @@ function Hello({ start, note }) {
     <footer>
       <h1>Watch yourself get stronger</h1>
       <button className="btn wide" onClick={start}>Get started</button>
-      {!IS_DEMO && <button className="text-btn" onClick={() => { haptic(); signInWithGoogle(); }}>I already have an account</button>}
+      {!IS_DEMO && <SignInButton className="text-btn">I already have an account</SignInButton>}
       {note && <p className="err-text">{note}</p>}
     </footer>
   </section>;
@@ -130,7 +125,7 @@ function Measure({ kind, a, put }) {
     put({ units: next.units, ...(next.units !== a.units ? {} : kind === "height" ? { cm: metric ? height : height * 2.54 } : { kg: metric ? weight : weight / LB }) });
   }} />;
 }
-const thisYear = new Date().getFullYear(), PRIVATE = "Stays on your phone";
+const PRIVATE = "Stays on your phone";
 
 const PAGES = [
   { id: "name", title: "What should we call you?", ok: (a) => !!a.name?.trim(), body: (a, put) => <input className="name" autoFocus autoComplete="given-name" enterKeyHint="done" maxLength={40} value={a.name || ""} placeholder="Your name" aria-label="Your name" onChange={(e) => put({ name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /> },
@@ -147,11 +142,7 @@ const PAGES = [
   choice("days", "How many days a week?", "days", ["2", "3", "4", "5", "6"].map((n) => [n, n + " days", "calendar", "green"])),
   { id: "split", title: "How do you want to split it up?", ok: (a) => !!a.split, body: (a, put) => <SplitChoices own={false} value={a.split} change={(split) => put({ split })} /> },
   choice("minutes", "How long is a workout?", "minutes", ["20", "30", "45", "60", "75", "90"].map((n) => [n, n + " min"]), { cols: true }),
-  { id: "born", title: "When were you born?", note: PRIVATE, ok: (a) => !!birthdayOf(a.born || {}), body: (a, put) => { const b = a.born || {}, on = (key) => (e) => put({ born: { ...b, [key]: e.target.value } }); return <div className="born">
-    <label>Month<select value={b.month || ""} onChange={on("month")}><option value="" disabled>Month</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label>
-    <label>Day<select value={b.day || ""} onChange={on("day")}><option value="" disabled>Day</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
-    <label>Year<select value={b.year || ""} onChange={on("year")}><option value="" disabled>Year</option>{Array.from({ length: 95 }, (_, i) => <option key={i} value={thisYear - 5 - i}>{thisYear - 5 - i}</option>)}</select></label>
-  </div>; } },
+  { id: "born", title: "When were you born?", note: PRIVATE, ok: (a) => !!birthdayOf(a.born || {}), body: (a, put) => <Birthday value={a.born || {}} change={(born) => put({ born })} /> },
   choice("sex", "What’s your sex?", "sex", [["male", "Male"], ["female", "Female"], ["skip", "Prefer not to say"]], { note: PRIVATE }),
   { id: "height", title: "How tall are you?", note: PRIVATE, skip: { cm: undefined }, ok: (a) => !!a.cm, body: (a, put) => <Measure key="height" kind="height" a={a} put={put} /> },
   { id: "weight", title: "How much do you weigh?", note: "Stays on your phone. It scores your strength for your size", last: true, skip: { kg: undefined }, ok: (a) => !!a.kg, body: (a, put) => <Measure key="weight" kind="weight" a={a} put={put} /> },

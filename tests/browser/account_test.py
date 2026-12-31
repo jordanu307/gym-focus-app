@@ -53,22 +53,40 @@ async def main():
         # A phone that already has a profile and one workout.
         now = int(time.time()*1000)
         local = {"profile":{"name":"Jordan","username":"jordan.u","unit":"lb","weekGoal":3},"routines":[],"customExercises":[],"active":None,
-                 "workouts":[{"id":"local1","title":"Push day","startedAt":now-3600000,"endedAt":now-60000,"unit":"lb","plannedSets":2,
+                 "workouts":[{"id":"local1","title":"Push day","startedAt":now-3600000,"endedAt":now-60000,"unit":"lb","plannedSets":2,"notes":"shoulder felt bad","heart":{"avg":131},
                    "exercises":[{"key":"k1","exId":"bench-bb","restSec":150,"sets":[{"key":"s1","type":"normal","weight":135,"reps":8,"done":True,"doneAt":now-3000000},{"key":"s2","type":"normal","weight":135,"reps":8,"done":True,"doneAt":now-2800000}]}],"timelapse":None}]}
         await pg.goto(DEV_URL)
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps(local))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.wait_for_timeout(800)
-        print("1. signed out, profile shows sign-in card:", await pg.locator(".signin-card").count() == 1)
+        print("1. signed out")
         await pg.screenshot(path=SHOTS / "a1-signin-card.png")
+        # Every sign-in button asks for a birthday first. Under 13 there's no account, and no trip to Google.
+        await pg.click("button[aria-label='Settings']")
+        await pg.route("**/auth/v1/authorize**", lambda r: r.abort())
+        ask = pg.get_by_role("button", name="Continue with Google")
+        async def born(year):
+            await ask.click(); await pg.get_by_text("When were you born?").wait_for()
+            assert await pg.get_by_role("button", name="Continue", exact=True).is_disabled()
+            box = pg.locator(".born select"); assert [await box.nth(i).input_value() for i in range(3)] == ["","",""]
+            for i, v in enumerate(["3", "9", str(year)]): await box.nth(i).select_option(v)
+        this_year = time.gmtime().tm_year
+        await born(this_year - 10); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a0-born.png")
+        await pg.get_by_role("button", name="Continue", exact=True).click(); await pg.get_by_text("Accounts are for ages 13 and up").wait_for(); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a0-young.png")
+        await pg.get_by_role("button", name="OK", exact=True).click(); await ask.click(); await pg.get_by_text("Accounts are for ages 13 and up").wait_for()
+        assert not any("authorize" in c for c in db["calls"]); print("Age check passed")
+        await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps(local)); await pg.reload(); await pg.wait_for_selector(".logo")
         # Sign in (the test stands in for Google).
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'tester@example.com', password:'x'})")
         await pg.wait_for_timeout(4000)
-        print("2. sign-in card gone after signing in:", await pg.locator(".signin-card").count() == 0)
+        print("2. signed in")
         print("3. new account got the phone's username:", db["profile"]["username"], "| name:", db["profile"]["name"])
         print("4. workouts online:", sorted(db["workouts"].keys()), "| local1 grade:", db["workouts"].get("local1",{}).get("row",{}).get("grade"), "| volume:", db["workouts"].get("local1",{}).get("row",{}).get("volume"))
+        assert "shoulder" not in json.dumps(db["workouts"]) and "heart" not in json.dumps(db["workouts"]); print("Notes and heart rate stay on the phone")
         st = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))
         print("5. workout from the other phone came down:", any(w["id"]=="remote1" for w in st["workouts"]))
+        if await pg.locator(".screen.coach").count(): await pg.click(".screen.coach button[aria-label='Back']")  # not now
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.wait_for_timeout(500)
         # Edit profile: a taken username shows a clear message.
         await pg.click("text=Edit profile"); await pg.wait_for_timeout(400)
         await pg.fill(".edit-profile .line input >> nth=1", "jordan.lifts")
@@ -82,7 +100,7 @@ async def main():
         # Deleting a workout deletes it online.
         await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('spotter.v4')); return s.workouts.length }""")
         await pg.click(".tab >> nth=0"); await pg.wait_for_timeout(600)
-        await pg.click(".screen.coach button[aria-label='Back']")  # not now
+        if await pg.locator(".screen.coach").count(): await pg.click(".screen.coach button[aria-label='Back']")  # not now
         await pg.click("text=Push day >> nth=0"); await pg.wait_for_timeout(700)
         await pg.click(".screen button[aria-label='Workout options']")
         await pg.wait_for_timeout(300)
@@ -107,7 +125,19 @@ async def main():
         print("10. signed out, Continue with Google is back:", "Continue with Google" in txt)
         st = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))
         print("11. workouts still on the phone after signing out:", len(st["workouts"]))
-        print("errors:", errs)
+        # Someone else signs in on the same phone: the first person's workouts must not go into their account.
+        db["workouts"].clear(); st["profile"]["birthday"] = "2000-01-01"
+        await pg.evaluate("""([s, sync]) => { localStorage.setItem('spotter.v4', s); localStorage.setItem('spotter.sync.v1', sync); }""", [json.dumps({**st, "workouts": local["workouts"]}), json.dumps({"user":"someone-else","done":{"local1":"abc"}})])
+        await pg.reload(); await pg.wait_for_selector(".logo")
+        await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'tester@example.com', password:'x'})"); await pg.wait_for_timeout(3000)
+        assert not db["workouts"], db["workouts"]; print("Shared phone passed")
+        # Erase this phone.
+        if await pg.locator(".screen.coach").count(): await pg.click(".screen.coach button[aria-label='Back']")
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.click("button[aria-label='Settings']")
+        await pg.get_by_role("button", name="Erase this phone’s data").click(); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a4-erase.png")
+        await pg.get_by_role("button", name="Erase everything").click(); await pg.locator(".welcome").first.wait_for(timeout=20000)
+        left = await pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('sb-') || JSON.stringify(localStorage[k]).includes('Push day'))"); assert left == [], left; print("Erase passed")
+        print("errors:", errs); assert not errs
         print("calls:", sorted(set(db["calls"])))
         await b.close()
 asyncio.run(main())
