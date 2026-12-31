@@ -200,6 +200,13 @@ export function topRecords(w, history) {
   });
 }
 
+// The set worth showing for an exercise: strongest for lifts, longest for time, most reps for the rest.
+export function bestSet(sets) {
+  const value = (s) => (s.weight > 0 && s.reps > 0 ? 1e6 + e1rm(s.weight, s.reps) : s.seconds > 0 ? 1e3 + s.seconds : s.reps || 0);
+  const list = sets.some(isWork) ? sets.filter(isWork) : sets;
+  return list.reduce((a, b) => (a && value(a) >= value(b) ? a : b), null);
+}
+
 // Per-session history for one exercise, oldest first.
 export function exerciseHistory(workouts, exId, unit) {
   return workouts
@@ -491,11 +498,11 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const weights = sets.map(s => s.weight);
   const label = n => n + " " + unit;
   if (!min || !weights.every(n => Number.isFinite(n) && n > 0)) {
-    return result("Light · " + low + " reps", "No recent working weight. Log a comfortable first set to personalize this lift.");
+    return result(low + " easy reps", "No recent working weight. Log a comfortable first set to personalize this lift.");
   }
   const weight = Math.min(...weights);
   if (easy || !last.clean || weights.some(n => n !== weight)) {
-    return result("Light · " + low + " reps", "Last session included " + label(weight) + ". Choose an easier load today if needed.");
+    return result(low + " easy reps", "Last session included " + label(weight) + ". Choose an easier load today if needed.");
   }
   if (min < low) return result(label(weight) + " × " + min, "Repeat only if comfortable, or lower the load to work toward " + low + " controlled reps.");
   const met = s => s.clean && s.sets.length >= 2 && now - s.end <= 28 * 864e5 &&
@@ -652,6 +659,14 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
 }
 
 // Keep the user's original units on edit. Conversions are only for comparing fit.
+// Age, height, weight and gender are private and stay on the phone. A birthday, once added, sets the age.
+export function metricsOf(profile, now = Date.now()) {
+  const m = { ...(profile.metrics ?? profile.coach?.metrics ?? { units: profile.unit === "lb" ? "us" : "metric" }) };
+  const born = profile.birthday ? new Date(profile.birthday + "T00:00") : null, d = new Date(now);
+  if (born && !Number.isNaN(born.getTime())) m.age = String(d.getFullYear() - born.getFullYear() - (d.getMonth() < born.getMonth() || (d.getMonth() === born.getMonth() && d.getDate() < born.getDate()) ? 1 : 0));
+  return m;
+}
+
 export function parseMetrics(fields) {
   const us = fields.units === "us";
   const errors = {};

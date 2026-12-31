@@ -2,9 +2,9 @@
 .coach-card, .coach-check { background:var(--panel-2); padding:16px 18px; border-radius:var(--r-l); margin:14px 0; justify-content:space-between; }
 .coach-card svg, .coach-check svg { flex:none; color:var(--accent); }
 .coach-card small { color:var(--accent); font-size:var(--t3); font-weight:650; }
-.coach-card b { display:block; font-size:var(--t4); letter-spacing:-.03em; margin:5px 0; }
+.coach-card b { display:block; font-size:var(--t4); margin:5px 0; }
 .coach-card span span, .coach-check small, .coach-move small { display:block; color:var(--mute); font-size:var(--t2); line-height:1.4; font-weight:500; }
-.coach .display-md { font-size:var(--t6); letter-spacing:-.04em; margin:10px 0 20px; }
+.coach .display-md { font-size:var(--t6); margin:10px 0 20px; }
 .coach h3 { margin:22px 0 10px; font-size:var(--t3); }
 .coach p { line-height:1.45; margin:10px 0; }
 .coach .text-btn { min-height:44px; }
@@ -34,5 +34,3 @@
 .coach .ready { color:var(--accent); }
 .lift-target { padding:12px; margin:8px 0; background:var(--accent-dim); border-radius:var(--r-m); font-size:var(--t2); line-height:1.4; }
 .lift-target b { color:var(--accent); display:block; }
-.next-list li:has(.target-reason) { flex-wrap:wrap; }
-.next-list .target-reason { flex-basis:100%; font-size:var(--t2); color:var(--mute); }

@@ -5,6 +5,8 @@ const r = (id, name, minutes, level, list) => ({
   exercises: list.split(" ").map((x) => { const [exId, sets = "3", reps] = x.split(":"); return { exId, sets: +sets, reps: reps || "" }; }),
 });
 
+import { findExercise } from "./exercises.js";
+
 export const COLLECTIONS = [
   { id: "gym", name: "Gym", color: "blue", art: "rack", routines: [
     r("gym-full", "Full body", 45, "Beginner", "leg-press:3:10 chest-press-m:3:10 cable-row:3:10 shoulder-press-m:2:12 leg-curl:2:12 plank:2:30s"),
@@ -38,4 +40,6 @@ export const COLLECTIONS = [
 export const EXPLORE = COLLECTIONS.flatMap((c) => c.routines.map((x) => ({ ...x, collection: c.id })));
 // Turns "30s" and "10m" into seconds; "8-10" stays a rep goal.
 export const secondsOf = (reps) => (/^\d+s$/.test(reps) ? parseInt(reps, 10) : /^\d+m$/.test(reps) ? parseInt(reps, 10) * 60 : null);
-export const toRoutine = (x) => ({ name: x.name, exercises: x.exercises.map((e) => ({ exId: e.exId, sets: Array.from({ length: e.sets }, () => ({ type: "normal" })) })) });
+// "3 × 8 to 10", "3 × 30 sec", "1 × 10 min"
+export const goalText = (x) => `${x.sets} × ${x.reps.replace(/m$/, " min").replace(/s$/, " sec").replace("-", " to ")}`;
+export const toRoutine = (x) => ({ name: x.name, exercises: x.exercises.map((e) => ({ exId: e.exId, ...(secondsOf(e.reps) && findExercise(e.exId).kind !== "time" ? { timed: true } : {}), sets: Array.from({ length: e.sets }, () => ({ type: "normal" })) })) });

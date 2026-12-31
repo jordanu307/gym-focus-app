@@ -1,6 +1,6 @@
 import { switchUnits } from "../lib/stats.js";
 
-export default function Metrics({ fields, errors, change, gym }) {
+export default function Metrics({ fields, errors, change, gym, birthday = false }) {
   const us = fields.units === "us";
   const mass = us ? "lb" : "kg";
   const length = us ? "in" : "cm";
@@ -18,7 +18,7 @@ export default function Metrics({ fields, errors, change, gym }) {
         {unit === "us" ? "lb and ft" : "kg and cm"}</button>)}
     </div>
     <div className="form metric-fields">
-      {input("age", "Age in years", true)}
+      {!birthday && input("age", "Age in years", true)}
       {input("weight", "Weight (" + mass + ")")}
       {us ? <>{input("feet", "Height (ft)", true)}{input("inches", "Height (in)")}</> : input("height", "Height (cm)")}
     </div>

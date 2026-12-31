@@ -44,7 +44,7 @@ function illustrator() {
       const bg = g.createLinearGradient(0,0,0,640);
       bg.addColorStop(0,"#dee3f5"); bg.addColorStop(.67,"#fafaff"); bg.addColorStop(1,"#c9cfdf");
       g.fillStyle = bg; g.fillRect(0,0,360,640);
-      g.fillStyle = "#545877"; g.font = '700 13px "Archivo Variable", sans-serif';
+      g.fillStyle = "#545877"; g.font = '700 13px "Rubik Variable", sans-serif';
       g.fillText("SPOTTER     /     DEMO",20,168);
       g.drawImage(cache.get(key),10,173,340,340);
     },
@@ -53,7 +53,7 @@ function illustrator() {
 
 
 export async function seedDemoFrames(workouts) {
-  try { await Promise.all(["700 20px \"Archivo Variable\"", "600 15px \"Archivo Variable\"", "800 20px \"Archivo Variable\""].map((f) => document.fonts.load(f))); } catch { /* fonts optional */ }
+  try { await Promise.all(["700 20px \"Rubik Variable\"", "600 15px \"Rubik Variable\"", "800 20px \"Rubik Variable\""].map((f) => document.fonts.load(f))); } catch { /* fonts optional */ }
   const c = document.createElement("canvas");
   c.width = 720; c.height = 1280;
   const g = c.getContext("2d");

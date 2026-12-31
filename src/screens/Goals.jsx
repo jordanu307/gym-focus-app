@@ -14,7 +14,7 @@ export default function Goals({ onBack, onOpenActive }) {
   const pick = (goal) => { haptic(); updateProfile({ aim: goal, ...(profile.coach ? { coach: { ...profile.coach, goal } } : {}) }); };
   return (
     <Screen title="Goals" className="goals-page" onBack={onBack}
-      foot={!active && <DailyCoach label={profile.coach ? "See my workout" : "Make my workout"} onOpenActive={onOpenActive} />}>
+      foot={!active && <DailyCoach focus={build} label={profile.coach ? "See my workout" : "Make my workout"} onOpenActive={onOpenActive} />}>
       <h2 className="page-q">What do you want to build?</h2>
       <MuscleMap regions={buildRegions(build)} label={build.length ? "Building " + BUILD.filter((b) => build.includes(b.id)).map((b) => b.label).join(", ") : "No muscles picked"} />
       <div className="pick-grid" role="group" aria-label="Muscles to build">

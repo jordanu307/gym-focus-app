@@ -1,21 +1,20 @@
 // The weekly leaderboard. Your row comes from your own workouts; each friend's row from the workouts
 // they share with you (social.js). The demo (?demo) shows sample friends instead.
-import { gradeWorkout, letterFor } from "./grade.js";
+import { gradeWorkout } from "./grade.js";
 import { weekStart, workoutVolume } from "./stats.js";
 import { IS_DEMO } from "./store.js";
 
 export const METRICS = [
-  { id: "grade", label: "Grade", fmt: (v) => (v == null ? "–" : letterFor(v)) },
-  { id: "volume", label: "Lifted", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
+  { id: "grade", label: "Score", fmt: (v) => (v ? String(v) : "–") },
+  { id: "volume", label: "Volume", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
   { id: "workouts", label: "Workouts", fmt: (v) => String(v) },
-  { id: "focus", label: "Rest", fmt: (v) => (v ? `${Math.round(v)}` : "–") },
 ];
 
 const SAMPLE = [
-  { id: "f1", name: "Maya", username: "maya.squats", week: { grade: 91, volume: 41200, workouts: 4, focus: 94 } },
-  { id: "f2", name: "Theo", username: "theo_lifts", week: { grade: 76, volume: 52800, workouts: 5, focus: 71 } },
-  { id: "f3", name: "Sam", username: "sam.k", week: { grade: 84, volume: 23900, workouts: 3, focus: 88 } },
-  { id: "f4", name: "Riley", username: "rileyruns", week: { grade: 68, volume: 15100, workouts: 2, focus: 63 } },
+  { id: "f1", name: "Maya", username: "maya.squats", week: { grade: 91, volume: 41200, workouts: 4 } },
+  { id: "f2", name: "Theo", username: "theo_lifts", week: { grade: 76, volume: 52800, workouts: 5 } },
+  { id: "f3", name: "Sam", username: "sam.k", week: { grade: 84, volume: 23900, workouts: 3 } },
+  { id: "f4", name: "Riley", username: "rileyruns", week: { grade: 68, volume: 15100, workouts: 2 } },
 ];
 
 export function myWeek(workouts, find, unit) {
@@ -27,14 +26,11 @@ export function myWeek(workouts, find, unit) {
     grade: Math.round(avg(grades.map((g) => g.score))),
     volume: week.reduce((n, w) => n + workoutVolume(w, unit), 0),
     workouts: week.length,
-    focus: Math.round(avg(grades.map((g) => {
-      return g.parts.find((p) => p.id === "rest")?.score ?? null;
-    }).filter((x) => x != null))),
   };
 }
 
 export function board(metric, me, friends = []) {
-  const rows = [{ id: "me", me: true, name: me.name || "You", username: me.username, photo: me.photo, week: me.week }, ...(IS_DEMO ? SAMPLE : friends)];
+  const rows = [{ id: "me", me: true, name: me.name || "You", username: me.username, photo: me.photo, color: me.color, week: me.week }, ...(IS_DEMO ? SAMPLE : friends)];
   return rows.sort((a, b) => (b.week[metric] || 0) - (a.week[metric] || 0));
 }
 

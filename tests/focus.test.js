@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SLOTS, focusPlan, focusName, planToday, canUse } from "../src/lib/focus.js";
+import { SLOTS, autoFocus, focusPlan, focusName, planToday, canUse } from "../src/lib/focus.js";
 import { COLLECTIONS, EXPLORE } from "../src/data/explore.js";
 import { EXERCISES, findExercise as find } from "../src/data/exercises.js";
 import { stretches } from "../src/data/stretches.js";
@@ -57,12 +57,24 @@ test("pain means no workout, and short days stay short", () => {
   assert.ok(short.exercises.length >= 1 && short.estimate <= 16);
 });
 test("names", () => {
-  assert.equal(focusName(["chest", "back"]), "Chest and Back");
-  assert.equal(focusName(["chest", "shoulders", "arms"]), "Upper body");
+  assert.equal(focusName(["chest", "back"]), "Chest and back");
+  assert.equal(focusName(["chest", "shoulders", "arms"]), "Chest, shoulders and arms");
+  assert.equal(focusName(["chest", "back", "shoulders"]), "Upper body");
   assert.equal(focusName(["chest", "back", "legs", "arms"]), "Full body");
 });
 test("without picks Spotter still chooses", () => {
   assert.ok(planToday([], profile(), check(), find, stretches, now).exercises.length);
+});
+test("Pick for me chooses one sensible day", () => {
+  const pick = (w = [], c = {}, p = {}, extra = {}) => autoFocus(w, { ...profile(p), ...extra }, check(c), find, stretches, now);
+  assert.deepEqual(pick([], {}, { experience: "new" }), ["chest", "back", "legs", "abs"]);
+  const chestYesterday = pick([workout("bench-bb", 24 * 36e5)]);
+  assert.ok(!chestYesterday.includes("chest"), chestYesterday);
+  assert.ok(!pick([], { sore: ["quads"] }).includes("legs"));
+  assert.ok(pick([workout("squat-bb", 3 * day), workout("lat-pulldown", 3 * day), workout("bench-bb", 5 * day)]).includes("chest"));
+  assert.ok(pick([], {}, {}, { build: ["back"] }).includes("back"));
+  const p = planToday([workout("bench-bb", 24 * 36e5)], profile(), check(), find, stretches, now);
+  assert.ok(p.exercises.length >= 3 && p.exercises.every((x) => find(x.exId).muscle !== "chest"));
 });
 test("ready-made routines only use what their name says", () => {
   const gear = { home: ["Bodyweight"], travel: ["Bodyweight"], dumbbells: ["Dumbbell", "Bodyweight"], bands: ["Band"] };

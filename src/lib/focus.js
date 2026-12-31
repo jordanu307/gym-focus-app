@@ -2,7 +2,7 @@
 // Soreness, yesterday's training or a bad night make the workout lighter; they never swap the muscle.
 // Pain is the one exception: then there is no workout.
 import { BUILD } from "./goals.js";
-import { dailyPlan, dayStart, exerciseTarget, gearFor, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
+import { dailyPlan, dayStart, exerciseTarget, gearFor, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
 import { restFor } from "./rest.js";
 
 // Each muscle has slots, one kind of movement each, best choice first. The first exercise you have the
@@ -74,14 +74,15 @@ export function focusName(ids) {
   const labels = BUILD.filter((b) => ids.includes(b.id)).map((b) => b.label);
   const upper = ["chest", "back", "shoulders", "arms"], lower = ["legs", "glutes", "calves"];
   if (ids.length >= 6 || (has(ids, ["chest", "back", "legs"]))) return "Full body";
-  if (ids.length > 2 && ids.every((x) => upper.includes(x))) return "Upper body";
+  if (has(ids, ["chest", "back"]) && ids.length > 2 && ids.every((x) => upper.includes(x))) return "Upper body";
   if (ids.length > 2 && ids.every((x) => lower.includes(x))) return "Lower body";
   if (labels.length === 1) return labels[0] + " day";
-  return labels.slice(0, 2).join(" and ") + (labels.length > 2 ? " and more" : "");
+  const rest = labels.slice(1).map((x) => x.toLowerCase());
+  return labels[0] + (rest.length > 1 ? ", " + rest.slice(0, -1).join(", ") : "") + " and " + rest.at(-1);
 }
 
 export function focusPlan(ids, workouts, profile, check, find, areas, now = Date.now()) {
-  const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id));
+  const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id)).sort((a, b) => (a.id === "abs") - (b.id === "abs")); // abs last, so they aren’t tired for the big lifts
   const name = focusName(ids);
   if (check.pain) return { name: "Rest day", reasons: ["Skip training with pain or an injury. Ask a doctor or physical therapist."], notes: [], exercises: [] };
   const { age, weight, capacity } = parseMetrics(coach.metrics ?? {});
@@ -145,6 +146,33 @@ const AREAS = {
   abs: ["sides"], glutes: ["glutes"], legs: ["quads", "hamstrings", "inner"], calves: ["calves"],
 };
 
-// The workout on the Home card: your picks if you made any today, otherwise Spotter chooses.
-export const planToday = (workouts, profile, check, ...rest) =>
-  check.focus?.length ? focusPlan(check.focus, workouts, profile, check, ...rest) : dailyPlan(workouts, profile, check, ...rest);
+// "Pick for me": one sensible day, never a random mix. Beginners train the whole body; everyone else gets
+// the split that has rested longest. Sore muscles and yesterday's muscles sit out, and the muscles you
+// want to build (Goals page) win ties.
+const SPLITS = [["chest", "shoulders", "arms"], ["back", "arms"], ["legs", "glutes", "calves"], ["chest", "back", "legs"]];
+export function autoFocus(workouts, profile, check, find, areas, now = Date.now()) {
+  const coach = profile.coach, start = dayStart(now), build = profile.build || [];
+  const areaOf = (target) => Object.keys(areas).find((a) => areas[a].targets.includes(target));
+  const rested = {}; // whole days since each muscle was trained, 7 at most
+  for (const b of BUILD) {
+    const days = workouts.filter((w) => w.endedAt <= now && w.exercises.some((x) => AREAS[b.id].includes(areaOf(find(x.exId).target)) && x.sets.some(isWork)))
+      .map((w) => Math.round((start - dayStart(w.endedAt)) / 864e5));
+    rested[b.id] = Math.min(7, ...days);
+  }
+  const free = BUILD.map((b) => b.id).filter((id) => rested[id] > 1 && !AREAS[id].some((a) => check.sore.includes(a)) && SLOTS[id].flat().some((x) => canUse(find(x), coach)));
+  const splits = coach.experience === "new" ? [["chest", "back", "legs", "abs"], ...SPLITS] : SPLITS;
+  const value = (ids) => ids.reduce((n, id) => n + rested[id], 0) / ids.length + 2 * ids.filter((id) => build.includes(id)).length;
+  const options = splits.map((ids, i) => ({ ids: ids.filter((id) => free.includes(id)), whole: ids.every((id) => free.includes(id)), i })).filter((x) => x.ids.length);
+  if (coach.experience === "new" && options[0]?.whole && options[0].i === 0) return options[0].ids;
+  options.sort((a, b) => b.whole - a.whole || value(b.ids) - value(a.ids) || a.i - b.i);
+  return options[0]?.ids ?? free.slice(0, 2);
+}
+
+// The workout on the Home card: your picks if you made any today, otherwise Spotter chooses the muscles.
+export function planToday(workouts, profile, check, find, areas, now = Date.now()) {
+  if (check.focus?.length) return focusPlan(check.focus, workouts, profile, check, find, areas, now);
+  const rest = dailyPlan(workouts, profile, check, find, areas, now);
+  if (/^Rest/.test(rest.name)) return rest;
+  const ids = autoFocus(workouts, profile, check, find, areas, now);
+  return ids.length ? focusPlan(ids, workouts, profile, check, find, areas, now) : rest;
+}

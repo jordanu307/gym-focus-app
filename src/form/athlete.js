@@ -1,4 +1,4 @@
-import { group, oval, form, box, rod, material, orient } from "./shapes.js";
+import { group, oval, form, patch, box, rod, material, orient } from "./shapes.js";
 import { Color, Quaternion } from "three";
 import { v, sides, lengths } from "./poses.js";
 
@@ -6,7 +6,7 @@ const porcelain=material(0xc3c8d5), light=material(0xd6dbe4), shadow=material(0x
 const shorts=material(0x252940), seam=material(0x454c6b), sole=material(0xf9f9ff);
 const ink=material(0x1c2034), hair=material(0x343950), violet=material(0x6547ff);
 const highlight=material(0x8571ff);
-const COLD=new Color(0xc3c8d5),WARM=new Color(0x5a35ff),CLOTH=new Color(0x252940);
+const COLD=new Color(0xc3c8d5),WARM=new Color(0x7a62ff),CLOTH=new Color(0x252940);
 
 // During a stretch the muscle being stretched fades from grey to violet. `paint` picks the material for one
 // muscle on one side: the fading one, the usual violet for exercises, or plain skin.
@@ -41,6 +41,11 @@ function head(parent,female) {
   return g;
 }
 
+const TORSO=[
+    [-.018,.122,.092],[.067,.142,.098],[.18,.118,.086,0,.006],[.257,.13,.099],
+    [.343,.161,.118],[.433,.184,.119],[.509,.194,.104],[.551,.198,.085],
+    [.579,.163,.074],[.611,.092,.059],[.634,.053,.047],
+  ];
 function trunk(parent,id,female,paint,glow) {
   const g=group(parent);
   const lit=(part,s)=>glow?.parts.includes(part)&&(!glow.side||glow.side===s);
@@ -49,11 +54,7 @@ function trunk(parent,id,female,paint,glow) {
   const upper=group(g);
   const core=group(upper);
   core.scale.x=width;
-  const torso=form(core,porcelain,[
-    [-.018,.122,.092],[.067,.142,.098],[.18,.118,.086,0,.006],[.257,.13,.099],
-    [.343,.161,.118],[.433,.184,.119],[.509,.194,.104],[.551,.198,.085],
-    [.579,.163,.074],[.611,.092,.059],[.634,.053,.047],
-  ]);
+  const torso=form(core,porcelain,TORSO);
   // Sculpt the abdominal lines into the continuous surface of the torso.
   const vertices=torso.geometry.attributes.position;
   for(let i=0;i<vertices.count;i++) {
@@ -66,6 +67,7 @@ function trunk(parent,id,female,paint,glow) {
     }
   }
   torso.geometry.computeVertexNormals();
+  const pecs=[];
   for(const s of sides) {
     if(id==="Abs"||lit("Abs",s)) for(let i=0;i<3;i++) oval(core,glow?glow.mat:violet,s*.042,.211+i*.058,.09+i*.012,.039,.035,.021);
     if(id==="Lower back"||lit("Lower back",s))oval(core,glow?glow.mat:violet,s*.048,.215,-.081,.04,.103,.022);
@@ -74,8 +76,8 @@ function trunk(parent,id,female,paint,glow) {
     if(lit("Neck",s)){oval(core,glow.mat,s*.047,.628,-.004,.023,.075,.036).rotation.z=s*.32;oval(core,glow.mat,s*.088,.585,-.012,.024,.062,.045).rotation.z=s*1.08;}
     oval(core,paint("Traps",s,porcelain),s*.104,.565,-.008,.053,.112,.066).rotation.z=1.1*s;
     if(!female) {
-      const pec=oval(core,paint("bench",s,light,"Chest"),s*.082,.452,.068,.1,.08,.062);
-      pec.rotation.y=s*.32; pec.rotation.z=.12*s;
+      // One broad, flat muscle from the breastbone out to the shoulder.
+      pecs.push(patch(core,paint("bench",s,light,"Chest"),TORSO,[Math.PI/2-s*.61,.466],[s*-.6,.083],{lift:.026,tilt:.022}));
       oval(core,porcelain,s*.058,.495,-.087,.065,.11,.028).rotation.z=-s*.23;
       oval(core,porcelain,s*.037,.313,-.097,.035,.105,.022);
     }
@@ -106,13 +108,13 @@ function trunk(parent,id,female,paint,glow) {
   // Bend the trunk smoothly in local coordinates, keeping the neck and pelvis joined.
   let rest;
   function arch(depth){
-    if(!rest)rest=vertices.array.slice();
-    for(let i=0;i<vertices.count;i++){
-      const y=vertices.getY(i);
-      vertices.setZ(i,rest[3*i+2]-depth*Math.sin(Math.PI*y/.634)**2);
+    rest??=[torso,...pecs].map(m=>[m.geometry,m.geometry.attributes.position.array.slice()]);
+    for(const [geometry,start] of rest){
+      const p=geometry.attributes.position;
+      for(let i=0;i<p.count;i++)p.setZ(i,start[3*i+2]-depth*Math.sin(Math.PI*Math.max(0,p.getY(i))/.634)**2);
+      p.needsUpdate=true;
+      geometry.computeVertexNormals();
     }
-    vertices.needsUpdate=true;
-    torso.geometry.computeVertexNormals();
   }
   return {g,upper,hips,arch,head:head(upper,female)};
 }

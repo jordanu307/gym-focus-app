@@ -34,7 +34,9 @@ const closeUp=(points,floor)=>points.filter(p=>p.y>floor);
 export function stage(canvas,{shadows=true}={}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.setClearColor(0xf6f7fb);
+  // Same background as the page around it, light or dark.
+  const backdrop=canvas.isConnected?getComputedStyle(canvas).getPropertyValue("--stage").trim():"";
+  renderer.setClearColor(backdrop||0xf1f1f8);
   renderer.shadowMap.enabled=shadows;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene();

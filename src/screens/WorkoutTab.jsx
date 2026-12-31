@@ -1,81 +1,81 @@
+// Start a workout: empty, timed, one of your routines, or a ready-made one from Explore.
 import { useEffect, useState } from "react";
-import { useStore, getState, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
+import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
+import { COLLECTIONS, goalText, toRoutine } from "../data/explore.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
+import Art from "../components/Art.jsx";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
-import { IconTimer, IconClipboard, IconDots, IconPlus } from "../components/icons.jsx";
+import { IconCheck, IconDots, IconPlus } from "../components/icons.jsx";
 
 export default function WorkoutTab({ onOpenActive, onReplace }) {
   const { routines, active, customExercises, profile } = useStore();
   const find = (id) => findExercise(id, customExercises);
+  const [view, setView] = useState("mine");
   const [editing, setEditing] = useState(null);
   const [timed, setTimed] = useState(false);
   const [menu, setMenu] = useState(null);
+  const [shelf, openShelf] = useState(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!active) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [active]);
 
   const begin = (r) => { if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
 
   return (
-    <section className="page">
-      <header className="top">
-        <h1 className="title">Workout</h1>
-      </header>
+    <section className="page workout-tab">
+      <header className="top"><h1 className="title">Workout</h1></header>
 
       {active ? (
         <button className="resume-card" onClick={() => { haptic(); onOpenActive(); }}>
           <span className="rec-dot" aria-hidden="true" />
-          <span><b>{active.title}</b><span className="muted small">In progress, {fmtClock(now - active.startedAt)}</span></span>
+          <span><b>{active.title}</b><small>{fmtClock(now - active.startedAt)}</small></span>
           <span className="mini-resume">Resume</span>
         </button>
       ) : (
-        <>
-          <button className="btn wide accent start-session" onClick={() => begin(null)}><IconPlus size={24} /> Start empty workout</button>
-          <button className="btn wide panel timed-start" onClick={() => { haptic(); setTimed(true); }}>
-            <IconTimer size={21} /> Start timed workout
-          </button>
-        </>
+        <div className="tiles start-btns">
+          <button className="tile" onClick={() => begin(null)}><Art name="dumbbell" color="violet" size={40} />Empty workout</button>
+          <button className="tile" onClick={() => { haptic(); setTimed(true); }}><Art name="clock" color="orange" size={40} />Timed workout</button>
+        </div>
       )}
 
-      {timed && <ExercisePicker title="Timed workout" timedOnly multi={false} onClose={() => setTimed(false)}
-        onPick={([exId]) => {
-          const exercise = findExercise(exId, getState().customExercises);
+      {/* Any exercise can be timed. */}
+      {timed && <ExercisePicker title="Timed workout" timed onClose={() => setTimed(false)}
+        onPick={(ids) => {
           setTimed(false);
-          begin({ name: exercise.name, exercises: [{ exId, sets: [{ type: "normal" }] }] });
+          begin({
+            name: ids.length === 1 ? find(ids[0]).name : "Timed workout", timed: true,
+            exercises: ids.map((exId) => ({ exId, timed: find(exId).kind !== "time", sets: Array.from({ length: find(exId).muscle === "cardio" ? 1 : 3 }, () => ({ type: "normal" })) })),
+          });
         }} />}
 
-      <div className="routine-heading">
-        <h2>Routines</h2>
-        <button className="chip" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><IconClipboard size={18} /> New routine</button>
+      <div className="icon-tabs" role="tablist">
+        {[["mine", "My routines"], ["explore", "Explore"]].map(([id, label]) =>
+          <button key={id} role="tab" aria-selected={view === id} className={view === id ? "on" : ""} onClick={() => { haptic(); setView(id); }}>{label}</button>)}
       </div>
 
-
-      <div className="routines">
-        {routines.map((r) => {
-          const names = r.exercises.map((x) => fullName(find(x.exId)));
-          const sets = r.exercises.reduce((n, x) => n + x.sets.length, 0);
-          return (
+      {view === "explore" ? <div className="shelves">
+        {COLLECTIONS.map((c) => <button key={c.id} className={"shelf-tile tint-" + c.color} onClick={() => { haptic(); openShelf(c); }}>
+          <Art name={c.art} color={c.color} size={52} /><b>{c.name}</b></button>)}
+      </div> : <>
+        <div className="routines">
+          {routines.map((r) => (
             <article key={r.id} className="routine">
               <header>
                 <h3>{r.name}</h3>
-                <button className="round-btn sm ghost" onClick={() => setMenu(r)} aria-label={`Options for ${r.name}`}><IconDots size={20} /></button>
+                <button className="round-btn" onClick={() => setMenu(r)} aria-label={`Options for ${r.name}`}><IconDots size={24} /></button>
               </header>
-              <div className="routine-mid">
-                <span className="thumb-stack" aria-hidden="true">
-                  {r.exercises.slice(0, 4).map((x, i) => <Thumb key={i} e={find(x.exId)} size={34} />)}
-                </span>
-                <span className="muted small">{r.exercises.length} exercises, {sets} sets</span>
-              </div>
-              <p className="routine-names">{names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}</p>
-              <button className="btn panel wide" onClick={() => begin(r)}>{active ? "Switch routine" : "Start routine"}</button>
+              <p>{r.exercises.map((x) => fullName(find(x.exId))).join(", ")}</p>
+              <button className="btn accent wide" onClick={() => begin(r)}>{active ? "Switch to this" : "Start routine"}</button>
             </article>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+        {!routines.length && <p className="muted routines-empty">Build your own, or pick one from Explore.</p>}
+        <button className="btn panel wide new-routine" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><IconPlus size={22} /> New routine</button>
+      </>}
 
       {menu && (
         <Sheet title={menu.name} onClose={() => setMenu(null)}>
@@ -86,8 +86,30 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
         </Sheet>
       )}
 
+      {shelf && <Shelf shelf={shelf} find={find} onClose={() => openShelf(null)} onStart={(r) => { openShelf(null); begin(r); }} />}
       {editing && <RoutineEditor routine={editing} find={find} profile={profile} onClose={() => setEditing(null)} />}
     </section>
+  );
+}
+
+// One Explore collection: its routines, then one routine with every exercise.
+function Shelf({ shelf, find, onClose, onStart }) {
+  const [routine, open] = useState(null);
+  const saved = useStore((s) => s.routines);
+  if (!routine) return (
+    <Screen title={shelf.name} className="shelf" onBack={onClose}>
+      <div className="shelf-list">{shelf.routines.map((r) => <button key={r.id} className={"quick-row tint-" + shelf.color} onClick={() => { haptic(); open(r); }}>
+        <span><Art name={shelf.art} color={shelf.color} size={34} /></span><b>{r.name}</b><small>{r.minutes} min</small></button>)}</div>
+    </Screen>
+  );
+  const mine = toRoutine(routine), has = saved.some((r) => r.name === mine.name);
+  return (
+    <Screen title={routine.name} className="shelf" onBack={() => open(null)} foot={<div className="foot-row">
+      <button className="btn panel" disabled={has} onClick={() => { haptic("success"); saveRoutine(mine); }}>{has ? <><IconCheck size={20} /> Saved</> : "Save"}</button>
+      <button className="btn accent" onClick={() => onStart(mine)}>Start</button></div>}>
+      <dl className="facts-row"><div><dt>Time</dt><dd>{routine.minutes} min</dd></div><div><dt>Level</dt><dd>{routine.level}</dd></div><div><dt>Exercises</dt><dd>{routine.exercises.length}</dd></div></dl>
+      <ul className="move-rows">{routine.exercises.map((x) => <li key={x.exId}><Thumb e={find(x.exId)} size={52} /><b>{fullName(find(x.exId))}</b><span>{goalText(x)}</span></li>)}</ul>
+    </Screen>
   );
 }
 

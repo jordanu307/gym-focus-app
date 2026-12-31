@@ -9,7 +9,7 @@ const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
 
 const empty = {
   profile: {
-    name: "", username: "", photo: "",          // Edit profile
+    name: "", username: "", photo: "",          // Edit profile (also bio, link, gym, since, styles, favorite, color)
     unit: "lb", weekGoal: 3,                    // Settings
     suggestRest: true, restSec: 90, restByEx: {}, // rest: suggested per exercise, or a fixed default
     dimSec: 10, haptics: true,
@@ -197,6 +197,6 @@ function demoState() {
     { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
     { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
   ];
-  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts" }, workouts, routines };
+  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts", bio: "Chasing a two-plate bench. Mornings only.", gym: "Garage gym", since: "2023", color: "orange", metrics: { units: "us", weight: "168", feet: "5", inches: "10", gender: "male" } }, workouts, routines };
 }
 export const IS_DEMO = DEMO;

@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Screen } from "./Sheet.jsx";
 import RecordStar from "./RecordStar.jsx";
-import { GradeRing, GradeRows, TipList, TargetList } from "./Grade.jsx";
-import MuscleMap, { MuscleRows } from "./MuscleMap.jsx";
+import { ScoreRing, GradeRows, TipList, TargetList } from "./Grade.jsx";
+import MuscleMap from "./MuscleMap.jsx";
+import Split from "./Split.jsx";
 import { IconTrophyFill, IconArrowLeft } from "./icons.jsx";
 import { haptic } from "../lib/haptics.js";
 import { useCountUp } from "../lib/useCountUp.js";
@@ -22,7 +23,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close }) 
     { id: "done", title: "Workout done" },
     ...(best.length ? [{ id: "records", title: best.length === 1 ? "New record" : "New records" }] : []),
     ...(Object.keys(trained.regions).length ? [{ id: "muscles", title: "What you trained" }] : []),
-    { id: "grade", title: "Your grade" },
+    { id: "grade", title: "Your score" },
     { id: "next", title: "Next time" },
   ];
   const { id, title } = slides[at];
@@ -57,7 +58,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close }) 
         {best.length > 3 && <p>And {best.length - 3} more.</p>}</>}
       {id === "muscles" && <>
         <div className="lights"><MuscleMap regions={trained.regions} label={"Trained: " + trained.groups.map((x) => x.name).join(", ")} /></div>
-        <MuscleRows groups={trained.groups.filter((x) => x.id !== "cardio").slice(0, 4)} />
+        <Split groups={trained.groups.filter((x) => x.id !== "cardio")} />
       </>}
       {id === "grade" && <GradeSlide g={g} />}
       {id === "next" && <>
@@ -120,10 +121,7 @@ function GradeSlide({ g }) {
   const score = useCountUp(g.score, { ms: 1300, delay: 250 });
   return <>
     {g.score >= 85 && <Burst late />}
-    <div className="story-grade">
-      <GradeRing g={g} size={176} />
-      <div><strong>{Math.round(score)}</strong><span>out of 100</span></div>
-    </div>
+    <div className="story-grade"><ScoreRing score={Math.round(score)} size={190} /></div>
     <p className="story-summary">{g.summary}</p>
     <GradeRows g={g} />
   </>;

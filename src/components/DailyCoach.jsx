@@ -3,17 +3,18 @@ import Metrics from "./Metrics.jsx";
 import { Plan } from "./WeeklyPace.jsx";
 import { useState } from "react";
 import { useStore, updateProfile, getState, startWorkout } from "../lib/store.js";
-import { dailyPlan, recentAreas, parseMetrics } from "../lib/stats.js";
+import { metricsOf, parseMetrics } from "../lib/stats.js";
+import { planToday } from "../lib/focus.js";
 import { findExercise } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
 import { haptic } from "../lib/haptics.js";
-import { AIMS } from "../lib/goals.js";
+import { AIMS, BUILD } from "../lib/goals.js";
 import { Screen } from "./Sheet.jsx";
 import { useCheck } from "./CheckIn.jsx";
 import { IconNext, IconCheck } from "./icons.jsx";
 import { Equipment, WorkoutBuilder } from "./WorkoutBuilder.jsx";
-import BodyMap from "./BodyMap.jsx";
-import "../screens/recovery.css";
+import Art from "./Art.jsx";
+import { SorePicker } from "../screens/Recovery.jsx";
 import "./coach.css";
 
 const locations = { home: "Bodyweight", db: "Dumbbells", gym: "Full gym" };
@@ -31,7 +32,7 @@ function Choices({ label, options, value, change }) {
 
 export function Setup({ profile, close, review, settings = false }) {
   const [draft, set] = useState(profile.coach || { goal: profile.aim, experience: "new", equipment: "home", pushups: false });
-  const [fields, change] = useState(draft.metrics ?? { units: profile.unit === "lb" ? "us" : "metric" });
+  const [fields, change] = useState(metricsOf(profile));
   const { errors, age } = parseMetrics(fields);
   const [planning, editPlan] = useState(false);
   const [step, next] = useState(1);
@@ -42,7 +43,7 @@ export function Setup({ profile, close, review, settings = false }) {
   const save = () => {
     const metrics = { ...fields };
     if (draft.equipment !== "gym") delete metrics.capacity;
-    updateProfile({ coach: { ...draft, metrics, phase: age >= 18 ? draft.phase : "base" }, trainingPromptSeen: true });
+    updateProfile({ metrics, coach: { ...draft, metrics, phase: age >= 18 ? draft.phase : "base" }, trainingPromptSeen: true });
     haptic("success");
     review();
   };
@@ -65,7 +66,7 @@ export function Setup({ profile, close, review, settings = false }) {
       <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {profile.sessionMinutes ?? 45} min <IconNext size={18} /></span></button>
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
     </> : <>
-      <Metrics fields={fields} errors={errors} change={change} gym={draft.equipment === "gym"} />
+      <Metrics birthday={!!profile.birthday} fields={fields} errors={errors} change={change} gym={draft.equipment === "gym"} />
       {age >= 18 && <>
         <Choices label="Current training phase" options={{ base: "Standard", cut: "Cut", bulk: "Bulk" }}
           value={draft.phase || "base"} change={choose("phase")} />
@@ -74,20 +75,21 @@ export function Setup({ profile, close, review, settings = false }) {
   </Screen>;
 }
 
-export default function DailyCoach({ onOpenActive, label }) {
+// `focus` is the list of muscles to train (from the Goals page). Without it Spotter picks for you.
+export default function DailyCoach({ onOpenActive, label, focus }) {
   const { active, workouts, profile, customExercises } = useStore();
   const { check, update } = useCheck();
   const { user } = useAccount();
   const [screen, show] = useState(null);
   const onboarding = !label && user && !profile.trainingPromptSeen && !profile.coach && !screen;
-  const [rear, flip] = useState(false);
   const close = () => show(null);
   const review = () => show("plan");
-  const openIt = () => { haptic(); show(profile.coach ? "plan" : "setup"); };
+  const aim = (list) => update({ focus: list, picks: [], rotation: 0 });
+  const openIt = () => { haptic(); if (focus) aim(focus); show(profile.coach ? "plan" : "setup"); };
   const find = id => findExercise(id, customExercises);
   const coach = profile.coach;
   if (active) return null;
-  const plan = coach && dailyPlan(workouts, profile, check, find, stretches);
+  const plan = coach && planToday(workouts, profile, check, find, stretches);
   const begin = () => {
     if (getState().active || !plan.exercises.length) return;
     startWorkout(plan);
@@ -96,19 +98,18 @@ export default function DailyCoach({ onOpenActive, label }) {
     close();
     onOpenActive();
   };
-  const toggle = id => {
-    haptic();
-    update({ sore: check.sore.includes(id) ? check.sore.filter(x => x !== id) : [...check.sore, id] });
-  };
+  const train = check.focus || [];
+  const toggle = id => { haptic(); aim(train.includes(id) ? train.filter(x => x !== id) : [...train, id]); };
   return <>
     {label ? <button className="btn accent wide" onClick={openIt}>{label}</button>
       : <button className="coach-card" onClick={openIt}>
-        <span><b>{coach ? "Today’s workout" : "Get a workout made for you"}</b>{plan && <span>{plan.name}</span>}</span>
-        <IconNext size={22} />
+        <Art name="dumbbell" color="yellow" size={46} />
+        <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{coach && <small>Today’s workout</small>}</span>
+        <IconNext size={24} />
       </button>}
     {onboarding && <Setup profile={profile} close={() => updateProfile({ trainingPromptSeen:true })} review={review} />}
     {screen === "setup" && <Setup profile={profile} close={close} review={review} />}
-    {screen === "check" && <Screen key="check" title="Today’s check-in" className="coach recovery" onBack={review}
+    {screen === "check" && <Screen key="check" title="Today’s check-in" className="coach" onBack={review}
       foot={<button className="btn accent wide" onClick={review}>See updated plan</button>}>
       <Choices label="Last night’s sleep" options={{ "": "Skip", usual: "Usual or more", less: "Less" }}
         value={check.sleep} change={sleep => update({ sleep })} />
@@ -117,19 +118,20 @@ export default function DailyCoach({ onOpenActive, label }) {
       <Choices label="Any pain or injury?" options={{ no: "No", yes: "Yes" }}
         value={check.pain ? "yes" : "no"} change={key => update({ pain: key === "yes" })} />
       <h3>Where are you sore?</h3>
-      <div className="rec-switch">{["Front", "Back"].map((label, i) =>
-        <button key={label} aria-pressed={rear === !!i} onClick={() => flip(!!i)}>{label}</button>)}</div>
-      <BodyMap rear={rear} selected={check.sore} toggle={toggle} history={recentAreas(workouts, find, stretches)} />
-      {!!check.sore.length && <button className="text-btn" onClick={() => update({ sore: [] })}>Clear sore areas ({check.sore.length})</button>}
+      <SorePicker />
     </Screen>}
     {screen === "plan" && plan && <Screen key="plan" title="Today’s workout" className="coach" onBack={close}
       right={<button className="text-btn" onClick={() => show("setup")}>Edit</button>}
       foot={<button className="btn accent wide" onClick={plan.exercises.length ? begin : close}>
-        {plan.exercises.length ? "Start suggested workout" : "Done"}</button>}>
+        {plan.exercises.length ? "Start workout" : "Done"}</button>}>
+      <div className="train-today" role="group" aria-label="What to train">
+        <button aria-pressed={!train.length} onClick={() => { haptic(); aim([]); }}>Pick for me</button>
+        {BUILD.map(b => <button key={b.id} aria-pressed={train.includes(b.id)} onClick={() => toggle(b.id)}>{b.label}</button>)}
+      </div>
       <h2 className="display-md">{plan.name}</h2>
-      {!!plan.exercises.length && <p className="muted">{plan.exercises.length} exercises, {plan.estimate} min</p>}
+      {!!plan.exercises.length && <p className="plan-size">{plan.exercises.length} exercises, {plan.estimate} min</p>}
       <button className="coach-check" onClick={() => show("check")}>
-        <span>Check in</span><IconNext size={19} />
+        <span>How do you feel today?</span><IconNext size={19} />
       </button>
       {(plan.exercises.length ? plan.notes : plan.reasons).map(reason => <p className="plan-note" key={reason}>{reason}</p>)}
       {!!plan.exercises.length && <WorkoutBuilder {...{ plan, profile, check, update, find }} />}

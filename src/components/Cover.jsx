@@ -24,7 +24,11 @@ export default function Cover({ w, onOpen, kind = "post", label }) {
   );
 }
 
-export function Avatar({ name, photo, size = 44 }) {
+// Without a photo you get your first letter on a color: the one you picked, or one that goes with your name.
+export const AVATAR_COLORS = ["violet", "blue", "teal", "green", "orange", "pink"];
+export function Avatar({ name, photo, size = 44, color }) {
   if (photo) return <img className="avatar" src={photo} alt="" width={size} height={size} style={{ width: size, height: size, objectFit: "cover" }} />;
-  return <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">{(name || "?")[0].toUpperCase()}</span>;
+  const letter = (name || "?").trim()[0] || "?";
+  const pick = color || AVATAR_COLORS[[...(name || "?")].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
+  return <span className={"avatar av-" + pick} style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">{letter.toUpperCase()}</span>;
 }

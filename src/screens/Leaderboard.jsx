@@ -1,6 +1,8 @@
+// This week's leaderboard among friends. One number per person: score, volume or workouts.
 import { useMemo, useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import { Avatar } from "../components/Cover.jsx";
+import Art from "../components/Art.jsx";
 import { useStore, IS_DEMO } from "../lib/store.js";
 import { useSocial, fromRow } from "../lib/social.js";
 import { useAccount } from "../lib/account.js";
@@ -21,64 +23,39 @@ export function useBoard(metric) {
   return { rows: board(metric, { ...profile, week }, friends), unit: profile.unit, friendCount: friends.length };
 }
 
-function Result({ row, metric, unit }) {
-  const value = row.week[metric.id];
-  if (metric.id !== "grade") return metric.fmt(value, unit);
-  if (!row.week.workouts) return "–";
-  return <span className="board-score">{metric.fmt(value)} <small>{value}/100</small></span>;
-}
+// Days until the week starts over on Sunday.
+const daysLeft = () => 7 - new Date().getDay();
 
-export function BoardRows({ rows, metric, unit, limit = rows.length }) {
-  const m = METRICS.find((x) => x.id === metric);
-  const shown = rows.slice(0, limit);
-  const me = rows.findIndex((r) => r.me);
-  if (me >= limit) shown.push(rows[me]);
-  return shown.map((r) => {
-    const rank = rows.indexOf(r) + 1;
-    return (
-      <div key={r.id} className={"lb-row" + (r.me ? " me" : "")}>
-        <span className={"lb-rank r" + rank}>{rank}</span>
-        <Avatar name={r.name} photo={r.photo} size={40} />
-        <span className="lb-name"><b>{r.me ? `${r.name} (you)` : r.name}</b>{r.username && <span>@{r.username}</span>}</span>
-        <span className="lb-val"><Result row={r} metric={m} unit={unit} /></span>
-      </div>
-    );
-  });
-}
-
-// This week's leaderboard among friends, by grade (efficiency), volume, workouts or focus.
 export default function Leaderboard({ onBack, nav }) {
   const [metric, setMetric] = useState("grade");
   const { rows, unit, friendCount } = useBoard(metric);
   const { user } = useAccount();
   const m = METRICS.find((x) => x.id === metric);
-  const top = rows.slice(0, 3);
+  const value = (r) => m.fmt(r.week[metric], unit);
+  const podium = rows.length >= 3 ? [rows[1], rows[0], rows[2]] : [];
+  const person = (r) => ({ name: r.name, photo: r.photo, color: r.color });
   return (
-    <Screen title="Leaderboard" className="board" serif onBack={onBack}>
-      <div className="chips scroll" role="tablist">
+    <Screen title="Leaderboard" className="board" onBack={onBack}>
+      <div className="seg-chips" role="tablist" aria-label="Rank by">
         {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => { haptic(); setMetric(x.id); }}>{x.label}</button>)}
       </div>
-      <h2 className="board-heading">This week</h2>
-      {rows.length >= 3 && (
-        <div key={metric} className="podium" aria-hidden="true">
-          {[top[1], top[0], top[2]].map((r, i) => (
-            <div key={r.id} className={"p" + [2, 1, 3][i]}>
-              <Avatar name={r.name} photo={r.photo} size={[48, 60, 44][i]} />
-              <b>{r.me ? "You" : r.name}</b>
-              <span><Result row={r} metric={m} unit={unit} /></span>
-              <span className="stand">{[2, 1, 3][i]}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="lb-card" key={"list-" + metric}><BoardRows rows={rows} metric={metric} unit={unit} /></div>
-      {IS_DEMO
-        ? <p className="demo-note">Sample friends</p>
-        : !friendCount && (
-          <div className="demo-note">
-            {nav?.friends && <button className="btn accent small" onClick={nav.friends}>{user ? "Add friends" : "Sign in"}</button>}
-          </div>
-        )}
+      <p className="board-ends"><Art name="clock" color="orange" size={22} />{daysLeft() === 1 ? "Last day" : `${daysLeft()} days left`}</p>
+      {podium.length > 0 && <div key={metric} className="podium" aria-hidden="true">
+        {podium.map((r, i) => { const place = [2, 1, 3][i]; return (
+          <div key={r.id} className={"place p" + place}>
+            {place === 1 && <Art name="crown" color="yellow" size={38} />}
+            <Avatar {...person(r)} size={place === 1 ? 84 : 64} />
+            <b>{r.me ? "You" : r.name}</b>
+            <span className="step"><i>{place}</i><strong>{value(r)}</strong></span>
+          </div>); })}
+      </div>}
+      <ol className="ranks" key={"list-" + metric}>
+        {rows.map((r, i) => <li key={r.id} className={(r.me ? "me" : "") + (podium.length && i < 3 ? " top" : "")}>
+          <span className="rank">{i + 1}</span><Avatar {...person(r)} size={46} />
+          <b>{r.me ? "You" : r.name}</b><strong>{value(r)}</strong></li>)}
+      </ol>
+      {IS_DEMO ? <p className="demo-note">Sample friends</p>
+        : !friendCount && nav?.friends && <button className="btn accent wide" onClick={nav.friends}>{user ? "Add friends" : "Sign in to add friends"}</button>}
     </Screen>
   );
 }

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../lib/store.js";
+import { IconPlay, IconPause, IconDots } from "./icons.jsx";
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
-export default function Form3D({ rig:initialRig, onVideo, holding=false, fallback }) {
+// `once` is the stretch player: move into the stretch, then stay there. No controls.
+export default function Form3D({ rig:initialRig, onVideo, once=false, paused=false, fallback }) {
   const [rig,setRig]=useState(initialRig);
-  const preferred=useStore(s=>s.profile.coach?.metrics?.gender==="female");
+  const preferred=useStore(s=>(s.profile.metrics??s.profile.coach?.metrics)?.gender==="female");
   const [female,setFemale]=useState(preferred);
   const [playing,setPlaying]=useState(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [tools,showTools]=useState(false);
@@ -13,13 +15,13 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
   const [status,setStatus]=useState("loading");
   const canvas=useRef(null), slider=useRef(null);
   const stretch=rig.motion==="stretch";
-  const view=useRef({yaw:rig.angle,pitch:rig.pitch,zoom:1,cycle:stretch?(playing?.04:.5):.25,dirty:true});
+  const view=useRef({yaw:rig.angle,pitch:rig.pitch,zoom:1,cycle:stretch?(playing?(once?.02:.04):.5):.25,dirty:true});
   const drag=useRef(null);
   const id=rig.id;
   function change(fields){
     Object.assign(view.current,fields,{dirty:true});
   }
-  useEffect(()=>{change({playing:playing&&!holding,slow,female,...(holding?{cycle:.5}:{})});},[playing,slow,female,holding]);
+  useEffect(()=>{change({playing:playing&&!paused,slow,female});},[playing,slow,female,paused]);
 
   useEffect(()=>{
     let active=initialRig;
@@ -33,6 +35,7 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
       const w=el.clientWidth,h=el.clientHeight;
       if(w&&h&&(v.dirty||v.playing)){
         if(v.playing)v.cycle=(v.cycle+Math.min(now-last,80)/(active.duration*(v.slow?2:1)))%1;
+        if(once&&v.cycle>=.5){v.cycle=.5;v.playing=false;}
         try{
           render(active,v.female,v.cycle,v.yaw,v.pitch,v.zoom,w,h);
         }catch{fail();return;}
@@ -92,27 +95,24 @@ export default function Form3D({ rig:initialRig, onVideo, holding=false, fallbac
           const step={ArrowLeft:[-15,0],ArrowRight:[15,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];
           if(step){e.preventDefault();turn(...step);}
         }} />
-      {status==="loading"&&<span role="status">Loading 3D…</span>}
-      {(!stretch || tools || holding) && <div className="rig-tools">
-        <button aria-label="Zoom out" onClick={()=>zoom(1/1.2)}>−</button>
-        <button aria-label="Zoom in" onClick={()=>zoom(1.2)}>+</button>
-        <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset view</button>
-      </div>}
+      {status==="loading"&&<span role="status">Loading</span>}
     </div>
-    {!holding&&<>
+    {!once&&<>
     <div className="film-controls">
-      <button aria-label={stretch?(playing?"Pause demo":"Play demo"):undefined} onClick={()=>setPlaying(!playing)}>{playing?"Pause":"Play"}</button>
+      <button className="play-btn" aria-label={playing?"Pause":"Play"} onClick={()=>setPlaying(!playing)}>{playing?<IconPause size={22}/>:<IconPlay size={24}/>}</button>
       <input ref={slider} type="range" min="0" max="1000" defaultValue="250" aria-label={stretch?"Stretch position":"Rep position"}
         onChange={e=>{setPlaying(false);change({cycle:e.target.valueAsNumber/1000,playing:false});}}/>
-      {stretch && <button aria-expanded={tools} onClick={()=>showTools(!tools)}>View</button>}
-      {(!stretch || tools) && <button aria-pressed={slow} onClick={()=>setSlow(!slow)}>½× Slow</button>}
+      <button aria-label="Slow motion" aria-pressed={slow} onClick={()=>setSlow(!slow)}>½×</button>
+      <button aria-label="View options" aria-expanded={tools} onClick={()=>showTools(!tools)}><IconDots size={22}/></button>
     </div>
-    {(!stretch || tools) && <div className="film-info">
-      <span>Drag to rotate</span>
-      <div className="rig-model">
+    {tools && <div className="rig-tools">
+      <div className="rig-model" role="group" aria-label="Figure">
         <button aria-pressed={!female} onClick={()=>setFemale(false)}>Male</button>
         <button aria-pressed={female} onClick={()=>setFemale(true)}>Female</button>
       </div>
+      <button aria-label="Zoom out" onClick={()=>zoom(1/1.2)}>−</button>
+      <button aria-label="Zoom in" onClick={()=>zoom(1.2)}>+</button>
+      <button onClick={()=>change({yaw:rig.angle,pitch:rig.pitch,zoom:1})}>Reset</button>
     </div>}
     </>}
   </div>;

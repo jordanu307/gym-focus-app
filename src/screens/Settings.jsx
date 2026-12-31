@@ -6,6 +6,7 @@ import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import EditProfile from "../components/EditProfile.jsx";
 import { Avatar } from "../components/Cover.jsx";
+import Art from "../components/Art.jsx";
 import { IconBell, IconBody, IconCalendar, IconClipboard, IconDim, IconDumbbell, IconGauge, IconMedal, IconNext, IconShare, IconTimer } from "../components/icons.jsx";
 import { Setup } from "../components/DailyCoach.jsx";
 import { AccountSettings } from "../components/Account.jsx";
@@ -46,7 +47,7 @@ export default function Settings({ onBack }) {
   return (
     <Screen title="Settings" className="settings-page" onBack={onBack}>
       <button className="settings-person" onClick={() => setEditing(true)} aria-label="Edit my profile">
-        <Avatar name={profile.name || "You"} photo={profile.photo} size={60} />
+        <Avatar name={profile.name || "You"} photo={profile.photo} color={profile.color} size={60} />
         <span><b>{profile.name || "You"}</b>{profile.username && <small>@{profile.username}</small>}</span>
         <IconNext size={20} />
       </button>
@@ -55,6 +56,10 @@ export default function Settings({ onBack }) {
 
       <h2 className="list-title">Account</h2>
       <AccountSettings />
+
+      <h2 className="list-title">Look</h2>
+      <div className="look-list" role="radiogroup" aria-label="Theme">{[["auto", "Auto", "phone", "blue"], ["light", "Light", "sun", "yellow"], ["dark", "Dark", "moon", "violet"]].map(([id, label, art, color]) =>
+        <button key={id} role="radio" aria-checked={(profile.theme || "auto") === id} onClick={() => { haptic(); updateProfile({ theme: id }); }}><Art name={art} color={color} size={34} />{label}</button>)}</div>
 
       <h2 className="list-title">Workouts</h2>
       <div className="set-group">
@@ -147,7 +152,7 @@ function InviteFriends() {
 
 function exportData() {
   const { workouts, routines, customExercises, goals, profile } = getState();
-  const { photo, coach, ...rest } = profile; // Keep private training answers out of exports.
+  const { photo, coach, metrics, birthday, ...rest } = profile; // Keep private answers out of exports.
   const blob = new Blob([JSON.stringify({ app: "spotter", exportedAt: new Date().toISOString(), profile: rest, workouts, routines, customExercises, goals }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

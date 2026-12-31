@@ -44,14 +44,14 @@ export default function Sheet({ title, onClose, children, tall = false, foot }) 
 }
 
 // Full-screen page that slides over the tabs, with a round back button.
-export function Screen({ title, serif = false, onBack, right, children, foot, label, className = "", dismiss = false }) {
+export function Screen({ title, serif = false, onBack, right, children, foot, label, className = "", dismiss = false, head }) {
   const ref = useRef(null);
   useLayer(ref, onBack);
   return createPortal(
     <section className={"screen " + className} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} ref={ref} data-layer>
       <header className="screen-head">
         <button className="round-btn" onClick={onBack} aria-label={dismiss ? "Close" : "Back"}>{dismiss ? <IconClose size={22} /> : <IconArrowLeft size={22} />}</button>
-        {serif ? <h1 className="title">{title}</h1> : <h1 className="screen-title">{title}</h1>}
+        {head || (serif ? <h1 className="title">{title}</h1> : <h1 className="screen-title">{title}</h1>)}
         <div className="screen-right">{right}</div>
       </header>
       <div className="screen-body">{children}</div>

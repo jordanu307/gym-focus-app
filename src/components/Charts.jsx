@@ -148,7 +148,7 @@ export function WeekBars({ values, axis, time, format }) {
       <div className="chart-plot">
         <svg className="weekbars" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={values.map(v => `${v.label}: ${axis(v.value)}`).join(", ")}>
           <Grid ticks={ticks} y={y} format={time ? timeAxis(ticks) : axis} right={right} />
-          <line x1={(index + .5)*col} x2={(index + .5)*col} y1={TOP-4} y2={BASE} stroke="#eeedff" strokeWidth={col*.94} />
+          <line x1={(index + .5)*col} x2={(index + .5)*col} y1={TOP-4} y2={BASE} stroke="var(--panel-2)" strokeWidth={col*.94} />
           <circle cx={(index + .5)*col} cy={TOP-9} r="4" fill="var(--accent)" />
           {values.map((v, i) => {
             const cx = (i + .5) * col;
@@ -236,17 +236,17 @@ export function MuscleBalance({ groups }) {
   const point = (i, radius) => [170 + Math.sin(i*Math.PI/3)*radius, 166 - Math.cos(i*Math.PI/3)*radius];
   const polygon = radius => ids.map((id,i) => point(i, radius(id))).join(" ");
   const strength = id => 120 * (counts[id] || 0) / max;
-  const label = id => MUSCLES.find(m => m.id === id).name + " " + (counts[id] || 0);
-  return <svg className="balance" viewBox="0 0 340 332" role="img" aria-label={ids.map(label).join(", ")}>
-    <polygon points={polygon(() => 120)} fill="#f5f6fd"/>
-    {[30,60,90,120].map(r => <polygon key={r} points={polygon(() => r)} fill="none" stroke="#d9ddec" />)}
-    {ids.map((id,i) => <path key={id} d={`M170 166L${point(i,120)}`} stroke="#d9ddec" />)}
-    <polygon points={polygon(strength)} stroke="#5147ce" fill="#6150f334" strokeWidth="2.5" strokeLinejoin="round" />
+  const label = id => MUSCLES.find(m => m.id === id).name;
+  return <svg className="balance" viewBox="0 0 340 332" role="img" aria-label={"Muscles worked: " + ids.filter(id => counts[id]).map(label).join(", ")}>
+    <polygon points={polygon(() => 120)} fill="var(--panel-2)"/>
+    {[30,60,90,120].map(r => <polygon key={r} points={polygon(() => r)} fill="none" stroke="var(--line-2)" />)}
+    {ids.map((id,i) => <path key={id} d={`M170 166L${point(i,120)}`} stroke="var(--line-2)" />)}
+    <polygon points={polygon(strength)} stroke="var(--fill)" fill="var(--fill)" fillOpacity=".25" strokeWidth="2.5" strokeLinejoin="round" />
     {ids.map((id,i) => {
       const [cx,cy] = point(i,strength(id)), [x,y] = point(i,120);
       return <g key={id}>
-        {!!counts[id] && <circle cx={cx} cy={cy} r="5" fill="#5147ce" stroke="white" strokeWidth="2"/>}
-        <text x={x} y={y + (y < 166 ? -19 : 30)} textAnchor="middle" fill={counts[id] ? "#443abf" : "#61657d"}>{label(id)}</text>
+        {!!counts[id] && <circle cx={cx} cy={cy} r="5" fill="var(--fill)" stroke="var(--bg)" strokeWidth="2"/>}
+        <text x={x} y={y + (y < 166 ? -19 : 30)} textAnchor="middle" fill={counts[id] ? "var(--text)" : "var(--mute)"}>{label(id)}</text>
       </g>;
     })}
   </svg>;

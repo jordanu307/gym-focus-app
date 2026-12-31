@@ -8,7 +8,7 @@
 // estimates, meant to compare your muscles with each other. They are not a medical or competition standard.
 import { MUSCLES, fullName } from "../data/exercises.js";
 import { muscleFocus } from "../data/muscleFocus.js";
-import { convert, e1rm, isWork, parseMetrics } from "./stats.js";
+import { convert, e1rm, isWork, metricsOf, parseMetrics } from "./stats.js";
 
 const WINDOW = 90 * 864e5, REF = 75; // kg
 // Estimated one-rep max of a strong 75 kg man, in bodyweights. Dumbbells are per hand. First match wins.
@@ -50,7 +50,7 @@ export function setScore(s, e, unit, body) {
 }
 
 export function bodyOf(profile) {
-  const m = profile.coach?.metrics ?? {}, { weight } = parseMetrics(m);
+  const m = metricsOf(profile), { weight } = parseMetrics(m);
   return { kg: weight ? convert(weight, m.units === "us" ? "lb" : "kg", "kg") : null, female: m.gender === "female" };
 }
 

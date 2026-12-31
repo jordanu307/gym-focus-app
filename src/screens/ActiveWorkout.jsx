@@ -229,7 +229,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       <div className="active-stats">
         <div><span>Time</span><b className="accent-text">{stale ? fmtDuration(workoutMs({ ...w, endedAt: lastTap })) : <Clock since={w.startedAt} />}</b></div>
         {justTimed ? <div><span>Logged</span><b>{fmtClock(timed.seconds * 1000)}</b></div>
-          : <div><span>Lifted</span><b>{fmtNum(volume)} {w.unit}</b></div>}
+          : <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>}
         {timed.miles > 0 && <div><span>Miles</span><b>{fmtMiles(timed.miles)}</b></div>}
         <div><span>Sets</span><b>{sets}</b></div>
       </div>

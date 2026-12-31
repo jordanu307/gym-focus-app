@@ -1,20 +1,24 @@
+// A finished workout, yours or a friend's: what you did, how it scored, and every set.
+import { useMemo, useState } from "react";
 import { MuscleBalance } from "../components/Charts.jsx";
 import WorkoutStory from "../components/WorkoutStory.jsx";
-import { useState } from "react";
 import Sheet, { Screen } from "../components/Sheet.jsx";
 import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
-import MuscleMap, { MuscleRows } from "../components/MuscleMap.jsx";
-import { trainedMuscles } from "../lib/muscles.js";
+import Responses from "../components/Responses.jsx";
+import MuscleMap from "../components/MuscleMap.jsx";
+import Split from "../components/Split.jsx";
+import Art from "../components/Art.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { Avatar } from "../components/Cover.jsx";
-import Grade from "../components/Grade.jsx";
-import { gradeWorkout, letterFor } from "../lib/grade.js";
+import { ScoreRing, GradeRows, TipList, TargetList } from "../components/Grade.jsx";
+import { trainedMuscles } from "../lib/muscles.js";
+import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setVisibility } from "../lib/store.js";
 import { deleteTimelapse } from "../lib/frames.js";
 import { milePace, timedOnly, timedTotals, timedSetText, topRecords, doneSets, fmtDuration, fmtMiles, fmtNum, fmtWeight, fmtClock, workoutMs, workoutPace, workoutVolume } from "../lib/stats.js";
-import { IconCheck, IconDots, IconNext, IconTrophyFill } from "../components/icons.jsx";
+import { IconDots, IconPlay, IconTrophyFill } from "../components/icons.jsx";
 
 const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 
@@ -33,22 +37,20 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const mine = !remote;
   const workouts = remote ? remote.history : mineAll;
   const w = remote ? remote.w : mineAll.find((x) => x.id === id);
-  const who = remote ? remote.owner : { name: profile.name || "You", photo: profile.photo };
+  const who = remote ? remote.owner : { name: profile.name || "You", photo: profile.photo, color: profile.color };
   const [story, showStory] = useState(!!fresh && mine);
   const [menu, setMenu] = useState(false);
-  const [balance, setBalance] = useState(true);
-  const [setsOpen, showSets] = useState(false);
   const [saved, setSaved] = useState(false);
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
   const best = topRecords(w, workouts);
   const trained = trainedMuscles([w], find);
+  const lifted = trained.groups.filter((x) => x.id !== "cardio");
   const timed = timedTotals(w), pace = workoutPace(w), volume = workoutVolume(w, profile.unit);
-  const justTimed = timedOnly(w);
-  // A friend's grade is the one their own phone worked out (with their full history).
+  // A friend's score is the one their own phone worked out (with their full history).
   const computed = gradeWorkout(w, workouts, find, mine ? profile : null);
-  const g = !mine && w.grade != null ? { ...computed, score: w.grade, letter: letterFor(w.grade) } : computed;
-  const prKeys = new Set(best.map((p) => p.exId));
+  const g = !mine && w.grade != null ? { ...computed, score: w.grade } : computed;
+  const medals = new Map(best.map((r) => [r.set?.key, r.label]));
 
   const remove = async () => {
     if (!confirm("Delete this workout and its timelapse? This can't be undone.")) return;
@@ -59,23 +61,24 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
 
   if (story) return <WorkoutStory w={w} g={g} history={workouts} find={find} unit={profile.unit} close={() => showStory(false)} />;
   return (
-    <Screen className={fresh ? "recap fresh" : "recap"} title={fresh ? "Workout complete" : ""} label={w.title} onBack={onBack}
-      right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={22} /></button>}>
-      {mine && <button className="story-replay" aria-label="Play recap" onClick={() => showStory(true)}><span aria-hidden="true">▶ </span>Play recap</button>}
+    <Screen className="workout-page" title={fresh ? "Workout complete" : ""} label={w.title} onBack={onBack}
+      right={mine && <button className="round-btn" onClick={() => setMenu(true)} aria-label="Workout options"><IconDots size={26} /></button>}>
       <div className="detail-who">
-        <Avatar name={who.name || who.username} photo={who.photo || who.avatar} size={44} />
+        <Avatar name={who.name || who.username} photo={who.photo || who.avatar} color={who.color} size={46} />
         <div>
           <b>{who.name || who.username}</b>
-          <span className="muted small">{new Date(w.startedAt).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+          <span>{new Date(w.startedAt).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
         </div>
       </div>
       <h1 className="display-lg">{w.title}</h1>
-      <dl className="post-stats wide">
-        <div><dt>Time</dt><dd>{justTimed ? fmtClock(timed.seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
+      {w.notes && <p className="detail-notes">{w.notes}</p>}
+      <dl className="facts-row">
+        <div><dt>Time</dt><dd>{timedOnly(w) ? fmtClock(timed.seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
         {timed.miles > 0 && <div><dt>Miles</dt><dd>{fmtMiles(timed.miles)}</dd></div>}
         {pace && <div><dt>Pace</dt><dd>{pace}/mi</dd></div>}
-        <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>
-        {volume > 0 && <div><dt>Lifted</dt><dd>{fmtNum(volume)} {profile.unit}</dd></div>}
+        {volume > 0 && <div><dt>Volume</dt><dd>{fmtNum(volume)} {profile.unit}</dd></div>}
+        {best.length > 0 ? <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={20} />{best.length}</dd></div>
+          : <div><dt>Sets</dt><dd>{doneSets(w)}</dd></div>}
       </dl>
       {mine && w.timelapse?.frames > 0 && <TimelapsePlayer w={w} />}
       {!mine && w.video && <RemoteClip path={w.video} className="big" />}
@@ -83,65 +86,36 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       {mine && w.visibility !== "private" && w.timelapse?.clip === "shared" && w.timelapse.clipUntil && (
         <p className="muted small private-note">Friends can watch this timelapse until {new Date(w.timelapse.clipUntil).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.</p>
       )}
+      <Responses w={w} />
 
-      <button className="review-sets" onClick={() => showSets(true)}>Every set <span>{w.exercises.length} {w.exercises.length === 1 ? "exercise" : "exercises"} <IconNext size={17}/></span></button>
-      <Grade g={g} find={find} brief={!mine} />
-
-      {best.length > 0 && (
-        <section className="card records-card">
-          <h2 className="card-title">{best.length === 1 ? "New record" : "New records"}</h2>
-          <ul className="record-list">
-            {best.map((r) => <li key={r.exId}><IconTrophyFill size={20} className="pr-text" />
-              <span><b>{fullName(find(r.exId))}</b>{r.label}</span><strong>{setText(r.set, find(r.exId).kind, w.unit)}</strong></li>)}
-          </ul>
-        </section>
-      )}
-
-      {trained.groups.some(g => g.id !== "cardio") && <section className="card trained-card">
-        <div className="balance-head">
-          <h2 className="card-title">Working sets</h2>
-          <div role="group" aria-label="Muscle view">
-            <button aria-pressed={balance} onClick={() => setBalance(true)}>Chart</button>
-            <button aria-pressed={!balance} onClick={() => setBalance(false)}>Body</button>
-          </div>
+      <section className="band score-band">
+        <div className="score-top">
+          <ScoreRing score={g.score} size={104} />
+          <div><h2>Workout score</h2><p>{g.summary}</p></div>
         </div>
-        {balance ? <MuscleBalance groups={trained.groups}/> : <>
-          <MuscleMap regions={trained.regions} label={"Trained: " + trained.groups.map((x) => x.name).join(", ")} />
-          <MuscleRows groups={trained.groups.filter((x) => x.id !== "cardio")} />
-        </>}
+        {mine && g.parts.length > 0 && <GradeRows g={g} />}
+        {mine && <button className="btn panel wide" onClick={() => showStory(true)}><IconPlay size={20} /> Play recap</button>}
+      </section>
+
+      {best.length > 0 && <section className="band">
+        <h2>{best.length === 1 ? "New record" : "New records"}</h2>
+        <ul className="medals">{best.map((r) => <li key={r.exId}><Art name="medal" color="yellow" size={46} />
+          <span><b>{fullName(find(r.exId))}</b><small>{r.label}</small></span><strong>{setText(r.set, find(r.exId).kind, w.unit)}</strong></li>)}</ul>
       </section>}
-      {setsOpen && <Screen title="Every set" className="recap review-log" onBack={() => showSets(false)}>
-        <div className="detail-ex">
-          {w.exercises.map((ex) => {
-            const e = find(ex.exId);
-            const timed = e.kind === "time" || ex.sets.some(s => s.seconds > 0);
-            const label = timed ? (ex.sets.some(s => s.miles > 0) ? "Time and distance" : "Time")
-              : e.kind === "weight" ? "Weight and reps" : "Reps";
-            let n = 0;
-            return (
-              <section key={ex.key} className="detail-ex-card">
-                <button className="detail-ex-head" onClick={() => nav.exercise(ex.exId)}>
-                  <Thumb e={e} size={44} />
-                  <h3>{fullName(e)}</h3>
-                  {prKeys.has(ex.exId) && <IconTrophyFill size={18} className="pr-text" />}
-                  <IconNext size={18} className="chev" />
-                </button>
-                {ex.notes && <p className="ex-note-text">{ex.notes}</p>}
-                <div className="set-head"><span>Set</span><span>{label}</span></div>
-                <ol className="set-lines">
-                  {ex.sets.map((s, i) => {
-                    if (s.type !== "warmup") n++;
-                    const before = i && s.doneAt && ex.sets[i - 1].doneAt ? Math.max(0, (s.doneAt - ex.sets[i - 1].doneAt) / 1000 - ((s.seconds || 0) + (s.reps || 0) * 3 + 10)) : null;
-                    return <li key={s.key}><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span><span>{setText(s, e.kind, w.unit)}</span>
-                      {before != null && <span className="rest-after">{fmtClock(before * 1000)} rest</span>}</li>;
-                  })}
-                </ol>
-              </section>
-            );
-          })}
-        </div>
 
-      </Screen>}
+      {lifted.length > 0 && <Muscles trained={trained} groups={lifted} />}
+
+      <section className="band workout-log">
+        <h2>Workout</h2>
+        {w.exercises.map((ex) => <Exercise key={ex.key} ex={ex} e={find(ex.exId)} unit={w.unit} medals={medals} onOpen={() => nav.exercise(ex.exId)} />)}
+      </section>
+
+      {mine && (g.tips.length > 0 || g.next.length > 0) && <section className="band next-time">
+        <h2>Next time</h2>
+        <TargetList g={g} find={find} />
+        <TipList tips={g.tips} />
+      </section>}
+
       {menu && (
         <Sheet title={w.title} onClose={() => setMenu(false)}>
           <ul className="menu">
@@ -154,4 +128,41 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       )}
     </Screen>
   );
+}
+
+function Muscles({ trained, groups }) {
+  const [view, show] = useState(groups.length > 2 ? "Chart" : "Body"); // a chart needs three muscles to have a shape
+  return <section className="band">
+    <div className="band-head"><h2>Muscles</h2>
+      <div className="mini-seg" role="group" aria-label="Muscle view">{["Chart", "Body"].map((v) =>
+        <button key={v} aria-pressed={view === v} onClick={() => show(v)}>{v}</button>)}</div>
+    </div>
+    <div className="muscle-view">{view === "Chart" ? <MuscleBalance groups={trained.groups} />
+      : <MuscleMap regions={trained.regions} label={"Trained: " + groups.map((x) => x.name).join(", ")} />}</div>
+    <Split groups={groups} />
+  </section>;
+}
+
+function Exercise({ ex, e, unit, medals, onOpen }) {
+  const timed = ex.timed || e.kind === "time" || ex.sets.some((s) => s.seconds > 0);
+  const label = timed ? (ex.sets.some((s) => s.miles > 0) ? "Time and distance" : "Time") : e.kind === "weight" ? "Weight and reps" : "Reps";
+  const rests = useMemo(() => ex.sets.map((s, i) => (i && s.doneAt && ex.sets[i - 1].doneAt
+    ? Math.max(0, (s.doneAt - ex.sets[i - 1].doneAt) / 1000 - ((s.seconds || 0) + (s.reps || 0) * 3 + 10)) : null)), [ex]);
+  let n = 0;
+  return <article className="log-ex">
+    <button className="log-head" onClick={onOpen}><Thumb e={e} size={48} /><h3>{fullName(e)}</h3></button>
+    {ex.notes && <p className="log-note">{ex.notes}</p>}
+    <table className="log-sets">
+      <thead><tr><th>Set</th><th>{label}</th><th>{rests.some((r) => r != null) ? "Rest" : ""}</th></tr></thead>
+      <tbody>{ex.sets.map((s, i) => {
+        if (s.type !== "warmup") n++;
+        const medal = medals.get(s.key);
+        return <tr key={s.key} className={medal ? "best" : ""}>
+          <td><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span></td>
+          <td><span className="log-val">{setText(s, timed ? "time" : e.kind, unit)}{medal && <span className="log-medal" title={medal}><IconTrophyFill size={18} /><span className="sr-only">{medal}</span></span>}</span></td>
+          <td>{rests[i] != null ? fmtClock(rests[i] * 1000) : ""}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+  </article>;
 }
