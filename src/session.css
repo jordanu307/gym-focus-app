@@ -1,5 +1,5 @@
 /* Training and review use the same text scale and numeric spacing. */
-:is(.recap,.feedback,.coach,.recovery,.act-group,.grade-card,.targets) { font-variant-numeric:tabular-nums; line-height:1.4;
+:is(.recap,.feedback,.coach,.recovery,.act-group,.grade-card,.targets) { line-height:1.4;
 }
 :is(.recap,.feedback,.coach,.recovery) :is(.display-md,.display-lg) { font-size:clamp(24px,6vw,30px); line-height:1.15; margin:14px 0; }
 .recap .section-title,.recap .card-title { font-size:var(--t4); font-weight:710; }
