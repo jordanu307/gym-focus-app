@@ -2,20 +2,19 @@ import { useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import { Targets } from "../components/Targets.jsx";
 import FormDemo from "../components/FormDemo.jsx";
-import { EquipIcon } from "../components/Motion.jsx";
 import { cuesFor } from "../components/HowTo.jsx";
 import { ProgressLine } from "../components/Charts.jsx";
 import { useStore } from "../lib/store.js";
-import { findExercise, fullName, muscleName } from "../data/exercises.js";
+import { findExercise, fullName } from "../data/exercises.js";
 import { mileTimes, exerciseHistory, fmtClock, fmtNum, fmtWeight, records } from "../lib/stats.js";
-import { IconNext } from "../components/icons.jsx";
+
 import { setText } from "./WorkoutDetail.jsx";
 
 const CHARTS = {
   weight: [
     { id: "bestE1rm", label: "Est. max" },
     { id: "heaviest", label: "Heaviest" },
-    { id: "volume", label: "Total lifted" },
+    { id: "volume", label: "Volume" },
   ],
   reps: [{ id: "mostReps", label: "Most reps" }],
   time: [],
@@ -29,30 +28,25 @@ export default function ExerciseDetail({ id, onBack, nav }) {
   const r = records(workouts, id, u);
   const hist = exerciseHistory(workouts, id, u);
   const miles = e.kind === "time" ? mileTimes(hist) : [];
-  const charts = CHARTS[e.kind];
+  const charts = CHARTS[e.kind], steps = cuesFor(e);
   const [view, setView] = useState("How to");
   const [metric, setMetric] = useState(charts[0]?.id);
   const fmt = (v) => (metric === "mostReps" ? `${v} reps` : `${fmtNum(v)} ${u}`);
 
   return (
-    <Screen title={e.name} label={fullName(e)} onBack={onBack} className="exercise-view">
+    <Screen title={fullName(e)} onBack={onBack} className="exercise-view">
       <div className="exercise-tabs">
         {["How to", "Progress", "History"].map(v =>
           <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}
       </div>
       {view === "How to" ? <div className="ex-hero">
         <FormDemo e={e} />
-        <p className="ex-tags">
-          <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
-          {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
-        </p>
+        {steps.length > 0 && <><h2 className="section-title">How to do it</h2><ol className="cues">{steps.map((c) => <li key={c}>{c}</li>)}</ol></>}
         <Targets e={e} />
-        <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
       </div> : !r.sessions ? (
         <div className="first-session">
           <Targets e={e} />
           <h2>No sets yet</h2>
-          
           <button className="btn panel wide" onClick={() => setView("How to")}>View exercise</button>
         </div>
       ) : view === "Progress" ? (

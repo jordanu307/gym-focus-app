@@ -1,45 +1,82 @@
-// Which muscles you've trained lately: the body colored by how many sets each one got, and the counts.
+// Your muscles, ranked by how strong they are for your size (Strength) or by how your training was
+// shared out (Training). See lib/strength.js for how the score works.
 import { useMemo, useState } from "react";
 import { Screen } from "../components/Sheet.jsx";
-import MuscleMap, { MuscleRows } from "../components/MuscleMap.jsx";
+import MuscleMap from "../components/MuscleMap.jsx";
+import Split from "../components/Split.jsx";
+import Art from "../components/Art.jsx";
+import Thumb from "../components/Thumb.jsx";
+import EditProfile from "../components/EditProfile.jsx";
+import { MuscleBalance } from "../components/Charts.jsx";
+import { ScoreRing } from "../components/Grade.jsx";
+import { IconDown } from "../components/icons.jsx";
 import { useStore } from "../lib/store.js";
-import { findExercise } from "../data/exercises.js";
-import { rangeStart } from "../lib/stats.js";
+import { findExercise, fullName } from "../data/exercises.js";
+import { rangeStart, setKind } from "../lib/stats.js";
+import { strengthScores } from "../lib/strength.js";
 import { trainedMuscles } from "../lib/muscles.js";
 import { haptic } from "../lib/haptics.js";
+import { setText } from "./WorkoutDetail.jsx";
 
-const ranges = [
-  ["day", "Day", "Last 24 hours"], ["week", "Week", "Last 7 days"],
-  ["month", "Month", "Last month"], ["half", "6 mo", "Last 6 months"], ["year", "Year", "Last year"],
-];
-
-export default function Muscles({ onBack }) {
-  const { workouts, customExercises } = useStore();
-  const [range, setRange] = useState("month");
-  const [picked, pick] = useState(null);
-  const { groups, regions } = useMemo(() => {
-    const now = Date.now(), from = rangeStart(range, now);
-    return trainedMuscles(workouts.filter(w => w.startedAt >= from && w.startedAt <= now),
-      id => findExercise(id, customExercises));
-  }, [workouts, customExercises, range]);
-  const count = groups.reduce((n, g) => n + g.sets, 0);
-  const group = groups.find((g) => g.id === picked);
+export default function Muscles({ onBack, nav }) {
+  const { workouts, customExercises, profile } = useStore();
+  const find = (id) => findExercise(id, customExercises);
+  const [view, show] = useState("Strength");
   return (
-    <Screen title="Sets by muscle" className="muscles-page" onBack={onBack}>
-      <div className="range-pick" role="group" aria-label="Time range">
-        {ranges.map(([id, label, description]) =>
-          <button key={id} aria-label={description} aria-pressed={range === id} onClick={() => { haptic(); setRange(id); pick(null); }}>{label}</button>)}
-      </div>
-      <div className="range-total" aria-live="polite">
-        <strong>{group?.sets ?? count}</strong>
-        <span>{group?.name || "Working sets"}<small>{ranges.find(r => r[0] === range)[2]}</small></span>
-        {group && <button className="text-btn" onClick={() => pick(null)}>Show all</button>}
-      </div>
-      <div className="lights" key={range}><MuscleMap regions={group ? group.regions : regions} label={group ? group.name + " " + group.sets : groups.length ? "Trained: " + groups.map((g) => g.name + " " + g.sets).join(", ") : "Nothing trained yet"} /></div>
-      {groups.length ? <>
-        <div className="heat-key" aria-hidden="true"><span>Fewer sets</span>{[1, 2, 3, 4].map((n) => <i key={n} className={"k" + n} />)}<span>More sets</span></div>
-        <MuscleRows groups={groups} selected={picked} onSelect={(id) => { haptic(); pick(id); }} />
-      </> : <p className="idle-note">No sets yet</p>}
+    <Screen title="Muscles" className="muscles-page" onBack={onBack}>
+      <div className="icon-tabs" role="tablist">{["Strength", "Training"].map((v) =>
+        <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => { haptic(); show(v); }}>{v}</button>)}</div>
+      {view === "Strength" ? <Strength {...{ workouts, find, profile, nav }} /> : <Training {...{ workouts, find }} />}
     </Screen>
   );
+}
+
+function Strength({ workouts, find, profile, nav }) {
+  const s = useMemo(() => strengthScores(workouts, find, profile), [workouts, profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState(null);
+  const [editing, edit] = useState(false);
+  const ask = s.needsWeight && <button className="tile ask-weight" onClick={() => edit(true)}><Art name="scale" color="teal" size={42} /><span><b>Add your weight</b><small>Strength is scored for your size</small></span></button>;
+  return <>
+    {editing && <EditProfile onClose={() => edit(false)} at="private" />}
+    {s.muscles.length > 0 && <div className="strength-top"><ScoreRing score={s.overall} size={112} /><div><h2>{s.level}</h2><p>Strength score</p></div></div>}
+    {ask}
+    {!s.muscles.length && !s.needsWeight && <p className="muted pad">Log a workout to see your strength.</p>}
+    {s.muscles.length > 0 && <>
+      <MuscleMap regions={s.regions} max={100} label={"Strongest: " + s.muscles.map((m) => m.name).join(", ")} />
+      <ol className="ranked">
+        {s.muscles.map((m) => { const e = find(m.exId), isOpen = open === m.id; return (
+          <li key={m.id}>
+            <button aria-expanded={isOpen} onClick={() => { haptic(); setOpen(isOpen ? null : m.id); }}>
+              <span className="ranked-name"><b>{m.name}</b><small>{m.level}</small></span>
+              <i aria-hidden="true"><i className={"bg-" + m.id} style={{ width: m.score + "%" }} /></i>
+              <strong>{m.score}</strong><IconDown size={20} />
+            </button>
+            {isOpen && <button className="best-lift" onClick={() => nav.exercise(m.exId)}><Thumb e={e} size={44} /><span>Best lift<b>{fullName(e)}</b></span><strong>{setText(m.set, setKind(m.set, e), m.unit)}</strong></button>}
+          </li>); })}
+      </ol>
+      {s.missing.length > 0 && <p className="muted missing">Not trained lately: {s.missing.join(", ").toLowerCase()}</p>}
+    </>}
+  </>;
+}
+
+const RANGES = [["week", "Week", "Last 7 days"], ["month", "Month", "Last month"], ["half", "6 mo", "Last 6 months"], ["year", "Year", "Last year"]];
+
+function Training({ workouts, find }) {
+  const [range, setRange] = useState("month");
+  const [view, show] = useState("Body");
+  const { groups, regions } = useMemo(() => {
+    const now = Date.now(), from = rangeStart(range, now);
+    return trainedMuscles(workouts.filter((w) => w.startedAt >= from && w.startedAt <= now), find);
+  }, [workouts, range]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lifted = groups.filter((g) => g.id !== "cardio");
+  return <>
+    <div className="range-pick" role="group" aria-label="Time range">{RANGES.map(([id, label, description]) =>
+      <button key={id} aria-label={description} aria-pressed={range === id} onClick={() => { haptic(); setRange(id); }}>{label}</button>)}</div>
+    {lifted.length ? <>
+      <div className="band-head"><h2>Muscle split</h2><div className="mini-seg" role="group" aria-label="Muscle view">{["Body", "Chart"].map((v) =>
+        <button key={v} aria-pressed={view === v} onClick={() => show(v)}>{v}</button>)}</div></div>
+      <div className="muscle-view" key={range}>{view === "Body" ? <MuscleMap regions={regions} label={"Trained: " + lifted.map((g) => g.name).join(", ")} /> : <MuscleBalance groups={groups} />}</div>
+      <Split groups={lifted} />
+    </> : <p className="muted pad">Nothing logged in this time.</p>}
+  </>;
 }

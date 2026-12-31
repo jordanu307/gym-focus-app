@@ -1,4 +1,5 @@
 """Goals: tap what you want to build, no numbers, and the suggested workout follows."""
+import re
 from datetime import datetime
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL, SHOTS
@@ -39,16 +40,25 @@ def run(p, width, height, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.screenshot(path=SHOTS / f"goals-{name}.png")
 
-    # Setup already knows the focus, and the workout puts arms first.
+    # Setup already knows the focus, and the workout is only for the muscles you picked.
     tap("Make my workout")
     expect(page.locator(".coach").get_by_role("button", name="Get stronger")).to_have_attribute("aria-pressed", "true")
     tap("Continue")
     tap("Full gym")
     tap("Continue")
-    tap("See today’s plan")
-    expect(page.locator(".coach-move strong").first).to_have_text("Bicep Curl (Dumbbell)")
+    tap("See my workout")
+    expect(page.locator(".coach h2")).to_have_text("Arm day")
+    expect(page.get_by_role("button", name="Arms", exact=True).last).to_have_attribute("aria-pressed", "true")
+    names = " ".join(page.locator(".coach-move strong").all_text_contents())
+    assert "Curl" in names and not any(x in names for x in ("Squat", "Bench Press", "Row")), names
+    # Changing the pick changes the whole workout.
+    tap("Arms")
+    tap("Chest")
+    expect(page.locator(".coach h2")).to_have_text("Chest day")
+    names = page.locator(".coach-move strong").all_text_contents()
+    assert len(names) >= 3 and all(re.search("Bench|Chest|Fly|Push|Dip|Flye", n) for n in names), names
     page.screenshot(path=SHOTS / f"goals-plan-{name}.png")
-    tap("Start suggested workout")
+    tap("Start workout")
     expect(page.locator(".active:not(.minimized)")).to_be_visible()
     expect(page.locator(".screen")).to_have_count(0)
 

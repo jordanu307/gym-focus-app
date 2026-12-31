@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Screen } from "../components/Sheet.jsx";
 import { useStore } from "../lib/store.js";
 import { restDays, weekStreak } from "../lib/stats.js";
-import { IconFlame, IconMoon } from "../components/icons.jsx";
+import Art from "../components/Art.jsx";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
@@ -32,8 +32,8 @@ export default function Calendar({ onBack, nav }) {
     <Screen title="Calendar" onBack={onBack} className="calendar">
       <div className="cal-sticky">
       <div className="cal-stats">
-        <span><IconFlame size={20} className="flame" /> {streak} week streak</span>
-        <span><IconMoon size={20} className="moon" /> {rest == null ? "No workouts yet" : `${rest} rest day${rest === 1 ? "" : "s"}`}</span>
+        <span><Art name="flame" color="orange" size={24} /> {streak} week streak</span>
+        <span><Art name="moon" color="violet" size={24} /> {rest == null ? "No workouts yet" : `${rest} rest day${rest === 1 ? "" : "s"}`}</span>
       </div>
       <ol className="cal-dow" aria-hidden="true">{DOW.map((d) => <li key={d}>{d}</li>)}</ol>
       </div>
@@ -54,11 +54,10 @@ export default function Calendar({ onBack, nav }) {
                       {ws.length ? (
                         <button className={"cal-day hit" + (isToday ? " today" : "")} onClick={() => nav.workout(ws[ws.length - 1].id)}
                           aria-label={`${t.toLocaleDateString(undefined, { month: "long", day: "numeric" })}: ${ws.map((w) => w.title).join(", ")}`}>
-                          <span className="num">{i + 1}</span>
-                          <span className="cal-label">{ws[ws.length - 1].title}</span>
+                          {i + 1}
                         </button>
                       ) : (
-                        <span className={"cal-day" + (isToday ? " today" : "") + (t > now ? " later" : "")}><span className="num">{i + 1}</span></span>
+                        <span className={"cal-day" + (isToday ? " today" : "") + (t > now ? " later" : "")}>{i + 1}</span>
                       )}
                     </li>
                   );

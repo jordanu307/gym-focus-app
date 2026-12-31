@@ -42,7 +42,7 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
       <button className="text-btn" disabled={!canRefresh} onClick={() => {
         haptic();
         update({ picks: [], rotation: (check.rotation ?? 0) + 1 });
-      }}>Refresh workout</button>
+      }}>Shuffle</button>
     </div>
     {exercises.map(({ exId, sets, target, alternatives }) => <div className="coach-move" key={exId}>
       <div className="move-line">

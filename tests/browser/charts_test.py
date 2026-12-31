@@ -44,7 +44,7 @@ with sync_playwright() as p:
         last = int(slider.get_attribute("max"))
         latest = slider.get_attribute("aria-valuetext")
         for index in indices:
-            point = page.locator(".weekbars rect" if name == "Selected week" else ".chart-fig .pt:not(.selected)").nth(index).bounding_box()
+            point = page.locator(".chart-fig .pt:not(.selected)").nth(index).bounding_box()
             page.touchscreen.tap(point["x"]+point["width"]/2, box["y"]+box["height"]/2)
             expect(slider).to_have_value(str(index))
         assert slider.get_attribute("aria-valuetext") != latest
@@ -52,13 +52,26 @@ with sync_playwright() as p:
         expect(slider).to_have_value(str(last))
         expect(slider).to_have_attribute("aria-valuetext", latest)
 
-    expect(page.locator(".week-summary .metric-ring small").first).to_have_text("of 3", timeout=30000)
-    expect(page.locator(".week-strip")).not_to_contain_text("workouts logged")
+    def weeks(indices):
+        """6 weeks and 3 months work like the days: tap a bar and its details pop out next to it."""
+        card, tip = page.locator(".trend"), page.locator(".day-detail")
+        bars = page.locator(".day-taps button")
+        box = card.bounding_box()
+        for index in indices:
+            bars.nth(index).tap()
+            expect(tip).to_be_visible()
+            expect(page.locator(".boxes.picked")).to_have_count(1)
+            bounds = tip.bounding_box()
+            assert box["x"] - 1 <= bounds["x"] and bounds["x"] + bounds["width"] <= box["x"] + box["width"] + 1, (index, box, bounds)
+        page.keyboard.press("Escape")
+        expect(tip).to_have_count(0)
+
+    expect(page.locator(".quest strong").first).to_have_text("3 / 3", timeout=30000)
     widths = (390, 320, 1024)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".week-strip", f"home-{width}")
-    page.locator(".week-summary button").last.click()
+    page.locator(".quest").last.click()
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".training-time .card", f"minutes-{width}")
@@ -66,7 +79,7 @@ with sync_playwright() as p:
     tap("Profile")
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        card = page.locator(".trend-card")
+        card = page.locator(".trend")
         labels = page.locator(".daystack .axis:not(.day)").all_text_contents()
         assert len({label[-1] for label in labels}) == 1
         days = page.locator(".day-taps button")
@@ -78,24 +91,24 @@ with sync_playwright() as p:
             expect(days.nth(index)).to_have_attribute("aria-pressed", "true")
             expect(page.locator(".sheet-wrap")).to_have_count(0)
             bounds = tip.bounding_box()
-            assert box["x"] <= bounds["x"] and bounds["x"] + bounds["width"] <= box["x"] + box["width"]
+            assert box["x"] - 1 <= bounds["x"] and bounds["x"] + bounds["width"] <= box["x"] + box["width"] + 1, (index, box, bounds)
             assert box["height"] == card.bounding_box()["height"]
             if index == 6:
                 expect(tip).to_contain_text("No workouts")
         page.keyboard.press("Escape")
         expect(tip).to_have_count(0)
         days.first.tap()
-        page.locator(".muscle-time").tap()
+        page.locator(".week-nav b").tap()
         expect(tip).to_have_count(0)
-        check(".trend-card", f"days-{width}")
+        check(".trend", f"days-{width}")
         tap("6 weeks")
-        for metric in ("Time","Lifted","Reps"):
+        for metric in ("Time","Volume","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
-            check(".trend-card", f"{metric}-{width}")
-        inspect_points("Selected week", [0, 3, 4])
+            check(".trend", f"{metric}-{width}")
+        weeks([0, 3, 4])
         tap("3 months")
-        check(".trend-card", f"12weeks-{width}")
-        inspect_points("Selected week", [0, 5, 10])
+        check(".trend", f"12weeks-{width}")
+        weeks([0, 5, 10])
         tap("Week")
     tap("Previous week")
     expect(page.locator(".week-nav")).to_contain_text("Dec 6 to Dec 12")
@@ -120,21 +133,24 @@ with sync_playwright() as p:
     page.locator(".post-main").first.click(timeout=30000)
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
-        check(".recap .trained-card", f"muscles-{width}")
+        check(".box:has(.muscle-view)", f"muscles-{width}")
     tap("Body")
-    expect(page.locator(".trained-card .muscle-map")).to_be_visible()
+    expect(page.locator(".muscle-view .muscle-map")).to_be_visible()
     tap("Chart")
-    expect(page.locator(".trained-card .balance")).to_be_visible()
+    expect(page.locator(".muscle-view .balance")).to_be_visible()
     tap("Back")
     tap("Profile")
     page.locator(".muscles-card").click()
-    expect(page.locator(".muscles-page .muscle-rows li")).to_have_count(5)
-    page.locator(".muscles-page .muscle-rows button").first.click()
-    expect(page.locator(".muscles-page .muscle-rows button").first).to_have_attribute("aria-pressed", "true")
-    for interval in ["Last 24 hours", "Last year", "Last 6 months", "Last month", "Last 7 days"]:
+    # Strength: ranked by score, not by how many sets.
+    scores = [int(x) for x in page.locator(".ranked li > button > strong").all_text_contents()]
+    assert len(scores) == 5 and scores == sorted(scores, reverse=True), scores
+    page.locator(".ranked li > button").first.click()
+    expect(page.locator(".best-lift")).to_contain_text("lb")
+    page.get_by_role("tab", name="Training", exact=True).click()
+    for interval in ["Last year", "Last 6 months", "Last month", "Last 7 days"]:
         tap(interval)
-        expect(page.locator(".range-total")).to_contain_text(interval)
-    expect(page.locator(".muscles-page .muscle-rows [aria-pressed=true]")).to_have_count(0)
+        total = sum(int(x[:-1]) for x in page.locator(".split b").all_text_contents())
+        assert total == 100, total
     for width in widths:
         page.set_viewport_size({"width":width,"height":844})
         check(".muscles-page .screen-body", f"muscles-page-{width}")

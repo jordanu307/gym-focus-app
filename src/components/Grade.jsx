@@ -1,68 +1,40 @@
-// The workout grade: a ring with the letter, one plain sentence, a row for each category, and what to do next time.
-import { useState } from "react";
-import { Screen } from "./Sheet.jsx";
-import { IconNext } from "./icons.jsx";
+// The workout score: one number from 0 to 100, the parts it's made of, and what to do next time.
 import "./recap.css";
+import Thumb from "./Thumb.jsx";
+import { IconUp } from "./icons.jsx";
 import { fullName } from "../data/exercises.js";
 
-export function GradeRing({ g, size = 96 }) {
+// Green, violet, orange, pink: the same steps everywhere a score is shown.
+export const tone = (score) => (score >= 80 ? "great" : score >= 60 ? "good" : score >= 40 ? "ok" : "low");
+
+export function ScoreRing({ score, size = 96 }) {
   const r = 42, c = 2 * Math.PI * r;
   return (
-    <span className="grade-ring" style={{ width: size, height: size }} role="img" aria-label={`Grade ${g.letter}, ${g.score} out of 100`}>
+    <span className={"grade-ring tone-" + tone(score)} style={{ width: size, height: size }} role="img" aria-label={`Score ${score} out of 100`}>
       <svg viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r={r} className="track" strokeWidth="9" fill="none" />
-        <circle cx="50" cy="50" r={r} className="arc" strokeWidth="9" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - g.score / 100)} />
+        <circle cx="50" cy="50" r={r} className="track" strokeWidth="11" fill="none" />
+        <circle cx="50" cy="50" r={r} className="arc" strokeWidth="11" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
       </svg>
-      <b style={{ fontSize: size * 0.33 }}>{g.letter}</b>
+      <b style={{ fontSize: size * 0.36 }}>{score}</b>
     </span>
   );
 }
 
 export function GradeRows({ g }) {
   return <ul className="score-rows">{g.parts.map((p, i) => (
-    <li key={p.id} style={{ "--d": `${900 + i * 110}ms` }}>
-      <span><b>{p.label}</b>{p.detail}</span><strong aria-label={`${p.score} out of 100`}>{p.score}</strong>
-      <i aria-hidden="true"><i style={{ width: `${p.score}%` }} /></i>
+    <li key={p.id} className={"tone-" + tone(p.score)} style={{ "--d": `${900 + i * 110}ms` }}>
+      <span>{p.label}</span><i aria-hidden="true"><i style={{ width: `${p.score}%` }} /></i><strong aria-label={`${p.score} out of 100`}>{p.score}</strong>
     </li>
   ))}</ul>;
 }
 
 export function TipList({ tips }) {
-  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><b>{t.title}</b></li>)}</ul>;
+  return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><IconUp size={26} /><b>{t.title}</b></li>)}</ul>;
 }
 
+// What to aim for next time: one box per lift, with the number big.
 export function TargetList({ g, find }) {
-  return <>
-    <ul className="aim-list">{g.next.map((n, i) => (
-      <li key={i}><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>
-    ))}</ul>
-  </>;
-}
-
-// Friends only see the shared score.
-export default function Grade({ g, find, brief = false }) {
-  const [page, open] = useState(null);
-  return (
-    <>
-      <section className="card grade-card">
-        <div className="grade">
-          <GradeRing g={g} size={92} />
-          <div className="grade-text"><b>{g.score}<small> out of 100</small></b>{!brief && <p>{g.summary}</p>}</div>
-        </div>
-        {!brief && <div className="review-links">
-          {g.parts.length > 0 && <button onClick={() => open("Score breakdown")}>Score breakdown <IconNext size={16}/></button>}
-          {(g.tips.length > 0 || g.next.length > 0) && <button onClick={() => open("Next time")}>Next time <IconNext size={16}/></button>}
-        </div>}
-      </section>
-      {page && <Screen title={page} className="review-page" onBack={() => open(null)}>
-        {page === "Score breakdown" ? <>
-          <div className="review-total"><GradeRing g={g} /><strong>{g.score}<small>/100</small></strong></div>
-          <GradeRows g={g} />
-        </> : <section className="next-card">
-          <TipList tips={g.tips} />
-          {g.next.length > 0 && <><h2 className="card-title">Targets</h2><TargetList g={g} find={find} /></>}
-        </section>}
-      </Screen>}
-    </>
-  );
+  return g.next.length > 0 && <ul className="aim-list">{g.next.map((n, i) => (
+    <li key={i}><Thumb e={find(n.exId)} size={48} /><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>
+  ))}</ul>;
 }

@@ -87,7 +87,9 @@ const make = ([id, name, muscle, equipment, kind, target, sec, compound]) =>
   ({ id, name, muscle, equipment, kind, target, secondary: sec ? sec.split(" ") : [], compound: !!compound });
 
 export const CURATED = C.map(make);
-export const EXERCISES = [...CURATED, ...LIBRARY.map(make)];
+// The source list files this one under "Other", but it needs no equipment.
+const FIXES = { "fx-bodyweight_walking_lunge": { equipment: "Bodyweight" } };
+export const EXERCISES = [...CURATED, ...LIBRARY.map(make).map((e) => (FIXES[e.id] ? { ...e, ...FIXES[e.id] } : e))];
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 
 export function findExercise(id, custom = []) {

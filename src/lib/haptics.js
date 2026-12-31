@@ -39,21 +39,29 @@ export function unlockAudio() {
   } catch { /* no audio */ }
 }
 
-// Three rising notes when rest is over. On iPhone this follows the ring/silent switch.
+// What you hear when rest is over: [frequency, start, length, wave]. On iPhone this follows the ring/silent switch.
+export const SOUNDS = {
+  chime: { label: "Chime", notes: [[660, 0, 0.32], [880, 0.18, 0.32], [1175, 0.36, 0.32]] },
+  bell: { label: "Boxing bell", notes: [[830, 0, 0.9], [1245, 0, 0.7], [830, 0.32, 0.9], [1245, 0.32, 0.7], [830, 0.64, 1.1], [1245, 0.64, 0.8]] },
+  beep: { label: "Beeps", notes: [[1000, 0, 0.12, "square"], [1000, 0.25, 0.12, "square"], [1000, 0.5, 0.3, "square"]] },
+  whistle: { label: "Whistle", notes: [[1850, 0, 0.18], [2200, 0.12, 0.45]] },
+  off: { label: "Off", notes: [] },
+};
 export function chime() {
-  if (!on() || !ctx) return;
+  const { notes } = SOUNDS[getState().profile.sound] || SOUNDS.chime;
+  if (!notes.length || !ctx) return;
   try {
     if (navigator.audioSession) navigator.audioSession.type = "transient";
-    [[660, 0], [880, 0.18], [1175, 0.36]].forEach(([f, d]) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine";
+    for (const [f, start, length, wave = "sine"] of notes) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + start;
+      o.type = wave;
       o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + d);
-      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.3);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(wave === "square" ? 0.09 : 0.22, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + length);
       o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + d);
-      o.stop(ctx.currentTime + d + 0.32);
-    });
+      o.start(at);
+      o.stop(at + length + 0.02);
+    }
   } catch { /* no audio */ }
 }

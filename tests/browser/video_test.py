@@ -10,7 +10,7 @@ async def main():
         pg = await ctx.new_page(); errs=[]
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type in ("warning","error","info","log") and errs.append(m.text))
         await pg.goto(PREVIEW_URL); await pg.wait_for_selector(".logo", timeout=30000)
-        await pg.click(".tab >> nth=1"); await pg.click("text=Start empty workout"); await pg.wait_for_timeout(600)
+        await pg.click(".tab >> nth=1"); await pg.click("text=Empty workout"); await pg.wait_for_timeout(600)
         cam = await pg.inner_text(".cam")
         print("camera panel text before filming:", cam.replace("\n"," | "))
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(700)

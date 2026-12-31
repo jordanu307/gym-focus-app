@@ -1,6 +1,6 @@
 import { EXERCISES,fullName } from "../../src/data/exercises.js";
 import { rigFor } from "../../src/form/catalog.js";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/rubik/wght.css";
 import { lifts } from "../../src/form/poses.js";
 import { stage } from "../../src/form/stage.js";
 

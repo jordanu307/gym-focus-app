@@ -50,7 +50,7 @@ export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,
   const width=female?.181:.206;
   const info={hip,tilt,up,front,side,local,orientation,head,shoulder,width,c,t:phaseAt(c),...extras};
   const limbs=sides.map(s=>{
-    const socket=along(hip,extras.sideLying?side:v(1),s*(female?.107:.096));
+    const socket=along(hip,extras.sideLying||extras.turn?side:v(1),s*(female?.107:.096));
     const lower=legs?.(s,socket,info)||leg(plant(s*.151,.041));
     const {shoe=0}=lower;
     let {ankle}=lower,knee;

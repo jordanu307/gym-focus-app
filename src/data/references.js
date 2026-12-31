@@ -81,7 +81,7 @@ const references = new Map([
   ["fx-body_tricep_press", ["Bodyweight", "gtCNypYeQKY", "Bodybuilding.com"]],
   ["fx-bodyweight_flyes", ["EZ bar", "gqC-AdYkbfo", "how to lose weight with the keto diet"]],
   ["fx-bodyweight_mid_row", ["Other", "UC1fA33s_6E", "OriGym"]],
-  ["fx-bodyweight_walking_lunge", ["Other", "tQNktxPkSeE", "Onnit Academy"]],
+  ["fx-bodyweight_walking_lunge", ["Bodyweight", "tQNktxPkSeE", "Onnit Academy"]],
   ["fx-bosu_ball_cable_crunch_with_side_bends", ["Cable", "4mIbpBoWuWo", "how to lose weight with the keto diet"]],
   ["fx-bottoms-up_clean_from_the_hang_position", ["Kettlebell", "If7VfmUPzgA", "Umberto Miletto"]],
   ["fx-bottoms_up", ["Bodyweight", "skKkSXYyybo", "Fitness Arabia"]],

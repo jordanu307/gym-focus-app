@@ -55,7 +55,7 @@ export function muscleFocus(e){
       if(has(/clean|snatch|jump|skip/))return focus("Hip and knee extension",ham+" gluteMax "+quads,"trapTop "+calves);
       return focus("Hamstrings",ham,has(/leg curl/)?"gastroc":"gluteMax spine");
     case "Abductors":return focus("Outer hip","gluteSide","gluteMax");
-    case "Adductors":return focus("Inner thigh","adductors",has(/lateral|carioca/)?"gluteSide "+quads:"");
+    case "Adductors":return focus("Adductors","adductors",has(/lateral|carioca/)?"gluteSide "+quads:"");
     case "Calves":
       if(has(/reverse/))return focus("Front of shin","shin");
       if(has(/seated/))return focus("Soleus","soleus","gastroc");

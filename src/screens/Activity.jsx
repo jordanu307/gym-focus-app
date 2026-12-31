@@ -18,7 +18,7 @@ function short(t, now = Date.now()) {
   return d < 1 ? `${Math.max(1, Math.floor((now - t) / 3600e3))}h` : d < 7 ? `${d}d` : `${Math.floor(d / 7)}w`;
 }
 
-// Your records and streaks, newest first. Kudos and comments from friends join this list later.
+// Your records and streaks, newest first. Props and comments from friends join this list later.
 export default function Activity({ onBack, nav }) {
   const { workouts, profile, customExercises } = useStore();
   const find = (id) => findExercise(id, customExercises);

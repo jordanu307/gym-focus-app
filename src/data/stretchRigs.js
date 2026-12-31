@@ -1,20 +1,22 @@
 import {library} from "./stretches.js";
 
-// Opening view in degrees, mirrored for right-side holds.
+// Opening view for the left side, in degrees (mirrored for the right): turn, height, and for arm and neck
+// stretches the height the picture is cropped at, so the moving part fills the frame.
 const views = {
-  chest:[52,9],goalpost:[26,10],clasp:[138,11], shoulders:[-20,10],hug:[28,11],shelf:[66,13],
-  biceps:[26,8],palms:[129,10],wide:[26,12], forearms:[52,14],palm:[59,13],prayer:[31,12],
-  sides:[12,7],crescent:[15,7],chairsides:[21,10], quads:[106,9],sidequad:[112,24],chairquad:[58,10],
-  inner:[15,24],shift:[22,10],widechair:[30,17], tilt:[8,6],upper:[29,16],round:[55,10],chairreach:[26,9],
-  lower:[61,26],double:[53,24],cat:[75,12], triceps:[152,8],seatedtri:[143,11],elbowwall:[114,10],
-  glutes:[66,39],chairfour:[34,24],glutehug:[33,19], hamstrings:[61,19],chairham:[54,13],hinge:[61,13],
-  calves:[107,10],soleus:[109,11],towel:[51,18],
+  neckside:[14,4,1.02],neckdown:[52,6,1.02], shoulders:[-24,7,.86],shelf:[62,9],
+  doorway:[24,7],wallchest:[-30,8],clasp:[74,7], wallbiceps:[20,8],triceps:[70,6,.86],palm:[58,10,.86],forearms:[58,10,.86],
+  child:[62,20],cat:[78,10],twist:[-8,12],round:[70,7,.7],lower:[66,18], crescent:[14,6],cobra:[62,14],
+  glutes:[62,24],hipflexor:[-66,9],chairfour:[32,14],inner:[22,20],shift:[14,9],
+  quads:[106,8],sidequad:[112,24], hinge:[66,10],fold:[62,16],hamstrings:[66,15], calves:[104,8],soleus:[106,9],towel:[56,18],
 };
+const parts=["Neck","Shoulders","Lats","Chest","Front shoulders","Biceps","Triceps","Forearms","Lower back","Upper back","Obliques","Abs","Glutes","Hip flexors","Quads","Inner thighs","Hamstrings","Calves"];
+// "Front shoulders" contains "Shoulders", so match the longer names first.
+const read=text=>[...parts].sort((a,b)=>b.length-a.length).filter(part=>text.includes(part)&&(text=text.replace(part,""),true));
 
 export function stretchRig(move,side) {
-  const {name,targets,both}=library[move];
-  const [angle,pitch]=views[move];
+  const {name,glow,both}=library[move];
+  const [angle,pitch,crop]=views[move];
   const direction=!both && side==="Right"?-1:1;
-  return {id:"stretch-"+move+direction,name,move,motion:"stretch",target:move==="tilt"?"Traps":move==="chairreach"?"Lats":targets[0],
-    angle:angle*direction,pitch,direction,duration:6800,has:()=>false};
+  return {id:"stretch-"+move+direction,name,move,motion:"stretch",target:"",glow:read(glow),both,crop,
+    angle:angle*direction,pitch,direction,duration:8200,has:()=>false};
 }

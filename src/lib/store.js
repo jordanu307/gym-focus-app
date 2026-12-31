@@ -9,7 +9,7 @@ const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
 
 const empty = {
   profile: {
-    name: "", username: "", photo: "",          // Edit profile
+    name: "", username: "", photo: "",          // Edit profile (also bio, link, gym, since, styles, favorite, color)
     unit: "lb", weekGoal: 3,                    // Settings
     suggestRest: true, restSec: 90, restByEx: {}, // rest: suggested per exercise, or a fixed default
     dimSec: 10, haptics: true,
@@ -52,8 +52,8 @@ export const updateProfile = (patch) => write({ ...state, profile: { ...state.pr
 // ---------- Live workout ----------
 const blankSet = (from = {}) => ({ key: newId(), type: "normal", weight: null, reps: null, seconds: null, done: false, ...from });
 
-export function newExercise(exId, sets = 3, restSec = restFor(findExercise(exId, state.customExercises), state.profile)) {
-  return { key: newId(), exId, notes: "", restSec, sets: Array.from({ length: sets }, () => blankSet()) };
+export function newExercise(exId, sets = 3, restSec = restFor(findExercise(exId, state.customExercises), state.profile), timed = false) {
+  return { key: newId(), exId, notes: "", restSec, ...(timed ? { timed: true } : {}), sets: Array.from({ length: sets }, () => blankSet()) };
 }
 
 export function startWorkout(routine = null) {
@@ -64,11 +64,12 @@ export function startWorkout(routine = null) {
     id: newId(),
     title: routine?.name || `${part} workout`,
     routineId: routine?.id || null,
+    ...(routine?.timed ? { timed: true } : {}),
     startedAt: Date.now(),
     unit: state.profile.unit,
     notes: "",
     exercises: routine
-      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile)), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
+      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile), r.timed), ...(r.superset ? { superset: r.superset } : {}), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
       : [],
     timelapse: null,
   };
@@ -82,7 +83,7 @@ export function updateActive(fn) {
 }
 
 // Keeps only completed sets (and exercises that have some), like Hevy does.
-export function finishActive({ title, notes, visibility = "friends" }) {
+export function finishActive({ title, notes, visibility = "friends", heart = null }) {
   const a = state.active;
   if (!a) return null;
   // Remember how many sets were planned, so the grade can tell finished from skipped.
@@ -90,7 +91,8 @@ export function finishActive({ title, notes, visibility = "friends" }) {
   const exercises = a.exercises
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
     .filter((e) => e.sets.length);
-  const done = { ...a, title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility };
+  const { warmedUp, ...log } = a; // only matters while you train
+  const done = { ...log, ...(heart ? { heart } : {}), title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility };
   write({ ...state, active: null, workouts: [done, ...state.workouts].sort((x, y) => y.startedAt - x.startedAt) });
   return done;
 }
@@ -125,7 +127,7 @@ export const deleteRoutine = (id) => write({ ...state, routines: state.routines.
 export function routineFromWorkout(w) {
   return {
     name: w.title,
-    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, sets: e.sets.map((s) => ({ type: s.type })) })),
+    exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), ...(e.superset ? { superset: e.superset } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
   };
 }
 
@@ -196,6 +198,6 @@ function demoState() {
     { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
     { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
   ];
-  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts" }, workouts, routines };
+  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts", bio: "Chasing a two-plate bench. Mornings only.", gym: "Garage gym", since: "2023", color: "orange", metrics: { units: "us", weight: "168", feet: "5", inches: "10", gender: "male" } }, workouts, routines };
 }
 export const IS_DEMO = DEMO;

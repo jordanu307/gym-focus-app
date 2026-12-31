@@ -9,7 +9,7 @@ test("Minutes and seconds keep old second counts, including long sessions", () =
   assert.deepEqual(timeParts(90), { minutes: 1, seconds: 30 });
   assert.deepEqual(timeParts(4507), { minutes: 75, seconds: 7 });
   assert.equal(timedSetText({ seconds: 90 }), "1:30");
-  assert.equal(timedSetText({ seconds: 4507, miles: 6.215 }), "1:15:07 · 6.215 mi");
+  assert.equal(timedSetText({ seconds: 4507, miles: 6.215 }), "1:15:07, 6.215 mi");
 });
 
 test("Only completed intervals count, without changing elapsed time, lifting volume or records", () => {

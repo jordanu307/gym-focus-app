@@ -52,7 +52,7 @@ python tests/browser/recovery_test.py
 - **video_test** checks how a saved workout becomes a video, what stays in browser storage, playback in workout details, feed autoplay and camera settings.
 - **run7** opens `?demo` and takes screenshots of the feed, leaderboard, routine, filming, rest timer, dimming, exercise picker, finish screen, profile, settings and exercise search.
 
-- **recovery_test** checks saving a weekly plan, tapping front and back muscles, starting and pausing stretches, and clearing soreness choices. It uses demo and empty histories at phone and desktop widths.
+- **recovery_test** checks saving a weekly plan, tapping sore muscles, the closed-by-default descriptions, starting, pausing and skipping stretches, quick stretches, and clearing choices. It uses demo and empty histories at phone and desktop widths.
 
 ## Read the results
 
@@ -68,7 +68,9 @@ BASE_URL=http://localhost:4174/ python tests/browser/run7.py
 python tests/browser/recovery_test.py
 ```
 
-Run `python tests/browser/coach_test.py` against the production preview. It checks the training setup, weekly planner, shorter sessions after less sleep, soreness shared with Recovery, a rest day for pain, and starting a workout. Reloading keeps preferences and clears daily answers. It uses a temporary browser with empty and demo history.
+Run `python tests/browser/coach_test.py` against the production preview. It checks the training setup, weekly planner, warm-up, soreness shared with Recovery and forgotten after two days, the check-in after a workout, and a rest day for pain. It uses a temporary browser with empty and demo history.
+
+Run `python tests/browser/logging_test.py` against preview to check Workout settings, the warm-up player, plates, effort, supersets and the stopwatch at three sizes.
 
 Run `python tests/browser/builder_test.py` against preview to check gym equipment, time changes, swaps and next weights with synthetic history.
 

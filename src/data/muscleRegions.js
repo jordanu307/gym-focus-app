@@ -14,7 +14,7 @@ export const frontRegions = {
   abs:["Rectus abdominis",[108,125,142,159].map((y,i)=>`M${160+i} ${y}h18v15h-${18-i}Z`).join("")],
   oblique:["Obliques","M145 104L159 110L164 174L150 164Q154 143 145 104Z"],
   hipFlex:["Hip flexors","M151 166L177 180L176 198L150 177Z"],
-  adductors:["Inner thigh","M155 180L178 199L174 247Q168 208 155 180Z"],
+  adductors:["Adductors","M155 180L178 199L174 247Q168 208 155 180Z"],
   quadOuter:["Vastus lateralis","M150 177Q135 207 149 272L156 273Q145 225 150 177Z"],
   quadMid:["Rectus femoris","M151 176Q173 225 158 268Q146 234 151 176Z"],
   quadInner:["Vastus medialis","M165 213Q176 252 168 275L158 274Q165 242 165 213Z"],

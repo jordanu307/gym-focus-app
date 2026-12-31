@@ -73,7 +73,8 @@ async def main():
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps({"profile":{"name":"Jordan","username":"jordan.u","unit":"lb","weekGoal":3},"workouts":[],"routines":[],"customExercises":[],"active":None}))
         await pg.reload(); await pg.wait_for_selector(".logo", timeout=30000)
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'me@example.com', password:'x'})")
-        await pg.get_by_role("button", name="Skip", exact=True).click()
+        await pg.get_by_role("button", name="Skip", exact=True).click()  # goes straight to a workout
+        await pg.click(".screen.coach button[aria-label='Back']")
         await pg.wait_for_timeout(3000)
         # Part 2 first (feed is visible now): Maya's clip autoplays.
         await pg.evaluate("document.querySelector('.cover.clip')?.scrollIntoView({block:'center'})")
@@ -83,7 +84,7 @@ async def main():
         await pg.screenshot(path=SHOTS / "c1-feed-clip.png")
         # Part 1: film and save a workout of my own.
         await pg.evaluate("window.scrollTo(0,0)")
-        await pg.click(".tab >> nth=1"); await pg.click("text=Start empty workout"); await pg.wait_for_timeout(600)
+        await pg.click(".tab >> nth=1"); await pg.click("text=Empty workout"); await pg.wait_for_timeout(600)
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(700)
         await pg.click(".ex-row >> nth=0"); await pg.click("text=/Add 1 exercise/"); await pg.wait_for_timeout(500)
         await pg.get_by_role("button", name="Film a timelapse").click()

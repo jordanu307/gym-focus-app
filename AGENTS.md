@@ -14,7 +14,7 @@ Camera rep counting was tried in v2 and v3 and retired because it was too unreli
 - Saved on the phone for now: workouts, routines, custom exercises and settings in localStorage (`src/lib/store.js`); timelapses in IndexedDB (`src/lib/frames.js`): photos while filming, then one short video, a small clip for friends and a cover picture once the workout is saved
 - Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`
 - Installable to the home screen as a web app (`public/manifest.webmanifest`)
-- Runtime packages: react, react-dom, Three.js (loaded locally on request), the Archivo font (Fontsource, SIL Open Font License, bundled into the app) and @supabase/supabase-js (Supabase's official library, MIT; all its dependencies are Supabase's own). The 3D viewer runs locally. The video player can load an isolated YouTube frame on a tap.
+- Runtime packages: react, react-dom, Three.js (loaded locally on request), the Rubik font (Fontsource, SIL Open Font License, bundled into the app) and @supabase/supabase-js (Supabase's official library, MIT; all its dependencies are Supabase's own). The 3D viewer runs locally. The video player can load an isolated YouTube frame on a tap.
 - Accounts: Supabase Auth with Sign in with Google (Google Cloud project "Spotter", client "Spotter web"). Database tables and their rules (row level security) are in `supabase/migrations/`. Free plan, no card on file, so it can never bill: at its limits it restricts instead.
 - Shared clips: Supabase Storage bucket `clips` (private, 3 MB per file, mp4/webm only). Each file lives at `<user id>/<workout id>.mp4`. Friends can watch it for 7 days after the workout; after that, or when the workout is made private or deleted, the app removes it. You keep at most 10 online, and the Storage rules allow at most 12.
 
@@ -40,25 +40,27 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 - `src/App.jsx`: four tabs (Home, Workout, Recovery, Profile), a stack of full screens on top, the live workout overlay and its minimized bar
 - `src/screens/`
-  - `Home.jsx`: this week, leaderboard card, feed of workouts with grades; timelapses autoplay in the feed (`AutoPlayer`)
-  - `Leaderboard.jsx`: weekly board by grade, volume, workouts or focus
-  - `Activity.jsx`: your records and streak
-  - `Calendar.jsx`: month view of the days you trained
-  - `WorkoutTab.jsx`: start a workout, routines, routine editor
-  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, a three-second screen fade after 10 idle seconds by default during recorded rests (tap to wake, automatic wake five seconds before rest ends), finish with grade and next-time targets
-  - `WorkoutDetail.jsx`: a finished workout: timelapse, grade with breakdown, records, sets with rest times
-  - `ExerciseDetail.jsx`: video when available, how-to cues, records, progress chart, history
+  - `Home.jsx`: the week, today's workout, leaderboard and the feed. Each post shows the best set of an exercise, not how many sets
+  - `Leaderboard.jsx`: this week by score, volume or workouts. One number per person, never a letter and a number
+  - `Activity.jsx`: your records and streak. `Calendar.jsx`: the days you trained
+  - `WorkoutTab.jsx`: empty or timed workout, My routines, and Explore (`data/explore.js`: ready-made routines by place and equipment)
+  - `ActiveWorkout.jsx`: the live workout: camera, exercise cards and sets table (tap the name for how-to), suggested rest timer with alerts, warm-up card, plates, effort (RPE), supersets, a stopwatch for holds, heart rate, screen dimming while resting, finish with score and next-time targets. Any exercise can log time instead of reps (`timed` on the exercise)
+  - `WorkoutDetail.jsx`: a finished workout on one page: timelapse, score, records, muscles, every set (trophies on the sets that broke records), next time
+  - `ExerciseDetail.jsx`: 3D or video, steps, muscles, progress, history
   - `Goals.jsx`: "What do you want to build?", saved as you tap
-  - `Profile.jsx`: you, one training card (Week, 6 weeks, 3 months), Muscles, tiles, and a Timelapses tab. `components/EditProfile.jsx` edits name, username and photo
-  - `Settings.jsx`: units, goals, timers, camera, dimming, haptics, storage, export
-- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score, tips with points, next-time targets), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
+  - `Profile.jsx`: you, overview, training chart, muscles, badges, timelapses (Newest, Oldest, Shortest, Longest). `components/EditProfile.jsx` is the full edit page
+  - `Muscles.jsx`: Strength (muscles ranked by strength score) and Training (how the work was shared, in percent)
+  - `Badges.jsx`, `YearReview.jsx`: badges (`lib/badges.js`) and the year in review (`lib/year.js`, shown December and January)
+  - `Settings.jsx`: theme, units, goals, storage, export. `WorkoutSettings.jsx`: everything about the live workout (rest, sound, vibration, alerts, previous values, RPE, plates, stopwatch, supersets, warm-up, records, keep awake, dimming, heart rate). It opens from Settings and from inside a workout
+- `src/components/`: `Sheet` (bottom sheets and the `Screen` layer), `ExercisePicker` (pick, browse, create), `Motion` (static stretch illustrations and equipment icons) and `Thumb` (adds an equipment badge), `HowTo` (cues for every movement; a test checks none are missing), `Grade` (score ring, score bars, tips, targets), `Split` (percent bars by muscle), `Art` (Spotter’s own color icons and badges), `TimelapsePlayer`, `AutoPlayer` (feed autoplay when 60% visible), `Cover`, `Charts`, `icons` (also the logo)
 - `src/data/exercises.js`: the curated list (stable ids) plus `library.js` (generated). `patterns.js` matches each exercise to a movement and supplies pattern keys for cues.
 - `src/lib/stats.js`: volume, previous sets, records, PRs, Epley 1RM, weekly totals, streaks, unit conversion
 - `src/lib/grade.js`: the workout grade, tips worth the most points, and next-time targets (double progression); the research is in the comments
 - `src/lib/rest.js`: suggested rest per exercise (heaviest lifts 3:00, heavy compounds 2:30, other compounds 2:00, isolation 1:30, small muscles 1:15, holds 1:00, abs 0:45) and `restFor`, which uses the user's own pick first
 - `src/lib/timelapse.js`: `useTimelapse` (always automatic, iPhone-style pacing, 450-photo limit = 15 s at 30 fps), `makeVideo`, `makeVideos` (several sizes in one pass), `shareOrDownload`. The camera picture shows for 5 seconds after record, then hides while photos keep being taken; the page never mentions photos.
 - `src/lib/videos.js`: after a workout is saved, turns its photos into one video (about 5 MB) and a small clip for friends (540 px, well under 3 MB) in one pass, checks the video plays, then deletes the photos. Retries when the app opens or comes back to the screen.
-- `src/lib/haptics.js`: tap feedback and the rest chime; `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
+- `src/lib/plates.js` (plates for each side, warm-up sets), `src/lib/superset.js` (rest only after the last exercise of a superset), `src/lib/heart.js` (heart rate from a Bluetooth strap; browsers on iPhone can't do this)
+- `src/lib/haptics.js`: tap feedback and the rest sounds (made in code, no sound files); `src/lib/friends.js`: leaderboard rows (sample friends only in demo)
 - `src/lib/supabase.js`: the Supabase connection (the publishable key is meant to be public). `src/lib/account.js`: sign in and out, delete account, profile saved online (a taken username gets a clear message), and workout syncing: deletions go first, then workouts from your other phones come down, then new or changed ones go up (fingerprints in localStorage `spotter.sync.v1` avoid resending). `src/components/Account.jsx`: the sign-in card and the Account part of Settings.
 - `public/privacy.html`: the privacy page (also needed for Google sign-in to open to everyone)
 - `src/lib/social.js`: friends (requests, accept, remove), username search, and friends' last 30 days of workouts for the feed and leaderboard. `src/screens/Friends.jsx`: the Friends screen, someone's profile, and a friend's workout (read-only, shown with their own grade). Each workout can be shared with friends (default) or kept private (finish screen switch, or the workout's menu).
@@ -66,20 +68,22 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Recovery and weekly planning
 
-- The Recovery tab opens `screens/Recovery.jsx`. The front and back paths in `components/BodyMap.jsx` have equivalent text controls. Keep muscle selections in memory only. Use the last 72 hours of saved primary-target work sets to highlight areas and order only the user's picks. This is training history, not an injury or readiness score.
-- `src/data/stretches.js` contains original cues with reference links for mild soreness. Each of 13 areas has at least three selectable moves. Show one selected area at a time. Use the most frequently trained specific target within that area for the default, preserve manual choices, and label where to feel each stretch. Keep area keys separate from movement IDs so history is counted once. Each hold starts manually. All 40 stretches open in local 3D via `data/stretchRigs.js` and `form/stretch.js`. Each preview eases into a hold. The timer locks the pose at phase 0.5 on the requested side and still allows rotation. Only mount nearby previews. The static fallback lives in `data/stretchPoses.js`. Respect reduced motion and keep equipment fixed. No account or network is needed.
-- The stretch cues draw on [NHS cooldown stretches](https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/), [Mayo Clinic upper body](https://www.mayoclinic.org/healthy-lifestyle/adult-health/multimedia/shoulder-stretches/vid-20084699), [Cambridge University Hospitals neck exercises](https://www.cuh.nhs.uk/patient-information/neck-exercises-and-advice/), [Mayo Clinic basic stretches](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20546848) and the sources in stretches.js. These are general mobility examples. Avoid promising soreness relief.
-- Home → Edit plan (`components/WeeklyPace.jsx`) opens the weekly planner. The Home rings show Sunday–Saturday progress and status inside each card. Minutes use a planned estimate until a time goal is set. `weeklyPace` in `src/lib/stats.js` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. Saving updates the local profile's `weekGoal`, optional `weekMinutes`, `availableDays` and `sessionMinutes`. No database migration.
-- Run `python tests/browser/recovery_test.py` against a fresh production preview to check both features.
+- `screens/Recovery.jsx`: tap sore muscles on the body or the ten broad buttons, or pick a quick stretch. Violet is sore, orange is trained lately; the small key at the top right says so. Selections are shared with today's workout (`CheckIn.jsx`).
+- `src/data/stretches.js`: 14 sore spots (`stretches`, ids used by the planner, keep them stable), 10 broad areas people see (`GROUPS`, no tiny areas such as "Inner thigh"), 31 stretches with our own short cues and reference links, `defaultPicks`, `buildRoutine` and `RECOVERY_ROUTINES`. The cue stays closed under "How to do it" until someone opens it.
+- `components/MovePlayer.jsx` is the follow-along player for stretches and warm-ups. It shows the move while a 5 second "Get ready" runs, then counts the hold, then goes to the next side by itself. Pause, back and skip are always there. Finishing saves the day in `profile.stretchDays` for the badge.
+- Every stretch is a 3D motion: `data/stretchRigs.js` (camera and which muscles light up) and `form/stretch.js` (the poses). The set-up comes first, then the stretch. `tests/stretch-rigs.test.js` checks bone lengths, hands never passing through the body, walls and floor, for both athletes and both sides. Look at a contact sheet too, because tests can't tell if it looks like a stretch.
+- These are general mobility examples. Avoid promising soreness relief.
+- Home → Edit plan (`components/WeeklyPace.jsx`) opens the weekly planner. `weeklyPace` compares progress with evenly spaced sessions through yesterday. `weeklySchedule` caps the suggestion at available days. No database migration.
 
 ## Daily workout suggestions
 
-- Optional step 3 (`components/Metrics.jsx`) saves age in years, height, weight and optional space and user limits in `profile.coach.metrics` in the selected units. Keep them local and omit coach from exports. No birth date, BMI or load estimates. Age is entered manually. Under 18, cap suggestions at one set and three moves with supervision. Compare height with available floor length and weight with the entered machine user limit. Missing measurements never block setup.
-
-- Home → Today’s workout opens `components/DailyCoach.jsx`. Optional setup saves goal, equipment, experience and push-up comfort to local `profile.coach`. The planner uses the same weekly settings as Home → Plan. Clear preferences via Edit.
-- `components/CheckIn.jsx` shares soreness with Recovery and holds sleep, resting pulse comparisons and pain in memory until reload or local date change. Never sync these answers, include them in workout names or persist them.
-- `dailyPlan` in stats.js ranks a small movement list by goal and completed sets in the past 72 hours. Exclude sore areas and yesterday’s primary targets including when they assist a proposed move. Offer rest after training today, at the weekly count, with pain or when nothing fits. These are planning rules, not clinical thresholds. Working targets use exercise history only. Start through the existing routine logger.
-- Run `python tests/browser/coach_test.py` against the production preview.
+- Home → Today’s workout opens `components/DailyCoach.jsx`. `planToday` in `lib/focus.js` makes the workout. **If someone picks a muscle, every exercise is for that muscle** (`focusPlan`, `SLOTS`). Soreness, training it yesterday or a last workout that was "Too much" make it lighter with a short note; they never swap the muscle. Pain means no workout.
+- "Pick for me" uses `autoFocus`: one sensible day (push, pull, legs, or whole body for beginners) that has rested longest, without sore muscles or yesterday's, with the Goals muscles winning ties. `dailyPlan` in stats.js still decides rest days. These are planning rules, not clinical thresholds.
+- Optional age, height, weight, sex, floor space and machine limit live in `profile.metrics` (copied to `profile.coach.metrics` for the planner). `metricsOf` works out the age from `profile.birthday`. Keep all of it on this device and out of exports. Under 18: two sets at most, no barbells, and a reminder to train with a coach. Missing measurements never block setup.
+- Setup is three pages with nothing picked for people. Skip fills the gaps (`fillCoach`) and goes straight to a workout.
+- The check-in comes after a workout, as the last slide of the recap: how hard was it, any pain, sore anywhere. `lib/checkin.js` and `components/CheckIn.jsx` keep it in `profile.checkIn` on this phone for two days. Never sync or export it. Today's muscle picks, minutes and swaps stay in memory until reload or the next day.
+- Training phases are in `lib/goals.js`. Under 18, or with no age, only Standard and Deload week show, because the others are about eating more or less or lifting very heavy.
+- Every plan and live workout starts with a warm-up for its muscles: `data/warmups.js` (which moves), `form/warmup.js` (the 3D motions), `components/WarmUp.jsx`.
 
 ## Workout builder
 - Time today, refresh and swaps are temporary. Store gear and optional adult phase in local coach preferences. Equipment presets and specific machines use the same filter for replacements. Budget five minutes to warm up, one per setup and set, plus rest.
@@ -88,26 +92,34 @@ Phone cameras only work on https, so test filming on a phone with the GitHub Pag
 
 ## Design
 
-White surfaces, ink type, indigo actions, coral for the second ring and a red recording indicator. See `src/paper.css`. Use normal-width Archivo and tabular numbers for timers. Home groups workout and minute rings with the week calendar. Profile shows six weeks by default with a twelve-week option. Plot controls in `components/Charts.jsx` use native sliders for touch and keyboard access. Keep navigation labels visible and respect reduced motion. Each muscle group has a color (`--m-chest` and so on) used for dots, the exercise figures and chart stacks. Buttons give way slightly when pressed, and important taps buzz on phones that allow it.
+- `styles.css` holds the colors, sizes and the font (Rubik). `system.css` shapes every box, button, field, tab and list. `pages.css` has one section per page and loads last. Use the tokens (`--t1` to `--t6`, `--r-s/m/l`, `--fill`, `--accent`, `--panel`, `--text`, `--mute`, `--m-<muscle>`), never new pixel sizes or fixed colors, so dark mode keeps working.
+- Light and dark: `lib/theme.js` sets `data-theme` on the page from Settings → Look (Auto follows the phone). Check both.
+- Things you can press have a thick bottom edge and sink when pressed. Things you only read are flat, with a thick band (`.band`) between sections. The finished-workout page is the exception: each part is a box (`.box`) with its own color, so it doesn't all look the same.
+- `--fill` is for filled buttons and bars with white text. `--accent` is for violet text and icons.
+- No explaining sublines. A screen should make sense from its title, labels and layout. No commas or numbers inside button labels.
+- Rank by quality, not by how many sets: strength score (`lib/strength.js`), best set, workout score. Show each score as one number from 0 to 100.
+- Hevy and Duolingo are layout references only. Draw our own icons (`components/Art.jsx`); never copy their artwork, characters or logos.
+- Text is 15px or more (13px only on chart axes and the tab bar) and nothing tappable is under 44px. From 860px wide the menu moves to the left. Check 320, 390 and 1280 px. Respect reduced motion.
 
 ## Data model
 
 ```
 workout = { id, title, startedAt, endedAt, unit: "lb" | "kg", notes, routineId, plannedSets,
-  exercises: [{ key, exId, notes, restSec,
-    sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, miles?, done, doneAt }] }],
+  exercises: [{ key, exId, notes, restSec, timed?,
+    superset?: "A" | "B" | ..., sets: [{ key, type: "normal" | "warmup" | "drop" | "failure", weight, reps, seconds, miles?, rpe?, done, doneAt }] }],
+  heart?: { avg, max } (this phone only, never synced),
   timelapse: { chunks, frames, bytes, step, video?, type?, seconds?,
     clip?: "ready" | "shared" | null, clipPath?, clipUntil? } | null,
   visibility: "friends" | "private" }
 routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 ```
 
-- Workout → Start timed workout opens the timed picker and starts one set. Every time-based exercise, including custom ones and routine entries, uses minutes, seconds and optional decimal miles. Save time as total seconds, as before. Distance is always in miles regardless of lifting units. Leave it blank when unknown and never copy it from a past set.
+- Workout → Timed workout opens the picker with every exercise, and you can choose several. A lift logged by time keeps `timed: true` on the exercise. Every time-based exercise, including custom ones and routine entries, uses minutes, seconds and optional decimal miles. Save time as total seconds, as before. Distance is always in miles regardless of lifting units. Leave it blank when unknown and never copy it from a past set.
 - `timedTotals` sums checked intervals including warm-ups. The live header, finish sheet, recap and workout page show that time with miles and pace, and leave out any number that wasn't logged.
 - Pace uses only intervals with positive time and miles. For the workout average divide their combined seconds by their combined miles, excluding unchecked intervals. Fastest mile and Mile times on exercise Progress count only completed sets of exactly 1 mile. Chart the fastest per session, with lower times winning. There is no GPS or automatic split detection.
 - Weights are stored in the unit the workout was logged in; `convert()` handles display in the other unit.
 - Warm-up sets don't count toward volume or records. Only ticked-off sets are saved when a workout finishes.
-- Previous values come from the most recent earlier workout with that exercise. Empty boxes use them when you tick a set.
+- Previous values come from the most recent earlier workout with that exercise (or the same routine, if chosen in Workout settings). `matchPrevious` lines up warm-ups with warm-ups and working sets with working sets. Empty boxes use them when you tick a set.
 
 ## Rules for changes
 
@@ -132,13 +144,13 @@ routine = { id, name, exercises: [{ exId, restSec, sets: [{ type }] }] }
 4. Maybe later: suggest which exercise you're doing from the timelapse (see `legacy/rep-counter/` for the pose work already done)
 5. React Native with Expo only if App Store features are needed (push notifications, Live Activities)
 
-Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables remain a future project.
+Give Spotter its own look and names. Avoid copying Latent or Hevy. Apple Watch needs an App Store app, so it stays a future project.
 
 ## Feed, review and timelapses
 
 - `components/Responses.jsx` handles props and comments below shared posts. Demo responses stay local. Real responses use the `workout_responses` table. Its migration `20261215220000_workout_responses.sql` was applied to the live database on Dec 30, 2026 (recorded there as version 20261230060632). Don't apply it, or any earlier migration, again.
 - Nested replies and comment hearts use the new migration `20261230180000_threaded_comments.sql` after workout responses. Jordan and Claude apply it. It has not been applied by ChatGPT. If only the original responses table exists, the sheet falls back to flat comments. Verify reply visibility, owner moderation, parent deletion and hearts as owner, friend and outsider. Use mocked Supabase for automated tests.
-- Settings has the profile row, Invite friends (shares only the public link), and controls record badges and optional browser rest alerts while the page is running. Saved workout → Score breakdown, Next time and Every set each open a separate screen. RecordStar.jsx is decorative and skips motion when requested. Exercise rows use local posters or equipment icons. Sample clips render the corresponding exercise.
+- Settings has the profile row, Invite friends (shares only the public link), and controls record badges and optional browser rest alerts while the page is running. RecordStar.jsx is decorative and skips motion when requested. Exercise rows use local posters or equipment icons. Sample clips render the corresponding exercise.
 - Use `playbackFps` for photo playback, export and duration metadata. From 36 frames onward, aim for about 12 seconds. Shorter captures play at 3 fps. Older short videos slow down in the player only. Run `python tests/browser/paper_test.py` on preview, and `friends_test.py` against dev with mocked responses.
 
 ## Exercise demonstrations
@@ -165,36 +177,34 @@ Give Spotter its own look and names. Avoid copying Latent or Hevy. Wearables rem
 - `src/lib/grade.js` explains the system at the top (tests in `tests/grade.test.js`). Each category is quality × fullness, so a tiny workout scores low in every category. Full is 15 working sets or 45 minutes. Lifting uses sets, weight, reps, time, rest and progress. Cardio uses time, pace and progress. Mixed workouts share the points by how much of each was done.
 - Set times are taps, so they can be late. `setClusters` in `stats.js` groups sets ticked together, rest is averaged from the first to the last tap of an exercise, and rest is estimated from the workout length when everything was ticked at once. Keep the late-tap tests passing.
 - `workoutMs` is training time. It leaves out long stretches where a workout was left open. Use it everywhere a duration is shown, never `endedAt - startedAt`.
-- Run the calibration tests before changing scores. A+ starts at 95. A score of 100 requires all applicable categories to be full before rounding, including demonstrated progress. Sessions without comparable history and cardio with time alone top out at 90. Holding steady earns 55% of the progress points. The 5% full-credit threshold is a scoring choice, never a prescribed increase. Test fixtures for 9, 12 and 15 steady sets score 64, 78 and 92. Stored workout data stays intact. Scores are computed again from the logs and shared through normal sync.
+- Run the calibration tests before changing scores. A score of 100 requires all applicable categories to be full before rounding, including demonstrated progress. Sessions without comparable history and cardio with time alone top out at 90. Holding steady earns 55% of the progress points. The 5% full-credit threshold is a scoring choice, never a prescribed increase. Test fixtures for 9, 12 and 15 steady sets score 64, 78 and 92. Stored workout data stays intact. Scores are computed again from the logs and shared through normal sync.
 
 ## Recap and muscles
 
-- Profile's training card has three ranges. Week shows each day: tap one for its workouts and estimated time by muscle, tap again, outside or press Escape to clear it. The ring below uses the same breakdown. 6 weeks and 3 months show one bar per week. `timeByMuscle` reserves logged work intervals and splits the remaining training time by working set. Weeks start on local Sundays. Sets by muscle has rolling day, week, month, six-month and year ranges. Counts and the workout radar use primary groups only; the body maps also shade secondary muscles.
+- Profile's training card has three ranges. Week shows each day: tap one for its workouts and estimated time by muscle, tap again, outside or press Escape to clear it. The ring below uses the same breakdown. 6 weeks and 3 months show one bar per week. `timeByMuscle` reserves logged work intervals and splits the remaining training time by working set. Weeks start on local Sundays. The radar and percent bars use primary groups only; the body maps also shade secondary muscles.
 
 - `WorkoutStory.jsx` and `recap.css`: one idea per slide, each slide owns a color. The bars are the real sets (three-minute bars for cardio) and faded bars show what a full workout adds. Advice is always visible: no dropdowns, no "+points". Respect reduced motion through `useCountUp.js` and the media query.
-- `MuscleMap.jsx` colors the body using `trainedMuscles` in `lib/muscles.js`. It is used in the recap, the workout page, Profile and the Muscles page (`screens/Muscles.jsx`).
-- Writing: plain words, sentence case, body text 15px or more and nothing under 12px. Say "Lifted", not "Volume"; "Strongest set", not "Best est. 1RM". Show each number once.
+- `MuscleMap.jsx` colors the body using `trainedMuscles` in `lib/muscles.js`. It is used in the recap, the workout page, Profile, the year in review and the Muscles page (`screens/Muscles.jsx`).
+- `lib/strength.js`: best set of the last 90 days per muscle, compared with a strong lifter of the same weight and sex, as a 0 to 100 score. More sets never raise it. It needs a bodyweight; without one the page asks for it. The comparison numbers are Spotter's own estimates, not a medical or competition standard.
+- Writing: plain words, sentence case. "Volume" for total weight, "Strongest set", not "Best est. 1RM". Show each number once.
 
 ## Goals
 
-- Goals has no numbers, on purpose: Jordan wants people to pick what to build, not chase a weight. `lib/goals.js` lists the muscles; `screens/Goals.jsx` saves `profile.build` and `profile.aim` as you tap. `dailyPlan` puts those muscles first, after soreness, recovery and equipment checks. Don't bring back lift targets or forecasts. (Old lift goals stay in saved data but aren't shown.)
-
-## Design system
-
-- `src/system.css` loads last and gives every box, button, field, tab and list its shape. Text sizes are `--t1` to `--t6` and corners are `--r-s`, `--r-m`, `--r-l` (in `styles.css`). Use these, never new pixel values. One main button color: `--accent`.
-- No explaining sublines. A screen should make sense from its title, labels and layout. Keep only data, errors, empty states and the short safety lines on stretches and suggested workouts.
-- Buttons and fields are about 54px tall, nothing tappable is under 44px, body text is 17px.
-- From 860px wide the menu moves to the left and pages use the full width. Check 320, 390 and 1280 px.
+- Goals has no numbers, on purpose: Jordan wants people to pick what to build, not chase a weight. `lib/goals.js` lists the muscles; `screens/Goals.jsx` saves `profile.build` and `profile.aim` as you tap. "See my workout" on that page makes a workout for exactly those muscles. Don't bring back lift targets or forecasts. (Old lift goals stay in saved data but aren't shown.)
 
 ## Session review
 
 - Saving opens WorkoutStory.jsx with the workout picture, records, muscles, grade and next steps. It also replays from personal workout details. Keep it dismissible, support reduced motion, and reuse the saved workout and grade logic. The full-screen weekly planner keeps the same count and time settings. Use the X to close sheets, with Escape for keyboards.
 
 - Preview and flip the camera before capture. Only offer 0.5× when the camera exposes zoom support or a named ultra-wide lens. Keep the recorder mounted across exercise changes and minimizing.
-- Keep optional measurements and gender on this device. Gender affects illustrations only. Targets.jsx draws exercise targets and a relative workout chart. Each secondary group gets half credit. StretchDemo.jsx shares the athlete drawing with Motion.jsx.
+- Keep optional measurements and gender on this device. Gender affects illustrations only. Targets.jsx draws exercise targets and a relative workout chart. Each secondary group gets half credit. 
 - Session layouts live in src/session.css. Run session_test.py on preview to check the camera flow, hip thrust video, routine replacement, equipment queue and recap.
 
 ## Recent changes
+
+- Claude added a Workout settings page (sounds, warm-ups, plates, RPE, supersets, stopwatch, heart rate and more), warm-ups with 3D demos, more training phases and a check-in after the workout instead of before; made Skip go straight to a workout with nothing picked for you; made every chart bar pop out its details; gave the finished-workout page colored boxes; and fixed the calendar, Reset view and screens hiding behind the live workout on laptops.
+
+- Claude rebuilt the look (Rubik, light and dark, color icons, press-down buttons), the finished-workout page, leaderboard, profile, edit profile and Recovery; made picked muscles always match the workout; opened timed workouts to every exercise; added strength scores, badges, a year in review and ready-made routines; and redrew all stretches as 31 new 3D motions.
 
 - Claude gave the app one design system, larger text, a laptop layout and a one-chart Profile, removed explaining sublines, and replaced lift goals with "What do you want to build?".
 - ChatGPT moved day details inside the chart, added a weekly muscle time ring and timelapse sorting, and refreshed Profile, Settings and the tab bar.

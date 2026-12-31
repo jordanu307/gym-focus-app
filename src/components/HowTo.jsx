@@ -2,10 +2,9 @@
 import { filmFor } from "../data/films.js";
 import { Targets } from "./Targets.jsx";
 import FormDemo from "./FormDemo.jsx";
-import { EquipIcon } from "./Motion.jsx";
 import Sheet from "./Sheet.jsx";
 import { patternFor } from "../data/patterns.js";
-import { fullName, muscleName } from "../data/exercises.js";
+import { fullName } from "../data/exercises.js";
 
 const CUES = {
   squat: ["Bar on your upper back, feet about shoulder width.", "Sit down between your heels, knees tracking over your toes.", "Drive up through the whole foot and keep your chest up."],
@@ -143,12 +142,8 @@ export function HowToSheet({ e, onClose, playRequested = false }) {
   return (
     <Sheet title={fullName(e)} onClose={onClose}>
       <FormDemo e={e} playRequested={playRequested} />
-      <p className="ex-tags">
-        <span className="tag"><i className={"dot bg-" + e.muscle} />{e.target || muscleName(e.muscle)}</span>
-        {e.equipment && <span className="tag"><EquipIcon equipment={e.equipment} />{e.equipment}</span>}
-      </p>
-      <Targets e={e} />
       <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
+      <Targets e={e} />
     </Sheet>
   );
 }

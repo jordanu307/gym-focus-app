@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/rubik/wght.css";
 import "./styles.css";
 import { FigureSymbols } from "./components/BodyMap.jsx";
 import App from "./App.jsx";
@@ -9,8 +9,11 @@ import "./session.css";
 import "./story.css";
 import "./insights.css";
 import "./system.css";
+import "./pages.css";
 import { IS_DEMO, getState } from "./lib/store.js";
+import { startTheme } from "./lib/theme.js";
 import { unlockAudio } from "./lib/haptics.js";
+startTheme();
 
 // iPhone Safari only shows pressed (:active) styles when a touch listener exists.
 document.addEventListener("touchstart", () => {}, { passive: true });

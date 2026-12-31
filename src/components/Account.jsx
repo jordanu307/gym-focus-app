@@ -3,20 +3,6 @@ import { useAccount, signInWithGoogle, signOut, deleteAccount } from "../lib/acc
 import { IS_DEMO } from "../lib/store.js";
 import { haptic } from "../lib/haptics.js";
 
-// Shown on Profile while you're signed out.
-export function SignInCard() {
-  const { ready, user, note } = useAccount();
-  if (IS_DEMO || !ready) return null;
-  if (user) return note ? <p className="account-note small">{note}</p> : null;
-  return (
-    <div className="signin-card">
-      <b>Back up workouts and add friends</b>
-      <GoogleButton />
-      {note && <p className="small err-text">{note}</p>}
-    </div>
-  );
-}
-
 export function GoogleButton({ label = "Continue with Google" }) {
   const [busy, setBusy] = useState(false);
   return (

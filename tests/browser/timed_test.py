@@ -20,15 +20,16 @@ with sync_playwright() as p:
 
     # Each place shows only the numbers that exist, each with its label.
     def totals(root, **values):
-        spot = {"active": ".active-stats", "sheet": ".sheet .facts", "recap": ".recap .post-stats"}[root]
+        spot = {"active": ".active-stats", "sheet": ".sheet .facts", "recap": ".workout-page .stat-tiles"}[root]
         for label, value in values.items():
             expect(page.locator(spot + " > div").filter(has_text=label)).to_contain_text(value)
 
     def start(name):
         tap("Workout")
-        tap("Start timed workout")
+        tap("Timed workout")
         page.get_by_label("Search exercises").fill(name)
         page.locator(".picker .ex-row").first.click()
+        tap("Start with 1 exercise")
 
     start("Treadmill")
     field("miles").fill("1,25")
@@ -65,14 +66,13 @@ with sync_playwright() as p:
     expect(page.locator(".story-figures dd")).to_have_text(["16:15", "2", "8:08"])
     tap("Skip")
     totals("recap", Time="16:15", Miles="2", Pace="8:08/mi")
-    page.locator(".review-sets").click()
-    expect(page.locator(".recap .set-lines")).to_contain_text("10:45 · 1.25 mi")
-    page.locator(".detail-ex-head").first.click()
+    expect(page.locator(".log-sets")).to_contain_text("10:45, 1.25 mi")
+    page.locator(".log-head").first.click()
     tap("History")
-    expect(page.locator(".hist-sets").first).to_contain_text("5:30 · 0.75 mi")
+    expect(page.locator(".hist-sets").first).to_contain_text("5:30, 0.75 mi")
     page.reload()
     page.locator(".logo").wait_for(timeout=30000)
-    expect(page.locator(".post-stats").first).to_contain_text("16:15")
+    expect(page.locator(".post .facts-row").first).to_contain_text("16:15")
     start("Treadmill")
     expect(field("minutes")).to_have_attribute("placeholder", "10")
     expect(field("seconds")).to_have_attribute("placeholder", "45")
@@ -92,10 +92,11 @@ with sync_playwright() as p:
     tap("Skip")
     tap("Back")
     tap("Workout")
-    tap("Start timed workout")
+    tap("Timed workout")
     tap("Create")
     page.get_by_placeholder("e.g. Hip Abduction").fill("Park loop")
     tap("Save exercise")
+    tap("Start with 1 exercise")
     expect(page.locator(".title-input")).to_have_value("Park loop")
     expect(field("minutes")).to_be_visible()
     expect(field("seconds")).to_be_visible()
@@ -112,12 +113,19 @@ with sync_playwright() as p:
         tap("Finish")
         tap("Save workout")
         tap("Skip")
-        page.locator(".review-sets").click()
-        page.locator(".detail-ex-head").first.click()
+        page.locator(".log-head").first.click()
         tap("Progress")
         expect(page.locator(".stat-grid")).to_contain_text(f"Fastest mile{minutes}:12")
     expect(page.locator(".chart-fig")).to_contain_text("Best 8:12")
     page.screenshot(path=SHOTS / "mile-times.png")
+    # Any lift can be timed, not only cardio.
+    page.reload()
+    page.locator(".logo").wait_for(timeout=30000)
+    start("Bench Press (Barbell)")
+    field("minutes").fill("1")
+    field("seconds").fill("30")
+    tap("Complete set 1")
+    totals("active", Logged="1:30")
     assert not errors, errors
     browser.close()
     print("Timed intervals, carry, miles, reload, recap, history, holds and custom exercises passed")

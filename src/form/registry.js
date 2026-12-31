@@ -231,7 +231,7 @@ const rigs = new Map([
   ["split-squat", ["Dumbbell", "split rear"]],
   ["fx-split_squat_with_dumbbells", ["Dumbbell", "split"]],
   ["lunge-db", ["Dumbbell", "walk"]],
-  ["fx-bodyweight_walking_lunge", ["Other", "walk"]],
+  ["fx-bodyweight_walking_lunge", ["Bodyweight", "walk"]],
   ["fx-barbell_walking_lunge", ["Barbell", "walk"]],
   ["fx-barbell_lunge", ["Barbell", "split step"]],
   ["fx-dumbbell_lunges", ["Dumbbell", "split step"]],

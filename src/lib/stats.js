@@ -1,4 +1,4 @@
-import { buildFamilies } from "./goals.js";
+import { BUILD, buildFamilies, phasesFor } from "./goals.js";
 import { restFor } from "./rest.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
 export const LB_PER_KG = 2.20462;
@@ -114,7 +114,7 @@ export function workoutPace(w) {
 
 export function timedSetText(set) {
   const clock = fmtClock((set.seconds || 0) * 1000);
-  return set.miles > 0 ? clock + " · " + fmtMiles(set.miles) + " mi" : clock;
+  return set.miles > 0 ? clock + ", " + fmtMiles(set.miles) + " mi" : clock;
 }
 
 // Logged intervals include warm-ups. Elapsed session time also includes breaks.
@@ -130,13 +130,29 @@ export function timedTotals(w) {
 }
 
 // The sets you did for this exercise last time (most recent finished workout that has it).
-export function previousSets(workouts, exId, before = Infinity) {
+// Any exercise can be done for time. A set with seconds and no reps is a timed set, whatever the exercise is.
+export const isTimedSet = (s) => s.seconds > 0 && !s.reps;
+export const setKind = (s, e) => (isTimedSet(s) ? "time" : e.kind);
+
+// `timed` true or false looks only for timed or only for counted sets, so 40 seconds of squats never
+// shows up as "last time" for a set of 8.
+// With a routine id, the last time you did that routine wins over other workouts.
+export function previousSets(workouts, exId, before = Infinity, timed = null, routineId = null) {
+  const counts = (s) => s.done && (timed === null || isTimedSet(s) === timed);
   const past = workouts.filter((w) => w.startedAt < before).sort((a, b) => b.startedAt - a.startedAt);
+  if (routineId) past.sort((a, b) => (b.routineId === routineId) - (a.routineId === routineId));
   for (const w of past) {
-    const ex = w.exercises.find((e) => e.exId === exId && e.sets.some((s) => s.done));
-    if (ex) return { unit: w.unit, sets: ex.sets.filter((s) => s.done) };
+    const ex = w.exercises.find((e) => e.exId === exId && e.sets.some(counts));
+    if (ex) return { unit: w.unit, sets: ex.sets.filter(counts) };
   }
   return null;
+}
+
+// Which of last time's sets lines up with set `i`: warm-ups with warm-ups, working sets with working sets.
+export function matchPrevious(previous, sets, i) {
+  const warm = (s) => s.type === "warmup", kind = warm(sets[i]);
+  const nth = sets.slice(0, i).filter((s) => warm(s) === kind).length;
+  return previous.filter((s) => warm(s) === kind)[nth] || null;
 }
 
 // Best numbers ever for an exercise, in `unit`.
@@ -191,6 +207,13 @@ export function topRecords(w, history) {
     const set = sets.reduce((a, b) => (score(b) > score(a) ? b : a), sets[0]);
     return { exId, kind, label: PR_LABELS[kind], set, old: records(before, exId, w.unit)[field] };
   });
+}
+
+// The set worth showing for an exercise: strongest for lifts, longest for time, most reps for the rest.
+export function bestSet(sets) {
+  const value = (s) => (s.weight > 0 && s.reps > 0 ? 1e6 + e1rm(s.weight, s.reps) : s.seconds > 0 ? 1e3 + s.seconds : s.reps || 0);
+  const list = sets.some(isWork) ? sets.filter(isWork) : sets;
+  return list.reduce((a, b) => (a && value(a) >= value(b) ? a : b), null);
 }
 
 // Per-session history for one exercise, oldest first.
@@ -253,8 +276,9 @@ export function timeByMuscle(w, find) {
   return parts;
 }
 
-// Last `n` weeks (oldest first): { start, workouts, ms, volume, reps }
-export function weeks(workouts, n = 8, unit, now = Date.now()) {
+// Last `n` weeks (oldest first): { start, workouts, ms, volume, reps }. With `find`, each week also gets
+// parts: { ms, volume, reps }, the same totals split by muscle.
+export function weeks(workouts, n = 8, unit, now = Date.now(), find) {
   const cur = weekStart(now);
   return Array.from({ length: n }, (_, i) => {
     const start = shiftDays(cur, (i + 1 - n) * 7);
@@ -265,8 +289,21 @@ export function weeks(workouts, n = 8, unit, now = Date.now()) {
       ms: ws.reduce((a, w) => a + (w.groupMs ?? workoutMs(w)), 0),
       volume: ws.reduce((a, w) => a + workoutVolume(w, unit), 0),
       reps: ws.reduce((a, w) => a + workoutReps(w), 0),
+      ...(find ? { parts: weekParts(ws, unit, find) } : {}),
     };
   });
+}
+function weekParts(ws, unit, find) {
+  const parts = { ms: {}, volume: {}, reps: {} };
+  const add = (kind, id, n) => { if (n > 0) parts[kind][id] = (parts[kind][id] || 0) + n; };
+  for (const w of ws) {
+    for (const [id, ms] of Object.entries(timeByMuscle(w, find))) add("ms", id, ms);
+    for (const ex of w.exercises) {
+      const one = { ...w, exercises: [ex] }, id = find(ex.exId).muscle || "other";
+      add("volume", id, workoutVolume(one, unit)); add("reps", id, workoutReps(one));
+    }
+  }
+  return parts;
 }
 
 // Weeks in a row (ending this week or last week) with at least one workout.
@@ -277,19 +314,6 @@ export function weekStreak(workouts, now = Date.now()) {
   let n = 0;
   while (have.has(wk)) { n++; wk = shiftDays(wk, -7); }
   return n;
-}
-
-// Completed working sets per muscle group in the last `days` days.
-export function muscleSplit(workouts, find, days = 30, now = Date.now()) {
-  const out = {};
-  for (const w of workouts) {
-    if (w.startedAt < now - days * 864e5) continue;
-    for (const ex of w.exercises) {
-      const m = find(ex.exId).muscle;
-      out[m] = (out[m] || 0) + ex.sets.filter(isWork).length;
-    }
-  }
-  return out;
 }
 
 // One week, Sunday to Saturday, for the stacked day chart. Each workout's time is split across
@@ -324,7 +348,7 @@ export function weekSummary(workouts, start, find, muscle = "all") {
   return { days, parts, total, lastTotal, change: total - lastTotal, dailyAvg: total / 7, sessions, sessionAvg: sessions ? total / sessions : 0 };
 }
 
-const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 export const longestWorkout = (workouts) => Math.max(0, ...workouts.map(workoutMs));
 export const totalTime = (workouts) => workouts.reduce((n, w) => n + workoutMs(w), 0);
@@ -436,15 +460,11 @@ export function recentAreas(workouts, find, areas, now = Date.now()) {
   return result;
 }
 
-export function recoveryOrder(ids, history) {
-  return [...ids].sort((a, b) => (history[b]?.count || 0) - (history[a]?.count || 0));
-}
-
 // ACSM overview (2026, PMID 41843416) and progression guidance (PMID 11828249).
 // Rep windows and the two-session check are Spotter defaults, not clinical thresholds.
 export function trainingPhase(coach) {
   const { age } = parseMetrics(coach.metrics ?? {});
-  return age >= 18 && ["cut", "bulk"].includes(coach.phase) ? coach.phase : "base";
+  return phasesFor(age)[coach.phase] ? coach.phase : "base";
 }
 
 export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = false) {
@@ -452,7 +472,8 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const age = parseMetrics(coach?.metrics ?? {}).age;
   const adult = age >= 18;
   const regular = coach?.experience === "regular";
-  const strength = adult && regular && coach.goal === "strength" && e.compound && e.kind === "weight";
+  const phase = trainingPhase(coach ?? {}), maintain = ["cut", "maintain"].includes(phase);
+  const strength = adult && regular && (coach.goal === "strength" || phase === "strength") && e.compound && e.kind === "weight";
   const [low, high] = strength ? [5, 8] : [8, 12];
   const sessions = [];
   const past = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt)
@@ -475,20 +496,19 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   if (e.id === "assisted-pull-up" || /assisted/i.test(e.name)) return result("Comfortable assistance", "Use enough support for controlled reps. More assistance makes the move easier.");
   if (e.muscle === "cardio") return result("Easy pace", "Use a comfortable pace and duration.");
   if (timed) {
-    const seconds = min ? Math.min(60, min + (easy || !adult || !last.clean || trainingPhase(coach ?? {}) === "cut" ? 0 : 5)) : 15;
+    const seconds = min ? Math.min(60, min + (easy || !adult || !last.clean || maintain ? 0 : 5)) : 15;
     return result(seconds + " sec", min ? "Based on your shortest recent hold. Stop if form slips." : "Start with a comfortable hold.");
   }
-  const maintain = trainingPhase(coach ?? {}) === "cut";
   const reps = min ? Math.min(high, min + (easy || !adult || maintain || !last.clean ? 0 : 1)) : low;
   if (e.kind === "reps") return result(reps + " reps", min ? "Build from your last sets with steady form." : "Start with comfortable bodyweight reps.");
   const weights = sets.map(s => s.weight);
   const label = n => n + " " + unit;
   if (!min || !weights.every(n => Number.isFinite(n) && n > 0)) {
-    return result("Light · " + low + " reps", "No recent working weight. Log a comfortable first set to personalize this lift.");
+    return result(low + " easy reps", "No recent working weight. Log a comfortable first set to personalize this lift.");
   }
   const weight = Math.min(...weights);
   if (easy || !last.clean || weights.some(n => n !== weight)) {
-    return result("Light · " + low + " reps", "Last session included " + label(weight) + ". Choose an easier load today if needed.");
+    return result(low + " easy reps", "Last session included " + label(weight) + ". Choose an easier load today if needed.");
   }
   if (min < low) return result(label(weight) + " × " + min, "Repeat only if comfortable, or lower the load to work toward " + low + " controlled reps.");
   const met = s => s.clean && s.sets.length >= 2 && now - s.end <= 28 * 864e5 &&
@@ -496,7 +516,7 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const ready = sessions.length === 2 && sessions.every(met) && dayStart(sessions[0].end) !== dayStart(sessions[1].end);
   const keep = label(weight) + " × " + reps;
   if (!adult) return result(keep, "Check any load increase with a qualified coach. Keep reps controlled.");
-  if (maintain) return result(keep, "Maintain comfortable performance. No automatic increases during a cut.");
+  if (maintain) return result(keep, "Maintain comfortable performance. No automatic increases in this phase.");
   if (regular && ready) {
     const jump = unit === "kg" ? 1.25 : 2.5;
     const step = Math.max(jump, Math.floor(weight * .05 / jump) * jump);
@@ -518,7 +538,7 @@ export function gearFor(coach) {
     : coach.equipment === "db" ? ["db"] : []);
 }
 
-const requirements = {
+export const requirements = {
   "leg-press": ["legs"], "leg-ext": ["extension"], "leg-curl": ["curl"], "calf-raise": ["calves"],
   "chest-press-m": ["press"], "shoulder-press-m": ["shoulder"], "lat-pulldown": ["pulldown"],
   "row-db": ["db", "bench"], "bench-db": ["db", "bench"], "bench-bb": ["bar", "bench", "rack"],
@@ -554,7 +574,7 @@ const priority = {
 
 export function dailyPlan(workouts, profile, check, find, areas, now = Date.now()) {
   const { goal, equipment, experience, pushups } = profile.coach;
-  const { sore, sleep, pulse, pain } = check;
+  const { sore, feel, pain } = check;
   const rest = reason => ({ name: "Rest day", reasons: [reason], exercises: [] });
   if (pain) return rest("Skip training with pain or injury. Ask a healthcare professional for guidance.");
   const today = dayStart(now);
@@ -570,9 +590,8 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   if (sore.length) reasons.push("Working around sore areas — " + names(sore) + ".");
   if (Object.keys(last).length) reasons.push("Resting yesterday’s targets — " + names(Object.keys(last)) + ".");
   if (Object.keys(history).length) reasons.push("Muscles with fewer sets in the last 72 hours come first.");
-  const easy = sleep === "less" || pulse === "higher";
-  if (easy) reasons.push("One easy set per move because you reported " +
-    [sleep === "less" && "less sleep", pulse === "higher" && "a higher resting pulse"].filter(Boolean).join(" and ") + ".");
+  const easy = feel === "much";
+  if (easy) reasons.push("One easy set per move because your last workout was too much.");
   const { age, height, weight, space, capacity } = parseMetrics(profile.coach.metrics ?? {});
   const youth = age !== null && age < 18;
   const limitedSpace = height && space && height > space;
@@ -583,7 +602,8 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   if (skipMachines) reasons.push("Skipping machines and cables because your weight exceeds the equipment limit you entered. Check any bench separately.");
   else if (equipment === "gym" && weight && !capacity) reasons.push("Check the user-weight limit and seat fit on each machine before training.");
   // Short lines for the plan screen: only things you told Spotter that changed the workout.
-  const notes = [sore.length && "Skipping " + names(sore), easy && "One easy set each today",
+  const resting = BUILD.filter(b => (profile.build || []).includes(b.id) && movements.filter(([f]) => b.families.includes(f)).every(([, m]) => m.split(" ").some(id => blocked.has(id))));
+  const notes = [resting.length && resting.map(b => b.label).join(" and ") + (resting.length === 1 && !resting[0].label.endsWith("s") ? " rests" : " rest") + " today", sore.length && "Skipping " + names(sore), easy && "One easy set each today",
     youth && "Under 18: one set each, with a coach watching", limitedSpace && "Skipping floor moves",
     skipMachines && "Skipping machines and cables", !skipMachines && equipment === "gym" && weight && !capacity && "Check each machine’s weight limit"].filter(Boolean);
   const gear = gearFor(profile.coach);
@@ -644,6 +664,14 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
 }
 
 // Keep the user's original units on edit. Conversions are only for comparing fit.
+// Age, height, weight and gender are private and stay on the phone. A birthday, once added, sets the age.
+export function metricsOf(profile, now = Date.now()) {
+  const m = { ...(profile.metrics ?? profile.coach?.metrics ?? { units: profile.unit === "lb" ? "us" : "metric" }) };
+  const born = profile.birthday ? new Date(profile.birthday + "T00:00") : null, d = new Date(now);
+  if (born && !Number.isNaN(born.getTime())) m.age = String(d.getFullYear() - born.getFullYear() - (d.getMonth() < born.getMonth() || (d.getMonth() === born.getMonth() && d.getDate() < born.getDate()) ? 1 : 0));
+  return m;
+}
+
 export function parseMetrics(fields) {
   const us = fields.units === "us";
   const errors = {};

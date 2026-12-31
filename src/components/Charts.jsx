@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MUSCLES } from "../data/exercises.js";
 import { fmtDuration } from "../lib/stats.js";
+import { haptic } from "../lib/haptics.js";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ORDER = [...MUSCLES.map(m => m.id), "other"];
@@ -34,18 +35,15 @@ function timeAxis(ticks) {
 const muscleName = id => MUSCLES.find(m => m.id === id)?.name || "Other";
 const byTime = parts => Object.entries(parts).filter(([,ms]) => ms > 0).sort((a,b) => b[1] - a[1]);
 
-export function DayStack({ days, average, todayIndex = -1 }) {
+// Stacked bars, one box per muscle. Tap a bar: its boxes jump and the details flick out next to it. Tap it
+// again, tap elsewhere or press Escape to put them away. Used for days and for weeks, so both act the same.
+// items: [{ key, axis, title, total, sessions, parts: { muscle: amount }, now }]
+function StackBars({ items, ticks, axis, format, name }) {
   const [selected, select] = useState(null);
-  const plot = useRef(null);
-  const day = days[selected];
-  const right = WIDTH - 48, col = right / 7, bw = 25;
-  const ticks = timeScale(Math.max(...days.map(d => d.ms)));
-  const y = ms => BASE - ms / ticks.at(-1) * (BASE - TOP);
-  // Leave room for the average label when it falls near a grid line.
-  const grid = ticks.filter(t => !average || Math.abs(y(t) - y(average)) > 17);
-  const fromLeft = selected < 4;
-  const edge = (selected + (fromLeft ? 1 : 0)) * col / WIDTH * 100;
-
+  const plot = useRef(null), item = items[selected];
+  const right = WIDTH - 48, col = right / items.length, bw = Math.min(28, col * .6);
+  const y = value => BASE - value / ticks.at(-1) * (BASE - TOP);
+  const center = i => (i + .5) * col, percent = x => x / WIDTH * 100;
   useEffect(() => {
     if (selected === null) return;
     const outside = e => { if (!plot.current?.contains(e.target)) select(null); };
@@ -59,52 +57,74 @@ export function DayStack({ days, average, todayIndex = -1 }) {
       document.removeEventListener("keydown", escape);
     };
   }, [selected]);
+  // The details go on whichever side of the bar has room.
+  const onRight = selected !== null && percent(center(selected)) < 52;
+  const edge = selected === null ? 0 : onRight ? Math.min(53, percent(center(selected) + bw / 2) + 1.5) : Math.min(53, 101.5 - percent(center(selected) - bw / 2));
 
   return (
     <div className="day-plot" ref={plot}>
       <svg className="daystack" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
-        <Grid ticks={grid} y={y} format={timeAxis(ticks)} right={right} />
-        {average > 0 && <g className="daily-mean">
-          <line x1="0" x2={right} y1={y(average)} y2={y(average)} />
-          <text x={WIDTH - 2} y={y(average) + 4} textAnchor="end">avg</text>
-        </g>}
-        {days.map((d, i) => {
-          const cx = (i + .5) * col;
+        <Grid ticks={ticks} y={y} format={axis} right={right} />
+        {items.map((d, i) => {
+          const cx = center(i);
           let total = 0;
-          return <g key={i} className={day && selected !== i ? "faded" : ""}>
-            {ORDER.filter(m => d.parts[m] > 0).map(m => {
-              const bottom = y(total);
-              total += d.parts[m];
-              const height = bottom - y(total);
-              const gap = bottom === BASE ? 0 : Math.min(2, height / 4);
-              return <rect key={m} x={cx - bw / 2} y={y(total)} width={bw} height={height - gap}
-                rx={Math.min(5, height / 4)} className={"fill-" + m} />;
-            })}
-            {!d.ms && <circle cx={cx} cy={BASE - 3} r="3" fill="var(--line-2)" />}
-            <text x={cx} y={HEIGHT - 8} textAnchor="middle" className={"axis day" + (i === (selected ?? todayIndex) ? " today" : "")}>{DAYS[i]}</text>
+          return <g key={d.key}>
+            <g className={"boxes" + (selected === i ? " picked" : "")}>
+              {ORDER.filter(m => d.parts[m] > 0).map(m => {
+                const bottom = y(total);
+                total += d.parts[m];
+                const height = bottom - y(total);
+                const gap = bottom === BASE ? 0 : Math.min(2, height / 4);
+                return <rect key={m} x={cx - bw / 2} y={y(total)} width={bw} height={Math.max(0, height - gap)}
+                  rx={Math.min(5, height / 4)} className={"fill-" + m} />;
+              })}
+            </g>
+            {!d.total && <circle cx={cx} cy={BASE - 3} r="3" fill="var(--line-2)" />}
+            {d.axis && <text x={d.anchor === "start" ? 0 : cx} y={HEIGHT - 8} textAnchor={d.anchor || "middle"} className={"axis day" + (d.now ? " today" : "")}>{d.axis}</text>}
           </g>;
         })}
       </svg>
-      <div className="day-taps" style={{width: right / WIDTH * 100 + "%"}}>
-        {days.map((d, i) => <button key={d.day} aria-label={DAYS[i] + " " + dateLabel(d.day) + ", " + fmtDuration(d.ms)}
-          aria-pressed={selected === i} onClick={() => select(selected === i ? null : i)} />)}
+      <div className="day-taps" role="group" aria-label={name} style={{ width: percent(right) + "%", gridTemplateColumns: `repeat(${items.length},1fr)` }}>
+        {items.map((d, i) => <button key={d.key} aria-label={d.title + ", " + format(d.total)}
+          aria-pressed={selected === i} onClick={() => { haptic(); select(selected === i ? null : i); }} />)}
       </div>
       <div role="status" aria-atomic="true">
-        {day && <div key={day.day} className="day-detail" style={fromLeft ? {left: edge + "%"} : {right: 100 - edge + "%"}}>
-          <div><strong>{DAYS[selected]}, {dateLabel(day.day)}</strong><b>{fmtDuration(day.ms)}</b></div>
-          <p>{day.sessions ? day.sessions + (day.sessions === 1 ? " workout" : " workouts") : "No workouts"}</p>
-          {byTime(day.parts).map(([id, ms]) =>
-            <div key={id}><i className={"dot bg-" + id} />{muscleName(id)}<b>{fmtDuration(ms)}</b></div>)}
+        {item && <div key={item.key} className={"day-detail" + (onRight ? " from-left" : "")} style={onRight ? { left: edge + "%" } : { right: edge + "%" }}>
+          <strong>{item.title}</strong>
+          {item.total > 0 && <em>{format(item.total)}</em>}
+          <p>{item.sessions ? item.sessions + (item.sessions === 1 ? " workout" : " workouts") : "No workouts"}</p>
+          {byTime(item.parts).map(([id, amount]) =>
+            <div key={id}><i className={"dot bg-" + id} />{muscleName(id)}<b>{format(amount)}</b></div>)}
         </div>}
       </div>
     </div>
   );
 }
 
-export function MuscleTime({ parts, total }) {
+export function DayStack({ days, todayIndex = -1 }) {
+  const ticks = timeScale(Math.max(...days.map(d => d.ms)));
+  return <StackBars name="Days" ticks={ticks} axis={timeAxis(ticks)} format={fmtDuration}
+    items={days.map((d, i) => ({ key: d.day, axis: DAYS[i], title: DAYS[i] + ", " + dateLabel(d.day), total: d.ms, sessions: d.sessions, parts: d.parts, now: i === todayIndex }))} />;
+}
+
+// One bar per week. metric is "ms", "volume" or "reps".
+export function WeekStack({ weeks, metric, axis, format }) {
+  const peak = Math.max(1, ...weeks.map(w => w[metric])), end = weeks.length - 1;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(peak)) - 1), half = Math.ceil(peak / 2 / step) * step;
+  const ticks = metric === "ms" ? timeScale(peak) : [0, half, 2 * half];
+  const last = start => { const d = new Date(start); d.setDate(d.getDate() + 6); return d; };
+  const range = start => { const a = new Date(start), b = last(start); return dateLabel(start) + " to " + (a.getMonth() === b.getMonth() ? b.getDate() : dateLabel(b)); };
+  return <StackBars name="Weeks" ticks={ticks} axis={metric === "ms" ? timeAxis(ticks) : axis} format={format}
+    items={weeks.map((w, i) => ({
+      key: w.start, title: range(w.start), total: w[metric], sessions: w.workouts, parts: w.parts[metric], now: i === end,
+      axis: i === 0 || i === Math.floor(end / 2) || i === end ? dateLabel(w.start) : null, anchor: i === 0 && end > 6 ? "start" : "middle",
+    }))} />;
+}
+
+export function MuscleTime({ parts, total, format = fmtDuration }) {
   const entries = byTime(parts);
   let offset = 0;
-  return <section className="muscle-time" aria-label="Estimated time by muscle">
+  return <section className="muscle-time" aria-label="By muscle">
     <div className="time-ring" aria-hidden="true">
       <svg viewBox="0 0 100 100">
         {entries.map(([id, ms]) => {
@@ -118,7 +138,7 @@ export function MuscleTime({ parts, total }) {
     </div>
     <ul>{entries.map(([id, ms]) =>
       <li key={id}><i className={"dot bg-" + id} /><strong>{muscleName(id)}</strong>
-        <span>{fmtDuration(ms)}</span><span>{Math.round(ms / total * 100) || "<1"}%</span></li>)}</ul>
+        <span>{format(ms)}</span><span>{Math.round(ms / total * 100) || "<1"}%</span></li>)}</ul>
   </section>;
 }
 
@@ -129,45 +149,6 @@ function Cursor({ first, last, count, index, onSelect, label, value }) {
     value={index} aria-label={label} aria-valuetext={value}
     style={{left: 0, width: (last + first) / WIDTH * 100 + "%", "--hit-width": (first * 2) / WIDTH * 100 + "cqw"}}
     onChange={event => onSelect(Number(event.target.value))} />;
-}
-
-export function WeekBars({ values, axis, time, format }) {
-  const [selection, select] = useState(null);
-  const end = values.length - 1, index = selection ?? end;
-  const current = values[index];
-  const date = current.label + " to " + current.end;
-  const right = WIDTH - 48, col = right / values.length, bw = Math.min(28, col * .62);
-  const peak = Math.max(1, ...values.map(v => v.value));
-  const step = 10 ** Math.max(0, Math.floor(Math.log10(peak)) - 1);
-  const half = Math.ceil(peak / 2 / step) * step;
-  const ticks = time ? timeScale(peak) : [0, half, 2 * half];
-  const y = value => BASE - value / ticks.at(-1) * (BASE - TOP);
-  return (
-    <figure className="chart-fig">
-      <figcaption className="week-total"><b>{format(current.value)}</b><span aria-live="polite">{date}</span></figcaption>
-      <div className="chart-plot">
-        <svg className="weekbars" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={values.map(v => `${v.label}: ${axis(v.value)}`).join(", ")}>
-          <Grid ticks={ticks} y={y} format={time ? timeAxis(ticks) : axis} right={right} />
-          <line x1={(index + .5)*col} x2={(index + .5)*col} y1={TOP-4} y2={BASE} stroke="#eeedff" strokeWidth={col*.94} />
-          <circle cx={(index + .5)*col} cy={TOP-9} r="4" fill="var(--accent)" />
-          {values.map((v, i) => {
-            const cx = (i + .5) * col;
-            const height = BASE - y(v.value);
-            return <g key={i}>
-              {height === 0 && <rect className={i === index ? "bar now" : "baseline-dot"} x={cx - bw/2} y={BASE-2} width={bw} height="4" rx="2" />}
-              {height > 0 && <rect x={cx - bw / 2} y={y(v.value)} width={bw} height={height}
-                rx={Math.min(5, height / 2)} className={i === index ? "bar now" : "bar"} />}
-              {(i === 0 || i === Math.floor(end / 2) || i === end) &&
-                <text x={i === 0 ? 0 : i === end ? right : cx} y={HEIGHT - 6}
-                  textAnchor={i === 0 ? "start" : i === end ? "end" : "middle"} className="axis">{v.label}</text>}
-            </g>;
-          })}
-        </svg>
-        <Cursor first={col/2} last={right-col/2} count={values.length} index={index} onSelect={select}
-          label="Selected week" value={date + ", " + format(current.value)} />
-      </div>
-    </figure>
-  );
 }
 
 // Sessions are evenly spaced, oldest to newest. Label endpoints and keep a
@@ -236,17 +217,17 @@ export function MuscleBalance({ groups }) {
   const point = (i, radius) => [170 + Math.sin(i*Math.PI/3)*radius, 166 - Math.cos(i*Math.PI/3)*radius];
   const polygon = radius => ids.map((id,i) => point(i, radius(id))).join(" ");
   const strength = id => 120 * (counts[id] || 0) / max;
-  const label = id => MUSCLES.find(m => m.id === id).name + " " + (counts[id] || 0);
-  return <svg className="balance" viewBox="0 0 340 332" role="img" aria-label={ids.map(label).join(", ")}>
-    <polygon points={polygon(() => 120)} fill="#f5f6fd"/>
-    {[30,60,90,120].map(r => <polygon key={r} points={polygon(() => r)} fill="none" stroke="#d9ddec" />)}
-    {ids.map((id,i) => <path key={id} d={`M170 166L${point(i,120)}`} stroke="#d9ddec" />)}
-    <polygon points={polygon(strength)} stroke="#5147ce" fill="#6150f334" strokeWidth="2.5" strokeLinejoin="round" />
+  const label = id => MUSCLES.find(m => m.id === id).name;
+  return <svg className="balance" viewBox="0 0 340 332" role="img" aria-label={"Muscles worked: " + ids.filter(id => counts[id]).map(label).join(", ")}>
+    <polygon points={polygon(() => 120)} fill="var(--panel-2)"/>
+    {[30,60,90,120].map(r => <polygon key={r} points={polygon(() => r)} fill="none" stroke="var(--line-2)" />)}
+    {ids.map((id,i) => <path key={id} d={`M170 166L${point(i,120)}`} stroke="var(--line-2)" />)}
+    <polygon points={polygon(strength)} stroke="var(--fill)" fill="var(--fill)" fillOpacity=".25" strokeWidth="2.5" strokeLinejoin="round" />
     {ids.map((id,i) => {
       const [cx,cy] = point(i,strength(id)), [x,y] = point(i,120);
       return <g key={id}>
-        {!!counts[id] && <circle cx={cx} cy={cy} r="5" fill="#5147ce" stroke="white" strokeWidth="2"/>}
-        <text x={x} y={y + (y < 166 ? -19 : 30)} textAnchor="middle" fill={counts[id] ? "#443abf" : "#61657d"}>{label(id)}</text>
+        {!!counts[id] && <circle cx={cx} cy={cy} r="5" fill="var(--fill)" stroke="var(--bg)" strokeWidth="2"/>}
+        <text x={x} y={y + (y < 166 ? -19 : 30)} textAnchor="middle" fill={counts[id] ? "var(--text)" : "var(--mute)"}>{label(id)}</text>
       </g>;
     })}
   </svg>;

@@ -197,14 +197,14 @@ export function drawStamp(g, w, h, s) {
   g.fillStyle = grad;
   g.fillRect(0, h - 110, w, 110);
   g.fillStyle = "#edf0f5";
-  g.font = '700 20px "Archivo Variable", system-ui, sans-serif';
+  g.font = '700 20px "Rubik Variable", system-ui, sans-serif';
   if (s.title) g.fillText(s.title, pad, h - 44, w - pad * 2 - 70);
-  g.font = '600 15px "Archivo Variable", system-ui, sans-serif';
+  g.font = '600 15px "Rubik Variable", system-ui, sans-serif';
   g.fillStyle = "rgba(237,240,245,.78)";
   if (s.detail) g.fillText(s.detail, pad, h - 20, w - pad * 2 - 70);
   if (s.clock) {
     g.fillStyle = "#a594ff";
-    g.font = '800 20px "Archivo Variable", system-ui, sans-serif';
+    g.font = '800 20px "Rubik Variable", system-ui, sans-serif';
     g.textAlign = "right";
     g.fillText(s.clock, w - pad, h - 20);
   }
