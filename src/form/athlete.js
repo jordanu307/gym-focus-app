@@ -37,7 +37,7 @@ function head(parent,female) {
   oval(g,hair,0,.217,-.061,.084,.057,.049);
   oval(g,hair,-.007,.285,.054,.078,.043,.063).rotation.z=.2;
   if(female) {
-    oval(g,hair,0,.313,-.087,.06,.06,.059);
+    g.bun=oval(g,hair,0,.313,-.087,.06,.06,.059);
     oval(g,ink,0,.281,-.077,.053,.022,.046).rotation.x=-.64;
   }
   return g;
@@ -103,8 +103,9 @@ function trunk(parent,id,female,paint,glow) {
   hips.scale.set((female?1.08:1)*1.03,1,1.05);
   form(hips,shorts,[[-.084,.106,.062],[-.041,.149,.109],[.025,.15,.111],[.089,.14,.102],[.117,.131,.095]]);
   form(hips,seam,[[.093,.142,.103],[.119,.134,.098]]);
+  const glutes=[],top=head(upper,female);
   for(const s of sides){
-    oval(hips,paint("hip",s,shorts,"Glutes"),s*.068,-.004,-.044,.083,.098,.088);
+    glutes.push(oval(hips,paint("hip",s,shorts,"Glutes"),s*.068,-.004,-.044,.083,.098,.088));
     if(id==="Abductors")oval(hips,working,s*.118,.03,-.012,.052,.078,.07);
     if(lit("Hip flexors",s))oval(hips,glow.mat,s*.074,.012,.077,.05,.082,.042).rotation.z=s*.24;
   }
@@ -119,7 +120,12 @@ function trunk(parent,id,female,paint,glow) {
       geometry.computeVertexNormals();
     }
   }
-  return {g,upper,hips,arch,head:head(upper,female)};
+  // Lying on the back presses the seat flat (and her top and bun), so the shoulder blades touch down too.
+  const sit=k=>{
+    glutes.forEach(m=>{m.position.z=-.044+.014*k;});
+    if(female){core.scale.z=1-.065*k;top.bun.position.z=-.087+.024*k;}
+  };
+  return {g,upper,hips,arch,sit,head:top};
 }
 
 function leg(parent,id,s,female,paint,glow) {
@@ -226,10 +232,10 @@ function arm(parent,id,s,female,paint,glow) {
   };
 }
 
-const UP=v(0,1,0),FRONT=v(0,0,1),turnBy=new Quaternion(),twist=new Quaternion(),tip=new Quaternion();
+const UP=v(0,1,0),FRONT=v(0,0,1),turnedUp=v(),turnBy=new Quaternion(),twist=new Quaternion(),tip=new Quaternion();
 export function athlete(parent,id,female,stretch) {
   const glow=stretch&&{...stretch,mat:material(0xc3c8d5),cloth:material(0x252940)},paint=painter(id,glow);
-  const {g,upper,hips,head,arch}=trunk(parent,id,female,paint,glow);
+  const {g,upper,hips,head,arch,sit}=trunk(parent,id,female,paint,glow);
   const legs=sides.map(s=>leg(parent,id,s,female,paint,glow));
   const arms=sides.map(s=>arm(parent,id,s,female,paint,glow));
   return p=>{
@@ -243,6 +249,7 @@ export function athlete(parent,id,female,stretch) {
     if(p.orientation)g.quaternion.copy(p.orientation);
     else g.rotation.set(-p.tilt,0,p.lean||0,"XYZ");
     if(p.yaw)g.quaternion.premultiply(turnBy.setFromAxisAngle(UP,p.yaw));
+    sit(Math.max(0,Math.min(1,2.5*turnedUp.copy(FRONT).applyQuaternion(g.quaternion).y-.3)));
     // The chest twists at the waist about the spine (lean back, twist, lean again). The
     // hips follow 40% of the twist, as they do in life, which keeps the waist closed.
     const lean=p.lean||0,turn=p.waistTurn||0;

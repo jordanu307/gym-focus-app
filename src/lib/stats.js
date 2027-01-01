@@ -1,3 +1,4 @@
+import { maxVolume } from "./limits.js";
 import { INTERMEDIATE, levelOf } from "../data/levels.js";
 import { BUILD, buildFamilies, phasesFor } from "./goals.js";
 import { restFor } from "./rest.js";
@@ -22,9 +23,12 @@ export function e1rm(weight, reps) {
 export function workoutVolume(w, unit = w.unit) {
   let v = 0;
   for (const ex of w.exercises) for (const s of ex.sets) if (isWork(s) && s.weight && s.reps) v += convert(s.weight, w.unit, unit) * s.reps;
-  return Math.round(v);
+  return Math.min(maxVolume(unit), Math.round(v));
 }
 
+// The last time you did anything in a workout: ticked a set, or started it.
+export const lastTap = (w) => Math.max(w.startedAt, ...w.exercises.flatMap((x) => x.sets.map((s) => s.doneAt || 0)));
+export const leftOpen = (w, now = Date.now()) => now - lastTap(w) > 3 * 3600e3;
 export const doneSets = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0);
 export const workoutReps = (w) => w.exercises.reduce((n, ex) => n + ex.sets.filter(isWork).reduce((m, s) => m + (s.reps || 0), 0), 0);
 

@@ -10,6 +10,7 @@ import { useStore } from "../lib/store.js";
 import { useCountUp } from "../lib/useCountUp.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { fmtNum } from "../lib/stats.js";
+import { shortNum } from "../lib/friends.js";
 import { yearReview } from "../lib/year.js";
 import { haptic } from "../lib/haptics.js";
 
@@ -18,7 +19,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 
 function Big({ value, label }) {
   const n = useCountUp(value, { delay: 150 });
-  return <p className="year-big"><b>{fmtNum(Math.round(n))}</b><span>{label}</span></p>;
+  return <p className="year-big"><b>{n >= 1e6 ? shortNum(n) : fmtNum(Math.round(n))}</b><span>{label}</span></p>;
 }
 
 export default function YearReview({ year, onBack }) {

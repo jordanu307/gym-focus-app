@@ -7,7 +7,7 @@ with sync_playwright() as p:
     page = browser.new_page(bypass_csp=True, viewport={"width": 390, "height": 844}, reduced_motion="reduce")
     errors, external = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.route("https://www.youtube-nocookie.com/**", lambda route: (external.append(route.request.url), route.abort()))
+    page.on("request", lambda r: external.append(r.url) if r.url.startswith("http") and not r.url.startswith(PREVIEW_URL) else None)
     page.goto(PREVIEW_URL + "?demo")
     page.set_default_timeout(18000)
     SHOTS.mkdir(exist_ok=True)
@@ -49,9 +49,7 @@ with sync_playwright() as p:
         assert controls.evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)")
         assert page.locator(".form-rig").evaluate("el => el.scrollWidth <= el.clientWidth")
         page.screenshot(path=SHOTS / f"rig-{width}.png")
-    tap("Video")
-    expect(canvas).to_have_count(0)
-    expect(page.locator(".demo-start")).to_be_visible()
+    expect(page.get_by_role("button", name="Video", exact=True)).to_have_count(0)
     assert not external
     page.get_by_role("button", name="Back", exact=True).last.click()
     search.fill("bench press barbell")

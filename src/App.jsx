@@ -16,9 +16,9 @@ import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
-import { getState, startWorkout, updateProfile, useStore } from "./lib/store.js";
+import { getState, startWorkout, training, updateProfile, useStore } from "./lib/store.js";
 import { useAccount } from "./lib/account.js";
-import { fmtClock } from "./lib/stats.js";
+import { fmtClock, leftOpen } from "./lib/stats.js";
 import RecoveryTab from "./screens/Recovery.jsx";
 import { IconBody, IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
 
@@ -50,7 +50,7 @@ function App() {
   const active = useStore((s) => s.active);
   const [replacement, replace] = useState(null);
   const [tab, setTab] = useState("home");
-  const [open, setOpen] = useState(active ? "active" : null); // "active" shows the live workout full screen
+  const [open, setOpen] = useState(training(active) ? "active" : null); // "active" shows the live workout full screen
   const [stack, setStack] = useState([]);                      // screens on top of the tabs: { type, id }
   const [now, setNow] = useState(Date.now());
 
@@ -119,7 +119,7 @@ function App() {
       {active && open !== "active" && (
         <button className="mini-bar" onClick={() => setOpen("active")}>
           <span className="rec-dot" aria-hidden="true" />
-          <span className="mini-text"><b>{active.title}</b><span>{fmtClock(now - active.startedAt)}</span></span>
+          <span className="mini-text"><b>{active.title}</b><span>{leftOpen(active, now) ? "Not finished" : fmtClock(now - active.startedAt)}</span></span>
           <span className="mini-resume">Resume</span>
         </button>
       )}

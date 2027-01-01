@@ -3,6 +3,7 @@
 // body, single-leg work and plank rows. As in kettlebells.js, the working arm is the
 // right one (index 1): "one" puts the bell in that hand, "pair" puts one in each hand,
 // and with neither the bell sits between the hands (hold says which hand has it).
+import { LIE } from "./poses.js";
 const { PI, cos, sin } = Math;
 
 // Hands and elbows
@@ -69,10 +70,10 @@ function windmill(r) {
 function getUp(r) {
   const kb = 1, base = { turn: 0, kb, grip: "x" };
   const bell = OVER;
-  const lie = { ...base, hip: [.152, 0], tilt: PI / 2, lean: 0, head: -.11, feet: [heel(.14, .83, .104), FLAT(.17, .42)],
+  const lie = { ...base, hip: [LIE, 0], tilt: PI / 2, lean: 0, head: -.09, feet: [heel(.14, .83, .104), FLAT(.17, .42)],
     knee: [[.1, .6, .4], [.15, .9, .5]], hands: [["w", .66, .08, -.12], bell], elbow: [[.2, 1, .2], E_OVER] };
-  const elbowUp = { ...lie, tilt: 1.0, lean: .3, head: .2, hands: [["w", .42, .085, -.08], bell], elbow: [[.3, -.7, -.7], E_OVER] };
-  const handUp = { ...lie, tilt: .5, lean: .38, head: .1, hands: [["w", .52, .05, -.5], bell], elbow: [[.3, -.3, -1], E_OVER] };
+  const elbowUp = { ...lie, hip: [.138, 0], tilt: 1.0, lean: .3, head: .2, hands: [["w", .42, .085, -.08], bell], elbow: [[.3, -.7, -.7], E_OVER] };
+  const handUp = { ...lie, hip: [.151, 0], tilt: .5, lean: .38, head: .1, hands: [["w", .52, .05, -.5], bell], elbow: [[.3, -.3, -1], E_OVER] };
   const keys = [{ t: 0, ...lie }, { t: .04, ...lie }, { t: .12, ...elbowUp }, { t: .2, ...handUp }];
   const out = [];
   if (r.has("squatUp")) {
@@ -105,7 +106,7 @@ function getUp(r) {
 // the left, the free arm lies out to the side, and the elbow lowers to touch the floor.
 function floorPress(r) {
   const h = r.has;
-  const lie = { hip: [.158, 0], tilt: PI / 2, head: -.11, kb: 1, grip: "x" };
+  const lie = { hip: [h("legOver") ? LIE : LIE + .016, 0], tilt: PI / 2, head: -.04, kb: 1, grip: "x" };
   // At the bottom the upper arm lies about 45° from the body, the forearm upright.
   let feet, knee, free, turn = 0, top = OVER, bottom = ["w", .43, .4, -.3];
   if (h("legOver")) {
@@ -119,7 +120,7 @@ function floorPress(r) {
     free = ["w", .64, .08, -.2];
     turn = -.2;
     top = ["s", -.12, .6, 0];
-    bottom = ["w", .41, .37, -.29];
+    bottom = ["w", .41, .377, -.29];
   }
   const at = (t, hand, elbow) => ({ t, ...lie, turn, feet, knee, hands: [free, hand], elbow: [[.2, 1, .2], elbow] });
   return {

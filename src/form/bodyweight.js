@@ -3,6 +3,7 @@
 // or propped on one side. Heights come from the limb lengths: an arm is 0.66 m and a
 // leg 0.87 m, so a straight-arm plank holds the shoulders 0.7 m up and a forearm plank
 // 0.36 m. A side plank is the body leaned over sideways and turned to lie along the room.
+import { LIE } from "./poses.js";
 const { PI, cos, sin } = Math;
 
 // A foot placed by where its ankle should be, the shoe pitched by p (positive: up on
@@ -128,7 +129,7 @@ function kickback() {
 // Jackknife sit-up: lying flat, arms stretched back past the head; legs and arms lift
 // to meet over the hips, legs about 40° off the floor, arms parallel to them.
 function jackknife() {
-  const lie = { hip: [.151, 0], tilt: PI / 2, turn: 0, head: -.11, feet: [heel(.12, .84), heel(.12, .84)], knee: [.1, .6, .2],
+  const lie = { hip: [LIE, 0], tilt: PI / 2, turn: 0, head: -.04, feet: [heel(.12, .84), heel(.12, .84)], knee: [.1, .6, .2],
     // Arms swing in a plane from the floor overhead to the legs; bending out keeps the elbow steady.
     hands: [["w", .2, .08, -1.15], ["w", .2, .08, -1.15]], elbow: [[1, .1, 0], [1, .1, 0]] };
   const v = { ...lie, tilt: .75, head: .2, feet: [foot(.1, .66, .64, -.4), foot(.1, .66, .64, -.4)], hands: [["w", .18, .9, .15], ["w", .18, .9, .15]] };

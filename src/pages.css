@@ -32,7 +32,7 @@
 .foot-row .btn { flex:1; } .foot-row > span { min-width:92px; }
 .foot-row span b { display:block; font-size:var(--t5); font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; } .foot-row small { color:var(--mute); font-size:var(--t2); }
 .top-actions { display:flex; align-items:center; gap:2px; margin-right:-8px; }
-.top-actions .round-btn { position:relative; }
+.top-actions .round-btn { position:relative; } @media (max-width:350px) { .top-actions { gap:0; margin-right:-14px; } .top-actions .round-btn { width:40px; } .home-top, .page > .top { gap:6px; } }
 .screen-foot { background:var(--bg); border-top:2px solid var(--line); }
 .screen-foot .btn.accent { margin-bottom:4px; }
 .empty-hero { display:grid; justify-items:center; gap:16px; padding:56px 0; text-align:center; }

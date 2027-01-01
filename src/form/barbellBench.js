@@ -9,8 +9,8 @@ const at = (t, k) => ({ t, ...k });
 
 // Lying on a flat bench (as in the bench press): hips 0.535 m up, shoulders 0.4 m toward
 // the head end, feet flat on the floor.
-const LIE = { hip: [.535, .142], tilt: PI / 2, turn: 0, head: .1, feet: [FLAT(.22, .62), FLAT(.22, .62)], knee: [.2, .6, 1], grip: "x" };
-const BENCH = ["flat", -1.0, .42, .45];
+const LIE = { hip: [.535, .142], tilt: PI / 2, turn: 0, head: 0, feet: [FLAT(.22, .62), FLAT(.22, .62)], knee: [.2, .6, 1], grip: "x" };
+const BENCH = ["flat", -1.0, .42, .421];
 const both = h => [h, h];
 
 // "jm": close grip; from straight above the upper chest the bar comes down as in a

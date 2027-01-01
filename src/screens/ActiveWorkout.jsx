@@ -2,7 +2,7 @@ import { ask } from "../components/Ask.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, workoutMs, workoutPace } from "../lib/stats.js";
+import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, lastTap, leftOpen, workoutMs, workoutPace } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import { WarmUpPlayer, warmUpMinutes } from "../components/WarmUp.jsx";
 import PlateSheet from "../components/PlateSheet.jsx";
@@ -10,6 +10,7 @@ import WorkoutSettings from "./WorkoutSettings.jsx";
 import { warmUpForExercises } from "../data/warmups.js";
 import { afterSet, linkSuperset } from "../lib/superset.js";
 import { warmUpSets } from "../lib/plates.js";
+import { impossible, maxMiles, maxReps, maxSeconds, maxVolume, maxWeight } from "../lib/limits.js";
 import { useHeart, takeHeart } from "../lib/heart.js";
 import RecordStar from "../components/RecordStar.jsx";
 import { recommendedRest } from "../lib/rest.js";
@@ -164,7 +165,14 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
   // ---------- Editing ----------
   const editEx = (exKey, fn) => updateActive((a) => ({ ...a, exercises: a.exercises.map((e) => (e.key === exKey ? fn(e) : e)) }));
-  const editSet = (exKey, setKey, patch) => editEx(exKey, (e) => ({ ...e, sets: e.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) }));
+  // Typing past what anyone has ever done: say what the most is.
+  const tooBig = (what) => setToast({ title: "Check that number", body: what });
+  const editSet = (exKey, setKey, patch) => {
+    const x = w.exercises.find((e) => e.key === exKey), s = x?.sets.find((e) => e.key === setKey), next = { ...s, ...patch };
+    if (next.done && info(x).kind !== "time" && impossible(info(x), next, w.unit)) return tooBig(`${fmtWeight(next.weight || 0)} ${w.unit} × ${next.reps} is past every record.`);
+    return saveSet(exKey, setKey, patch);
+  };
+  const saveSet = (exKey, setKey, patch) => editEx(exKey, (e) => ({ ...e, sets: e.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) }));
 
   const toggleDone = (ex, set, prev) => {
     if (set.done) { haptic(); editSet(ex.key, set.key, { done: false, doneAt: null }); return; }
@@ -181,6 +189,9 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     }
     if (kind !== "time" && !reps) { setToast({ title: "Add reps first", body: "Type how many reps you did." }); return; }
     if (kind === "weight" && (patch.weight ?? set.weight) == null) patch.weight = 0;
+    const weight = patch.weight ?? set.weight ?? 0;
+    if (kind !== "time" && impossible(info(ex), { weight, reps }, w.unit)) { tooBig(weight > 0 ? `${fmtWeight(weight)} ${w.unit} × ${reps} is past every record.` : `The most you can log is ${maxReps(info(ex))} reps.`); return; }
+    if (kind === "weight" && set.type !== "warmup" && workoutVolume(w) + weight * reps > maxVolume(w.unit)) { tooBig(`The most for one workout is ${fmtNum(maxVolume(w.unit))} ${w.unit}.`); return; }
     if (set.type !== "warmup" && profile.livePr !== false) {
       const updated = { ...ex, sets: ex.sets.map(s => s.key === set.key ? { ...s, ...patch } : s) };
       const before = findPRs({ ...w, exercises: [ex] }, workouts);
@@ -251,8 +262,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
   const volume = workoutVolume(w), timed = timedTotals(w);
   // Left open for hours: say so instead of showing a clock that has run for days.
-  const lastTap = Math.max(w.startedAt, ...w.exercises.flatMap((ex) => ex.sets.map((s) => s.doneAt || 0)));
-  const stale = Date.now() - lastTap > 3 * 3600e3;
+  const stale = leftOpen(w);
   const hasTimed = w.exercises.some(ex => info(ex).kind === "time");
   const justTimed = hasTimed && w.exercises.every(ex => info(ex).kind === "time");
   const sets = doneSets(w);
@@ -299,7 +309,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       </header>
 
       <div className="active-stats" inert={filming}>
-        <div><span>Time</span><b className="accent-text">{stale ? fmtDuration(workoutMs({ ...w, endedAt: lastTap })) : <Clock since={w.startedAt} />}</b></div>
+        <div><span>Time</span><b className="accent-text">{stale ? fmtDuration(workoutMs({ ...w, endedAt: lastTap(w) })) : <Clock since={w.startedAt} />}</b></div>
         {justTimed ? <div><span>Logged</span><b>{fmtClock(timed.seconds * 1000)}</b></div>
           : <div><span>Volume</span><b>{fmtNum(volume)} {w.unit}</b></div>}
         {timed.miles > 0 && <div><span>Miles</span><b>{fmtMiles(timed.miles)}</b></div>}
@@ -329,7 +339,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         {w.exercises.map((ex) => (
           <ExerciseCard key={ex.key} ex={ex} e={info(ex)} unit={w.unit} workouts={workouts} startedAt={w.startedAt} routineId={profile.prevFrom === "routine" ? w.routineId : null}
             onPlates={(set, weight) => showPlates({ exKey: ex.key, setKey: set?.key, weight })} onEffort={(set) => setEffort({ exKey: ex.key, setKey: set.key })}
-            onSet={(set, patch) => editSet(ex.key, set.key, patch)}
+            onSet={(set, patch) => editSet(ex.key, set.key, patch)} onOver={tooBig}
             onToggle={toggleDone}
             onSetMenu={(set) => setSetMenu({ exKey: ex.key, setKey: set.key })}
             onAddSet={() => addSet(ex)}
@@ -354,7 +364,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
       {rest && !filming && <RestBar rest={rest} onChange={changeRest} onSkip={skipRest} />}
       <Film tl={tl} open={filming} dimmed={dimmed && canDim} w={w} ex={filmEx} info={info} history={history}
-        rest={rest} timing={timing} log={log} setLog={setLog} onPick={pick} onSet={(set, patch) => editSet(filmEx.key, set.key, patch)} onLog={filmLog}
+        rest={rest} timing={timing} log={log} setLog={setLog} onPick={pick} onSet={(set, patch) => editSet(filmEx.key, set.key, patch)} onOver={tooBig} onLog={filmLog}
         onAddSet={() => addSet(filmEx)} onTime={setTiming} onUndo={undone ? undoLast : null} onRest={changeRest} onSkipRest={skipRest} onStartRest={() => setManualRest(true)}
         onList={() => setFilm(false)} onClose={closeFilm} onFinish={() => { haptic(); setFinishing(true); }} onAddExercise={() => { haptic(); setPicker({}); }} onSettings={() => setFilmSettings(true)} onHow={(id) => { haptic(); setHowTo(id); }} />
       {rest && nowEx && !hidden && profile.restFlash !== false && <GetReady rest={rest} w={w} ex={nowEx} info={info} history={history} full={goRef.current} />}
@@ -455,7 +465,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       {warming && <WarmUpPlayer ids={warmUp} onClose={() => warm(false)} onDone={() => { warm(false); updateActive((a) => ({ ...a, warmedUp: true })); }} />}
       {plates && (() => {
         const ex = w.exercises.find((e) => e.key === plates.exKey);
-        return ex && <PlateSheet unit={w.unit} weight={plates.weight} name={fullName(find(ex.exId))} onClose={() => showPlates(null)}
+        return ex && <PlateSheet unit={w.unit} most={maxWeight(find(ex.exId), w.unit)} weight={plates.weight} name={fullName(find(ex.exId))} onClose={() => showPlates(null)}
           onUse={plates.setKey ? (weight) => { haptic(); editSet(ex.key, plates.setKey, { weight }); showPlates(null); } : null} />;
       })()}
       {effort && (() => {
@@ -503,6 +513,7 @@ function TimedFields({ set, previous, index, change, extra }) {
     if (!/^\d{0,5}$/.test(raw)) return;
     const next = { ...(draft ?? parts), [field]: raw };
     const seconds = setDuration(next.minutes, next.seconds);
+    if (seconds > maxSeconds()) return;
     setDraft(next);
     change({ seconds: raw === "" && !seconds ? null : seconds,
       ...(set.done && !seconds ? { done: false, doneAt: null } : {}) });
@@ -514,8 +525,8 @@ function TimedFields({ set, previous, index, change, extra }) {
         placeholder={String(hint[field])} onFocus={event => event.target.select()}
         onChange={event => edit(field, event.target.value)} onBlur={() => setDraft(null)} /></td>
     ))}
-    {extra === "weight" && <td><DecimalField value={set.weight} aria-label={`Set ${index} weight`} placeholder={previous?.weight ? fmtWeight(previous.weight) : "—"} change={weight => change({ weight })} /></td>}
-    {extra === "miles" && <td><DecimalField distance value={set.miles} aria-label={`Set ${index} miles`}
+    {extra === "weight" && <td><DecimalField max={maxWeight({ target: "" })} value={set.weight} aria-label={`Set ${index} weight`} placeholder={previous?.weight ? fmtWeight(previous.weight) : "—"} change={weight => change({ weight })} /></td>}
+    {extra === "miles" && <td><DecimalField distance max={maxMiles()} value={set.miles} aria-label={`Set ${index} miles`}
       placeholder="—" change={miles => change({ miles })} />
       {pace && <small className="interval-pace">{pace}/mi</small>}
     </td>}
@@ -529,7 +540,7 @@ function Stopwatch({ since, n, onStart, onStop }) {
     : <button className="stopwatch" onClick={onStart}><IconTimer size={22} />Time set {n}</button>;
 }
 
-function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
+function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const [running, run] = useState(null); // { key, since }
   const profile = useStore(s => s.profile);
@@ -541,7 +552,6 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
     return <>{fmtClock((p.seconds || 0) * 1000)}{p.miles > 0 && <small>{p.miles} mi</small>}</>;
   };
   let n = 0;
-  const num = (v) => (v === "" ? null : Number.isFinite(+v) ? +v : null);
 
   const rpe = !!profile.rpe && e.kind !== "time";
   const bar = profile.plates !== false && e.kind === "weight" && ["Barbell", "EZ bar", "Smith Machine"].includes(e.equipment);
@@ -588,8 +598,8 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
               <tr key={s.key} className={s.done ? "done" : ""}>
                 <td><button className={"set-tag t-" + s.type} onClick={() => onSetMenu(s)} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
                 <td className="prev">{prevText(p)}</td>
-                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} aria-label={`Set ${i + 1} weight`} /></td>}
-                {e.kind !== "time" && <td><input inputMode="numeric" value={s.reps ?? ""} placeholder={p?.reps ?? ""} onChange={(x) => onSet(s, { reps: num(x.target.value) })} aria-label={`Set ${i + 1} reps`} /></td>}
+                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} max={maxWeight(e, unit)} over={(m) => onOver(`The most for this lift is ${fmtNum(m)} ${unit}.`)} aria-label={`Set ${i + 1} weight`} /></td>}
+                {e.kind !== "time" && <td><DecimalField whole value={s.reps} placeholder={p?.reps ?? ""} change={(reps) => onSet(s, { reps })} max={maxReps(e)} over={(m) => onOver(`The most for one set is ${m} reps.`)} aria-label={`Set ${i + 1} reps`} /></td>}
                 {rpe && <td><button className={"rpe" + (s.rpe ? " on" : "")} onClick={() => onEffort(s)} aria-label={`Set ${i + 1} effort${s.rpe ? ", " + s.rpe : ""}`}>{s.rpe ?? "–"}</button></td>}
                 {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} extra={extra} change={patch => onSet(s, patch)} />}
                 <td><button className={"check" + (s.done ? " on" : "")} onClick={() => onToggle(ex, s, p)} aria-label={s.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`} aria-pressed={s.done}><IconCheck size={18} /></button></td>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { COLLECTIONS, goalText, toRoutine } from "../data/explore.js";
-import { fmtClock } from "../lib/stats.js";
+import { fmtClock, leftOpen } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
 import { nextUp, splitDays, splitName } from "../data/splits.js";
@@ -40,7 +40,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
       {active ? (
         <button className="resume-card" onClick={() => { haptic(); onOpenActive(); }}>
           <span className="rec-dot" aria-hidden="true" />
-          <span><b>{active.title}</b><small>{fmtClock(now - active.startedAt)}</small></span>
+          <span><b>{active.title}</b><small>{leftOpen(active, now) ? "Not finished" : fmtClock(now - active.startedAt)}</small></span>
           <span className="mini-resume">Resume</span>
         </button>
       ) : (

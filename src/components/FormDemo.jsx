@@ -1,70 +1,24 @@
-import { referenceFor } from "../data/references.js";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { fullName } from "../data/exercises.js";
 import { filmFor } from "../data/films.js";
-import { IconPlay } from "./icons.jsx";
-import "./form-demo.css";
-
 import { basicRig } from "../form/registry.js";
 import Form3D from "./Form3D.jsx";
+import Thumb from "./Thumb.jsx";
+import "./form-demo.css";
 
-export default function FormDemo(props) {
-  const rig=basicRig(props.e);
-  return rig ? <DemoChoice key={rig.id} {...props} rig={rig} /> : <Video {...props} />;
-}
-
-function DemoChoice({rig, ...props}) {
-  const [show3D,set3D]=useState(true);
+// Every built-in exercise shows our 3D athlete. Some also have a short video that's part of the app.
+// Nothing here ever loads from another site.
+export default function FormDemo({ e }) {
+  const rig = basicRig(e), film = e.custom ? null : filmFor(e), [video, show] = useState(false);
+  if (!rig) return null;
   return <>
-    <div className="demo-choice" role="group" aria-label="Demonstration">
-      <button aria-pressed={show3D} onClick={()=>set3D(true)}>3D view</button>
-      <button aria-pressed={!show3D} onClick={()=>set3D(false)}>Video</button>
-    </div>
-    {show3D ? <Form3D rig={rig} onVideo={()=>set3D(false)}/> : <Video {...props} playRequested={false}/>}
+    {film && <div className="demo-choice" role="group" aria-label="Demonstration">
+      <button aria-pressed={!video} onClick={() => show(false)}>3D view</button>
+      <button aria-pressed={video} onClick={() => show(true)}>Video</button>
+    </div>}
+    {video && film ? <Player key={e.id} name={fullName(e)} id={film.id} />
+      : <Form3D key={rig.id} rig={rig} onVideo={film ? () => show(true) : null} fallback={film ? null : <div className="form-demo still"><Thumb e={e} size={220} /></div>} />}
   </>;
-}
-
-function Video({ e, playRequested = false }) {
-  if (e.custom) return null;
-  const film = filmFor(e);
-  if (film) return <Player key={e.id} name={fullName(e)} id={film.id} />;
-  const source = referenceFor(e);
-  if (!source) return <p className="muted small">No video for this variation yet.</p>;
-  return <YouTubeDemo key={e.id} name={fullName(e)} source={source} playRequested={playRequested} />;
-}
-
-// Browsing exercises, opening stats and viewing tips must never contact YouTube.
-// Mount the isolated player only on a specific Play action. Unmount to stop it.
-function YouTubeDemo({ name, source, playRequested }) {
-  const [active, setActive] = useState(playRequested && navigator.onLine);
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const update = () => {
-      setOnline(navigator.onLine);
-      if (!navigator.onLine) setActive(false);
-    };
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  return <div className="form-demo online-demo">
-    {active && online ? <>
-      <iframe title={name + " demonstration on YouTube"}
-        src={`https://www.youtube-nocookie.com/embed/${source.videoId}?playsinline=1&autoplay=1&rel=0`}
-        referrerPolicy="strict-origin-when-cross-origin"
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-      <div className="film-info"><details><summary>YouTube</summary>{source.channel}</details>
-        <button onClick={() => setActive(false)}>Close video</button>
-      </div>
-    </> : <button className="demo-start" disabled={!online} onClick={() => setActive(true)}>
-      <span><IconPlay size={24} /></span>
-      <b>{online ? "Play video" : "Connect to watch"}</b>
-      <small>YouTube</small>
-    </button>}
-  </div>;
 }
 
 export function Player({ name, id, stretch = false }) {

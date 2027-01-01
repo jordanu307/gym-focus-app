@@ -20,12 +20,12 @@ function seat(frame,y=.45,z=.05,depth=.39,width=.335){
   box(frame,rubber,0,.033,z,.53,.064,depth+.05);
 }
 function support(frame,p){
-  const center=p.local(.37,-.181);
+  const center=p.local(.37,-.15); // the pad's face is where the back is
   box(frame,pad,0,center.y,center.z,.295,.85,.073,.023).rotation.x=-p.tilt;
   // Follow the back of the pad before running to the base. A diagonal
   // straight through the seat used to cross the lower spine.
-  const joint=p.local(.035,-.233);
-  rod(frame,trim,p.local(.64,-.233),joint,.031);
+  const joint=p.local(.035,-.202);
+  rod(frame,trim,p.local(.64,-.202),joint,.031);
   rod(frame,trim,joint,v(0,.223,.04),.031);
 }
 // In a rack the bell rests on the outside of the forearm. Project
@@ -138,7 +138,7 @@ export function apparatus(root,r,female=false){
     return q=>apply({...q,stackLift:q.bar.distanceTo(outlet)-p.bar.distanceTo(outlet)});
   }
   const lying=["press","fly","skull","pullover"].includes(m);
-  if(lying&&!h("floor")&&!h("incline")&&!h("decline"))bench(frame,false,.036);
+  if(lying&&!h("floor")&&!h("incline")&&!h("decline"))bench(frame,false,.004); // the back rests on the pad
   if(h("incline")||h("seated")||["deck","machinePress","preacher","legs","sled"].includes(m)){
     seat(frame,p.hip.y-.14,p.hip.z+.085,m==="legs"?.538:.37);
     if(h("incline")||["deck","machinePress","legs","sled"].includes(m)||m==="overhead")support(frame,p);
@@ -782,7 +782,7 @@ function machine(frame,moving,updates,r,p){
     const plate=box(sled?cart:frame,trim,0,sled?0:.065,sled?0:.224,.633,.064,.47);
     plate.rotation.x=sled?-.785:-.43;
     if(!sled){
-      box(cart,pad,0,.128,-.296,.39,.91,.083).rotation.x=-.76;
+      box(cart,pad,0,.108,-.317,.39,.91,.083).rotation.x=-.76;
       for(const s of sides)box(cart,pad,.155*s,.51,-.35,.125,.114,.29).rotation.x=-.76;
     }
     for(const s of sides){

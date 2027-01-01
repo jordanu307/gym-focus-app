@@ -2,7 +2,8 @@
 // It stays on the page (tiny and invisible) when you go back to the full workout, so filming never stops.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { fmtClock, fmtWeight } from "../lib/stats.js";
+import { fmtClock, fmtNum, fmtWeight } from "../lib/stats.js";
+import { maxMiles, maxReps, maxSeconds, maxWeight } from "../lib/limits.js";
 import { cropBox, litStop, snapZoom, zoomStops } from "../lib/lens.js";
 import { setLabel, stepBy, suggestSet, weightStep } from "../lib/quicklog.js";
 import { useLast } from "../lib/useLast.js";
@@ -20,7 +21,7 @@ import "./film.css";
 export const dimLook = (profile) => ({ picture: profile.dimPicture ?? 15, clock: profile.dimClock ?? 60 });
 
 // w: the workout. ex, e: the exercise you're on. log: whether the log panel is open.
-export default function Film({ tl, open, dimmed, w, ex, info, history, rest, timing, log, setLog, onPick, onSet, onLog, onAddSet, onTime, onUndo, onRest, onSkipRest, onStartRest, onList, onClose, onFinish, onAddExercise, onSettings, onHow }) {
+export default function Film({ tl, open, dimmed, w, ex, info, history, rest, timing, log, setLog, onPick, onSet, onOver, onLog, onAddSet, onTime, onUndo, onRest, onSkipRest, onStartRest, onList, onClose, onFinish, onAddExercise, onSettings, onHow }) {
   const [pop, setPop] = useState(null);
   const [shape, setShape] = useState("tall");
   const [touching, touch] = useState(false);
@@ -93,7 +94,7 @@ export default function Film({ tl, open, dimmed, w, ex, info, history, rest, tim
               <button key={s} aria-pressed={on} aria-label={`Zoom ${s} times`} onClick={() => { haptic(); tl.zoomTo(s); }}>{on ? `${tl.zoom.toFixed(1).replace(/\.0$/, "")}×` : s}</button>); })}</div>
             {tl.on && <NowCard w={w} ex={ex} info={info} history={history} onAddExercise={onAddExercise} onHow={onHow} onOpen={() => { haptic(); setLog(true); }} />}
           </div>}
-          {tl.on && log && <LogPanel key={ex?.key} {...{ w, ex, info, history, timing, onPick, onSet, onAddSet, onTime, onFinish, onAddExercise, onHow }} onLog={logged}
+          {tl.on && log && <LogPanel key={ex?.key} {...{ w, ex, info, history, timing, onPick, onSet, onOver, onAddSet, onTime, onFinish, onAddExercise, onHow }} onLog={logged}
             onUndo={onUndo} onList={() => { haptic(); setLog(false); onList(); }} />}
           {!log && <div className="film-keys">
         {tl.on ? <button className="film-btn" onClick={() => { haptic(); onStartRest(); }} aria-label="Start a rest timer"><IconTimer size={26} /></button> : <span />}
@@ -165,7 +166,7 @@ function LogPanel(props) {
   </div>;
 }
 
-function LogSet({ w, ex, e, history, timing, onPick, onSet, onLog, onAddSet, onTime, onUndo, onList, onHow }) {
+function LogSet({ w, ex, e, history, timing, onPick, onOver, onSet, onLog, onAddSet, onTime, onUndo, onList, onHow }) {
   const profile = useStore((s) => s.profile);
   const { set, i, shown, last, target, extra } = useNext(w, ex, e, history);
   const at = w.exercises.findIndex((x) => x.key === ex.key), many = w.exercises.length > 1;
@@ -184,10 +185,10 @@ function LogSet({ w, ex, e, history, timing, onPick, onSet, onLog, onAddSet, onT
       </header>
       {hint?.[1] && <p className="film-hint"><b>{hint[0]}</b> {hint[1]}</p>}
       {!set ? <button className="btn accent wide film-done" onClick={onAddSet}><IconPlus size={22} /> Add a set</button> : <>
-        {(e.kind === "weight" || (e.kind === "time" && extra === "weight")) && <Stepper label={w.unit} name="weight" value={shown.weight} decimal {...weights} onChange={(weight) => onSet(set, { weight })} />}
-        {e.kind !== "time" && <Stepper label="reps" name="reps" value={shown.reps} step={1} start={8} onChange={(reps) => onSet(set, { reps })} />}
-        {e.kind === "time" && !running && <Stepper label="time" name="time" clock value={shown.seconds} step={cardio ? 60 : 5} start={cardio ? 600 : 30} onChange={(seconds) => onSet(set, { seconds })} />}
-        {extra === "miles" && <Stepper label="miles" name="miles" value={shown.miles} decimal distance step={0.1} start={1} onChange={(miles) => onSet(set, { miles })} />}
+        {(e.kind === "weight" || (e.kind === "time" && extra === "weight")) && <Stepper label={w.unit} name="weight" value={shown.weight} decimal {...weights} max={maxWeight(e, w.unit)} over={(m) => onOver(`The most for this lift is ${fmtNum(m)} ${w.unit}.`)} onChange={(weight) => onSet(set, { weight })} />}
+        {e.kind !== "time" && <Stepper label="reps" name="reps" value={shown.reps} step={1} start={8} max={maxReps(e)} over={(m) => onOver(`The most for one set is ${m} reps.`)} onChange={(reps) => onSet(set, { reps })} />}
+        {e.kind === "time" && !running && <Stepper label="time" name="time" clock value={shown.seconds} step={cardio ? 60 : 5} start={cardio ? 600 : 30} max={maxSeconds()} onChange={(seconds) => onSet(set, { seconds })} />}
+        {extra === "miles" && <Stepper label="miles" name="miles" value={shown.miles} decimal distance step={0.1} start={1} max={maxMiles()} onChange={(miles) => onSet(set, { miles })} />}
         {running ? <button className="btn accent wide film-done" onClick={() => { const seconds = Math.max(1, Math.round((Date.now() - running.since) / 1000)); onTime(null); onSet(set, { seconds }); onLog(ex, { ...set, seconds }, shown, setLabel(ex.sets, i)); }}>Stop and log</button> : <>
           <button className="btn accent wide film-done" onClick={() => onLog(ex, set, shown, setLabel(ex.sets, i))}><IconCheck size={24} /> Log set</button>
           {e.kind === "time" && profile.stopwatch !== false && <button className="btn wide film-second" onClick={() => { haptic(); onTime({ exKey: ex.key, since: Date.now() }); }}><IconTimer size={22} /> Time it</button>}</>}
@@ -198,17 +199,17 @@ function LogSet({ w, ex, e, history, timing, onPick, onSet, onLog, onAddSet, onT
 }
 
 // − number +. Holding a button keeps going.
-function Stepper({ label, name, value, step, start, decimal, distance, clock, onChange }) {
+function Stepper({ label, name, value, step, start, decimal, distance, clock, max = Infinity, over, onChange }) {
   const now = useRef(value), timer = useRef(null);
   now.current = value;
   const stop = () => clearTimeout(timer.current);
   useEffect(() => stop, []);
-  const bump = (dir) => { document.activeElement?.matches("input") && document.activeElement.blur(); const v = stepBy(now.current, step, dir, start); now.current = v; haptic(); onChange(v); };
+  const bump = (dir) => { document.activeElement?.matches("input") && document.activeElement.blur(); const v = Math.min(max, stepBy(now.current, step, dir, start)); now.current = v; haptic(); onChange(v); };
   const hold = (dir) => { stop(); const again = () => { bump(dir); timer.current = setTimeout(again, 90); }; timer.current = setTimeout(again, 450); };
   const key = (dir, sign) => <button aria-label={(dir < 0 ? "Less " : "More ") + name} onClick={() => bump(dir)} onPointerDown={() => hold(dir)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}>{sign}</button>;
   return <div className="film-step">{key(-1, "−")}
     <label>{clock ? <b className={value ? "" : "zero"}>{value ? fmtClock(value * 1000) : "0:00"}</b>
-      : <DecimalField value={value == null ? null : +(+value).toFixed(2)} whole={!decimal} distance={distance} change={onChange} aria-label={"Log " + name} placeholder="0" onFocus={(e) => e.target.select()} />}
+      : <DecimalField value={value == null ? null : +(+value).toFixed(2)} whole={!decimal} distance={distance} max={max} over={over} change={onChange} aria-label={"Log " + name} placeholder="0" onFocus={(e) => e.target.select()} />}
       <span>{label}</span></label>{key(1, "+")}</div>;
 }
 

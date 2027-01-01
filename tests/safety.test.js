@@ -24,7 +24,7 @@ test("a broken or nasty workout from someone else becomes a plain one", () => {
   }
   const w = cleanWorkout({ title: "x".repeat(9999), unit: "stone", visibility: "all", exercises: Array.from({ length: 999 }, () => ({ exId: "<img src=x>", sets: [{ weight: 1e99, reps: -4, type: "evil", done: "yes" }] })) }, "id2");
   assert.equal(w.title.length, 80); assert.equal(w.unit, "lb"); assert.equal(w.exercises.length, 100); assert.equal(w.exercises[0].exId, "unknown");
-  assert.deepEqual(w.exercises[0].sets[0], { key: "s0", type: "normal", weight: 5000, reps: 0, seconds: null, done: false });
+  assert.deepEqual(w.exercises[0].sets[0], { key: "s0", type: "normal", weight: 1400, reps: 0, seconds: null, done: false });
 });
 test("cleaning twice changes nothing", () => { const once = cleanWorkout(lift); assert.deepEqual(cleanWorkout(once), once); });
 test("a profile picture can't be a link", () => {
@@ -58,7 +58,7 @@ test("accounts start at 13", () => {
 });
 test("nothing in the app points at a place it shouldn't", () => {
   const files = readdirSync(new URL("../src", import.meta.url), { recursive: true }).filter((f) => /\.(js|jsx|css)$/.test(f) && !/^data/.test(f)); // data has links to sources you can tap
-  const allowed = /^https:\/\/(jordanu307\.github\.io|lznnwetlyyshqgngfgef\.supabase\.co|www\.youtube(-nocookie)?\.com|www\.w3\.org|github\.com|instagram\.com|www\.instagram\.com|www\.tiktok\.com|ymove\.app|doi\.org|pubmed\.ncbi\.nlm\.nih\.gov|pmc\.ncbi\.nlm\.nih\.gov|acsm\.org|sportrxiv\.org)/;
+  const allowed = /^https:\/\/(jordanu307\.github\.io|lznnwetlyyshqgngfgef\.supabase\.co|www\.w3\.org|github\.com|instagram\.com|www\.instagram\.com|www\.tiktok\.com|ymove\.app|doi\.org|pubmed\.ncbi\.nlm\.nih\.gov|pmc\.ncbi\.nlm\.nih\.gov|acsm\.org|sportrxiv\.org)/;
   for (const f of files) {
     const s = read("src/" + f);
     assert.ok(!/dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\(|new Function\(|document\.write/.test(s), f);

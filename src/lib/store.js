@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { findExercise, isBuiltIn } from "../data/exercises.js";
 import { isUnnamed, nameFor } from "./names.js";
 import { restFor } from "./rest.js";
+import { saneWorkout } from "./limits.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
@@ -28,10 +29,22 @@ function read() {
   if (TOUR) return demoState();
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (raw) return { ...empty, ...raw, profile: { ...empty.profile, ...raw.profile } };
+    if (raw) return tidied({ ...empty, ...raw, profile: { ...empty.profile, ...raw.profile } });
   } catch { /* fall through */ }
   return DEMO ? demoState() : empty;
 }
+
+// When the app opens: a workout someone opened but never logged anything in goes away after an hour, and numbers from
+// before there were limits come down to the limit.
+export function tidy(s, now = Date.now()) {
+  const find = (id) => findExercise(id, s.customExercises || []), a = s.active;
+  const empty = a && !a.timelapse && a.exercises.every((x) => x.sets.every((t) => !t.done && t.weight == null && t.reps == null && !t.seconds));
+  return { ...s, active: empty && now - a.startedAt > 3600e3 ? null : a && saneWorkout(a, find), workouts: s.workouts.map((w) => saneWorkout(w, find)) };
+}
+// Tidying must never cost anyone their workouts: if anything about the data is odd, leave it exactly as it was.
+export const tidied = (s) => { try { return tidy(s); } catch { return s; } };
+// In the middle of training: you ticked a set in the last 20 minutes. Only then does opening the app go straight back in.
+export const training = (a, now = Date.now()) => !!a && a.exercises.some((x) => x.sets.some((s) => s.done && now - (s.doneAt || 0) < 20 * 60e3));
 
 let state = read();
 const listeners = new Set();
