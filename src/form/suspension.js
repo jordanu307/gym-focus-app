@@ -1,4 +1,4 @@
-import {v,phaseAt} from "./poses.js";
+import {v,phaseAt,LIE} from "./poses.js";
 import {skeleton,arc,at,along,hand,reach,leg,stride,plant,relax,PI,sin,cos,curve,sqrt} from "./skeleton.js";
 
 function chins(c,female,{has:h}){
@@ -60,12 +60,12 @@ function assisted(c,female,{has:h}){
   const t=phaseAt(c);
   if(h("slide")){
     const a=.207+.394*t;
-    return skeleton(c,female,{hip:v(0,.156+.545*sin(a),.545*(cos(a)-1)),tilt:PI/2+a,head:-a,
+    return skeleton(c,female,{hip:v(0,LIE+.545*sin(a),.545*(cos(a)-1)),tilt:PI/2+a,head:-a-.07,
       legs:s=>leg(plant(.134*s,.825-.517*t,-.463),-.463),arms:(s,sh)=>hand(at(sh,.231*s,-.058,.61),v(s,.046,0))});
   }
-  if(h("partner"))return skeleton(c,female,{hip:v(0,.184,0),tilt:-PI/2,
-    legs:()=>stride(arc(-1.649),arc(-1.562-1.902*t),1.394-.928*t),
-    arms:(s,sh)=>hand(at(sh,-.077*s,-.113,.231),v(s,-.179,-.069))});
+  if(h("partner"))return skeleton(c,female,{hip:v(0,female?.166:.146,0),tilt:-PI/2,
+    legs:()=>stride(arc(-1.649),arc(-1.69-1.774*t),1.394-.928*t),
+    arms:(s,sh)=>hand(v(sh.x-.077*s,.071,sh.z+.231),v(s,.12,-.069))});
   if(h("donkey")){
     const a=.619*t;
     return skeleton(c,female,{hip:v(0,1.054+.082*t,-.111),tilt:-1.339,

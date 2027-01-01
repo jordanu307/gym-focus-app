@@ -138,10 +138,10 @@ export function cuesFor(e) {
   return specific[e.id] || (e.id.startsWith("fx-") ? [] : CUES[patternFor(e)] || []);
 }
 
-export function HowToSheet({ e, onClose, playRequested = false }) {
+export function HowToSheet({ e, onClose }) {
   return (
     <Sheet title={fullName(e)} onClose={onClose}>
-      <FormDemo e={e} playRequested={playRequested} />
+      <FormDemo e={e} />
       <ol className="cues">{cuesFor(e).map((c) => <li key={c}>{c}</li>)}</ol>
       <Targets e={e} />
     </Sheet>

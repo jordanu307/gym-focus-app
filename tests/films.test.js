@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { filmFor, films, stretchFilms } from "../src/data/films.js";
-import { referenceFor } from "../src/data/references.js";
+import { basicRig } from "../src/form/registry.js";
 import { CURATED, EXERCISES, findExercise } from "../src/data/exercises.js";
 
 test("every local demo has a source, matching equipment and unique exercises", () => {
@@ -53,17 +53,7 @@ test("each stretch video has a matching guide, still and source", () => {
 });
 
 
-test("each built-in exercise has exactly one in-app video source", () => {
-  const choices = movements.flatMap(row => row.slice(2).map(id => findExercise(id)));
-  for (const e of [...CURATED, ...choices]) assert.ok(filmFor(e) || referenceFor(e), e.id);
-  for (const e of EXERCISES) {
-    const link = referenceFor(e);
-    assert.ok(filmFor(e) || link, e.id);
-    if (!link) continue;
-    assert.equal(filmFor(e), undefined);
-    assert.match(link.videoId, /^[a-zA-Z0-9_-]{11}$/);
-    assert.ok(link.channel);
-    assert.equal(referenceFor({...e, custom:true}), undefined);
-    assert.equal(referenceFor({...e, equipment:"different"}), undefined);
-  }
+test("every built-in exercise has a 3D demo, and nothing plays from another site", () => {
+  for (const e of EXERCISES) assert.ok(basicRig(e), e.id);
+  for (const f of ["../src/components/FormDemo.jsx", "../src/components/HowTo.jsx", "../src/screens/ExerciseDetail.jsx", "../vite.config.js", "../public/privacy.html"]) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /youtube/i, f);
 });

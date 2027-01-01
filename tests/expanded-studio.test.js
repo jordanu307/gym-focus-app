@@ -2,8 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Group } from "three";
 import { EXERCISES } from "../src/data/exercises.js";
-import { referenceFor } from "../src/data/references.js";
-import { filmFor } from "../src/data/films.js";
 import { rigFor } from "../src/form/catalog.js";
 import { variations } from "../src/form/variations.js";
 import { KEYED_RIGS } from "../src/form/keyedCatalog.js";
@@ -20,7 +18,7 @@ test("Exact IDs, equipment and a video option across the full library",()=>{
   assert.equal(catalog.length,452+KEYED_RIGS.length+variations.size);
   assert.equal(catalog.length,EXERCISES.length);
   for(const e of EXERCISES){
-    assert.ok(filmFor(e)||referenceFor(e),e.id);
+    assert.ok(rigFor(e),e.id);
     assert.equal(rigFor({...e,custom:true}),undefined);
     assert.equal(rigFor({...e,equipment:"unknown"}),undefined);
   }

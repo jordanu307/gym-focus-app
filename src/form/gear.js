@@ -163,7 +163,7 @@ function pulldown(frame,moving,handle) {
 export function equipment(parent,id) {
   const frame=group(parent),moving=group(parent);
   frame.name="stationary";
-  if(id==="bench"||id==="hip") bench(frame,id==="hip",id==="bench"?.036:0);
+  if(id==="bench"||id==="hip") bench(frame,id==="hip",id==="bench"?.008:0);
   if(id==="curl"){
     const weights=sides.map(()=>dumbbell(moving));
     return p=>p.limbs.forEach((limb,i)=>weights[i](limb));

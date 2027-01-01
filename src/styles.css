@@ -421,6 +421,7 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .dim button { width: 100%; height: 100%; touch-action: none; }
 .dim button:enabled:active { scale: 1; filter: none; }
 .toast { position: fixed; z-index: 66; left: 50%; top: calc(16px + var(--safe-t)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: var(--r-l); background: rgba(39, 43, 52, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); animation: drop .25s cubic-bezier(.2, .8, .2, 1); max-width: calc(100vw - 32px); }
+.toast { width: max-content; max-width: min(360px, calc(100vw - 32px)); }
 .toast b { display: block; font-weight: 750; }
 .toast small { color: var(--mute); font-size: var(--t2); }
 .toast svg { color: var(--accent); flex: none; }

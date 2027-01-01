@@ -12,7 +12,7 @@ Email joogiekaboogie@gmail.com and please don't post it publicly first. Say what
 - **Backups are private.** Routines and settings are saved in a row only you can read. The app never puts your birthday, measurements, notes or heart rate in it.
 - **Bad words are stopped** by the database in comments, names and usernames. To add one, run `insert into private.bad_words values (md5('word'), false);` in the Supabase SQL editor.
 - **Nothing from friends is trusted.** Their workouts are rebuilt field by field, and profile pictures have to be real pictures.
-- **The browser enforces a list** of places the app may talk to (`vite.config.js`): Spotter's own site, its Supabase project, and YouTube's privacy player.
+- **The browser enforces a list** of places the app may talk to (`vite.config.js`): Spotter's own site and its Supabase project. Nothing else.
 - **Few packages,** each checked, locked to an exact version, and not allowed to run setup scripts when the site is built.
 
 ## Before changing the database

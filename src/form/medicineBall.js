@@ -3,6 +3,7 @@
 // of its own, starting exactly between the hands, and flies until a catch, where the
 // hands meet it again. Throws go against a rebounder (a tilted net in a frame) so the
 // ball comes back, slams bounce off the floor, and backward throws roll back.
+import { LIE } from "./poses.js";
 const { PI } = Math;
 
 // Both hands on the sides of a ball at (x, y, z), in the athlete's own frame.
@@ -172,7 +173,7 @@ const SIDES = [["s", .03, -.6, .06], ["s", .03, -.6, .06]], E_HANG = [.3, -1, .2
 // and caught on the way down. "over": arms stretched behind the head, thrown forward
 // while sitting up, the rebound caught sitting, then back down ("one": one hand).
 function supine(r) {
-  const h = r.has, lie = { hip: [.151, 0], tilt: PI / 2, turn: 0, head: -.11, feet: [FLAT(.16, .42), FLAT(.16, .42)], knee: [[.12, .9, .4], [.12, .9, .4]], grip: "n", ball: null };
+  const h = r.has, lie = { hip: [LIE, 0], tilt: PI / 2, turn: 0, head: -.09, feet: [FLAT(.16, .42), FLAT(.16, .42)], knee: [[.12, .9, .4], [.12, .9, .4]], grip: "n", ball: null };
   if (h("chest")) {
     return {
       keys: [{ t: 0, ...lie, hands: B(0, .427, -.36), elbow: [.7, -.4, .3] }, { t: .1, ...lie, hands: B(0, .427, -.36), elbow: [.7, -.4, .3] },

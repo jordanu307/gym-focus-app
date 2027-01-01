@@ -22,7 +22,7 @@ export function resistanceGear({motion:m,has:h},tools){
       return;
     }
     if(h("seated"))seat(frame,.467,0,.414);
-    if(h("decline"))incline(frame,.391,-.144,1.237,.273);
+    if(h("decline"))incline(frame,.346,-.156,1.237,.273);
     if(h("decline")||h("otis")){
       const {ankle}=p.limbs[1];
       shaft(frame,pad,0,ankle.y+.102,ankle.z,.493,.051);

@@ -4,9 +4,11 @@ import { gradeWorkout } from "./grade.js";
 import { weekStart, workoutVolume } from "./stats.js";
 import { IS_DEMO } from "./store.js";
 
+// 41,200 is 41.2k and a million is 1M, so a huge week still fits next to a name.
+export const shortNum = (v) => (v >= 999950 ? `${+(v / 1e6).toFixed(1)}M` : v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString());
 export const METRICS = [
   { id: "points", label: "Points", unit: "points", fmt: (v) => String(v) },
-  { id: "volume", label: "Volume", fmt: (v, u) => `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString()} ${u}` },
+  { id: "volume", label: "Volume", fmt: (v, u) => `${shortNum(v)} ${u}` },
   { id: "workouts", label: "Workouts", fmt: (v) => String(v) },
 ];
 

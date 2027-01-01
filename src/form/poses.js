@@ -17,6 +17,8 @@ export const lifts = [
 ];
 
 export const benchTop = .425;
+// How far the middle of the body is above whatever it lies on, so the back rests on the floor. A bench pad gives a little, so it sits 1 cm closer.
+export const LIE = .124;
 export const pivot = v(0,benchTop,-.49);
 export const outlet = v(0,2.09,.112);
 export const lengths = {thigh:.438, shin:.432, arm:.314, forearm:.346, torso:.545};
@@ -45,7 +47,7 @@ export function pose(id,t,female=false) {
     foot=.182; toe=0;
   } else if (id==="bench") {
     hip=v(0,benchTop+.106,.168);
-    tilt=1.535; foot=.205; toe=.621;
+    tilt=1.562; foot=.205; toe=.621;
   } else if (id==="hip") {
     tilt=Math.PI/2-.68*(1-t); foot=.166; toe=.418;
     head=-.29;

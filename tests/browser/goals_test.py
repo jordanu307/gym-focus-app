@@ -77,6 +77,7 @@ def run(p, width, height, name):
 
     # Saved after a reload.
     page.reload()
+    page.locator(".mini-bar").click()  # a reload shows Home, with a way back in
     page.locator(".active").wait_for(timeout=30000)
     assert profile()["build"] == ["arms"] and profile()["coach"]["goal"] == "strength"
     assert not errors, errors

@@ -1,4 +1,4 @@
-import {v,phaseAt} from "./poses.js";
+import {v,phaseAt,LIE} from "./poses.js";
 import {skeleton,arc,at,along,hand,reach,leg,stride,plant,relax,PI,sin,cos,step} from "./skeleton.js";
 
 const half=PI/2;
@@ -47,7 +47,7 @@ function elastic(c,female,{has:h}){
     arms:(s,sh,{local})=>hand(local(.539,.086,s*.142),v(s,-1,0))});
   if(h("hip")){
     const a=.591*t;
-    return skeleton(c,female,{hip:v(0,.155+.545*sin(a),-.545+.545*cos(a)),tilt:half+a,head:-a,
+    return skeleton(c,female,{hip:v(0,LIE+.545*sin(a),-.545+.545*cos(a)),tilt:half+a,head:-a-.07,
       legs:fixedLegs(.176,.436),arms:(s,sh)=>hand(at(sh,s*.096,-.06,.642),v(s,-1,0))});
   }
   if(h("seated"))return skeleton(c,female,{hip:v(0,.573,0),
@@ -59,7 +59,7 @@ function elastic(c,female,{has:h}){
       legs:s=>leg(plant(.266*s+.069*wave,.204*s*wave,0,.104*Math.max(0,s*cos(c*2*PI))**2)),arms:chest});
   }
   const decline=h("decline");
-  return skeleton(c,female,{hip:v(0,decline?.543:.147,0),tilt:half+(decline?.273:-.046)-1.393*t,head:-.097,
+  return skeleton(c,female,{hip:v(0,decline?.543:LIE,0),tilt:half+(decline?.273:0)-1.393*t,head:-.097,
     legs:s=>leg(v(.132*s,decline?.575:.087,decline?.592:.627)),
     arms:(s,sh,o)=>decline?chest(s,sh,o):hand(at(sh,-sh.x+.119*s,.209+.405*t,.058+.089*t),v(s,-1,.109))});
 }
@@ -84,7 +84,7 @@ function wire(c,female,{has:h}){
   }
   if(h("lying")||h("overhead")){
     const high=h("overhead");
-    return skeleton(c,female,{hip:v(0,high?.538:.153,0),tilt:half,
+    return skeleton(c,female,{hip:v(0,high?.538:LIE,0),tilt:half,
       legs:high?fixedLegs(.216,.612):()=>stride(arc(1.564),arc(1.519),-1.312),
       arms:()=>high?reach(arc(PI-.134),arc(PI-.104+2.187*t)):reach(arc(1.627),arc(1.689+2.282*t))});
   }
@@ -92,7 +92,7 @@ function wire(c,female,{has:h}){
     arms:(s,sh,{local})=>s>0?hand(local(.121,.022,.184),v(1,-1,0)):hand(local(.533,.114,-.296),v(-1,-1,0))});
   if(h("crunch")){
     const a=.389*t;
-    return skeleton(c,female,{hip:v(0,.156+.545*sin(a),.545*(cos(a)-1)),tilt:half+a,head:-a,
+    return skeleton(c,female,{hip:v(0,LIE+.545*sin(a),.545*(cos(a)-1)),tilt:half+a,head:-a-.07,
       legs:()=>stride(arc(2.023+1.662*t),arc(1.271+.89*t),-.697),
       arms:(s,sh)=>hand(at(sh,s*.075,-.047,.645),v(s,-1,.23))});
   }

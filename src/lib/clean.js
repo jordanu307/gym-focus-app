@@ -1,6 +1,7 @@
 // Workouts that arrive from the internet (a friend's, or your own from another phone) are rebuilt field by field before
 // the app uses them. Whatever someone puts in their own account, it can't crash or trick yours.
 import { findExercise } from "../data/exercises.js";
+import { saneWorkout } from "./limits.js";
 import { isUnnamed, nameFor } from "./names.js";
 
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -22,11 +23,11 @@ const cleanExercise = (e, i) => ({
 export function cleanWorkout(raw, id) {
   const w = raw && typeof raw === "object" ? raw : {}, startedAt = num(w.startedAt, 0, 1e14) ?? 0;
   const exercises = list(w.exercises, 100).map(cleanExercise), title = text(w.title, 80);
-  return {
+  return saneWorkout({
     id: text(id ?? w.id, 64), title: isUnnamed(title) ? nameFor(exercises, findExercise) : title, startedAt, endedAt: Math.max(startedAt, num(w.endedAt, 0, 1e14) ?? startedAt),
     unit: w.unit === "kg" ? "kg" : "lb", notes: "", routineId: text(w.routineId, 64) || null, ...(num(w.plannedSets, 0, 5000) != null ? { plannedSets: num(w.plannedSets, 0, 5000) } : {}),
     ...(w.timed === true ? { timed: true } : {}), visibility: w.visibility === "private" ? "private" : "friends", timelapse: null, exercises,
-  };
+  }, findExercise);
 }
 
 // What goes online: the numbers of the workout and nothing else. Notes, heart rate, photos and anything added to the

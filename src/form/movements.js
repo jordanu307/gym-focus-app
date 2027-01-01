@@ -3,7 +3,7 @@ import {warmupPose} from "./warmup.js";
 import {variationPose} from "./variationPose.js";
 // Movement parameters are in metres and radians. +z is the athlete's front.
 // A rep has two clocks: t for a symmetric stroke, c for alternating limbs.
-import { pose, phaseAt, joint, lengths, v, sides } from "./poses.js";
+import { pose, phaseAt, joint, lengths, v, sides, LIE } from "./poses.js";
 import { keyed, KEYED } from "./sequences.js";
 
 const {arm,forearm,thigh,shin,torso}=lengths;
@@ -44,7 +44,7 @@ export function sample(r,c,female=false) {
     if(m==="wrist"||bent) tilt=-.82;
   }
   if(lying) {
-    hip=v(0,floor?.151:.535,.142);toe=floor?.78:.62;foot=.211;
+    hip=v(0,floor?LIE:.535,.142);toe=floor?.78:.62;foot=.211;
     tilt=incline?1.03:decline?1.845:PI/2;
     if(decline){hip.y=.787;legMotion=()=>({k:2.012,l:.072});footPitch=-.19;}
   }
@@ -94,10 +94,10 @@ export function sample(r,c,female=false) {
     if(h("climber"))hip.y+=.005;
   }
   if(m==="bridge"||m==="abs"||m==="twist"||m==="heel"){
-    hip=v(0,.151,0);foot=.152;toe=.636;
+    hip=v(0,m==="abs"?LIE:.128,0);foot=.152;toe=.636;
     if(m==="bridge"){
       tilt=PI/2+.795*t;
-      hip=v(0,.156+.545*sin(.795*t),-.545+.545*cos(.795*t));toe=.313;
+      hip=v(0,LIE+.545*sin(.795*t),-.545+.545*cos(.795*t));toe=.313;
       if(gear==="Barbell")bar=at(hip,0,.178,-.067);
     } else if(m==="heel"){
       tilt=1.278;toe=.42;head=-.21;
@@ -146,7 +146,7 @@ export function sample(r,c,female=false) {
   if(m==="bike"){hip=v(0,.893,-.137);tilt=-.49;}
   if(m==="leglift"||m==="deadbug"){
     tilt=PI/2+(h("reverse")?.23*t:0);
-    hip=v(0,(h("bench")?.573:.151)+(h("reverse")?.545*sin(.23*t):0),h("bench")?.338:0);
+    hip=v(0,(h("bench")?.539:LIE)+(h("reverse")?.545*sin(.23*t):0),h("bench")?.338:0);
     legMotion=s=>{
       const lift=h("flutter")?.369+.236*s*sin(phase):.145+1.379*t;
       const k=m==="deadbug"?1.6-1.394*phaseAt(c+(s===1?0:.5)):
@@ -174,7 +174,7 @@ export function sample(r,c,female=false) {
     if(!seated)hip.y=.867;
   }
   if(m==="superman"){
-    hip=v(0,.168,0);tilt=-PI/2+.315*t;legMotion=()=>({k:-PI/2-.225*t,l:-PI/2-.261*t});footPitch=2.237;
+    hip=v(0,female?.168:.148,0);tilt=-PI/2+.315*t;legMotion=()=>({k:-PI/2-.225*t,l:-PI/2-.261*t});footPitch=2.237;
   }
   if(m==="proneCurl"||h("prone")){
     hip=v(0,.714,0);tilt=-PI/2+(h("prone")?.521:.105);footPitch=1.49;
@@ -201,9 +201,9 @@ export function sample(r,c,female=false) {
   if(m==="overhead"&&!seated)tilt=.105*(1-t);
   if(m==="extension")tilt=-.085;
   if(m==="cross")tilt=-.145;
-  head=head||-tilt*.29;
-  if(lying||m==="deadbug"||m==="leglift"||m==="bridge"||m==="abs"||m==="pushup"||m==="plank")head=m==="abs"?-.18*t:0;
-  if(m==="bridge"||m==="leglift"&&(h("reverse")||h("vertical")))head=PI/2-tilt;
+  head=head||(incline||m==="sled"?0:-tilt*.29);
+  if(lying||m==="deadbug"||m==="leglift"||m==="bridge"||m==="abs"||m==="pushup"||m==="plank")head=m==="abs"?-.04-.14*t:hip.y<.13?-.04:0;
+  if(m==="bridge"||m==="leglift"&&(h("reverse")||h("vertical")))head=PI/2-tilt-.04;
   const up=v(0,cos(tilt),-sin(tilt)),front=v(0,sin(tilt),cos(tilt));
   const local=(y,z=0)=>add(add(hip,up,y),front,z);
   const shoulder=local(torso+rise);
