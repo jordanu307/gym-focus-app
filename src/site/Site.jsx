@@ -10,7 +10,7 @@ import { useNow } from "../lib/time.js";
 import LivePhone from "./LivePhone.jsx";
 import { QR } from "./qr.js";
 
-const APP = "./", DEMO = "./?demo", CODE = "https://github.com/jordanu307/gym-focus-app";
+const APP = "./", DEMO = "./?demo";
 const Open = () => <a className="btn big" href={APP}>Open Spotter</a>;
 
 export default function Site() {
@@ -35,7 +35,7 @@ export default function Site() {
       <Questions />
       <section className="last-band"><div className="wide"><h2>Next workout, prop it up</h2><div className="go-row"><Open /><a className="btn big ghost" href={DEMO}>Try the demo</a></div></div></section>
     </main>
-    <footer className="wide foot"><Logo size={26} /><p>Made by a student who lifts.</p><nav aria-label="More"><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href={CODE}>Code</a></nav></footer>
+    <footer className="wide foot"><Logo size={26} /><p>Made by a student who lifts.</p><nav aria-label="More"><a href="./?how">How it works</a><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a></nav></footer>
   </>;
 }
 
@@ -102,7 +102,7 @@ const FACTS = [
   ["Nothing is for sale", "No ads, no trackers, and your information isn’t sold."],
   ["No password to steal", "You sign in with Google, so Spotter never sees one."],
   ["Leave whenever", "Delete your account or erase everything on your phone, each with one button."],
-  ["Look inside", "The code is public. Anyone can check that all of this is true."],
+  ["No account needed", "Log workouts, film them and get scores without signing in."],
 ];
 const Safe = () => <section className="wide safe"><h2>Your workouts are your business</h2>
   <dl>{FACTS.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl><p><a href="./privacy.html">Read the whole privacy page</a></p></section>;
