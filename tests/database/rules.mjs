@@ -107,6 +107,14 @@ for (const [col, v] of [["username", F + "er99"], ["username", "x." + "f.u" + ".
 for (const [col, v] of [["username", "ishita.lifts"], ["username", "cassidy"], ["name", "Hancock"], ["name", "Assata"], ["username", "eve.lifts"], ["name", "Eve"]]) await as(EVE, `update public.profiles set ${col} = $1 where id = $2`, [v, EVE]);
 await as(ANA, "insert into public.workouts (user_id, id, title, started_at, visibility, data) values ($1, 'w9', $2, now(), 'friends', $3)", [ANA, F + " day", JSON.stringify({ title: F + " day", exercises: [] })]);
 assert.deepEqual((await rows(BEN, "select title, data ->> 'title' as inside from public.workouts where id = 'w9'"))[0], { title: "Workout", inside: "Workout" }); await as(ANA, "delete from public.workouts where id = 'w9'");
+// Things people really type in a gym, and every exercise name. Nobody should be told off for "455 x 5".
+const { EXERCISES, fullName } = await import("../../src/data/exercises.js");
+const gym = ["Push day 455 x 5, nice work!", "x", "X", "53x", "717s", "5x5x", "3 x 10 x 135", "s", "a s s", "53x10", "RPE 8, RIR 2", "xs shirt", "xxx"];
+for (let a = 1; a <= 1000; a++) for (const u of ["x", "lb", "lbs", "kg", "s", "m", "k", "rm", "reps", "th"]) gym.push(a + u, a + " " + u); for (let a = 1; a <= 30; a++) for (let b = 1; b <= 500; b++) gym.push(`${a}x${b}`);
+const caught = async (list, joined) => (await db.query("select t from unnest($1::text[]) as x (t) where private.is_rude(t, $2)", [list, joined])).rows.map((r) => r.t);
+assert.deepEqual(await caught([...gym, ...EXERCISES.map(fullName)], false), []);
+assert.deepEqual(await caught(["Cummings", "ava.cummings", "Dickson", "Hancock", "Cassidy", "Sussex"], true), []);
+if (process.env.ENGLISH) console.log("English words it stops:", (await caught(readFileSync(process.env.ENGLISH, "latin1").toLowerCase().split(/\s+/).filter((w) => /^[a-z]+$/.test(w)), false)).filter((w, i, a) => a.indexOf(w) === i).join(" "));
 await no("read the word list", EVE, "select * from private.bad_words"); await no("test words", EVE, "select private.is_rude('x')"); ok("bad words are stopped, gym words and real names aren't");
 
 // Reports.
