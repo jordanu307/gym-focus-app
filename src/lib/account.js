@@ -15,6 +15,8 @@ import { clearSocial, refreshSocial } from "./social.js";
 import { eraseFrames } from "./frames.js";
 
 const AUTO_USERNAME = /^user[0-9a-f]{10}$/; // the temporary username a new account starts with
+// Friends are found by username, so a new account isn't findable until you pick one.
+export const needsUsername = (account) => !!account.user && AUTO_USERNAME.test(account.profile?.username || "");
 const USERNAME = /^[a-z0-9._]{3,20}$/;
 
 let acct = { ready: IS_DEMO, user: null, profile: null, syncing: false, note: "" };

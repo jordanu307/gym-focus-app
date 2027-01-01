@@ -80,6 +80,23 @@ async def main():
         await pg.get_by_role("button", name="OK", exact=True).click(); await ask.click(); await pg.get_by_text("Accounts are for ages 13 and up").wait_for()
         assert not any("authorize" in c for c in db["calls"]); print("Age check passed")
         await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps(local)); await pg.reload(); await pg.wait_for_selector(".logo")
+        # Someone who skipped their name: Save goes to the empty box instead of staying gray.
+        blank = {**local, "workouts": [], "profile": {"unit": "lb", "weekGoal": 3, "trainingPromptSeen": True, "welcomed": True, "birthday": "2005-05-05"}}
+        await pg.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps(blank)); await pg.reload(); await pg.wait_for_selector(".logo")
+        await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.get_by_role("button", name="Edit profile").click()
+        await pg.get_by_role("button", name="Save", exact=True).click(); await pg.get_by_text("Add your name").wait_for()
+        assert await pg.evaluate("document.activeElement.placeholder") == "Your name"; await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a0-name.png")
+        # A new account has a random username, so Friends asks for a real one. Nobody could find you without it.
+        await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'tester@example.com', password:'x'})"); await pg.wait_for_timeout(2500)
+        await pg.reload(); await pg.wait_for_selector(".logo"); await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.get_by_role("button", name="Add friends").click()
+        await pg.get_by_text("Pick a username so friends can find you").wait_for(); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a0-username.png")
+        await pg.get_by_role("button", name="Pick a username").click(); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("document.activeElement.placeholder") == "jordan.lifts"; await pg.keyboard.type("nova.lifts")
+        await pg.get_by_role("button", name="Save", exact=True).click(); await pg.wait_for_timeout(1200)
+        assert db["profile"]["username"] == "nova.lifts", db["profile"]; assert await pg.get_by_text("Pick a username so friends can find you").count() == 0; assert await pg.get_by_role("heading", name="Your friends").is_visible()
+        await pg.evaluate("window.__spotterSupabase.auth.signOut()"); await pg.wait_for_timeout(500); print("Username and name prompts passed")
+        db["profile"] = {"id":UID,"username":"useraaaaaaaa00","name":"Test Person","avatar":None}; db["calls"].clear()
+        await pg.evaluate("s => { localStorage.clear(); localStorage.setItem('spotter.v4', s); }", json.dumps(local)); await pg.reload(); await pg.wait_for_selector(".logo")
         # Sign in (the test stands in for Google).
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'tester@example.com', password:'x'})")
         await pg.wait_for_timeout(4000)
