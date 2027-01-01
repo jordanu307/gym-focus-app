@@ -316,3 +316,6 @@
 .thumb-btn { border-radius:var(--r-m); } .browser .ex-li { padding-block:8px; }
 .gear-title { margin:22px 0 12px; font-size:var(--t3); font-weight:700; }
 .body-pick + .pick-grid { margin-top:18px; }
+
+/* Friends: room between "Pick a username" and the search box */
+.signin-card + .search-box { margin-top:20px; }

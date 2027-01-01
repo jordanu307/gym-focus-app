@@ -90,6 +90,7 @@ async def main():
         await pg.evaluate("window.__spotterSupabase.auth.signInWithPassword({email:'tester@example.com', password:'x'})"); await pg.wait_for_timeout(2500)
         await pg.reload(); await pg.wait_for_selector(".logo"); await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.get_by_role("button", name="Add friends").click()
         await pg.get_by_text("Pick a username so friends can find you").wait_for(); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS / "a0-username.png")
+        gap = await pg.evaluate("document.querySelector('.search-box').getBoundingClientRect().top - document.querySelector('.signin-card').getBoundingClientRect().bottom"); assert gap >= 12, gap
         await pg.get_by_role("button", name="Pick a username").click(); await pg.wait_for_timeout(500)
         assert await pg.evaluate("document.activeElement.placeholder") == "jordan.lifts"; await pg.keyboard.type("nova.lifts")
         await pg.get_by_role("button", name="Save", exact=True).click(); await pg.wait_for_timeout(1200)
