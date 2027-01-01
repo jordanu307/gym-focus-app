@@ -2,7 +2,7 @@ import { ask } from "../components/Ask.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { milePace, timedOnly, timedTotals, setDuration, timeParts, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, lastTap, leftOpen, workoutMs, workoutPace } from "../lib/stats.js";
+import { timedOnly, timedTotals, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, lastTap, leftOpen, workoutMs, workoutPace } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import { WarmUpPlayer, warmUpMinutes } from "../components/WarmUp.jsx";
 import PlateSheet from "../components/PlateSheet.jsx";
@@ -10,15 +10,18 @@ import WorkoutSettings from "./WorkoutSettings.jsx";
 import { warmUpForExercises } from "../data/warmups.js";
 import { afterSet, linkSuperset } from "../lib/superset.js";
 import { warmUpSets } from "../lib/plates.js";
-import { impossible, maxMiles, maxReps, maxSeconds, maxVolume, maxWeight } from "../lib/limits.js";
+import { impossible, maxReps, maxVolume, maxWeight } from "../lib/limits.js";
 import { useHeart, takeHeart } from "../lib/heart.js";
 import RecordStar from "../components/RecordStar.jsx";
 import { recommendedRest } from "../lib/rest.js";
 import { useTimelapse } from "../lib/timelapse.js";
 import { useLast } from "../lib/useLast.js";
-import { onNow, setLabel } from "../lib/quicklog.js";
+import { onNow, setLabel, weightStep } from "../lib/quicklog.js";
 import Film, { Dimmed, FilmSettings, GetReady, Go, INSTALLED } from "./Film.jsx";
 import DecimalField from "../components/DecimalField.jsx";
+import TimedFields from "../components/TimedFields.jsx";
+import SetType, { TYPE_LABEL, TYPE_NAME } from "../components/SetType.jsx";
+import { closePad } from "../components/NumberPad.jsx";
 import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
 import { useAccount } from "../lib/account.js";
@@ -33,8 +36,6 @@ import { IconCamera, IconCheck, IconDotsV, IconDown, IconNote, IconPlates, IconP
 // Plain words for effort: RPE 8 means you had two reps left.
 const EFFORT = [[10, "Nothing left"], [9.5, "Maybe one more"], [9, "1 rep left"], [8.5, "1 or 2 left"], [8, "2 reps left"], [7.5, "2 or 3 left"], [7, "3 reps left"], [6, "4 or more left"]];
 const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
-const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
-const TYPE_NAME = { normal: "Normal set", warmup: "Warm-up set", drop: "Drop set", failure: "Failure set" };
 
 export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacement, clearReplacement }) {
   const { active: w, workouts, profile, customExercises } = useStore();
@@ -126,6 +127,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     onSaved: (t) => updateActive((a) => a.id === w.id ? { ...a, timelapse: t } : a),
   });
 
+  useEffect(() => { if (hidden) closePad(); }, [hidden]);
   useEffect(() => { if (hidden && !tl.on) { tl.stop(); setFilm(false); } }, [hidden, tl.on, tl.stop]);
   const openFilm = () => {
     haptic(); setLog(false); setFilm(true); if (!tl.on) tl.view();
@@ -383,17 +385,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         const set = ex?.sets.find((s) => s.key === setMenu.setKey);
         if (!set) return null;
         return (
-          <Sheet title="Set type" onClose={() => setSetMenu(null)}>
-            <ul className="menu">
-              {Object.entries(TYPE_NAME).map(([type, label]) => (
-                <li key={type}><button className={set.type === type ? "on" : ""} onClick={() => { haptic(); editSet(ex.key, set.key, { type }); setSetMenu(null); }}>
-                  <span className="menu-label"><span className={"set-tag t-" + type}>{TYPE_LABEL[type] || "1"}</span>{label}</span>
-                  {set.type === type && <IconCheck size={18} />}
-                </button></li>
-              ))}
-              <li><button className="danger" onClick={() => { editEx(ex.key, (e) => ({ ...e, sets: e.sets.filter((s) => s.key !== set.key) })); setSetMenu(null); }}>Remove set</button></li>
-            </ul>
-          </Sheet>
+          <SetType type={set.type} onPick={(type) => editSet(ex.key, set.key, { type })} onClose={() => setSetMenu(null)}
+            onRemove={() => editEx(ex.key, (e) => ({ ...e, sets: e.sets.filter((x) => x.key !== set.key) }))} />
         );
       })()}
 
@@ -502,37 +495,6 @@ function Clock({ since }) {
   return <>{fmtClock(now - since)}</>;
 }
 
-function TimedFields({ set, previous, index, change, extra }) {
-  // Preserve the typed digits until blur, including "05" and legacy entries
-  // such as "90" seconds. Persist the combined value on every keystroke.
-  const [draft, setDraft] = useState(null);
-  const pace = milePace(set);
-  const parts = timeParts(set.seconds ?? 0);
-  const hint = timeParts(set.seconds == null ? previous?.seconds ?? 0 : 0);
-  function edit(field, raw) {
-    if (!/^\d{0,5}$/.test(raw)) return;
-    const next = { ...(draft ?? parts), [field]: raw };
-    const seconds = setDuration(next.minutes, next.seconds);
-    if (seconds > maxSeconds()) return;
-    setDraft(next);
-    change({ seconds: raw === "" && !seconds ? null : seconds,
-      ...(set.done && !seconds ? { done: false, doneAt: null } : {}) });
-  }
-  return <>
-    {["minutes", "seconds"].map(field => (
-      <td key={field}><input inputMode="numeric" aria-label={`Set ${index} ${field}`}
-        value={draft?.[field] ?? (set.seconds == null ? "" : parts[field])}
-        placeholder={String(hint[field])} onFocus={event => event.target.select()}
-        onChange={event => edit(field, event.target.value)} onBlur={() => setDraft(null)} /></td>
-    ))}
-    {extra === "weight" && <td><DecimalField max={maxWeight({ target: "" })} value={set.weight} aria-label={`Set ${index} weight`} placeholder={previous?.weight ? fmtWeight(previous.weight) : "—"} change={weight => change({ weight })} /></td>}
-    {extra === "miles" && <td><DecimalField distance max={maxMiles()} value={set.miles} aria-label={`Set ${index} miles`}
-      placeholder="—" change={miles => change({ miles })} />
-      {pace && <small className="interval-pace">{pace}/mi</small>}
-    </td>}
-  </>;
-}
-
 // Counts up while you hold or row. Stopping it fills in the time and ticks the set.
 function Stopwatch({ since, n, onStart, onStop }) {
   const now = useNow(200);
@@ -554,7 +516,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
   let n = 0;
 
   const rpe = !!profile.rpe && e.kind !== "time";
-  const bar = profile.plates !== false && e.kind === "weight" && ["Barbell", "EZ bar", "Smith Machine"].includes(e.equipment);
+  const loaded = ["Barbell", "EZ bar", "Smith Machine"].includes(e.equipment), bar = profile.plates !== false && e.kind === "weight" && loaded;
   const next = ex.sets.findIndex((s) => !s.done);
   const stop = () => {
     const i = ex.sets.findIndex((s) => s.key === running.key), seconds = Math.max(1, Math.round((Date.now() - running.since) / 1000));
@@ -598,10 +560,10 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
               <tr key={s.key} className={s.done ? "done" : ""}>
                 <td><button className={"set-tag t-" + s.type} onClick={() => onSetMenu(s)} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
                 <td className="prev">{prevText(p)}</td>
-                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} max={maxWeight(e, unit)} over={(m) => onOver(`The most for this lift is ${fmtNum(m)} ${unit}.`)} aria-label={`Set ${i + 1} weight`} /></td>}
-                {e.kind !== "time" && <td><DecimalField whole value={s.reps} placeholder={p?.reps ?? ""} change={(reps) => onSet(s, { reps })} max={maxReps(e)} over={(m) => onOver(`The most for one set is ${m} reps.`)} aria-label={`Set ${i + 1} reps`} /></td>}
+                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} pad={{ name: "weight", hint: p?.weight, step: weightStep(unit), start: loaded ? (unit === "kg" ? 20 : 45) : weightStep(unit) * 2 }} max={maxWeight(e, unit)} over={(m) => onOver(`The most for this lift is ${fmtNum(m)} ${unit}.`)} aria-label={`Set ${i + 1} weight`} /></td>}
+                {e.kind !== "time" && <td><DecimalField whole value={s.reps} placeholder={p?.reps ?? ""} change={(reps) => onSet(s, { reps })} pad={{ name: "reps", hint: p?.reps, step: 1, start: 8, done: s.done ? null : () => onToggle(ex, s, p) }} max={maxReps(e)} over={(m) => onOver(`The most for one set is ${m} reps.`)} aria-label={`Set ${i + 1} reps`} /></td>}
                 {rpe && <td><button className={"rpe" + (s.rpe ? " on" : "")} onClick={() => onEffort(s)} aria-label={`Set ${i + 1} effort${s.rpe ? ", " + s.rpe : ""}`}>{s.rpe ?? "–"}</button></td>}
-                {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} extra={extra} change={patch => onSet(s, patch)} />}
+                {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} extra={extra} unit={unit} change={patch => onSet(s, patch)} done={s.done ? null : () => onToggle(ex, s, p)} />}
                 <td><button className={"check" + (s.done ? " on" : "")} onClick={() => onToggle(ex, s, p)} aria-label={s.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`} aria-pressed={s.done}><IconCheck size={18} /></button></td>
               </tr>
             );

@@ -1,9 +1,8 @@
 // A finished workout, yours or a friend's: what you did, how it scored, and every set.
-import { ask } from "../components/Ask.jsx";
 import { useMemo, useState } from "react";
 import { MuscleBalance } from "../components/Charts.jsx";
 import WorkoutStory from "../components/WorkoutStory.jsx";
-import Sheet, { Screen } from "../components/Sheet.jsx";
+import { Screen } from "../components/Sheet.jsx";
 import TimelapsePlayer from "../components/TimelapsePlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
 import Responses from "../components/Responses.jsx";
@@ -18,9 +17,8 @@ import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import HowNext from "../components/HowNext.jsx";
 import TryWorkout from "../components/TryWorkout.jsx";
-import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setShareVideo, setVisibility } from "../lib/store.js";
-import { useAccount } from "../lib/account.js";
-import { deleteTimelapse } from "../lib/frames.js";
+import WorkoutMenu from "../components/WorkoutMenu.jsx";
+import { useStore } from "../lib/store.js";
 import { milePace, timedOnly, timedTotals, timedSetText, topRecords, doneSets, fmtDuration, fmtMiles, fmtNum, fmtWeight, fmtClock, workoutMs, workoutPace, workoutVolume } from "../lib/stats.js";
 import { IconDots, IconPlay, IconTrophyFill } from "../components/icons.jsx";
 
@@ -37,7 +35,6 @@ export function setText(s, kind, unit) {
 
 // Your own workout, or a friend's (remote = { w, history, owner }): a friend's is read-only.
 export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
-  const { user } = useAccount();
   const { workouts: mineAll, customExercises, profile } = useStore();
   const mine = !remote;
   const workouts = remote ? remote.history : mineAll;
@@ -45,7 +42,6 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const who = remote ? remote.owner : { name: profile.name || "You", photo: profile.photo, color: profile.color };
   const [story, showStory] = useState(!!fresh && mine);
   const [menu, setMenu] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [seen, setSeen] = useState(false); // the check-in is only asked once, right after the workout
   if (!w) return <Screen title="Workout" onBack={onBack}><p className="muted pad">{mine ? "This workout was deleted." : "This workout isn't shared with you anymore."}</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises);
@@ -57,13 +53,6 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
   const computed = gradeWorkout(w, workouts, find, mine ? profile : null);
   const g = !mine && w.grade != null ? { ...computed, score: w.grade } : computed;
   const medals = new Map(best.map((r) => [r.set?.key, r.label]));
-
-  const remove = async () => {
-    if (!await ask({ title: "Delete this workout?", body: w.timelapse?.frames ? "Its timelapse goes too. You can’t undo this." : "You can’t undo this.", yes: "Delete" })) return;
-    if (w.timelapse) await deleteTimelapse(w.id, w.timelapse.chunks || 0).catch(() => {});
-    deleteWorkout(w.id);
-    onBack();
-  };
 
   if (story) return <WorkoutStory w={w} g={g} history={workouts} find={find} unit={profile.unit} fresh={!!fresh && !seen} close={() => { showStory(false); setSeen(true); }} />;
   return (
@@ -124,17 +113,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
         <TipList tips={g.tips} />
       </section>}
 
-      {menu && (
-        <Sheet title={w.title} onClose={() => setMenu(false)}>
-          <ul className="menu">
-            <li><button disabled={saved} onClick={() => { saveRoutine(routineFromWorkout(w)); setSaved(true); setMenu(false); }}>{saved ? "Saved as routine" : "Save as routine"}</button></li>
-            <li><button onClick={() => { setVisibility(w.id, w.visibility === "private" ? "friends" : "private"); setMenu(false); }}>
-              {w.visibility === "private" ? "Share with friends" : "Make private (only me)"}</button></li>
-            {user && w.visibility !== "private" && w.timelapse?.clip && <li><button onClick={() => { setShareVideo(w.id, !w.shareVideo); setMenu(false); }}>{w.shareVideo ? "Stop sharing the video" : "Share the video for 7 days"}</button></li>}
-            <li><button className="danger" onClick={() => { setMenu(false); remove(); }}>Delete workout</button></li>
-          </ul>
-        </Sheet>
-      )}
+      {menu && <WorkoutMenu w={w} nav={nav} onClose={() => setMenu(false)} onDeleted={onBack} />}
     </Screen>
   );
 }

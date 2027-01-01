@@ -1,5 +1,5 @@
 // You: who you are, how strong you are, what you've earned, and all your timelapses.
-import { useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../lib/store.js";
 import EditProfile from "../components/EditProfile.jsx";
 import { safeLink } from "../lib/links.js";
@@ -17,6 +17,7 @@ import { reviewTime, yearReview } from "../lib/year.js";
 import { allRecords, weeks, weekStart, weekStreak, weekSummary, rangeStart, shiftDays, workoutMs, workoutVolume, fmtDuration, fmtNum } from "../lib/stats.js";
 import { DayStack, WeekStack, MuscleTime } from "../components/Charts.jsx";
 import Cover, { Avatar } from "../components/Cover.jsx";
+import Post from "../components/Post.jsx";
 import { haptic } from "../lib/haptics.js";
 import { IconBack, IconNext, IconSettings, IconShare } from "../components/icons.jsx";
 
@@ -81,10 +82,11 @@ export default function Profile({ nav }) {
 
       <div className="icon-tabs" role="tablist">
         <button role="tab" aria-selected={view === "stats"} className={view === "stats" ? "on" : ""} onClick={() => show("stats")}>Stats</button>
+        <button role="tab" aria-selected={view === "workouts"} className={view === "workouts" ? "on" : ""} onClick={() => show("workouts")}>Workouts</button>
         <button role="tab" aria-selected={view === "grid"} className={view === "grid" ? "on" : ""} onClick={() => show("grid")}>Timelapses</button>
       </div>
 
-      {view === "grid" ? <Grid workouts={workouts} onOpen={nav.workout} /> : <>
+      {view === "grid" ? <Grid workouts={workouts} onOpen={nav.workout} /> : view === "workouts" ? <Past workouts={workouts} profile={profile} nav={nav} /> : <>
         {hasYear && <button className="year-card" onClick={() => { haptic(); setSheet("year"); }}><Art name="trophy" color="yellow" size={60} /><span><b>Your {year}</b><small>See your year in review</small></span><IconNext size={24} /></button>}
 
         <div className="overview">
@@ -168,6 +170,26 @@ function Trend({ workouts, find, unit, range }) {
     <div className="seg-chips" role="tablist">
       {METRICS.map((x) => <button key={x.id} role="tab" aria-selected={metric === x.id} className={"chip" + (metric === x.id ? " solid" : "")} onClick={() => { haptic(); setMetric(x.id); }}>{x.label}</button>)}
     </div>
+  </div>;
+}
+
+// Every workout you've saved, newest first, under the month it happened. More load as you scroll.
+function Past({ workouts, profile, nav }) {
+  const [n, more] = useState(8), end = useRef(null), left = n < workouts.length;
+  useEffect(() => {
+    if (!left) return;
+    const see = new IntersectionObserver((x) => { if (x.some((e) => e.isIntersecting)) more((k) => k + 8); }, { rootMargin: "900px" });
+    see.observe(end.current); return () => see.disconnect();
+  }, [left, n]);
+  if (!workouts.length) return <div className="empty-hero"><Art name="dumbbell" color="violet" size={92} /><h2 className="display-md">No workouts yet</h2></div>;
+  const month = (w) => new Date(w.startedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }), counts = {};
+  for (const w of workouts) counts[month(w)] = (counts[month(w)] || 0) + 1;
+  return <div className="past">
+    {workouts.slice(0, n).map((w, i, all) => <Fragment key={w.id}>
+      {(!i || month(w) !== month(all[i - 1])) && <h2 className="past-month">{month(w)}<span>{counts[month(w)]} {counts[month(w)] === 1 ? "workout" : "workouts"}</span></h2>}
+      <Post w={w} profile={profile} workouts={workouts} nav={nav} old />
+    </Fragment>)}
+    {left && <div ref={end} className="past-more" aria-hidden="true" />}
   </div>;
 }
 

@@ -5,6 +5,7 @@ import { findExercise, isBuiltIn } from "../data/exercises.js";
 import { isUnnamed, nameFor } from "./names.js";
 import { restFor } from "./rest.js";
 import { saneWorkout } from "./limits.js";
+import { convert } from "./stats.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
@@ -87,7 +88,7 @@ export function startWorkout(routine = null) {
     unit: state.profile.unit,
     notes: "",
     exercises: routine
-      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile), r.timed), ...(r.superset ? { superset: r.superset } : {}), sets: r.sets.map((s) => blankSet({ type: s.type || "normal" })) }))
+      ? routine.exercises.map((r) => ({ ...newExercise(r.exId, 0, state.profile.restByEx?.[r.exId] ?? r.restSec ?? restFor(findExercise(r.exId, state.customExercises), state.profile), r.timed), ...(r.superset ? { superset: r.superset } : {}), sets: r.sets.map((s) => blankSet({ type: s.type || "normal", weight: s.weight ?? null, reps: s.reps ?? null, seconds: s.seconds ?? null })) }))
       : [],
     timelapse: null,
   };
@@ -120,6 +121,12 @@ export const discardActive = () => write({ ...state, active: null });
 // ---------- History ----------
 export const setTimelapse = (id, timelapse) =>
   write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, timelapse: { ...w.timelapse, ...timelapse } } : w)) });
+// Saves a workout you changed afterwards (EditWorkout.jsx). If sets were added or removed, the plan it's scored against moves
+// along, so fixing a mistake never counts as skipping sets.
+export function updateWorkout(id, next) {
+  const count = (w) => w.exercises.reduce((n, x) => n + x.sets.filter((s) => s.type !== "warmup").length, 0);
+  write({ ...state, workouts: state.workouts.map((w) => (w.id !== id ? w : { ...w, ...next, ...(w.plannedSets != null ? { plannedSets: Math.max(count(next), w.plannedSets + count(next) - count(w)) } : {}) })).sort((a, b) => b.startedAt - a.startedAt) });
+}
 export const deleteWorkout = (id) => write({ ...state, workouts: state.workouts.filter((w) => w.id !== id) });
 
 // Who can see a workout once you're signed in: "friends" (default) or "private" (only you).
@@ -160,6 +167,12 @@ export function routineFromWorkout(w) {
     name: isUnnamed(w.title) ? nameFor(w.exercises, (id) => findExercise(id, state.customExercises)) : w.title,
     exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), ...(e.superset ? { superset: e.superset } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
   };
+}
+
+// The same workout again, with the numbers from that day filled in, ready to start. Nothing is ticked yet.
+export function copyOfWorkout(w) {
+  const r = routineFromWorkout(w), to = state.profile.unit;
+  return { ...r, exercises: r.exercises.map((e, i) => ({ ...e, sets: w.exercises[i].sets.map((s) => ({ type: s.type, weight: s.weight == null ? null : convert(s.weight, w.unit, to), reps: s.reps ?? null, seconds: s.seconds ?? null })) })) };
 }
 
 // A friend's workout as your own routine: their exercises and sets, without their weights, so you lift your own numbers.

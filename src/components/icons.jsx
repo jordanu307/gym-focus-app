@@ -44,6 +44,15 @@ export const IconImage = (p) => <S {...p}><rect x="3.8" y="4.8" width="16.4" hei
 export const IconDim = (p) => <S {...p}><path d="M12 3.8v1.6M12 18.6v1.6M5.5 5.5l1.1 1.1M17.4 17.4l1.1 1.1M3.8 12h1.6M18.6 12h1.6M5.5 18.5l1.1-1.1M17.4 6.6l1.1-1.1" /><path d="M12 8a4 4 0 1 0 0 8z" fill="currentColor" /><circle cx="12" cy="12" r="4" /></S>;
 
 
+export const IconArrowRight = (p) => <S sw={2.4} {...p}><path d="M4.5 12h15M13 5.5 19.5 12 13 18.5" /></S>;
+export const IconBackspace = (p) => <S {...p}><path d="M8.8 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-10a2 2 0 0 1-1.5-.7L3 12l4.3-5.8a2 2 0 0 1 1.5-.7z" /><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" /></S>;
+export const IconKeysDown = (p) => <S {...p}><rect x="3" y="4" width="18" height="11.5" rx="2.6" /><path d="M7 7.8h.01M10.3 7.8h.01M13.7 7.8h.01M17 7.8h.01M8.5 11.7h7" strokeWidth="2.2" /><path d="M9.5 18.5 12 21l2.5-2.5" /></S>;
+export const IconCopy = (p) => <S {...p}><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.8" /><path d="M15.5 5.5A2 2 0 0 0 13.7 4H6.5A2.5 2.5 0 0 0 4 6.5v7.2a2 2 0 0 0 1.5 1.8" /></S>;
+export const IconPencil = (p) => <S {...p}><path d="M4.5 19.5l1-4.2L16 4.8a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.7 18.5z" /><path d="M14 6.8l3.2 3.2" /></S>;
+export const IconKeep = (p) => <S {...p}><path d="M7 4h10a1.5 1.5 0 0 1 1.5 1.5V20L12 15.8 5.5 20V5.5A1.5 1.5 0 0 1 7 4z" /></S>;
+export const IconTrash = (p) => <S {...p}><path d="M4.5 7h15M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M10.2 11v5M13.8 11v5" /></S>;
+export const IconLock = (p) => <S {...p}><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></S>;
+
 // Spotter's mark: a record light inside a ring (the camera that spots you).
 export function Logo({ size = 30, word = true }) {
   return (

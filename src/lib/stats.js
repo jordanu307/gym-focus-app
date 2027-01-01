@@ -64,6 +64,7 @@ export const typicalMs = (w) => (w.exercises || []).reduce((n, ex) => n + ex.set
 // How long you trained. If the workout was left open (over 20 minutes with nothing logged, on top
 // of twice what the next sets needed), that idle stretch is replaced by what the sets would normally take.
 export function workoutMs(w) {
+  if (w.fixedMs > 0) return w.fixedMs; // you typed the length yourself
   const end = w.endedAt || Date.now(), raw = Math.max(0, end - w.startedAt);
   if (raw <= IDLE) return raw;
   const clusters = setClusters(w);

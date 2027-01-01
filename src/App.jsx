@@ -6,6 +6,7 @@ import WorkoutTab from "./screens/WorkoutTab.jsx";
 import Profile from "./screens/Profile.jsx";
 import ActiveWorkout from "./screens/ActiveWorkout.jsx";
 import WorkoutDetail from "./screens/WorkoutDetail.jsx";
+import EditWorkout from "./screens/EditWorkout.jsx";
 import Activity from "./screens/Activity.jsx";
 import Calendar from "./screens/Calendar.jsx";
 import ExerciseDetail from "./screens/ExerciseDetail.jsx";
@@ -16,9 +17,10 @@ import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
-import { getState, startWorkout, training, updateProfile, useStore } from "./lib/store.js";
+import { copyOfWorkout, getState, startWorkout, training, updateProfile, useStore } from "./lib/store.js";
 import { useAccount } from "./lib/account.js";
 import { fmtClock, leftOpen } from "./lib/stats.js";
+import NumberPad from "./components/NumberPad.jsx";
 import RecoveryTab from "./screens/Recovery.jsx";
 import { IconBody, IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
 
@@ -69,6 +71,8 @@ function App() {
     friends: () => push("friends"),
     person: (id) => push("person", id),
     friendWorkout: (owner, id) => push("fworkout", `${owner}/${id}`),
+    edit: (id) => push("edit", id),
+    copy: (w) => nav.start(copyOfWorkout(w)), // the same workout again, starting now
     start: (routine) => { haptic("success"); setStack([]); if (active) replace(routine); else startWorkout(routine); setOpen("active"); },
   };
 
@@ -93,6 +97,7 @@ function App() {
       {stack.map((s, i) => {
         const key = i + s.type + (s.id || "");
         if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} fresh={s.fresh} onBack={pop} nav={nav} />;
+        if (s.type === "edit") return <EditWorkout key={key} id={s.id} onBack={pop} />;
         if (s.type === "exercise") return <ExerciseDetail key={key} id={s.id} onBack={pop} nav={nav} />;
         if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
         if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
@@ -136,6 +141,7 @@ function App() {
       )}
     </div>
     <AskHost />
+    <NumberPad />
     </CheckProvider>
   );
 }

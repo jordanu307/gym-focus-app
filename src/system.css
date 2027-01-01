@@ -144,7 +144,7 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
 .screen-head .title { font-size:var(--t3); font-weight:750; }
 
 /* ---------- Live workout ---------- */
-.active .ex-card { padding:18px 16px 12px; margin:16px 0; }
+:is(.active,.edit-page) .ex-card { padding:18px 16px 12px; margin:16px 0; }
 .ex-card h3 { font-size:var(--t4); font-weight:690; line-height:1.2; }
 .ex-chips .chip { background:var(--panel-2); }
 .active-stats span { font-size:var(--t2); }
@@ -152,8 +152,8 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
 .sets th { font-size:var(--t2) !important; font-weight:600; color:var(--mute); text-transform:none; }
 .sets td { padding-block:5px; }
 .sets td.prev { font-size:var(--t2) !important; color:var(--mute); }
-.active .sets input { width:100%; min-width:0; min-height:48px; padding:0 2px; border:1.5px solid transparent; border-radius:var(--r-s); background:var(--panel-2); font-size:var(--t3); font-weight:680; text-align:center; }
-.active .sets tr.done input { background:transparent; }
+:is(.active,.edit-page) .sets input { width:100%; min-width:0; min-height:48px; padding:0 2px; border:1.5px solid transparent; border-radius:var(--r-s); background:var(--panel-2); font-size:var(--t3); font-weight:680; text-align:center; }
+:is(.active,.edit-page) .sets tr.done input { background:transparent; }
 .sets .set-tag,.sets .check { width:44px; height:48px; border-radius:var(--r-s); font-size:var(--t3); }
 .sets .set-tag { background:transparent; }
 .ex-card .sets :is(td,th):first-child { width:44px; padding:5px 0; text-align:center; }
@@ -180,7 +180,7 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
   :root { --t5:1.375rem; --t6:1.625rem; }
   .card,.routine,.post,.recap .card { padding:16px; }
   .sets th,.sets td.prev { font-size:var(--t1) !important; }
-  .active .ex-card { padding:14px 10px 10px; }
+  :is(.active,.edit-page) .ex-card { padding:14px 10px 10px; }
   .sets .set-tag,.sets .check { width:36px; }
   .ex-card .sets :is(td,th):first-child { width:34px; } .ex-card .sets :is(td,th):last-child { width:42px; }
   .ex-card .sets :is(td,th).prev { padding-left:2px; }
