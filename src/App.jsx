@@ -16,7 +16,7 @@ import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
 import { haptic } from "./lib/haptics.js";
-import { getState, updateProfile, useStore } from "./lib/store.js";
+import { getState, startWorkout, updateProfile, useStore } from "./lib/store.js";
 import { useAccount } from "./lib/account.js";
 import { fmtClock } from "./lib/stats.js";
 import RecoveryTab from "./screens/Recovery.jsx";
@@ -65,6 +65,7 @@ function App() {
     friends: () => push("friends"),
     person: (id) => push("person", id),
     friendWorkout: (owner, id) => push("fworkout", `${owner}/${id}`),
+    start: (routine) => { haptic("success"); setStack([]); if (active) replace(routine); else startWorkout(routine); setOpen("active"); },
   };
 
   // Finish any timelapse videos that weren't made yet (for example if the app was closed early).

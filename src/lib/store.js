@@ -1,7 +1,7 @@
 // Everything the app saves, kept on this phone (localStorage). When you sign in, account.js also saves
 // your profile and workouts to your Supabase account, so they're backed up and friends can see them.
 import { useSyncExternalStore } from "react";
-import { findExercise } from "../data/exercises.js";
+import { findExercise, isBuiltIn } from "../data/exercises.js";
 import { restFor } from "./rest.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
@@ -146,6 +146,23 @@ export function routineFromWorkout(w) {
     name: w.title,
     exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), ...(e.superset ? { superset: e.superset } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
   };
+}
+
+// A friend's workout as your own routine: their exercises and sets, without their weights, so you lift your own numbers.
+// Exercises they made up themselves are left out, because this phone doesn't know them. Null if nothing is left.
+// Their name isn't added to the title: your other friends see the title when you do the workout.
+export function routineFromFriend(w) {
+  const { name, exercises: all } = routineFromWorkout(w), exercises = all.filter((e) => isBuiltIn(e.exId) && e.sets.length);
+  if (!exercises.length) return null;
+  const pairs = (tag) => exercises.filter((e) => e.superset === tag).length > 1;
+  return { name, exercises: exercises.map(({ superset, ...e }) => (superset && pairs(superset) ? { ...e, superset } : e)) };
+}
+const moves = (r) => r.exercises.map((e) => e.exId).join();
+export const sameRoutine = (a, b) => moves(a) === moves(b);
+// "Leg day", or "Leg day 2" if you already have one.
+export function freeName(name, routines) {
+  const taken = new Set(routines.map((r) => r.name));
+  for (let n = 1; ; n++) { const next = n === 1 ? name : `${name} ${n}`; if (!taken.has(next)) return next; }
 }
 
 // Puts a backup from your account on this phone. What the backup never has (measurements, photo) stays as it is here.

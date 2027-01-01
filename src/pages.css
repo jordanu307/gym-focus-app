@@ -319,3 +319,7 @@
 
 /* Friends: room between "Pick a username" and the search box */
 .signin-card + .search-box { display:block; margin-top:20px; }
+
+/* "Try this workout" on a friend's post and workout page */
+.try-it { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; margin:14px 0 4px; }
+.try-it span { display:flex; align-items:center; gap:8px; font-size:var(--t3); font-weight:600; } .try-it span svg { color:var(--green); flex:none; }
