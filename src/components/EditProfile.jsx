@@ -22,15 +22,18 @@ export default function EditProfile({ onClose, at }) {
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
-  const privateRef = useRef(null);
-  useEffect(() => { if (at === "private") privateRef.current?.scrollIntoView({ block: "start" }); }, [at]);
+  const [unnamed, setUnnamed] = useState(false);
+  const privateRef = useRef(null), nameRef = useRef(null), usernameRef = useRef(null);
+  useEffect(() => { if (at === "private") privateRef.current?.scrollIntoView({ block: "start" }); if (at === "username") usernameRef.current?.focus(); }, [at]);
   const set = (key) => (value) => setF((x) => ({ ...x, [key]: value }));
   const okName = /^[a-z0-9._]{3,20}$/.test(f.username) || f.username === "";
   const link = safeLink(f.link), { errors } = parseMetrics(metrics);
-  const ok = okName && f.name.trim() && link !== null && !Object.keys(errors).length;
+  const ok = okName && link !== null && !Object.keys(errors).length;
   const favorite = f.favorite && findExercise(f.favorite, customExercises);
 
   const save = async () => {
+    // Go to the empty box instead of leaving Save gray with no reason.
+    if (!f.name.trim()) { setUnnamed(true); nameRef.current?.focus(); return; }
     setSaving(true);
     const { name, username, photo, ...rest } = f, mine = { ...metrics };
     updateProfile({
@@ -71,8 +74,9 @@ export default function EditProfile({ onClose, at }) {
 
       <h2 className="list-title">Your profile</h2>
       <div className="lines">
-        <label className="line"><span>Name</span><input value={f.name} onChange={(e) => set("name")(e.target.value.slice(0, 40))} placeholder="Your name" /></label>
-        <label className="line"><span>Username</span><input value={f.username} onChange={(e) => set("username")(e.target.value.toLowerCase().replace(/\s/g, "").slice(0, 20))} placeholder="jordan.lifts" autoCapitalize="none" autoCorrect="off" />
+        <label className="line"><span>Name</span><input ref={nameRef} value={f.name} onChange={(e) => set("name")(e.target.value.slice(0, 40))} placeholder="Your name" />
+          {unnamed && !f.name.trim() && <small role="alert">Add your name</small>}</label>
+        <label className="line"><span>Username</span><input ref={usernameRef} value={f.username} onChange={(e) => set("username")(e.target.value.toLowerCase().replace(/\s/g, "").slice(0, 20))} placeholder="jordan.lifts" autoCapitalize="none" autoCorrect="off" />
           {!okName && <small role="alert">3 to 20 letters, numbers, dots or underscores</small>}</label>
         <label className="line tall"><span>Bio</span><textarea rows={2} value={f.bio} maxLength={LIMIT} onChange={(e) => set("bio")(e.target.value.replace(/\n/g, " "))} placeholder="Say something about you" />
           {f.bio.length > LIMIT - 30 && <small>{LIMIT - f.bio.length} left</small>}</label>

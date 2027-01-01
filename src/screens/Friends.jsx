@@ -4,7 +4,8 @@ import { Screen } from "../components/Sheet.jsx";
 import { Avatar } from "../components/Cover.jsx";
 import { GoogleButton } from "../components/Account.jsx";
 import WorkoutDetail from "./WorkoutDetail.jsx";
-import { useAccount } from "../lib/account.js";
+import EditProfile from "../components/EditProfile.jsx";
+import { needsUsername, useAccount } from "../lib/account.js";
 import { useStore, IS_DEMO } from "../lib/store.js";
 import { ago, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
 import {
@@ -18,8 +19,9 @@ import Sheet from "../components/Sheet.jsx";
 
 // ---------- Friends: search, requests, your friends ----------
 export default function FriendsScreen({ onBack, nav }) {
-  const { user, ready } = useAccount();
+  const account = useAccount(), { user, ready } = account, unnamed = needsUsername(account);
   const social = useSocial();
+  const [editing, setEditing] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState(null);
   const [note, setNote] = useState("");
@@ -35,7 +37,7 @@ export default function FriendsScreen({ onBack, nav }) {
   const share = async () => {
     const url = location.origin + location.pathname;
     try {
-      if (navigator.share) await navigator.share({ title: "Spotter", text: "Add me on Spotter: track lifts and film a timelapse of every workout.", url });
+      if (navigator.share) await navigator.share({ title: "Spotter", text: unnamed || !account.profile ? "Join me on Spotter." : `Add me on Spotter. I'm @${account.profile.username}.`, url });
       else { await navigator.clipboard.writeText(url); setNote("Link copied."); }
     } catch { /* closed the share sheet */ }
   };
@@ -55,6 +57,10 @@ export default function FriendsScreen({ onBack, nav }) {
   return (
     <Screen title="Friends" onBack={onBack}
       foot={<button className="btn panel wide" onClick={share}><IconShare size={20} /> Invite a friend</button>}>
+      {unnamed && <div className="signin-card">
+        <b>Pick a username so friends can find you</b>
+        <button className="btn accent wide" onClick={() => setEditing(true)}>Pick a username</button>
+      </div>}
       <label className="search-box">
         <span className="sr-only">Search by username</span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by username" autoCapitalize="none" autoCorrect="off" enterKeyHint="search" />
@@ -89,6 +95,7 @@ export default function FriendsScreen({ onBack, nav }) {
           <ul className="people">{social.outgoing.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul>
         </>
       )}
+      {editing && <EditProfile onClose={() => setEditing(false)} at="username" />}
     </Screen>
   );
 }

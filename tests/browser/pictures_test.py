@@ -79,9 +79,10 @@ def run(browser, width, height, scheme):
     expect(page.get_by_role("spinbutton", name="Inches")).to_have_attribute("aria-valuetext", "1 in")
     page.wait_for_timeout(200); page.screenshot(path=SHOTS / f"wheel-{width}.png"); tap("Done")
     expect(page.get_by_role("button", name="Height, 6'1\"")).to_be_visible()
+    years = f"{page.evaluate('new Date().getFullYear()') - int(saved()['profile']['since']) + 1} years"  # one more than now, whatever year it is
     page.get_by_role("button", name="Training for").click(); page.get_by_role("spinbutton", name="Years").press("ArrowDown"); tap("Done")
-    expect(page.get_by_role("button", name="Training for")).to_contain_text("4 years")
-    tap("Save"); expect(page.locator(".profile-page, .page").first).to_contain_text("Training for 4 years")
+    expect(page.get_by_role("button", name="Training for")).to_contain_text(years)
+    tap("Save"); expect(page.locator(".profile-page, .page").first).to_contain_text(f"Training for {years}")
     m = saved()["profile"]["metrics"]; assert (m["feet"], m["inches"]) == ("6", "1"), m
     assert not problems, problems
     print("Passed", width, scheme); page.close()
