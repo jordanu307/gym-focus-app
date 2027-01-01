@@ -2,6 +2,7 @@
 // the workout itself, one bar per set.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Screen } from "./Sheet.jsx";
+import HowNext from "./HowNext.jsx";
 import RecordStar from "./RecordStar.jsx";
 import { ScoreRing, GradeRows, TipList, TargetList } from "./Grade.jsx";
 import MuscleMap from "./MuscleMap.jsx";
@@ -69,6 +70,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close, fr
       {id === "next" && <>
         <TargetList g={g} find={find} />
         <TipList tips={g.tips} />
+        {g.next.length > 0 && <HowNext />}
         {!g.tips.length && !g.next.length && <p>{g.workSets ? "Keep it up." : "Log a working set to get targets."}</p>}
       </>}
       {id === "feel" && <Feel />}

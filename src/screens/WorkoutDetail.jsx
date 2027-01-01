@@ -16,6 +16,7 @@ import { ScoreRing, GradeRows, tone, TipList, TargetList } from "../components/G
 import { trainedMuscles } from "../lib/muscles.js";
 import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
+import HowNext from "../components/HowNext.jsx";
 import TryWorkout from "../components/TryWorkout.jsx";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setShareVideo, setVisibility } from "../lib/store.js";
 import { useAccount } from "../lib/account.js";
@@ -118,7 +119,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       </section>
 
       {mine && (g.tips.length > 0 || g.next.length > 0) && <section className="box next-box">
-        <h2>Next time</h2>
+        <div className="next-head"><h2>Next time</h2><HowNext /></div>
         <TargetList g={g} find={find} />
         <TipList tips={g.tips} />
       </section>}

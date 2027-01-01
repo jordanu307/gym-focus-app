@@ -2,6 +2,7 @@
 // your profile and workouts to your Supabase account, so they're backed up and friends can see them.
 import { useSyncExternalStore } from "react";
 import { findExercise, isBuiltIn } from "../data/exercises.js";
+import { isUnnamed, nameFor } from "./names.js";
 import { restFor } from "./rest.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
@@ -96,7 +97,7 @@ export function finishActive({ title, notes, visibility = "friends", shareVideo 
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
     .filter((e) => e.sets.length);
   const { warmedUp, ...log } = a; // only matters while you train
-  const done = { ...log, ...(heart ? { heart } : {}), title: title?.trim() || a.title, notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility, ...(shareVideo ? { shareVideo } : {}) };
+  const done = { ...log, ...(heart ? { heart } : {}), title: isUnnamed(title ?? a.title) ? nameFor(exercises, (id) => findExercise(id, state.customExercises)) : (title ?? a.title).trim(), notes: notes ?? a.notes, endedAt: Date.now(), exercises, plannedSets, visibility, ...(shareVideo ? { shareVideo } : {}) };
   write({ ...state, active: null, workouts: [done, ...state.workouts].sort((x, y) => y.startedAt - x.startedAt) });
   return done;
 }
@@ -143,7 +144,7 @@ export const deleteRoutine = (id) => write({ ...state, routines: state.routines.
 
 export function routineFromWorkout(w) {
   return {
-    name: w.title,
+    name: isUnnamed(w.title) ? nameFor(w.exercises, (id) => findExercise(id, state.customExercises)) : w.title,
     exercises: w.exercises.map((e) => ({ exId: e.exId, restSec: e.restSec, ...(e.timed ? { timed: true } : {}), ...(e.superset ? { superset: e.superset } : {}), sets: e.sets.map((s) => ({ type: s.type })) })),
   };
 }

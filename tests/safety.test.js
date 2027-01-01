@@ -58,7 +58,7 @@ test("accounts start at 13", () => {
 });
 test("nothing in the app points at a place it shouldn't", () => {
   const files = readdirSync(new URL("../src", import.meta.url), { recursive: true }).filter((f) => /\.(js|jsx|css)$/.test(f) && !/^data/.test(f)); // data has links to sources you can tap
-  const allowed = /^https:\/\/(jordanu307\.github\.io|lznnwetlyyshqgngfgef\.supabase\.co|www\.youtube(-nocookie)?\.com|www\.w3\.org|github\.com|instagram\.com|www\.instagram\.com|www\.tiktok\.com|ymove\.app|doi\.org|pubmed\.ncbi\.nlm\.nih\.gov)/;
+  const allowed = /^https:\/\/(jordanu307\.github\.io|lznnwetlyyshqgngfgef\.supabase\.co|www\.youtube(-nocookie)?\.com|www\.w3\.org|github\.com|instagram\.com|www\.instagram\.com|www\.tiktok\.com|ymove\.app|doi\.org|pubmed\.ncbi\.nlm\.nih\.gov|pmc\.ncbi\.nlm\.nih\.gov|acsm\.org|sportrxiv\.org)/;
   for (const f of files) {
     const s = read("src/" + f);
     assert.ok(!/dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\(|new Function\(|document\.write/.test(s), f);

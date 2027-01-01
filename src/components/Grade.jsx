@@ -32,10 +32,12 @@ export function TipList({ tips }) {
   return tips.length > 0 && <ul className="tip-list">{tips.map((t) => <li key={t.part}><IconUp size={26} /><b>{t.title}</b></li>)}</ul>;
 }
 
+const MOVES = { weight: "Weight up", reps: "Reps up", time: "Longer", same: "Same again", lighter: "Lighter" };
+
 // What to aim for next time: one box per lift, with the number big.
 export function TargetList({ g, find }) {
   return g.next.length + g.missed.length > 0 && <ul className="aim-list">
-    {g.next.map((n, i) => <li key={i}><Thumb e={find(n.exId)} size={60} /><span>{fullName(find(n.exId))}</span><b>{n.text}</b></li>)}
-    {g.missed.map((m) => <li key={m.spot} className="add"><Thumb e={find(m.exId)} size={60} /><span>Add for {m.label.toLowerCase()}</span><b>{fullName(find(m.exId))}</b></li>)}
+    {g.next.map((n, i) => <li key={i}><Thumb e={find(n.exId)} size={60} /><span>{fullName(find(n.exId))}</span><b>{n.text}</b><em className={"move " + n.move}>{MOVES[n.move]}</em></li>)}
+    {g.missed.map((m) => <li key={m.spot} className="add"><Thumb e={find(m.exId)} size={60} /><span>{m.swap ? "Swap in" : "Add"} for {m.label.toLowerCase()}</span><b>{fullName(find(m.exId))}</b></li>)}
   </ul>;
 }
