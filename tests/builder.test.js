@@ -21,28 +21,16 @@ const target = (history, prefs = {}, easy = false) =>
 const plan = (check = {}, prefs = {}, settings = {}) =>
   dailyPlan([], { ...profile, coach:{...coach,...prefs}, ...settings }, { sore:[], ...check }, find, stretches, now);
 
-test("increase only after repeat sets at the same load on two different days", () => {
-  assert.equal(target([lift(6),lift(2)]).text, "105 lb × 5");
-  assert.equal(target([lift(2,[7,6])]).text, "100 lb × 7");
-  for (const history of [[lift(2)], [lift(2),lift(2)], [lift(1),lift(2,[8])],
-    [lift(2),lift(6,[7,8])], [lift(2),lift(6,[8,8],95)], [lift(2),lift(29)]]) {
-    assert.equal(target(history).increase,false);
-  }
-  const failure = lift(2);
-  failure.exercises[0].sets[1].type = "failure";
-  assert.equal(target([failure,lift(4)]).increase,false);
+test("goals, effort, phases, units and a long break change the target", () => {
+  const history = [lift(2), lift(6)]; // strength goal, intermediate: 5 to 8 reps
+  assert.equal(target(history).text, "105 lb × 6");
+  assert.equal(target([lift(2,[7,6])]).text, "100 lb × 7+");
+  assert.equal(target(history,{goal:"muscle"}).text, "100 lb × 9");
+  assert.equal(target(history,{phase:"cut"}).text, "100 lb × 8");
+  assert.equal(target(history,{},true).text, "90 lb × 8");
+  assert.equal(target([lift(2,[7,6],50,"kg")]).text,"110.2 lb × 7+");
   assert.match(target([lift(31)]).text,/easy reps/);
   assert.match(target([]).text,/easy reps/);
-  assert.equal(target([lift(1,[8,8],10),lift(5,[8,8],10)]).increase,false);
-});
-test("goals, readiness, unit conversion and age gate progression", () => {
-  const history = [lift(2),lift(6)];
-  for (const prefs of [{metrics:{}}, {metrics:{age:"17"}}, {phase:"cut"}, {experience:"new"}, {goal:"muscle"}])
-    assert.equal(target(history,prefs).increase,false);
-  assert.equal(target(history,{},true).increase,false);
-  assert.equal(target([lift(3,[10,9])],{goal:"muscle"}).text,"100 lb × 10");
-  assert.equal(target([lift(3,[10,9])],{goal:"muscle",phase:"cut"}).text,"100 lb × 9");
-  assert.equal(target([lift(2,[7,6],50,"kg")]).text,"110.2 lb × 7");
   assert.equal(gradeWorkout(history[0],history,find,profile).next[0].text,target(history).text);
 });
 test("time budget accounts for rest, phase and setup", () => {

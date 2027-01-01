@@ -3,7 +3,7 @@
 // so a solid workout gets a good grade and a harder one gets a higher grade.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeWorkout, restQuality, restByExercise, tapsUsable, fullness, workoutType, muscleSets, letterFor, setEffort, nextTargets } from "../src/lib/grade.js";
+import { gradeWorkout, restQuality, restByExercise, tapsUsable, fullness, workoutType, muscleSets, letterFor, setEffort } from "../src/lib/grade.js";
 import { workoutMs, setClusters } from "../src/lib/stats.js";
 import { recommendedRest } from "../src/lib/rest.js";
 import { findExercise } from "../src/data/exercises.js";
@@ -222,13 +222,12 @@ test("fullness rises with less and less for each extra set", () => {
   assert.ok(fullness(3, 15) - fullness(2, 15) > fullness(13, 15) - fullness(12, 15));
 });
 
-test("next time: add weight when reps held, otherwise add a rep", () => {
+test("next time uses the one formula, shows four at most and keeps workout order", () => {
+  const nextOf = (w, profile) => gradeWorkout(w, [], find, profile).next;
   const held = W(0, [["bench-bb", sets(155, 8, 3, 150)]]);
-  assert.equal(nextTargets(held, find)[0].text, "160 lb × 6");
-  const dropped = W(0, [["bench-bb", [[155, 8, 0], [155, 6, 150], [155, 5, 150]]]]);
-  assert.equal(nextTargets(dropped, find)[0].text, "155 lb × 9");
-  const squat = W(0, [["squat-bb", sets(225, 5, 3, 180)]]);
-  assert.equal(nextTargets(squat, find)[0].text, "225 lb × 6", "5 reps is below the 6 needed to add weight");
+  assert.equal(nextOf(held)[0].text, "155 lb × 9", "8 reps isn't the top of the range yet");
+  const many = W(0, ["curl-db", "pushdown", "lateral-raise-db", "bench-bb", "squat-bb", "row-bb"].map((id) => [id, sets(100, 10, 3, 120)]));
+  assert.deepEqual(nextOf(many).map((n) => n.exId), ["curl-db", "bench-bb", "squat-bb", "row-bb"]);
 });
 
 test("letters", () => {

@@ -321,5 +321,14 @@
 .signin-card + .search-box { display:block; margin-top:20px; }
 
 /* "Try this workout" on a friend's post and workout page */
-.try-it { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; margin:14px 0 4px; }
-.try-it span { display:flex; align-items:center; gap:8px; font-size:var(--t3); font-weight:600; } .try-it span svg { color:var(--green); flex:none; }
+.try-it { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:47px; margin:6px 0 2px; }
+.try-it span { display:flex; align-items:center; gap:8px; font-size:var(--t2); font-weight:600; } .try-it span svg { color:var(--green); flex:none; }
+
+/* Next time: what kind of step each target is, and how the suggestions work */
+.aim-list .thumb-wrap:has(~ .move) { grid-row:1/4; } .aim-list .move { grid-column:2; justify-self:start; margin-top:6px; padding:3px 9px; border-radius:8px; background:var(--panel-2); color:var(--mute); font-size:var(--t1); font-style:normal; font-weight:650; }
+.next-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.how-btn { min-height:44px; padding:0 4px; color:var(--accent); font-size:var(--t2); font-weight:650; text-decoration:underline; text-underline-offset:4px; }
+.how-rules { display:grid; gap:16px; margin:4px 0 24px; } .how-rules b { font-size:var(--t4); } .how-rules p { margin-top:2px; font-size:var(--t2); line-height:1.4; }
+.how-h { font-size:var(--t3); } .how-links { margin:4px 0 14px; } .how-links a { display:flex; align-items:center; min-height:44px; color:var(--accent); font-size:var(--t2); font-weight:600; }
+.next-box .how-btn,.on-next .how-btn { color:#fff; } :is(.next-box,.on-next) .aim-list .move { background:#ffffff2b; color:#fff; }
+.on-next .aim-list li:not(.add) b { font-size:clamp(26px,calc(20vw - 37px),44px); }

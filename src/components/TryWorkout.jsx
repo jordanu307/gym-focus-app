@@ -10,7 +10,7 @@ export default function TryWorkout({ w, onStart, main = false }) {
   if (!routine) return null;
   const saved = routines.find((r) => sameRoutine(r, routine));
   return <div className="try-it">
-    {saved ? <><span role="status"><IconCheck size={20} />In your routines</span><button className="btn accent" onClick={() => onStart(saved)}>Start now</button></>
-      : <button className={`btn ${main ? "accent" : "panel"} wide`} onClick={() => { haptic("success"); saveRoutine({ ...routine, name: freeName(routine.name, routines) }); }}>Try this workout</button>}
+    {saved ? <><span role="status"><IconCheck size={20} />In your routines</span><button className="btn accent small" onClick={() => onStart(saved)}>Start now</button></>
+      : <button className={`btn ${main ? "accent" : "panel"} small wide`} onClick={() => { haptic("success"); saveRoutine({ ...routine, name: freeName(routine.name, routines) }); }}>Try this workout</button>}
   </div>;
 }

@@ -58,7 +58,7 @@ test("each training phase changes something, and under 18 only the easier week d
   assert.deepEqual(["base", "bulk", "cut", "strength", "deload"].map((x) => sets(x, 60, "16")), [2, 2, 2, 2, 1]);
   assert.deepEqual([Object.keys(phasesFor(16)), Object.keys(phasesFor(undefined)), Object.keys(phasesFor(18)).length], [["base", "deload"], ["base", "deload"], 8]);
   assert.match(plan(["legs"], [], {}, { phase: "deload" }).notes[0], /Deload/);
-  assert.match(plan(["legs"], [workout("squat-bb", 9 * day)], {}, { phase: "strength" }).exercises[0].target.text, /× (5|8)/);
+  assert.match(plan(["legs"], [workout("squat-bb", 9 * day)], {}, { phase: "strength" }).exercises[0].target.text, /× [5-8]$/);
 });
 test("skipped questions are filled from what you've logged, or with what works for anyone", () => {
   const blank = fillCoach({}, [], {}, find);

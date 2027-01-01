@@ -1,5 +1,8 @@
 // Workouts that arrive from the internet (a friend's, or your own from another phone) are rebuilt field by field before
 // the app uses them. Whatever someone puts in their own account, it can't crash or trick yours.
+import { findExercise } from "../data/exercises.js";
+import { isUnnamed, nameFor } from "./names.js";
+
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 const num = (v, min, max) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null);
 const list = (v, max) => (Array.isArray(v) ? v.slice(0, max).filter((x) => x && typeof x === "object") : []);
@@ -18,10 +21,11 @@ const cleanExercise = (e, i) => ({
 
 export function cleanWorkout(raw, id) {
   const w = raw && typeof raw === "object" ? raw : {}, startedAt = num(w.startedAt, 0, 1e14) ?? 0;
+  const exercises = list(w.exercises, 100).map(cleanExercise), title = text(w.title, 80);
   return {
-    id: text(id ?? w.id, 64), title: text(w.title, 80) || "Workout", startedAt, endedAt: Math.max(startedAt, num(w.endedAt, 0, 1e14) ?? startedAt),
+    id: text(id ?? w.id, 64), title: isUnnamed(title) ? nameFor(exercises, findExercise) : title, startedAt, endedAt: Math.max(startedAt, num(w.endedAt, 0, 1e14) ?? startedAt),
     unit: w.unit === "kg" ? "kg" : "lb", notes: "", routineId: text(w.routineId, 64) || null, ...(num(w.plannedSets, 0, 5000) != null ? { plannedSets: num(w.plannedSets, 0, 5000) } : {}),
-    ...(w.timed === true ? { timed: true } : {}), visibility: w.visibility === "private" ? "private" : "friends", timelapse: null, exercises: list(w.exercises, 100).map(cleanExercise),
+    ...(w.timed === true ? { timed: true } : {}), visibility: w.visibility === "private" ? "private" : "friends", timelapse: null, exercises,
   };
 }
 

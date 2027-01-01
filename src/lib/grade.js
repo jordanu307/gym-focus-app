@@ -19,7 +19,7 @@
 //   - sets ticked faster than they could be lifted are treated as logged together and share the time;
 //   - if almost everything was ticked at once, rest is estimated from the length of the workout.
 import { missedSpots } from "./spots.js";
-import { setKind, isTimedSet, exerciseTarget, e1rm, isWork, isCardioSet, previousSets, convert, workoutMs, setClusters, setSeconds, typicalMs } from "./stats.js";
+import { setKind, isTimedSet, exerciseTarget, topTargets, e1rm, isWork, isCardioSet, previousSets, convert, workoutMs, setClusters, setSeconds, typicalMs } from "./stats.js";
 import { recommendedRest } from "./rest.js";
 
 export const FULL_SETS = 15, FULL_MINUTES = 45;
@@ -102,44 +102,6 @@ export function setEffort(value, best, kind) {
   if (!best || !value) return 0;
   const r = value / best;
   return kind === "weight" ? Math.max(0, Math.min(1, (r - 0.7) / 0.22)) : Math.max(0, Math.min(1, (r - 0.5) / 0.4));
-}
-
-// Plate jumps for the next weight: bigger for lower-body barbell lifts.
-const step = (e, unit) => (unit === "kg" ? (e.muscle === "legs" || e.muscle === "back" ? 5 : 2.5) : (e.muscle === "legs" || (e.muscle === "back" && e.equipment === "Barbell") ? 10 : 5));
-const roundTo = (x, inc) => Math.round(x / inc) * inc;
-
-// Next time, per exercise: add weight once every set hits the reps you were aiming for, otherwise
-// add a rep (double progression, in line with ACSM's "add load once you beat your target reps").
-export function nextTargets(w, find) {
-  const out = [];
-  for (const ex of w.exercises) {
-    const sets = ex.sets.filter(isWork);
-    if (!sets.length) continue;
-    const e = { ...find(ex.exId), kind: setKind(sets[0], find(ex.exId)) };
-    if (e.kind === "weight") {
-      const top = sets.reduce((b, s) => (e1rm(s.weight || 0, s.reps || 0) > e1rm(b.weight || 0, b.reps || 0) ? s : b), sets[0]);
-      const held = sets.every((s) => (s.reps || 0) >= (sets[0].reps || 0) - 1);
-      if (!top.weight) continue;
-      if (held && (top.reps || 0) >= 6) {
-        const inc = step(e, w.unit);
-        out.push({ exId: ex.exId, text: `${roundTo(top.weight + inc, w.unit === "kg" ? 1.25 : 2.5)} ${w.unit} × ${Math.max(5, (top.reps || 0) - 2)}`, why: `You held your reps at ${top.weight} ${w.unit}, so add weight.` });
-      } else {
-        out.push({ exId: ex.exId, text: `${top.weight} ${w.unit} × ${(top.reps || 0) + 1}`, why: "Same weight, one more rep on your top set." });
-      }
-    } else if (e.kind === "reps") {
-      const best = Math.max(...sets.map((s) => s.reps || 0));
-      out.push({ exId: ex.exId, text: `${best + 1} reps`, why: "One more rep than your best set." });
-    } else {
-      const best = Math.max(...sets.map((s) => s.seconds || 0));
-      if (e.muscle === "cardio" || best >= 240) {
-        const now = Math.round(best / 60), more = now < 10 ? 10 : now + Math.max(1, Math.round(now / 10));
-        out.push({ exId: ex.exId, text: `${more} minutes`, why: now < 10 ? "Build up to ten minutes first." : "A little longer than your longest." });
-        continue;
-      }
-      out.push({ exId: ex.exId, text: `${best + 5} seconds`, why: "Five seconds longer than your best." });
-    }
-  }
-  return out;
 }
 
 // What kind of workout this was, from what was logged.
@@ -328,10 +290,10 @@ export function gradeWorkout(w, history, find, profile) {
     gain.more = 100 * total((p) => clamp(p.quality)) - 100 * total(value);
   }
   // Avoid repeating volume and progress advice.
-  const wantTip = (t) => !(profile?.coach && t.part === "progress") && !(t.part === "sets" && gain.more > 5);
-  const next = profile?.coach ? [...new Set(w.exercises.filter((x) => x.sets.some(isWork)).map((x) => x.exId))]
-    .map((id) => exerciseTarget(find(id), [w, ...history.filter((x) => x.id !== w.id && x.endedAt <= w.startedAt)], profile, w.endedAt))
-    : nextTargets(w, find).slice(0, 4);
+  const wantTip = (t) => t.part !== "progress" && !(t.part === "sets" && gain.more > 5);
+  const sofar = [w, ...history.filter((x) => x.id !== w.id && x.endedAt <= w.startedAt)];
+  const next = topTargets([...new Map(w.exercises.map((x) => [x.exId, x.sets.find(isWork)]).filter(([, s]) => s))]
+    .map(([id, s]) => exerciseTarget({ ...find(id), kind: setKind(s, find(id)) }, sofar, { unit: w.unit, ...profile }, w.endedAt)), find);
   return {
     score, letter: letterFor(score), type, workSets: work, minutes, hardSets: Math.round(hard * 10) / 10, restAvg,
     parts: merged.map((p) => ({ id: p.side === "cardio" && p.id === "time" && lifts.length ? "cardio" : p.id, label: p.label, detail: p.detail, weight: p.weight, score: Math.round(100 * value(p)) })),

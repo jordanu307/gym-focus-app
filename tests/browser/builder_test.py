@@ -41,7 +41,7 @@ def run(page, width):
     expect(page.locator(".warm-box li")).not_to_have_count(0)
     tap("Legs")
     expect(moves.first).to_contain_text("4 sets")  # getting stronger puts an extra set on the big lifts
-    expect(moves.first).to_contain_text("105 lb × 5")
+    expect(moves.first).to_contain_text("105 lb × 6")
     expect(page.locator(".screen-body")).not_to_contain_text("Chest Press")
     assert page.locator(".screen-body").evaluate("el => el.scrollWidth <= el.clientWidth")
     page.wait_for_timeout(300)

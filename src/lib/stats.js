@@ -461,72 +461,125 @@ export function recentAreas(workouts, find, areas, now = Date.now()) {
   return result;
 }
 
-// ACSM overview (2026, PMID 41843416) and progression guidance (PMID 11828249).
-// Rep windows and the two-session check are Spotter defaults, not clinical thresholds.
 export function trainingPhase(coach) {
   const { age } = parseMetrics(coach.metrics ?? {});
   return phasesFor(age)[coach.phase] ? coach.phase : "base";
 }
 
+// ---------- Next time ----------
+// One formula for every suggestion: after a workout, in today's plan and during a workout. In order:
+//   1. RANGE. 8 to 12 reps, 12 to 15 if you already go past 12, 3 to 5 if you already lift that heavy, and 5 to 8 (or 3 to
+//      6 past intermediate) on big lifts if your goal is strength. Muscle grows about the same from 5 to 30 hard reps, and
+//      heavy sets are best for strength (Schoenfeld 2021, PMC7927075).
+//   2. REPS FIRST. Beat your weakest set by one rep. Adding reps works about as well as adding weight (Plotkin 2022, PMC9528903).
+//   3. THEN WEIGHT. When every set reaches the top of the range, go up about 2.5%, or 5% on big leg and back lifts when the
+//      sets aren't heavy. ACSM says 2 to 10% once you beat your target reps (PMID 19204579).
+//   4. ONLY IF YOU'RE READY. Your reps give an estimated max (Epley), which says how many reps the next weight leaves you.
+//      Too few, like 20 to 25 lb on lateral raises, and you add reps until the jump fits.
+//   5. EASE OFF. Worse two sessions in a row at the same weight or more, or last time was too much: 10% lighter.
+//      That's a common coaching rule, not something studies have settled.
+//   6. Under 18, or if Spotter doesn't know your age: two good days at the top before any weight, never a step over 10%,
+//      and never fewer than 8 reps on purpose. Youth guidelines: 6 to 15 reps, about 5 to 10% more as you get stronger,
+//      with someone qualified watching (NSCA 2009, PMID 19620931). Jordan approved this on Jan 1, 2027.
+// Cardio goes up by 10% at most: runs more than 10% past the longest of the last month had more injuries (PMC12421110).
+const RECENT = 28 * 864e5, MAX_REPS = 30, YOUNG_REPS = 15;
+const epley = (weight, reps) => weight * (1 + reps / 30);
+const repsAt = (max, weight) => Math.floor(30 * (max / weight - 1) + 0.2);
+
+// The next weight you can really load: about 2.5% or 5% more, in steps a gym has.
+export function nextWeight(e, weight, unit, { down = false, heavy = false, to = 0 } = {}) {
+  const near = down ? weight * 0.9 : weight, inc = unit === "kg" ? (near < 10 ? 1.25 : 2.5) : near < 20 ? 2.5 : 5;
+  if (down) return Math.max(inc, Math.floor((weight * 0.9) / inc + 1e-6) * inc);
+  const big = !heavy && e.compound && (e.muscle === "legs" || (e.muscle === "back" && e.equipment === "Barbell"));
+  let goal = Math.round(Math.max(to, weight * (big ? 1.05 : 1.025)) / inc) * inc;
+  if (goal > weight * 1.1 && goal - inc > weight) goal -= inc; // never more than 10%, unless it's the smallest step there is
+  return +(goal > weight ? goal : (Math.floor(weight / inc + 1e-6) + 1) * inc).toFixed(2);
+}
+
+// The sets to go by: the weight you did the most sets with, heavier if it's a tie. Drop sets don't count.
+function mainSets(sets) {
+  const count = new Map();
+  for (const s of sets) count.set(s.weight, (count.get(s.weight) || 0) + 1);
+  const weight = [...count].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0];
+  return sets.filter((s) => s.weight === weight);
+}
+
 export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = false) {
   const { coach = {}, unit = "lb" } = profile;
-  const age = parseMetrics(coach?.metrics ?? {}).age;
-  const adult = age >= 18;
-  const level = levelOf(coach), regular = level >= INTERMEDIATE;
-  const phase = trainingPhase(coach ?? {}), maintain = ["cut", "maintain"].includes(phase);
-  const strength = adult && regular && (coach.goal === "strength" || phase === "strength") && e.compound && e.kind === "weight";
-  const [low, high] = strength ? level > INTERMEDIATE ? [3, 6] : [5, 8] : [8, 12]; // heavier sets of fewer reps once you're past intermediate
+  const { age } = parseMetrics(coach?.metrics ?? metricsOf(profile));
+  const adult = age >= 18, level = levelOf(coach), phase = trainingPhase(coach ?? {});
+  const hold = ["cut", "maintain"].includes(phase), timed = e.kind === "time", cardio = e.muscle === "cardio";
+  const strong = adult && level >= INTERMEDIATE && (coach?.goal === "strength" || phase === "strength") && e.compound && e.kind === "weight";
   const sessions = [];
-  const past = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt)
-    .sort((a, b) => b.endedAt - a.endedAt);
-  for (const w of past) {
-    const done = w.exercises.filter(x => x.exId === e.id).flatMap(x => x.sets).filter(isWork);
+  for (const w of workouts.filter((w) => w.endedAt <= now && w.endedAt > w.startedAt).sort((a, b) => b.endedAt - a.endedAt)) {
+    const done = w.exercises.filter((x) => x.exId === e.id).flatMap((x) => x.sets).filter((s) => isWork(s) && (timed ? s.seconds > 0 : s.reps > 0));
     if (!done.length) continue;
-    const sets = done.filter(s => s.type === "normal" || !s.type)
-      .map(s => ({ ...s, weight: convert(s.weight, w.unit, unit) }));
-    sessions.push({ sets, clean: sets.length === done.length, end: w.endedAt });
-    if (sessions.length === 2) break;
+    const straight = done.filter((s) => s.type !== "drop"), sets = (straight.length ? straight : done).map((s) => ({ ...s, weight: convert(s.weight, w.unit, unit) }));
+    sessions.push({ sets, main: e.kind === "weight" ? mainSets(sets) : sets, end: w.endedAt });
+    if (sessions.length === 3) break;
   }
-  const last = sessions[0];
-  const recent = last && now - last.end <= 28 * 864e5;
-  const sets = recent ? last.sets : [];
-  const timed = e.kind === "time";
-  const values = sets.map(s => timed ? s.seconds : s.reps);
-  const min = values.length && values.every(v => Number.isFinite(v) && v > 0) ? Math.min(...values) : 0;
-  const result = (text, why, increase = false) => ({ exId: e.id, text, why, increase });
-  if (e.id === "assisted-pull-up" || /assisted/i.test(e.name)) return result("Comfortable assistance", "Use enough support for controlled reps. More assistance makes the move easier.");
-  if (e.muscle === "cardio") return result("Easy pace", "Use a comfortable pace and duration.");
+  const last = sessions[0] && now - sessions[0].end <= RECENT ? sessions[0] : null;
+  // move: "weight", "reps", "time", "same" or "lighter"
+  const result = (text, move, why) => ({ exId: e.id, text, move, why, increase: move === "weight" });
+  const plus = (values) => (Math.min(...values) < Math.max(...values) ? "+" : ""); // "10+" means at least 10 on every set
+
+  if (cardio) {
+    if (!last) return result("Easy pace", "same", "Use a comfortable pace and duration.");
+    const sec = last.sets.reduce((n, s) => n + s.seconds, 0), min = Math.max(1, Math.round(sec / 60));
+    if (easy || hold || min >= 60) return result(`${min} minutes`, "same", "Keep it steady.");
+    return result(`${min + Math.max(1, Math.floor(min / 10))} minutes`, "time", "Up to 10% longer than last time.");
+  }
   if (timed) {
-    const seconds = min ? Math.min(60, min + (easy || !adult || !last.clean || maintain ? 0 : 5)) : 15;
-    return result(seconds + " sec", min ? "Based on your shortest recent hold. Stop if form slips." : "Start with a comfortable hold.");
+    if (!last) return result("15 sec", "same", "Start with a comfortable hold.");
+    const min = Math.min(...last.sets.map((s) => s.seconds));
+    if (easy || hold || min >= 60) return result(min + " sec", "same", "Hold it with steady form.");
+    return result(Math.min(60, min + 5) + " sec", "time", "Five seconds longer than your shortest hold.");
   }
-  const reps = min ? Math.min(high, min + (easy || !adult || maintain || !last.clean ? 0 : 1)) : low;
-  if (e.kind === "reps") return result(reps + " reps", min ? "Build from your last sets with steady form." : "Start with comfortable bodyweight reps.");
-  const weights = sets.map(s => s.weight);
-  const label = n => n + " " + unit;
-  if (!min || !weights.every(n => Number.isFinite(n) && n > 0)) {
-    return result(low + " easy reps", "No recent working weight. Log a comfortable first set to personalize this lift.");
+
+  const low = strong ? (level > INTERMEDIATE ? 3 : 5) : 8;
+  if (!last) return result(low + " easy reps", "same", "No recent sets. Log a comfortable first set.");
+  const values = last.main.map((s) => s.reps), least = Math.min(...values);
+  const addRep = (label = (n) => `${n} reps`, why = "One more rep than your weakest set.") =>
+    least >= MAX_REPS ? result(label(least), "same", "That's plenty of reps.") : result(label(least + 1 + plus(values)), "reps", why);
+  if (e.kind === "reps") return easy || hold ? result(least + " reps", "same", "Same reps, steady form.") : addRep();
+
+  const weight = last.main[0].weight, name = (n) => `${n} ${unit}`;
+  if (!(weight > 0)) return result(low + " easy reps", "same", "Log the weight to get a target.");
+  if (/assisted/i.test(e.name)) { // the weight helps you here, so less of it is harder
+    const less = weight - (unit === "kg" ? 2.5 : 5);
+    if (easy || hold) return result(`${name(weight)} help × ${least}`, "same", "Same help, steady form.");
+    return least >= 10 && less > 0 ? result(`${name(less)} help × ${Math.max(6, least - 2)}`, "weight", "Every set hit 10, so use a little less help.")
+      : addRep((n) => `${name(weight)} help × ${n}`);
   }
-  const weight = Math.min(...weights);
-  if (easy || !last.clean || weights.some(n => n !== weight)) {
-    return result(low + " easy reps", "Last session included " + label(weight) + ". Choose an easier load today if needed.");
-  }
-  if (min < low) return result(label(weight) + " × " + min, "Repeat only if comfortable, or lower the load to work toward " + low + " controlled reps.");
-  const met = s => s.clean && s.sets.length >= 2 && now - s.end <= 28 * 864e5 &&
-    s.sets.every(x => x.weight === weight && x.reps >= high);
-  const ready = sessions.length === 2 && sessions.every(met) && dayStart(sessions[0].end) !== dayStart(sessions[1].end);
-  const keep = label(weight) + " × " + reps;
-  if (!adult) return result(keep, "Check any load increase with a qualified coach. Keep reps controlled.");
-  if (maintain) return result(keep, "Maintain comfortable performance. No automatic increases in this phase.");
-  if (regular && ready) {
-    const jump = unit === "kg" ? 1.25 : 2.5;
-    const step = Math.max(jump, Math.floor(weight * .05 / jump) * jump);
-    if (step <= weight * .10) return result(label(+(weight + step).toFixed(2)) + " × " + low,
-      "Ready to go up from " + label(weight) + " if both sessions felt controlled. Keep the old weight if this step isn’t available.", true);
-    return result(keep, "You hit the top twice. Keep this load unless a smaller increment is available.");
-  }
-  return result(keep, regular ? "Aim for " + high + " reps on every set at this load, at least two sets on two separate sessions."
-    : "Practice with this load while it feels comfortable. Review increases with a coach.");
+  const at = (n) => `${name(weight)} × ${n}`, lighter = nextWeight(e, weight, unit, { down: true });
+  const fits = (w) => Math.min(12, Math.max(least, repsAt(epley(weight, least), w)));
+  if (easy) return result(`${name(lighter)} × ${least}`, "lighter", "Last time was a lot, so take 10% off.");
+  if (hold) return result(at(least), "same", "Keep your strength in this phase.");
+  const power = (s) => s.main.reduce((n, x) => n + epley(x.weight || 0, x.reps), 0) / s.main.length;
+  const [a, b, c] = sessions;
+  if (c && power(a) < power(b) * 0.98 && power(b) < power(c) * 0.98 && weight >= b.main[0].weight && b.main[0].weight >= c.main[0].weight)
+    return result(`${name(lighter)} × ${fits(lighter)}`, "lighter", "Down two sessions in a row. Go 10% lighter and build back up.");
+
+  const usual = [...values].sort((x, y) => x - y)[values.length >> 1];
+  const [floor, top] = strong ? (level > INTERMEDIATE ? [3, 6] : [5, 8]) : adult && usual <= 5 ? [3, 5] : usual > 12 ? [8, 15] : [8, 12];
+  if (least < top) return addRep(at);
+  const hit = (s) => s && s.main[0].weight === weight && s.main.every((x) => x.reps >= top) && now - s.end <= RECENT;
+  const again = hit(b) && dayStart(b.end) !== dayStart(a.end);
+  // Lots of reps with a strength goal means the weight is too light, so go up by as much as 10%.
+  const catchUp = strong && least > top + 1 ? Math.min(weight * 1.1, epley(weight, least) / (1 + top / 30)) : 0;
+  const up = nextWeight(e, weight, unit, { heavy: top <= 6, to: catchUp }), reps = repsAt(epley(weight, least), up);
+  if (!adult && up > weight * 1.1 + 1e-9) return least >= YOUNG_REPS ? result(at(least), "same", `${name(up)} is a big jump. Ask a coach when to try it.`)
+    : addRep(at, `${name(up)} is a big jump from here, so add reps first.`);
+  if (reps < floor) return addRep(at, `${name(up)} is a big jump from here, so add reps first.`);
+  if (!again && (!adult || last.main.length < 2)) return result(at(top), "same", "Do that once more, then go up.");
+  return result(`${name(up)} × ${strong ? Math.min(top, reps) : reps}`, "weight", `Every set hit ${top}, so go up.`);
+}
+
+// The few worth showing after a workout: changes in weight first, then the big lifts. Kept in workout order.
+export function topTargets(list, find, most = 4) {
+  const worth = (t) => (t.move === "weight" || t.move === "lighter" ? 2 : 0) + (find(t.exId).compound ? 1 : 0);
+  const keep = new Set([...list].sort((a, b) => worth(b) - worth(a)).slice(0, most));
+  return list.filter((t) => keep.has(t));
 }
 
 export const gearLabels = {

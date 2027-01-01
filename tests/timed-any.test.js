@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { previousSets, setKind, findPRs } from "../src/lib/stats.js";
-import { gradeWorkout, nextTargets } from "../src/lib/grade.js";
+import { gradeWorkout } from "../src/lib/grade.js";
 import { findExercise as find } from "../src/data/exercises.js";
 
 const w = (id, day, sets, exId = "goblet-squat") => ({ id, unit: "lb", startedAt: day * 864e5, endedAt: day * 864e5 + 18e5,
@@ -15,7 +15,7 @@ test("a lift done for time is graded and compared as time", () => {
   assert.equal(previousSets([reps, before], "goblet-squat", now.startedAt, false).sets[0].reps, 10);
   const g = gradeWorkout(now, [reps, before, now], find);
   assert.ok(g.parts.find((p) => p.id === "progress").score > 0 && g.score > 0);
-  assert.match(nextTargets(now, find)[0].text, /65 seconds/);
+  assert.equal(g.next[0].text, "55 sec");
   assert.deepEqual(findPRs(now, [reps, before]).map((p) => p.kind), ["time"]);
 });
 test("last time ignores the other way of doing it", () => {
