@@ -64,6 +64,7 @@ with sync_playwright() as p:
     expect(page.locator(".log-ex")).to_have_count(4)
     expect(page.locator(".log-medal")).to_have_count(1)
     expect(page.locator(".next-box")).to_be_visible()
+    page.locator(".next-box").get_by_role("button", name="How it works").click(); expect(page.locator("#works-next")).to_be_in_viewport(); page.get_by_role("button", name="Back").last.click(); expect(page.locator("#works-next")).to_have_count(0)
     page.locator(".workout-log").scroll_into_view_if_needed()
     shot("grade")
     tap("Back")

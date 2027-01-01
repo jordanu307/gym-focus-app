@@ -34,5 +34,9 @@ with sync_playwright() as p:
         for i in range(5): page.locator(".strip li").nth(i).scroll_into_view_if_needed(); page.wait_for_timeout(150)
         page.wait_for_timeout(500); assert page.evaluate("[...document.images].filter((i) => i.offsetParent).every((i) => i.naturalWidth > 0)"), "a picture is missing"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "wider than the screen"
+        # "How it works" opens by itself, even for someone who has never used Spotter, and Back returns here.
+        page.get_by_role("link", name="How it works").click(); expect(page.get_by_role("heading", name="Workout score")).to_be_visible(); expect(page.locator(".welcome")).to_have_count(0)
+        assert page.evaluate("document.querySelector('.screen').getBoundingClientRect().left") < 1 and page.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('.screen-body').scrollWidth <= innerWidth")
+        page.wait_for_timeout(300); shot("how"); page.get_by_role("button", name="Back").click(); expect(page.locator("h1")).to_be_visible(); assert page.url.endswith("about.html"), page.url
         assert not problems and not outside, (problems, outside); page.evaluate("scrollTo(0,0)"); page.wait_for_timeout(300); page.screenshot(path=SHOTS / f"site-{width}-full.png", full_page=True); page.close(); print(width, theme, "ok")
     browser.close(); print("Website passed")

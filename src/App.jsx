@@ -30,7 +30,9 @@ const TABS = [
 ];
 
 const Welcome = lazy(() => import("./screens/Welcome.jsx"));
+const HowItWorks = lazy(() => import("./screens/HowItWorks.jsx"));
 const PREVIEW = new URLSearchParams(location.search).has("welcome"); // look at the welcome pages any time
+const HOW = new URLSearchParams(location.search).has("how"); // "How Spotter works" by itself, linked from the website
 const isNew = ({ profile: p, workouts, routines, active }) => !p.welcomed && !p.name && !p.coach && !workouts.length && !routines.length && !active;
 
 // New people see the welcome pages first. Everyone else, and anyone signed in, goes straight to the app.
@@ -38,6 +40,7 @@ export default function Root() {
   const { ready, user } = useAccount();
   const [welcome, show] = useState(() => PREVIEW || isNew(getState()));
   useEffect(() => { if (user && !getState().profile.welcomed) updateProfile({ welcomed: true }); }, [user]);
+  if (HOW) return <Suspense fallback={null}><HowItWorks alone onBack={() => (history.length > 1 ? history.back() : location.assign("./"))} /></Suspense>;
   if (!welcome || (user && !PREVIEW)) return <App />;
   const done = () => { if (PREVIEW) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]welcome\b(=[^&]*)?/, "").replace(/^&/, "?")); show(false); };
   return <Suspense fallback={null}>{ready && <Welcome onDone={done} />}</Suspense>;
@@ -61,6 +64,7 @@ function App() {
     exercises: () => push("exercises"),
     leaderboard: () => push("leaderboard"),
     settings: () => push("settings"),
+    how: () => push("how"),
     goals: () => push("goals"),
     friends: () => push("friends"),
     person: (id) => push("person", id),
@@ -95,7 +99,8 @@ function App() {
         if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
         if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} nav={nav} />;
         if (s.type === "goals") return <Goals key={key} onBack={pop} onOpenActive={() => { setStack([]); setOpen("active"); }} />;
-        if (s.type === "settings") return <Settings key={key} onBack={pop} />;
+        if (s.type === "settings") return <Settings key={key} nav={nav} onBack={pop} />;
+        if (s.type === "how") return <Suspense key={key} fallback={null}><HowItWorks onBack={pop} /></Suspense>;
         if (s.type === "friends") return <FriendsScreen key={key} onBack={pop} nav={nav} />;
         if (s.type === "person") return <PersonScreen key={key} id={s.id} onBack={pop} nav={nav} />;
         if (s.type === "fworkout") { const [owner, id] = s.id.split("/"); return <FriendWorkoutScreen key={key} owner={owner} id={id} onBack={pop} nav={nav} />; }

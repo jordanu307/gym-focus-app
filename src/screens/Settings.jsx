@@ -19,7 +19,7 @@ const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0, Math
 const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
 
 // How the app works: units, goals, timers, camera, screen, feedback, storage and your data.
-export default function Settings({ onBack }) {
+export default function Settings({ nav, onBack }) {
   const { profile, workouts } = useStore();
   const [editing, setEditing] = useState(false);
   const [training, setTraining] = useState(false);
@@ -101,7 +101,7 @@ export default function Settings({ onBack }) {
         <button className="btn panel danger wide" onClick={erase}>Erase this phone’s data</button>
       </div>
 
-      <p className="about"><a href="about.html">About</a><a href="privacy.html">Privacy and credits</a><a href="terms.html">Terms</a></p>
+      <p className="about"><button onClick={nav.how}>How it works</button><a href="about.html">About</a><a href="privacy.html">Privacy and credits</a><a href="terms.html">Terms</a></p>
     </Screen>
   );
 }
