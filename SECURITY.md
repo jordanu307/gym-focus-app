@@ -9,6 +9,8 @@ Email joogiekaboogie@gmail.com and please don't post it publicly first. Say what
 - **Database rules decide everything.** The key inside the app is public on purpose. What it can reach is limited by the rules in `supabase/migrations`. `tests/database/rules.mjs` pretends to be a stranger, a friend and someone who is blocked, and tries to break each rule.
 - **No passwords.** Sign-in is Google only. Spotter never sees a password.
 - **Less data.** Notes, heart rate, check-ins, birthday and body measurements never leave the phone. `src/lib/clean.js` lists what goes online; anything not on the list stays.
+- **Backups are private.** Routines and settings are saved in a row only you can read. The app never puts your birthday, measurements, notes or heart rate in it.
+- **Bad words are stopped** by the database in comments, names and usernames. To add one, run `insert into private.bad_words values (md5('word'), false);` in the Supabase SQL editor.
 - **Nothing from friends is trusted.** Their workouts are rebuilt field by field, and profile pictures have to be real pictures.
 - **The browser enforces a list** of places the app may talk to (`vite.config.js`): Spotter's own site, its Supabase project, and YouTube's privacy player.
 - **Few packages,** each checked, locked to an exact version, and not allowed to run setup scripts when the site is built.

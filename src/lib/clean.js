@@ -34,3 +34,52 @@ export const forOnline = (w) => {
 
 // Profile pictures are small pictures saved as text. A web address in their place could be used to track who looks.
 export const safePicture = (src) => (typeof src === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src) ? src : null);
+
+// ---------- Your backup ----------
+// Routines, exercises you made and training settings, saved so only you can read them (the backups table). Anything not on
+// this list stays on the phone: birthday, height, weight, check-ins, heart rate, stretches, your photo.
+const SETTINGS = ["unit", "weekGoal", "weekMinutes", "availableDays", "sessionMinutes", "aim", "build", "spots", "split", "favorite", "styles", "gym", "since", "bio", "link", "color",
+  "theme", "suggestRest", "restSec", "restByEx", "restAlerts", "restFlash", "dimSec", "dimPicture", "dimClock", "haptics", "sound", "keepAwake", "recordAlerts", "livePr", "prevFrom", "plates", "bar", "rpe",
+  "stopwatch", "supersetScroll", "warmUp", "warmUpSets", "trainingPromptSeen", "welcomed"];
+const COACH = ["goal", "experience", "equipment", "gear", "pushups", "phase"];
+// Only plain values survive: text, numbers, yes or no, and lists and groups of those.
+function plain(v, depth = 0) {
+  if (typeof v === "string") return v.slice(0, 400);
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "boolean" || v === null) return v;
+  if (depth > 5 || typeof v !== "object") return undefined;
+  if (Array.isArray(v)) return v.slice(0, 200).map((x) => plain(x, depth + 1)).filter((x) => x !== undefined);
+  return Object.fromEntries(Object.entries(v).slice(0, 1000).filter(([k]) => k !== "__proto__").map(([k, x]) => [k.slice(0, 90), plain(x, depth + 1)]).filter(([, x]) => x !== undefined));
+}
+const only = (keys, from) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, plain(from[k])]).filter(([, v]) => v !== undefined));
+const cleanRoutine = (r, i) => ({
+  id: text(r.id, 64) || "r" + i, name: text(r.name, 80) || "Routine", ...(typeof r.fromSplit === "string" ? { fromSplit: text(r.fromSplit, 2000) } : {}),
+  exercises: list(r.exercises, 60).filter((x) => ID.test(x.exId || "")).map((x) => ({
+    exId: x.exId, restSec: num(x.restSec, 0, 3600) ?? 90, ...(x.timed === true ? { timed: true } : {}), ...(/^[A-H]$/.test(x.superset || "") ? { superset: x.superset } : {}),
+    sets: list(x.sets, 50).map((s) => ({ type: ["normal", "warmup", "drop", "failure"].includes(s.type) ? s.type : "normal" })),
+  })),
+});
+const cleanMade = (e) => ({ id: e.id, name: text(e.name, 60) || "Exercise", muscle: text(e.muscle, 20), target: text(e.target, 30), secondary: [], compound: false, equipment: text(e.equipment, 30), kind: ["weight", "reps", "time"].includes(e.kind) ? e.kind : "weight", custom: true });
+
+export function cleanBackup(raw) {
+  const b = raw && typeof raw === "object" ? raw : {}, p = b.profile && typeof b.profile === "object" ? b.profile : {};
+  return {
+    routines: list(b.routines, 200).map(cleanRoutine).filter((r) => r.exercises.length),
+    customExercises: list(b.customExercises, 500).filter((e) => /^custom-[a-z0-9]{4,30}$/.test(e.id || "")).map(cleanMade),
+    profile: { ...only(SETTINGS, p), ...(p.coach && typeof p.coach === "object" ? { coach: only(COACH, p.coach) } : {}) },
+  };
+}
+
+// Two phones, or a new phone where you already answered the questions: everything you made is kept from both. For
+// settings and the week Spotter wrote, this phone wins, unless it never had a plan of its own.
+export function mergeBackups(here, there) {
+  const [win, other] = here.profile.coach ? [here, there] : [there, here];
+  const add = (a, b) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
+  const written = (r) => r.fromSplit && r.exercises.map((x) => x.exId).join() === r.fromSplit; // made by Spotter, never edited
+  const same = (r) => win.routines.some((x) => x.name === r.name && JSON.stringify(x.exercises) === JSON.stringify(r.exercises));
+  return {
+    routines: add(win.routines, other.routines.filter((r) => !same(r) && !(written(r) && win.profile.split))),
+    customExercises: add(win.customExercises, other.customExercises),
+    profile: { ...other.profile, ...win.profile, restByEx: { ...other.profile.restByEx, ...win.profile.restByEx } },
+  };
+}

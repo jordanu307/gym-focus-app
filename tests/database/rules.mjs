@@ -36,7 +36,7 @@ assert.equal((await rows(ANA, "select name from public.profiles where id = $1", 
 for (const [who, u] of [[ANA, "ana.lifts"], [BEN, "ben.lifts"], [CAM, "cam.lifts"]]) await as(who, "update public.profiles set username = $1 where id = $2", [u, who]);
 
 // Nobody signed in: nothing at all.
-for (const t of ["profiles", "friendships", "workouts", "workout_responses", "comment_hearts", "blocks", "reports"]) await no(t, null, `select * from public.${t}`);
+for (const t of ["profiles", "friendships", "workouts", "workout_responses", "comment_hearts", "blocks", "reports", "backups"]) await no(t, null, `select * from public.${t}`);
 await no("find_people", null, "select * from public.find_people('ana')"); ok("without an account you can read nothing");
 
 // Strangers.
@@ -91,6 +91,32 @@ await say(ANA, "Thanks", c1); await as(ANA, "insert into public.comment_hearts (
 await as(CAM, "insert into public.friendships (requester, addressee) values ($1, $2)", [CAM, ANA]); await as(ANA, "update public.friendships set status = 'accepted' where requester = $1", [CAM]);
 assert.ok((await rows(CAM, "select username from public.profiles")).some((x) => x.username === "ben.lifts")); await workout(BEN, "b1"); assert.ok(!(await rows(CAM, "select * from public.workouts")).some((x) => x.id === "b1")); ok("a friend of a friend stays a stranger");
 
+// Your backup: yours alone, even from friends.
+await as(ANA, "insert into public.backups (data) values ($1)", ['{"routines":[]}']); assert.equal((await rows(ANA, "select data from public.backups")).length, 1);
+await nothing("friend reads it", BEN, "select * from public.backups"); await nothing("friend changes it", BEN, "update public.backups set data = '{}'"); await nothing("friend deletes it", BEN, "delete from public.backups");
+await no("save as someone else", EVE, "insert into public.backups (user_id, data) values ($1, '{}')", [CAM]); await no("a list", EVE, "insert into public.backups (data) values ('[]')");
+await no("a huge backup", EVE, "insert into public.backups (data) values ($1)", [JSON.stringify({ x: "a".repeat(500000) })]); await no("fake the time", ANA, "update public.backups set updated_at = '2000-01-01'");
+await as(ANA, "insert into public.backups (data) values ($1) on conflict (user_id) do update set data = excluded.data", ['{"routines":[1]}']); assert.deepEqual((await rows(ANA, "select data from public.backups"))[0].data, { routines: [1] }); ok("a backup can only be read or changed by the person who made it");
+
+// Bad words, in comments, names and workout titles. (Built from pieces here so this file stays clean too.)
+const F = "fu" + "ck", rude = [F, F.toUpperCase() + "!!!", "you " + F + "ing suck", "f" + "u".repeat(6) + "ck", "p0" + "rn", "kill yourself", "KYS", "r3t" + "ard", "abc" + F + "xyz"].filter((x) => x.length > 2);
+for (const body of rude) await no("comment: " + body, BEN, "insert into public.workout_responses (owner_id, workout_id, body) values ($1, 'w1', $2)", [ANA, body]);
+const fine = ["455 for 5!", "Nice snatch PR", "clean and jerk, assisted pull ups", "that set sucks", "8x8 @ 135, 5x5", "therapist said rest", "Great class, big bass", "cocky but strong", "Peacock squat", "grapes after", "Butt lift bridge", "shuttle runs", "Dickinson gym", "José, buenísimo", "💪🔥", "analysis of my form", "Essex", "Saturday cardio"];
+for (const body of fine) await say(BEN, body);
+for (const [col, v] of [["username", F + "er99"], ["username", "x." + "f.u" + ".c.k"], ["name", F]]) await no(`${col} ${v}`, EVE, `update public.profiles set ${col} = $1 where id = $2`, [v, EVE]);
+for (const [col, v] of [["username", "ishita.lifts"], ["username", "cassidy"], ["name", "Hancock"], ["name", "Assata"], ["username", "eve.lifts"], ["name", "Eve"]]) await as(EVE, `update public.profiles set ${col} = $1 where id = $2`, [v, EVE]);
+await as(ANA, "insert into public.workouts (user_id, id, title, started_at, visibility, data) values ($1, 'w9', $2, now(), 'friends', $3)", [ANA, F + " day", JSON.stringify({ title: F + " day", exercises: [] })]);
+assert.deepEqual((await rows(BEN, "select title, data ->> 'title' as inside from public.workouts where id = 'w9'"))[0], { title: "Workout", inside: "Workout" }); await as(ANA, "delete from public.workouts where id = 'w9'");
+// Things people really type in a gym, and every exercise name. Nobody should be told off for "455 x 5".
+const { EXERCISES, fullName } = await import("../../src/data/exercises.js");
+const gym = ["Push day 455 x 5, nice work!", "x", "X", "53x", "717s", "5x5x", "3 x 10 x 135", "s", "a s s", "53x10", "RPE 8, RIR 2", "xs shirt", "xxx"];
+for (let a = 1; a <= 1000; a++) for (const u of ["x", "lb", "lbs", "kg", "s", "m", "k", "rm", "reps", "th"]) gym.push(a + u, a + " " + u); for (let a = 1; a <= 30; a++) for (let b = 1; b <= 500; b++) gym.push(`${a}x${b}`);
+const caught = async (list, joined) => (await db.query("select t from unnest($1::text[]) as x (t) where private.is_rude(t, $2)", [list, joined])).rows.map((r) => r.t);
+assert.deepEqual(await caught([...gym, ...EXERCISES.map(fullName)], false), []);
+assert.deepEqual(await caught(["Cummings", "ava.cummings", "Dickson", "Hancock", "Cassidy", "Sussex"], true), []);
+if (process.env.ENGLISH) console.log("English words it stops:", (await caught(readFileSync(process.env.ENGLISH, "latin1").toLowerCase().split(/\s+/).filter((w) => /^[a-z]+$/.test(w)), false)).filter((w, i, a) => a.indexOf(w) === i).join(" "));
+await no("read the word list", EVE, "select * from private.bad_words"); await no("test words", EVE, "select private.is_rude('x')"); ok("bad words are stopped, gym words and real names aren't");
+
 // Reports.
 await as(CAM, "insert into public.reports (person, response_id, reason, details) values ($1, $2, 'bullying', 'mean')", [BEN, c1]);
 await no("read reports", CAM, "select * from public.reports"); await no("made-up evidence", CAM, "insert into public.reports (person, reason, evidence) values ($1, 'other', 'he said it')", [BEN]);
@@ -118,5 +144,5 @@ await db.exec("create table public.later (secret text); insert into public.later
 
 // Deleting your account.
 await as(ANA, "select public.delete_my_account()"); await no("signed out", null, "select public.delete_my_account()");
-assert.equal((await db.query("select (select count(*) from public.profiles where id = $1) + (select count(*) from public.workouts where user_id = $1) + (select count(*) from public.friendships where $1 in (requester, addressee)) + (select count(*) from public.workout_responses where owner_id = $1) as n", [ANA])).rows[0].n, 0); ok("deleting an account deletes everything in it, and nobody else's");
+assert.equal((await db.query("select (select count(*) from public.profiles where id = $1) + (select count(*) from public.workouts where user_id = $1) + (select count(*) from public.friendships where $1 in (requester, addressee)) + (select count(*) from public.workout_responses where owner_id = $1) + (select count(*) from public.backups where user_id = $1) as n", [ANA])).rows[0].n, 0); ok("deleting an account deletes everything in it, and nobody else's");
 assert.ok((await rows(BEN, "select id from public.workouts")).length); console.log(`\n${done} checks passed`);

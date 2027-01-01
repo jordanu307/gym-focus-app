@@ -1,16 +1,16 @@
 // Accounts: "Sign in with Google" through Supabase, your profile, and saving your workouts online.
 //
 // The app still works the same without signing in: everything is kept on the phone first. Signing in
-// adds a copy in your account, so workouts survive a new phone and (with friends) others can see them.
+// adds a copy in your account, so workouts, routines and your plan survive a new phone, and friends can see your workouts.
 // Who can see what is decided by the database rules in supabase/migrations, not by this file.
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase.js";
-import { getState, subscribe, updateProfile, mergeWorkouts, IS_DEMO } from "./store.js";
+import { applyBackup, getState, subscribe, updateProfile, mergeWorkouts, IS_DEMO } from "./store.js";
 import { gradeWorkout } from "./grade.js";
 import { workoutVolume } from "./stats.js";
 import { findExercise } from "../data/exercises.js";
 import { removeAllClips, uploadPendingClips } from "./clips.js";
-import { cleanWorkout, forOnline, safePicture } from "./clean.js";
+import { cleanBackup, cleanWorkout, forOnline, mergeBackups, safePicture } from "./clean.js";
 import { clearSocial, refreshSocial } from "./social.js";
 import { eraseFrames } from "./frames.js";
 
@@ -92,7 +92,7 @@ async function loadProfile(user) {
   if (AUTO_USERNAME.test(server.username) && (USERNAME.test(local.username || "") || (local.name && local.name !== server.name))) {
     // A new account: bring over the profile you already set up on this phone, not your full Google name.
     const res = await saveProfileOnline({ username: local.username, name: local.name || server.name, photo: local.photo }, user.id);
-    const note = res.taken ? `Someone already has @${local.username}. Pick a new username in Edit profile so friends can find you.` : res.error || "";
+    const note = res.error?.startsWith("That name") ? res.error : res.taken ? `Someone already has @${local.username}. Pick a new username in Edit profile so friends can find you.` : res.error || "";
     set({ profile: res.profile || server, note });
     return;
   }
@@ -120,6 +120,7 @@ async function saveProfileOnline({ name, username, photo }, id) {
   if (USERNAME.test(username || "")) row.username = username;
   const { data, error } = await supabase.from("profiles").update(row).eq("id", id).select("id, username, name, avatar").single();
   if (error?.code === "23505") return { error: "That username is taken. Try another one.", taken: true };
+  if (error?.message === "rude_words") return { error: "That name or username isn't allowed. Pick another one.", taken: true };
   if (error) return { error: "Your profile couldn't be saved online. It's still saved on this phone." };
   return { profile: data, error: null };
 }
@@ -178,6 +179,7 @@ export function syncNow() {
       const me = acct.user.id;
       let saved = readSync();
       // On a shared phone, workouts that belong to the last person's account never go into yours.
+      const switched = !!saved?.user && saved.user !== me;
       if (saved?.user !== me) saved = { user: me, done: {}, others: [...(saved?.others || []), ...Object.keys(saved?.done || {})] };
       const others = new Set(saved.others || []);
 
@@ -217,6 +219,7 @@ export function syncNow() {
         part.forEach(([r, fp]) => { saved.done[r.id] = fp; });
       }
       writeSync(saved);
+      await syncBackup(me, switched);
       set({ note: acct.note.startsWith("Couldn't save") ? "" : acct.note });
       // Now that the workouts are online, share any clips that are waiting.
       uploadPendingClips();
@@ -231,16 +234,42 @@ export function syncNow() {
   return syncing;
 }
 
+// Routines, exercises you made and your training settings. If only one side changed, that side is copied to the other;
+// if both did, they're put together so nothing you made is lost.
+async function syncBackup(me, switched) {
+  const fp = () => fingerprint(cleanBackup(getState())), keep = (backup) => writeSync({ ...readSync(), backup });
+  const { data: row, error } = await supabase.from("backups").select("data, updated_at").eq("user_id", me).maybeSingle();
+  if (error) return; // no connection; the next change tries again
+  const put = async () => {
+    const now = fp(), sent = await supabase.from("backups").upsert({ data: cleanBackup(getState()) }, { onConflict: "user_id" }).select("updated_at").single();
+    if (!sent.error) keep({ fp: now, at: sent.data.updated_at });
+  };
+  // Someone else's routines are still on a shared phone: they don't go into this account.
+  if (switched && !row) return keep({ fp: fp(), at: null });
+  const last = readSync()?.backup, changed = last?.fp !== fp();
+  if (!row || row.updated_at === last?.at) return changed ? put() : undefined;
+  const online = cleanBackup(row.data);
+  if (switched || (last && !changed)) { applyBackup(online); return keep({ fp: fp(), at: row.updated_at }); }
+  applyBackup(mergeBackups(cleanBackup(getState()), online));
+  return put();
+}
+
 // Save a couple of seconds after anything changes (a finished workout, an edit, a delete).
 if (!IS_DEMO) {
   let timer = null;
-  let last = getState().workouts;
+  let last = getState(), trained = false;
   subscribe(() => {
-    const w = getState().workouts;
-    if (w === last) return;
-    last = w;
+    const now = getState(), before = last;
+    last = now;
+    if (now.workouts !== before.workouts) trained = true;
+    else if (now.routines === before.routines && now.customExercises === before.customExercises && now.profile === before.profile) return;
     clearTimeout(timer);
-    timer = setTimeout(syncNow, 2500);
+    timer = setTimeout(() => {
+      // Most changes to your profile (a check-in, a photo) aren't in the backup, so they don't use the internet.
+      if (!trained && fingerprint(cleanBackup(getState())) === readSync()?.backup?.fp) return;
+      trained = false;
+      syncNow();
+    }, 2500);
   });
   if (typeof window !== "undefined") window.addEventListener("online", () => syncNow());
 }

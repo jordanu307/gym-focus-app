@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { cleanWorkout, forOnline, safePicture } from "../src/lib/clean.js";
+import { cleanBackup, cleanWorkout, forOnline, mergeBackups, safePicture } from "../src/lib/clean.js";
 import { accountAge, birthdayOf } from "../src/lib/age.js";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -30,6 +30,26 @@ test("cleaning twice changes nothing", () => { const once = cleanWorkout(lift); 
 test("a profile picture can't be a link", () => {
   assert.ok(safePicture("data:image/jpeg;base64,/9j/4AAQ"));
   for (const bad of ["https://evil.example/a.png", "//evil.example/a.png", "javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,AAAA\" onerror=\"x", null, 5, {}]) assert.equal(safePicture(bad), null);
+});
+const phone = (over = {}, profile = {}) => ({ workouts: [lift], active: { x: 1 }, customExercises: [{ id: "custom-abc12", name: "Cable thing", muscle: "back", target: "Lats", equipment: "Cable", kind: "weight", custom: true }],
+  routines: [{ id: "r1", name: "My day", exercises: [{ exId: "bench-bb", restSec: 120, superset: "A", sets: [{ type: "warmup" }, { type: "normal" }] }] }], ...over,
+  profile: { name: "Jo", photo: "data:x", birthday: "2009-01-01", metrics: { weight: "150" }, checkIn: { sore: ["quads"] }, stretchDays: ["x"], weekGoal: 4, build: ["arms"], restByEx: { "bench-bb": 200 }, split: { id: "upper", auto: true, days: [{ name: "Upper A", muscles: ["chest"], turn: 0 }] }, coach: { goal: "muscle", experience: "regular", metrics: { weight: "150", age: "17" } }, ...profile } });
+test("the backup has routines and settings, and nothing about your body or your day", () => {
+  const b = cleanBackup(phone()), all = JSON.stringify(b);
+  for (const word of ["2009", "150", "quads", "stretchDays", "photo", "metrics", "shoulder", "active", "workouts", "\"Jo\""]) assert.ok(!all.includes(word), word);
+  assert.deepEqual(b.routines, phone().routines); assert.equal(b.profile.split.days[0].name, "Upper A"); assert.deepEqual(b.profile.coach, { goal: "muscle", experience: "regular" }); assert.equal(b.customExercises[0].name, "Cable thing");
+  assert.deepEqual(cleanBackup(b), b, "cleaning twice changes nothing");
+});
+test("a broken or nasty backup becomes a safe one", () => {
+  for (const bad of [null, 5, [], { routines: 4, profile: "x", customExercises: [null, { id: "../x" }] }, { routines: [{ exercises: [{ exId: "<img>" }] }] }]) assert.deepEqual(cleanBackup(bad), { routines: [], customExercises: [], profile: {} });
+  const deep = JSON.parse('{"profile":{"__proto__":{"x":1},"restByEx":{"__proto__":{"evil":1},"a":1},"weekGoal":4,"evil":1}}'); assert.deepEqual(cleanBackup(deep).profile, { weekGoal: 4, restByEx: { a: 1 } }); assert.equal({}.evil, undefined);
+});
+test("two phones put together lose nothing you made", () => {
+  const spotter = (id, name, exId) => ({ id, name, fromSplit: exId, exercises: [{ exId, restSec: 90, sets: [{ type: "normal" }] }] });
+  const a = cleanBackup(phone({ routines: [spotter("n1", "Upper A", "row-bb"), ...phone().routines] })), b = cleanBackup(phone({ routines: [spotter("o1", "Upper A", "bench-db"), { ...spotter("o2", "Leg day", "squat-bb"), fromSplit: "changed" }, { ...phone().routines[0], id: "r9", name: "Old favorite" }, { ...phone().routines[0], id: "r8" }] }, { weekGoal: 2, theme: "dark", restByEx: { "squat-bb": 180 } }));
+  const m = mergeBackups(a, b); assert.deepEqual(m.routines.map((r) => r.id), ["n1", "r1", "o2", "r9"]); assert.equal(m.profile.weekGoal, 4); assert.equal(m.profile.theme, "dark"); assert.deepEqual(m.profile.restByEx, { "squat-bb": 180, "bench-bb": 200 });
+  // A new phone with nothing on it gets everything.
+  const empty = cleanBackup({ routines: [], customExercises: [], profile: { unit: "lb", weekGoal: 3 } }), back = mergeBackups(empty, b); assert.deepEqual(back.routines, b.routines); assert.equal(back.profile.weekGoal, 2); assert.equal(back.customExercises.length, 1);
 });
 test("accounts start at 13", () => {
   const now = new Date(2026, 11, 31, 12).getTime(), born = (year, month, day) => ({ birthday: birthdayOf({ year, month, day }) });
