@@ -16,6 +16,7 @@ import { ScoreRing, GradeRows, tone, TipList, TargetList } from "../components/G
 import { trainedMuscles } from "../lib/muscles.js";
 import { gradeWorkout } from "../lib/grade.js";
 import { findExercise, fullName } from "../data/exercises.js";
+import TryWorkout from "../components/TryWorkout.jsx";
 import { useStore, deleteWorkout, saveRoutine, routineFromWorkout, setShareVideo, setVisibility } from "../lib/store.js";
 import { useAccount } from "../lib/account.js";
 import { deleteTimelapse } from "../lib/frames.js";
@@ -91,6 +92,7 @@ export default function WorkoutDetail({ id, fresh, remote, onBack, nav }) {
       {mine && w.visibility !== "private" && w.shareVideo && w.timelapse?.clip === "shared" && w.timelapse.clipUntil && (
         <p className="muted small private-note">Friends can watch this timelapse until {new Date(w.timelapse.clipUntil).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.</p>
       )}
+      {!mine && <TryWorkout w={w} onStart={nav.start} main />}
       <Responses w={w} />
 
       <section className={"box score-box tone-" + tone(g.score)}>

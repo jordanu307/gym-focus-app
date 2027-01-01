@@ -8,11 +8,12 @@ import { supabase } from "./supabase.js";
 import { getAccount } from "./account.js";
 import { IS_DEMO } from "./store.js";
 import { cleanWorkout } from "./clean.js";
+import { demoSocial } from "./demoFriends.js";
 
 const PROFILE = "id, username, name, avatar";
 const WORKOUT = "user_id, id, title, started_at, ended_at, grade, volume, visibility, data, video_key, video_expires_at";
 
-let social = { loaded: false, friends: [], incoming: [], outgoing: [], workouts: [], error: "" };
+let social = { loaded: false, friends: [], incoming: [], outgoing: [], workouts: [], error: "", ...(IS_DEMO ? demoSocial() : {}) };
 let loadedAt = 0;
 const listeners = new Set();
 const set = (patch) => { social = { ...social, ...patch }; listeners.forEach((l) => l()); };
@@ -81,6 +82,7 @@ export async function searchPeople(text) {
 }
 
 export async function getProfile(id) {
+  if (IS_DEMO) return social.friends.find((p) => p.id === id) || null;
   if (met.has(id)) return met.get(id);
   const { data } = await supabase.from("profiles").select(PROFILE).eq("id", id).maybeSingle();
   return data || null;
@@ -109,6 +111,7 @@ export async function reportPerson({ person, response = null, reason, details = 
 
 // A friend's workouts (only works for friends, because of the database rules).
 export async function getWorkoutsOf(id, limit = 60) {
+  if (IS_DEMO) return social.workouts.filter((r) => r.user_id === id);
   const { data } = await supabase.from("workouts").select(WORKOUT).eq("user_id", id).order("started_at", { ascending: false }).limit(limit);
   return data || [];
 }

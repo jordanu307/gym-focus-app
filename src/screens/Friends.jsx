@@ -42,7 +42,7 @@ export default function FriendsScreen({ onBack, nav }) {
     } catch { /* closed the share sheet */ }
   };
 
-  if (IS_DEMO) return <Screen title="Friends" onBack={onBack}><p className="muted pad">Friends are off in the demo.</p></Screen>;
+  if (IS_DEMO) return <Screen title="Friends" onBack={onBack}><ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul></Screen>;
   if (ready && !user) {
     return (
       <Screen title="Friends" onBack={onBack}>
@@ -166,7 +166,7 @@ export function PersonScreen({ id, onBack, nav }) {
 
   if (!person) return <Screen title="" onBack={onBack}><p className="muted pad">Loading…</p></Screen>;
   return (
-    <Screen title="" label={name} onBack={onBack} right={<button className="round-btn" aria-label={`Options for ${name}`} onClick={() => { haptic(); openMenu(true); }}><IconDots size={24} /></button>}>
+    <Screen title="" label={name} onBack={onBack} right={!IS_DEMO && <button className="round-btn" aria-label={`Options for ${name}`} onClick={() => { haptic(); openMenu(true); }}><IconDots size={24} /></button>}>
       {menu && <Sheet title={name} onClose={() => openMenu(false)}><ul className="menu"><li><button onClick={() => { openMenu(false); report(true); }}>Report</button></li><li><button className="danger" onClick={block}>Block</button></li></ul></Sheet>}
       {reporting && <ReportSheet person={{ id, name }} onClose={() => report(false)} onBlocked={onBack} />}
       {note && <p className="small err-text" role="alert">{note}</p>}
@@ -196,7 +196,7 @@ export function PersonScreen({ id, onBack, nav }) {
               ))}
             </ul>
           ) : <p className="muted small">No shared workouts yet.</p>}
-          <button className="text-btn danger remove-friend" onClick={remove}>Remove friend</button>
+          {!IS_DEMO && <button className="text-btn danger remove-friend" onClick={remove}>Remove friend</button>}
         </>
       ) : (
         <>

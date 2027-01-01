@@ -4,6 +4,7 @@ import Art from "../components/Art.jsx";
 import { ScoreRing } from "../components/Grade.jsx";
 import { setText } from "./WorkoutDetail.jsx";
 import Responses from "../components/Responses.jsx";
+import TryWorkout from "../components/TryWorkout.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
 import { Screen } from "../components/Sheet.jsx";
 import { useEffect, useMemo, useState } from "react";
@@ -140,7 +141,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
 
       <div className="feed">
         {feed.map((it) => it.friend
-          ? <FriendPost key={it.key} w={it.w} friend={it.friend} unit={profile.unit} onOpen={() => nav.friendWorkout(it.friend.id, it.w.id)} onPerson={() => nav.person(it.friend.id)} onExercise={nav.exercise} />
+          ? <FriendPost key={it.key} w={it.w} friend={it.friend} unit={profile.unit} onOpen={() => nav.friendWorkout(it.friend.id, it.w.id)} onPerson={() => nav.person(it.friend.id)} onExercise={nav.exercise} onStart={nav.start} />
           : <Post key={it.key} w={it.w} profile={profile} workouts={workouts} onOpen={() => nav.workout(it.w.id)} onExercise={nav.exercise} />)}
       </div>
       </div>
@@ -198,7 +199,7 @@ function Post({ w, profile, workouts, onOpen, onExercise }) {
 }
 
 // A friend's workout in the feed.
-function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
+function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise, onStart }) {
   const custom = useStore((s) => s.customExercises);
   const find = (id) => findExercise(id, custom);
   return (
@@ -215,6 +216,7 @@ function FriendPost({ w, friend, unit, onOpen, onPerson, onExercise }) {
       </button>
       {w.video && <RemoteClip path={w.video} />}
       <Lifts {...{ w, find, onOpen, onExercise }} />
+      <TryWorkout w={w} onStart={onStart} />
       <Responses w={w} />
     </article>
   );

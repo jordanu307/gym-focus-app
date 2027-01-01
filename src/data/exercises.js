@@ -92,6 +92,9 @@ const FIXES = { "fx-bodyweight_walking_lunge": { equipment: "Bodyweight" } };
 export const EXERCISES = [...CURATED, ...LIBRARY.map(make).map((e) => (FIXES[e.id] ? { ...e, ...FIXES[e.id] } : e))];
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 
+// Exercises people made up themselves only exist on their own phone.
+export const isBuiltIn = (id) => BY_ID.has(id);
+
 export function findExercise(id, custom = []) {
   return BY_ID.get(id) || custom.find((e) => e.id === id) ||
     { id, name: "Unknown exercise", muscle: "core", equipment: "", kind: "weight", target: "", secondary: [], compound: false };

@@ -153,6 +153,20 @@ async def main():
         await post.get_by_role("button", name="Props", exact=True).wait_for()
         assert responses == []
         print("Props and comments passed")
+        # "Try this workout": one tap saves it without her weights, the next starts it.
+        await post.get_by_role("button", name="Try this workout").click(); await post.get_by_text("In your routines").wait_for(); await pg.wait_for_timeout(300)
+        await post.screenshot(path=SHOTS / "f1-try.png")
+        mine = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))["routines"]
+        assert [(r["name"], [(e["exId"], e["sets"]) for e in r["exercises"]]) for r in mine] == [("Leg day", [("squat-bb", [{"type": "normal"}] * 3)])], mine
+        assert await pg.get_by_text("In your routines").count() == 2, "Squat PR is the same exercise, so it counts as saved too"
+        await post.locator(".post-main").click(); await pg.locator(".workout-page").get_by_text("In your routines").wait_for(); await pg.wait_for_timeout(400)
+        await pg.screenshot(path=SHOTS / "f1-try-page.png")
+        await pg.locator(".workout-page").get_by_role("button", name="Start now").click(); await pg.wait_for_timeout(900)
+        live = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))["active"]
+        assert live["title"] == "Leg day" and live["exercises"][0]["exId"] == "squat-bb" and all(not s["weight"] and not s["done"] for s in live["exercises"][0]["sets"]), live
+        await pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('spotter.v4')); localStorage.setItem('spotter.v4', JSON.stringify({ ...s, active: null, routines: [] })); }")
+        await pg.reload(); await pg.wait_for_selector(".logo"); await pg.wait_for_timeout(2500)
+        print("Try this workout passed")
         await pg.get_by_role("button", name="Profile", exact=True).click(); await pg.wait_for_timeout(600)
         print("3. request banner on Profile:", await pg.locator(".request-banner").count() == 1, "| button:", await pg.locator(".two-btns .btn.accent").inner_text())
         await pg.click(".request-banner"); await pg.wait_for_timeout(1200)
