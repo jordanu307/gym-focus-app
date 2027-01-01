@@ -478,10 +478,11 @@ export function trainingPhase(coach) {
 //      Too few, like 20 to 25 lb on lateral raises, and you add reps until the jump fits.
 //   5. EASE OFF. Worse two sessions in a row at the same weight or more, or last time was too much: 10% lighter.
 //      That's a common coaching rule, not something studies have settled.
-//   6. Under 18, or if Spotter doesn't know your age: two good days at the top before any weight, and never fewer than
-//      8 reps on purpose. Youth guidelines say small, gradual steps of 5 to 10% with good form (NSCA 2009, PMID 19620931).
+//   6. Under 18, or if Spotter doesn't know your age: two good days at the top before any weight, never a step over 10%,
+//      and never fewer than 8 reps on purpose. Youth guidelines: 6 to 15 reps, about 5 to 10% more as you get stronger,
+//      with someone qualified watching (NSCA 2009, PMID 19620931). Jordan approved this on Jan 1, 2027.
 // Cardio goes up by 10% at most: runs more than 10% past the longest of the last month had more injuries (PMC12421110).
-const RECENT = 28 * 864e5, MAX_REPS = 30;
+const RECENT = 28 * 864e5, MAX_REPS = 30, YOUNG_REPS = 15;
 const epley = (weight, reps) => weight * (1 + reps / 30);
 const repsAt = (max, weight) => Math.floor(30 * (max / weight - 1) + 0.2);
 
@@ -567,6 +568,8 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   // Lots of reps with a strength goal means the weight is too light, so go up by as much as 10%.
   const catchUp = strong && least > top + 1 ? Math.min(weight * 1.1, epley(weight, least) / (1 + top / 30)) : 0;
   const up = nextWeight(e, weight, unit, { heavy: top <= 6, to: catchUp }), reps = repsAt(epley(weight, least), up);
+  if (!adult && up > weight * 1.1 + 1e-9) return least >= YOUNG_REPS ? result(at(least), "same", `${name(up)} is a big jump. Ask a coach when to try it.`)
+    : addRep(at, `${name(up)} is a big jump from here, so add reps first.`);
   if (reps < floor) return addRep(at, `${name(up)} is a big jump from here, so add reps first.`);
   if (!again && (!adult || last.main.length < 2)) return result(at(top), "same", "Do that once more, then go up.");
   return result(`${name(up)} × ${strong ? Math.min(top, reps) : reps}`, "weight", `Every set hit ${top}, so go up.`);

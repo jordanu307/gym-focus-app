@@ -37,6 +37,11 @@ test("under 18 or no age: two good days first, and never below 8 reps on purpose
     assert.equal(next("bench-bb", who, top, top).text, "140 lb × 10");
     assert.equal(next("bench-bb", who, at(185, 5, 5, 5), at(185, 5, 5, 5)).move, "reps");
   }
+  // Youth guidelines say 5 to 10% at a time, so a small dumbbell's 25% jump is never suggested. Reps stop at 15.
+  for (const who of [teen, { unit: "lb" }]) for (const n of [12, 15, 20, 30]) {
+    const t = next("lateral-raise-db", who, at(20, n, n, n), at(20, n, n, n));
+    assert.deepEqual([t.move, t.text], n < 15 ? ["reps", "20 lb × 13"] : ["same", `20 lb × ${n}`]);
+  }
   const twice = [W("bench-bb", 0, top), { ...W("bench-bb", 0, top), id: "x", endedAt: now - 2 * 36e5, startedAt: now - 3 * 36e5 }];
   assert.equal(exerciseTarget(find("bench-bb"), twice, teen, now).move, "same", "twice in one day is one day");
 });
@@ -64,7 +69,7 @@ test("for any weight and reps: steps stay at 10% or the smallest step there is, 
     const e = find(id), t = next(id, who, at(w, n, n, n), at(w, n, n, n)), [, to, reps] = /^([\d.]+) lb × (\d+)\+?$/.exec(t.text) || [];
     assert.ok(to, t.text);
     if (t.move !== "weight") { assert.equal(+to, w); assert.ok(+reps >= n); continue; }
-    assert.ok(+to > w && (+to <= w * 1.1 + 1e-9 || +to - w <= 5), `${id} ${w} to ${to}`);
+    assert.ok(+to > w && (+to <= w * 1.1 + 1e-9 || (who !== teen && +to - w <= 5)), `${id} ${w} to ${to}`);
     assert.ok(+reps >= (who === teen ? 8 : 3) && +reps <= n, `${id} ${w}x${n} to ${t.text}`);
     assert.ok(w * (1 + n / 30) >= to * (1 + reps / 30) * 0.99, "the target is something they can already do");
   }

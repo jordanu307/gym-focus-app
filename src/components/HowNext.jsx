@@ -13,7 +13,7 @@ const RULES = [
   ["About 10 sets a week", "Missed part of a muscle? Under 10 sets for it that week, Spotter adds an exercise. Over that, it swaps one in."],
   ["Cardio by 10%", "Your next one is never more than 10% longer, or one minute for short ones."],
 ];
-const YOUNG = ["Two good days first", "Under 18, or without your age, the weight only goes up after two good days. Ask a coach to check your form."];
+const YOUNG = ["Two good days first", "Under 18, or without your birthday, the weight only goes up after two good days, and never by more than 10%. Ask a coach to check your form."];
 const STUDIES = [
   ["ACSM lifting guidelines, 2026", "https://acsm.org/resistance-training-guidelines-update-2026/"],
   ["When to add weight, 2009", "https://pubmed.ncbi.nlm.nih.gov/19204579/"],
