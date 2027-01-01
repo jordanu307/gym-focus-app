@@ -318,4 +318,4 @@
 .body-pick + .pick-grid { margin-top:18px; }
 
 /* Friends: room between "Pick a username" and the search box */
-.signin-card + .search-box { margin-top:20px; }
+.signin-card + .search-box { display:block; margin-top:20px; }
