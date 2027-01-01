@@ -148,6 +148,12 @@ export function routineFromWorkout(w) {
   };
 }
 
+// Puts a backup from your account on this phone. What the backup never has (measurements, photo) stays as it is here.
+export function applyBackup({ routines, customExercises, profile }) {
+  const { coach, ...settings } = profile, mine = state.profile;
+  write({ ...state, routines, customExercises, profile: { ...mine, ...settings, ...(coach ? { coach: { ...coach, metrics: mine.coach?.metrics ?? mine.metrics ?? {} } } : {}) } });
+}
+
 // ---------- Custom exercises ----------
 export function addCustomExercise({ name, muscle, target, equipment, kind }) {
   const ex = { id: "custom-" + newId(), name: name.trim(), muscle, target: target || "", secondary: [], compound: false, equipment, kind, custom: true };

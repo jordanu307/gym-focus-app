@@ -120,7 +120,7 @@ const Install = () => <section className="wide install">
 // ---------- Questions ----------
 const ASKED = [
   ["Is it really free?", "Yes. No ads, nothing to buy, no trial."],
-  ["Do I need an account?", "No. Everything works on your phone without one. Sign in with Google if you want friends, or a copy of your workouts for your next phone. Accounts are for ages 13 and up."],
+  ["Do I need an account?", "No. Everything works on your phone without one. Sign in with Google if you want friends, or a copy of your workouts and routines for your next phone. Accounts are for ages 13 and up."],
   ["How much space do the videos take?", "About 5 MB for each workout, whether you train for 20 minutes or 2 hours. While you’re filming it can use up to 30 MB."],
   ["What if I switch to another app while filming?", "Phones turn the camera off for apps you’re not looking at. Filming picks up again when you come back, and your sets are safe either way."],
   ["Can it count my reps?", "No. I tried that and it got too many wrong in a real gym, so you tap to log instead."],

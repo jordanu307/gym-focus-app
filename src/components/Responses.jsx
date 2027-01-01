@@ -101,7 +101,7 @@ function Thread({ actor, owner, workout }) {
         type("");
         requestAnimationFrame(() => document.getElementById("comment-" + row.id)?.scrollIntoView({block:"nearest"}));
       }
-    } catch { report("Couldn’t save. Check your connection and workout sharing."); }
+    } catch (e) { report(e?.message === "rude_words" ? "That has words that aren’t allowed. Change it and try again." : "Couldn’t save. Check your connection and workout sharing."); }
     finally { lock(false); }
   };
   if (missing) return null;
