@@ -68,7 +68,7 @@ export default function Settings({ nav, onBack }) {
       <InviteFriends />
 
       <h2 className="list-title">Account</h2>
-      <AccountSettings />
+      <AccountSettings onSignInPage={nav.signInPage} />
 
       <h2 className="list-title">Look</h2>
       <div className="look-list" role="radiogroup" aria-label="Theme">{[["auto", "Auto", "phone", "blue"], ["light", "Light", "sun", "yellow"], ["dark", "Dark", "moon", "violet"]].map(([id, label, art, color]) =>

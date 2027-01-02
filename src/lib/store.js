@@ -223,6 +223,15 @@ export function applyBackup({ routines, customExercises, profile }) {
   write({ ...state, routines, customExercises, profile: { ...mine, ...settings, ...(coach ? { coach: { ...coach, metrics: mine.coach?.metrics ?? mine.metrics ?? {} } } : {}) } });
 }
 
+// Everything from another copy on this phone goes into this one (an account you deleted). What's already here wins, and your
+// old answers only fill in when this account has none yet. A clip shared from the old account isn't online anymore.
+export function adopt(old) {
+  const from = tidied({ ...empty, ...old, profile: { ...empty.profile, ...old.profile } }), add = (a, b) => [...a, ...b.filter((x) => x?.id && !a.some((y) => y.id === x.id))];
+  const mine = state.profile, clean = (w) => (w.timelapse?.clip === "shared" ? { ...w, timelapse: { ...w.timelapse, clip: "ready", clipPath: null, clipUntil: null } } : w);
+  write({ ...state, workouts: add(state.workouts, from.workouts.map(clean)).sort((x, y) => y.startedAt - x.startedAt), routines: add(state.routines, from.routines), customExercises: add(state.customExercises, from.customExercises),
+    profile: mine.coach ? mine : { ...from.profile, name: mine.name || from.profile.name, username: mine.username, photo: mine.photo || from.profile.photo } });
+}
+
 // ---------- Custom exercises ----------
 export function addCustomExercise({ name, muscle, target, equipment, kind }) {
   const ex = { id: "custom-" + newId(), name: name.trim(), muscle, target: target || "", secondary: [], compound: false, equipment, kind, custom: true };

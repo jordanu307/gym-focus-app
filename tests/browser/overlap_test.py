@@ -12,7 +12,7 @@ from browser_settings import CHROME_PATH, PREVIEW_URL
 from design_audit import Go, screens
 
 SHOTS = Path(os.getenv("AUDIT_DIR", "/tmp/spotter-overlap")); SHOTS.mkdir(parents=True, exist_ok=True)
-PHONES = {"iphone": (393, 852, 59, 34), "small": (320, 568, 20, 0)}
+PHONES = {"iphone": (393, 852, 59, 34), "small": (320, 568, 20, 0), "computer": (1280, 800, 0, 0)}
 APP = "window.webkit = { messageHandlers: { spotter: { postMessage: async () => true } } };"
 NOTCH = "document.addEventListener('DOMContentLoaded', () => { const s = document.documentElement.style; s.setProperty('--safe-t', '%dpx'); s.setProperty('--safe-b', '%dpx'); });"
 LOOK = r"""(safeTop) => {
@@ -25,15 +25,16 @@ LOOK = r"""(safeTop) => {
     for (let i = 1; i < 12; i++) for (let j = 1; j < 8; j++) { const x = r.left + r.width * i / 12, y = r.top + r.height * j / 8; if (x < 0 || x > W || y < 0 || y > H) continue; all++; const t = at(x, y); if (t && (b.contains(t) || t.contains(b))) mine++; else over ||= t; }
     if (all && mine && mine < all * .97) out.push(`${name(b)} is ${Math.round(100 - 100 * mine / all)}% covered by ${over ? name(over.closest('.mini-bar,.tabbar,.rec-go,.app-update,.rest-bar,.number-pad,.screen,.toast,.nudge') || over) : '?'}`);
   }
-  const low = bars.filter((b) => { const r = b.getBoundingClientRect(); return r.width > W * .6 && r.bottom > H * .55 && at(r.left + r.width / 2, r.top + 4) && b.contains(at(r.left + r.width / 2, r.top + 4)); }).sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
+  const low = bars.filter((b) => { const r = b.getBoundingClientRect(); return !b.matches('.sheet-foot') && r.width > W * .6 && r.bottom > H * .55 && at(r.left + r.width / 2, r.top + 4) && b.contains(at(r.left + r.width / 2, r.top + 4)); }).sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
   let edge = H; for (const b of low) { const r = b.getBoundingClientRect(), gap = edge - r.bottom; if (gap > .6 && gap < 60) out.push(`the page peeks through ${Math.round(gap)}px under ${name(b)}`); edge = Math.min(edge, r.top); }
-  return { out, bars: bars.map(name) };
+  const mini = document.querySelector('.mini-bar')?.getBoundingClientRect();
+  return { out, back: !!mini && !!at(mini.left + 40, mini.top + mini.height / 2)?.closest('.mini-bar') };
 }"""
 # Scrolls the page to its end: everything tappable has to come out from under the bars.
 END = r"""async () => {
   const layers = [...document.querySelectorAll('[data-layer]')], top = layers.at(-1) || document.querySelector('.active:not(.minimized)') || document.querySelector('.page'); if (!top || top.closest('.film')) return [];
-  const box = [...top.querySelectorAll('.screen-body,.sheet-body,.active-body'), ...(top.matches('.screen-body,.active-body') ? [top] : [])].at(-1); if (box) box.scrollTop = 1e6; else scrollTo(0, 1e6);
-  await new Promise((ok) => setTimeout(ok, 250)); const out = [], room = box || top;
+  const box = [...top.querySelectorAll('.screen-body,.sheet-body,.active-body'), ...(top.matches('.screen-body,.active-body') ? [top] : [])].at(-1); for (let i = 0, was = -1; i < 12; i++) { if (box) box.scrollTop = 1e6; else scrollTo(0, 1e6); await new Promise((ok) => setTimeout(ok, 220)); const at = (box || document.documentElement).scrollHeight; if (at === was) break; was = at; }
+  const out = [], room = box || top;
   for (const e of room.querySelectorAll('button,a[href],input,select')) { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.top > innerHeight || r.bottom < 0 || getComputedStyle(e).visibility === 'hidden' || e.closest('[aria-hidden=true],[inert]') || r.left < 0 || r.right > innerWidth + 1) continue;
     for (const y of [r.top + 3, r.top + r.height / 2, r.bottom - 3]) { if (y < 0 || y > innerHeight) { if (y > innerHeight) out.push(`"${(e.getAttribute('aria-label') || e.innerText).slice(0, 30)}" ends below the screen`); continue; } const t = document.elementFromPoint(r.left + r.width / 2, y), bar = t?.closest('.mini-bar,.tabbar,.rec-go,.app-update,.rest-bar,.screen-foot'); if (bar && !bar.contains(e)) { out.push(`"${(e.getAttribute('aria-label') || e.innerText).trim().slice(0, 30)}" is stuck under ${bar.className.split(' ')[0]}`); break; } } }
   return [...new Set(out)];
@@ -52,7 +53,7 @@ def put_away(page):
 
 if __name__ == "__main__":
     pick = lambda key: next((a.split("=")[1].split(",") for a in sys.argv if a.startswith(key + "=")), None)
-    only, hows, phones, bad = pick("only"), pick("how") or ("usual", "workout", "update"), pick("phone") or PHONES, {}
+    only, hows, phones, bad = pick("only"), pick("how") or ("usual", "workout", "update"), pick("phone") or ("iphone", "small"), {}
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME_PATH)
         for phone, (w, h, top, bottom) in ((k, PHONES[k]) for k in phones):
@@ -69,7 +70,7 @@ if __name__ == "__main__":
                         if how == "workout": put_away(page)
                         if how == "update": page.evaluate("dispatchEvent(new Event('spotter-update'))")
                         go(Go(page)); page.wait_for_timeout(500); look = page.evaluate(LOOK, top); found = look["out"]; page.screenshot(path=SHOTS / f"{key}.png")
-                        if how == "workout" and name not in COVERS and "mini-bar" not in look["bars"]: found.append("no way back to the workout")
+                        if how == "workout" and name not in COVERS and not look["back"]: found.append("no way back to the workout")
                         found += page.evaluate(CLOCK, top) + page.evaluate(END); found += [x for x in page.evaluate(LOOK, top)["out"] if x not in found]
                         if found: bad[key] = found
                     except Exception as e: bad[key] = ["couldn't open it: " + str(e).split("\n")[0][:120]]

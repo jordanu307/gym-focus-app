@@ -1,12 +1,14 @@
 // The first thing new people see: a hello, one question per page, your plan, then an account.
 // Every question can be skipped. Answers are saved on this phone when the plan is made, before any sign-in.
-// Preview it with sample data at ?demo&welcome.
+// Preview it with sample data at ?demo&welcome. `again` is someone who already uses Spotter looking at these pages once more
+// (Settings, or after signing out): they can always go back, and their plan only changes if they say so.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Art from "../components/Art.jsx";
 import Form3D from "../components/Form3D.jsx";
 import { BodyMuscles } from "../components/MusclePicker.jsx";
 import Thumb from "../components/Thumb.jsx";
 import Birthday from "../components/Birthday.jsx";
+import { ask } from "../components/Ask.jsx";
 import { GoogleButton, SignInButton } from "../components/Account.jsx";
 import { IconArrowLeft, IconCheck, Logo } from "../components/icons.jsx";
 import { useAccount } from "../lib/account.js";
@@ -28,6 +30,7 @@ import { LEVELS } from "../data/levels.js";
 import { routineMinutes } from "../lib/split.js";
 import { savePlan } from "../lib/plan.js";
 import { haptic } from "../lib/haptics.js";
+import { usePhoneBar } from "../lib/phoneBar.js";
 import "./welcome.css";
 
 const LB = 2.2046226218; // pounds in a kilogram, exact enough that 165 lb stays 165 lb
@@ -52,7 +55,7 @@ export function profileFrom(a, profile, workouts, find) {
 // In the demo, the sample person becomes you: your name, a handle to match, and none of their bio.
 const sampleProfile = (name) => (name?.trim() ? { username: (name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "my") + ".lifts", bio: "", gym: "", since: "" } : {});
 
-export default function Welcome({ onDone }) {
+export default function Welcome({ onDone, again = false }) {
   const { note } = useAccount();
   const [at, go] = useState(-1); // -1 is the hello page
   const [a, set] = useState({ units: "us", build: [] });
@@ -61,19 +64,20 @@ export default function Welcome({ onDone }) {
   const put = (patch) => set((x) => ({ ...x, ...patch }));
   const pages = PAGES.filter((p) => !p.when || p.when(a)), total = pages.length + 2, page = pages[at];
   // Skipping a wheel page forgets the number it was showing.
-  const next = (skipped) => {
+  const next = async (skipped) => {
     haptic();
     const all = { ...a, ...skipped }; set(all);
+    if (again && at === pages.length - 1 && !await ask({ title: "Switch to this new plan?", body: "Your goals and the routines Spotter made change to match these answers. Your workouts stay.", yes: "Switch", no: "Keep my plan", good: true })) return go(at + 2);
     if (at === pages.length - 1) { const s = getState(); updateProfile({ ...profileFrom(all, s.profile, s.workouts, find), ...(IS_DEMO ? sampleProfile(all.name) : {}) }); savePlan(all.split || "auto"); save(getState().profile); setMade(false); }
     go(at + 1);
   };
   const finish = () => { haptic("success"); updateProfile({ welcomed: true }); onDone(); };
 
-  if (at < 0) return <Hello note={note} start={() => next()} skip={finish} />;
+  if (at < 0) return <Hello note={note} start={() => next()} skip={finish} again={again} />;
   const young = saved && metricsOf(saved).age && +metricsOf(saved).age < ACCOUNT_AGE;
   const body = page ? <><h1>{page.title.split("push-ups").flatMap((x, i) => (i ? [<span key={i} className="keep">push-ups</span>, x] : [x]))}</h1>{page.hint && <p className="why">{page.hint}</p>}{page.note && <p className="why"><Art name="lock" color="violet" size={20} />{page.note}</p>}{page.body(a, put)}</>
     : at === pages.length ? <Ready profile={saved} onReady={() => setMade(true)} />
-      : <Login young={young} note={note} finish={finish} />;
+      : <Login young={young} note={note} finish={finish} again={again} />;
   return <section className="welcome" aria-label="Welcome">
     <header>
       <button className="round-btn" aria-label="Back" onClick={() => { haptic(); go(at - 1); }}><IconArrowLeft size={22} /></button>
@@ -87,7 +91,8 @@ export default function Welcome({ onDone }) {
 const find = (id) => findExercise(id, getState().customExercises);
 
 // ---------- Hello ----------
-function Hello({ start, skip, note }) {
+function Hello({ start, skip, note, again }) {
+  usePhoneBar("#4a35c9");
   const rig = useMemo(() => rigFor(findExercise("fx-power_clean")) || rigFor(findExercise("curl-db")), []);
   return <section className="welcome hello">
     <header><Logo word /></header>
@@ -95,9 +100,9 @@ function Hello({ start, skip, note }) {
     <footer>
       <h1>Watch yourself get stronger</h1>
       <button className="btn wide" onClick={start}>Get started</button>
-      {!IS_DEMO && <SignInButton className="text-btn">I already have an account</SignInButton>}
+      {!IS_DEMO && <SignInButton className="text-btn" after={again ? skip : undefined}>I already have an account</SignInButton>}
       {/* For Jordan while the iPhone app is being tested. Take it out before anyone else gets the app. */}
-      {IN_APP && <button className="text-btn" onClick={skip}>Skip for now</button>}
+      {(again || IN_APP) && <button className="text-btn" onClick={skip}>{again ? "Back to Spotter" : "Skip for now"}</button>}
       {note && <p className="err-text">{note}</p>}
     </footer>
   </section>;
@@ -182,14 +187,14 @@ function Ready({ profile, onReady }) {
 }
 
 // ---------- Your account ----------
-function Login({ young, note, finish }) {
+function Login({ young, note, finish, again }) {
   return <div className="login">
     <Art name={young ? "star" : "trophy"} color="yellow" size={104} />
     <h1>{young ? "You’re all set" : "Save your progress"}</h1>
     {young ? <p>Accounts are for ages 13 and up. Everything works on this phone without one.</p> : <p>Sign in to back up your workouts and add friends.</p>}
     <div className="login-btns">
       {young ? <button className="btn accent wide" onClick={finish}>Start training</button> : <>
-        {IS_DEMO ? <button className="btn google wide" onClick={finish}>Continue with Google</button> : <GoogleButton />}
+        {IS_DEMO ? <button className="btn google wide" onClick={finish}>Continue with Google</button> : <GoogleButton after={again ? finish : undefined} />}
         <button className="btn panel wide" onClick={finish}>Not now</button>
         <a href="privacy.html" target="_blank" rel="noreferrer">How Spotter keeps your data</a></>}
       {note && <p className="err-text">{note}</p>}

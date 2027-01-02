@@ -50,6 +50,7 @@ async function signInFromApp() {
   const code = back.startsWith(APP_RETURN) && new URL(back).searchParams.get("code");
   if (!code || (await supabase.auth.exchangeCodeForSession(code)).error) return sorry();
   set({ note: "" });
+  return true;
 }
 
 export async function signOut() {
@@ -70,7 +71,8 @@ export async function deleteAccount() {
   if (error) return error.message;
   await supabase.auth.signOut();
   clearSocial();
-  // Keep the ownership marker so a new account cannot inherit this phone’s data.
+  // The workouts stay on this phone. A new account never just inherits them, because it may be someone else's: LeftBehind asks.
+  try { writeSync({ ...readSync(), gone: 1 }); } catch { /* full */ }
   set({ user: null, profile: null, note: "" });
   return null;
 }

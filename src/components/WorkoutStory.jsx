@@ -17,6 +17,7 @@ import { useCountUp } from "../lib/useCountUp.js";
 import { setBars, workoutType, FULL_SETS } from "../lib/grade.js";
 import { trainedMuscles } from "../lib/muscles.js";
 import { fullName } from "../data/exercises.js";
+import { usePhoneBar } from "../lib/phoneBar.js";
 import { timedOnly, timedTotals, workoutPace, workoutReps, fmtMiles, fmtClock, doneSets, fmtNum, fmtWeight, workoutMs, workoutVolume, topRecords } from "../lib/stats.js";
 
 export default function WorkoutStory({ w, g, history = [], find, unit, close, fresh = false }) {
@@ -40,6 +41,7 @@ export default function WorkoutStory({ w, g, history = [], find, unit, close, fr
     setAt(n);
   };
   useEffect(() => { if (id === "records") haptic("success"); }, [id]);
+  usePhoneBar("--slide", ".story", id);
 
   return <Screen className={"story on-" + id} dismiss title="" label={title} onBack={close}
     right={!last && <button className="text-btn" onClick={close}>Skip</button>}

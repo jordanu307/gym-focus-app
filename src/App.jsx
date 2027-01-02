@@ -17,6 +17,7 @@ import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
 import AppUpdate from "./components/AppUpdate.jsx";
+import LeftBehind from "./components/LeftBehind.jsx";
 import { haptic } from "./lib/haptics.js";
 import { copyOfWorkout, getState, startWorkout, training, updateProfile, useStore } from "./lib/store.js";
 import { useAccount } from "./lib/account.js";
@@ -42,15 +43,17 @@ const isNew = ({ profile: p, workouts, routines, active }) => !p.welcomed && !p.
 // New people see the welcome pages first. Everyone else, and anyone signed in, goes straight to the app.
 export default function Root() {
   const { ready, user, slotVersion } = useAccount();
-  const [welcome, show] = useState(() => PREVIEW || isNew(getState()));
+  const [welcome, show] = useState(() => PREVIEW || isNew(getState())), [again, look] = useState(false);
   useEffect(() => { if (user && !getState().profile.welcomed) updateProfile({ welcomed: true }); }, [user]);
+  // The sign-in pages again, on top of the app, so a workout or a timelapse underneath keeps going. Signing in closes them.
+  useEffect(() => { if (user) look(false); }, [user?.id]);
   if (HOW) return <Suspense fallback={null}><HowItWorks alone onBack={() => (history.length > 1 ? history.back() : location.assign("./"))} /></Suspense>;
-  if (!welcome || (user && !PREVIEW)) return <App key={slotVersion} />;
+  if (!welcome || (user && !PREVIEW)) return <><App key={slotVersion} onSignInPage={() => look(true)} />{again && <Suspense fallback={null}><div className="again"><Welcome again onDone={() => look(false)} /></div></Suspense>}</>;
   const done = () => { if (PREVIEW) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]welcome\b(=[^&]*)?/, "").replace(/^&/, "?")); show(false); };
   return <Suspense fallback={null}>{ready && <Welcome onDone={done} />}</Suspense>;
 }
 
-function App() {
+function App({ onSignInPage }) {
   const active = useStore((s) => s.active);
   const [replacement, replace] = useState(null);
   const [tab, setTab] = useState("home");
@@ -69,6 +72,7 @@ function App() {
     exercises: () => push("exercises"),
     leaderboard: () => push("leaderboard"),
     settings: () => push("settings"),
+    signInPage: () => { setStack([]); onSignInPage(); },
     how: () => push("how"),
     goals: () => push("goals"),
     friends: () => push("friends"),
@@ -130,6 +134,7 @@ function App() {
         />
       )}
 
+      <LeftBehind />
       <AppUpdate busy={!!active || stack.some((s) => s.type === "edit")} />
       {active && !live && (
         <button className="mini-bar" onClick={() => setOpen("active")}>

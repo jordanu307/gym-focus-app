@@ -29,6 +29,9 @@ Use the parts that fit the job. For a redesign or an audit, go through all six o
 - The filled button can move with the job. In a workout it's Add exercise when empty, then Finish once a set is logged.
 - Things that belong together sit together. A control sits next to what it changes.
 - The thing people came for is visible without scrolling on a 390 wide phone, and clear of the bottom bar, the rest timer and the number pad.
+- Nothing floats over a page. Everything at the bottom stacks with no gaps: the tabs, then the strip for a workout you put away or a new version, then a page's own button. Use `var(--dock)` for where the stack ends, never a number of your own. The rest timer sits on the bottom edge.
+- Scrolled to the end, the last button is clear of every bar. Scrolled anywhere, nothing shows behind the phone's clock.
+- A full-screen page with its own color calls `usePhoneBar`, so the clock stays readable.
 - The bottom bar is always there, except in a live workout and while editing.
 - Nothing jumps when it loads, gets picked or gets ticked.
 - Names fit. Give a title more room before you let it end in dots.

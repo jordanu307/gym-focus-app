@@ -38,7 +38,7 @@ export function SorePicker() {
 }
 
 function Recovery() {
-  const { workouts, customExercises, active } = useStore();
+  const { workouts, customExercises } = useStore();
   const { check: { sore }, update } = useCheck();
   const [routine, open] = useState(null);
   const recent = useMemo(() => recentAreas(workouts, (id) => findExercise(id, customExercises), stretches), [workouts, customExercises]);
@@ -53,7 +53,7 @@ function Recovery() {
   ];
 
   return (
-    <section className={"page recovery" + (groups.length ? " picking" : "") + (active ? " has-session" : "")}>
+    <section className={"page recovery" + (groups.length ? " picking" : "")}>
       <header className="top"><h1 className="title">Recovery</h1>
         {sore.length > 0 && <button className="text-btn accent" onClick={() => { haptic(); update({ sore: [] }); }}>Clear</button>}
       </header>

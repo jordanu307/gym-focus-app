@@ -6,6 +6,7 @@
 .welcome footer { display:grid; gap:12px; padding-top:12px; } .welcome footer .btn { min-height:58px; font-size:var(--t4); }
 .why { display:flex; align-items:center; gap:8px; margin:-10px 0 0; font-size:var(--t2); line-height:1.35; color:var(--mute); } .why .art { flex:none; }
 
+.again { position:fixed; inset:0; z-index:49; background:var(--bg); }
 .hello { --stage:#4a35c9; --panel:#4a35c9; max-width:none; background:#4a35c9; color:#fff; } .hello::before { content:none; } .hello > * { width:100%; max-width:516px; margin-inline:auto; }
 .hello header { display:flex; justify-content:center; } .hello .logo { --accent:#fff; --text:#ffc93d; color:#fff; } .hello .logo-word { color:#fff; }
 .hello > .hero { flex:1; display:grid; width:calc(100% + 44px); max-width:none; min-height:0; margin-inline:-22px; place-items:stretch; } .hero > *,.hero .rig-stage { display:grid; min-height:0; height:100%; } .hero .rig-stage { border-radius:0; padding:0; } .hero .rig-stage canvas { height:100%; pointer-events:none; } .hero .rig-stage [role=status] { display:none; } .hero > .art { place-self:center; }

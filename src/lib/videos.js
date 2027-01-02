@@ -57,6 +57,9 @@ async function makeOne(w) {
     await saveCover(w.id, cover);
     const hasClip = clip.size > 0 && clip.size < 3_000_000;
     if (hasClip) await saveClip(w.id, clip);
+    // Someone else signed in while this was being made: their list doesn't have this workout, so the video can't be noted down.
+    // Keep the photos, and make it again when the owner is back.
+    if (getState().workouts.find((x) => x.id === w.id)?.timelapse?.chunks !== t.chunks) throw new Error("someone else signed in, or the workout is gone");
     setTimelapse(w.id, {
       video: true, type: video.type, chunks: 0, frames: blobs.length, clip: hasClip ? "ready" : null,
       seconds: Math.round((blobs.length / playbackFps(blobs.length)) * 10) / 10, bytes: video.size + cover.size,

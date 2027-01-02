@@ -2,9 +2,8 @@
 import json
 from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL
+from native_test_app import APP
 
-APP = """window.said = []; window.answers = { ready: false, share: true, alerts: true, signIn: null };
-window.webkit = { messageHandlers: { spotter: { postMessage: async (m) => { said.push(m); return m.do in answers ? answers[m.do] : true; } } } };"""
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME_PATH); context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, bypass_csp=True); context.add_init_script(APP)
     page = context.new_page(); errors = []; page.on("pageerror", lambda e: errors.append(str(e))); page.goto(PREVIEW_URL + "?demo")

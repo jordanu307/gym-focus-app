@@ -1,6 +1,7 @@
 """Two accounts on the same phone. Only the simulated Supabase in backup_test receives requests."""
 import asyncio
 import json
+import re
 import time
 import backup_test as mock
 
@@ -91,6 +92,36 @@ async def main():
         assert mock.names(await state(page)) == ["Bea's routine"] and (await state(page))["profile"]["weekGoal"] == 5
         assert not page.errs, page.errs
         print("Reload and both return visits kept each account's own data")
+        # Delete an account and sign in to a new one: the old workouts are only added if you say they're yours.
+        C = "cccccccc-0000-4000-8000-000000000003"
+        accounts[C] = {"profile": {"id": C, "username": "jo.again", "name": "Jo", "avatar": None}, "workouts": {}, "backup": None, "puts": 0}
+        phone = await mock.phone(browser, {"profile": {"welcomed": True, "name": "Jo", "trainingPromptSeen": True}, "routines": [mock.routine("r5", "My old day", "curl-db")],
+            "workouts": [{"id": "w5", "title": "Before", "startedAt": now - 60000, "endedAt": now, "unit": "lb", "exercises": [{"key": "a", "exId": "curl-db", "restSec": 90, "sets": [{"key": "b", "type": "normal", "weight": 20, "reps": 8, "done": True, "doneAt": now}]}]}]})
+        await login(phone, A)
+        assert await phone.evaluate("async () => (await import('/src/lib/account.js')).deleteAccount()") is None
+        assert [w["id"] for w in (await state(phone))["workouts"]][0] == "w5"  # still on the phone
+        await login(phone, C)
+        assert not (await state(phone))["workouts"]
+        await phone.get_by_role("dialog", name=re.compile("yours")).get_by_role("button", name=re.compile("^Add")).click()
+        await phone.wait_for_timeout(4500)
+        mine = await state(phone)
+        assert "w5" in [w["id"] for w in mine["workouts"]] and "My old day" in mock.names(mine) and "w5" in accounts[C]["workouts"], mine
+        await phone.reload()
+        await phone.wait_for_function("window.__spotterSupabase")
+        await phone.wait_for_timeout(4000)
+        assert await phone.locator(".sheet").count() == 0 and "w5" in [w["id"] for w in (await state(phone))["workouts"]]
+        print("A new account gets the old workouts only after a yes")
+        # Someone else signs in while a timelapse is being made: the photos stay until the owner is back.
+        kept = await phone.evaluate("""async (B) => {
+          const load = (n) => import('/src/lib/' + n + '.js'), frames = await load('frames'), videos = await load('videos'), store = await load('store'), local = await load('localAccount');
+          const c = Object.assign(document.createElement('canvas'), { width: 360, height: 640 }), x = c.getContext('2d'), blobs = [];
+          for (let i = 0; i < 24; i++) { x.fillStyle = `hsl(${i * 15} 80% 50%)`; x.fillRect(0, 0, 360, 640); blobs.push(await new Promise((ok) => c.toBlob(ok, 'image/jpeg'))); }
+          const id = store.getState().workouts[0].id; await frames.saveChunk(id, 0, blobs); store.setTimelapse(id, { chunks: 1, frames: 24, bytes: 1000, step: 1 });
+          const job = videos.makePendingVideos(); await new Promise((ok) => setTimeout(ok, 30)); local.selectAccount(B); store.loadAccountState(); await job;
+          return (await frames.loadFrames(id, 1)).length;
+        }""", B)
+        assert kept == 24, kept
+        print("A timelapse survives someone else signing in")
         await browser.close()
 
 
