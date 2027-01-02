@@ -89,7 +89,7 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   const maintain = ["cut", "maintain"].includes(phase);
   // Three hard sets for almost everyone with the time for it, four for advanced lifters and while bulking, two when it's short, under
   // 18, or while you're only keeping what you have. In half an hour, two sets of four or five lifts beat three sets of two.
-  const full = youth || maintain ? 2 : (phase === "bulk" || level > INTERMEDIATE) && minutes >= 60 ? 4 : minutes >= 45 ? 3 : 2;
+  const full = youth || maintain ? 2 : (phase === "bulk" && minutes >= 60) || (level > INTERMEDIATE && minutes >= 75) ? 4 : minutes >= 45 ? 3 : 2;
   // Lighter days drop a set, but never to one: a single set isn't a workout. Only 15 minutes or an easy week you chose do that.
   const less = (light ? 1 : 0) + (minutes <= 15 ? 1 : 0), fewest = minutes <= 15 || deload ? 1 : 2, sets = Math.max(fewest, full - less);
   // "Get stronger" puts one more set on your first two big lifts. "Stay consistent" keeps the workout short.

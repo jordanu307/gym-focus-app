@@ -161,7 +161,7 @@ const PAGES = [
   choice("equipment", "Where do you train?", "equipment", [["home", "No equipment", "house", "teal"], ["db", "Dumbbells", "dumbbell", "violet"], ["gym", "Full gym", "rack", "blue"], ["pick", "Let me pick", "star", "yellow"]]),
   { id: "gear", title: "What do you have?", when: (a) => a.equipment === "pick", ok: (a) => a.gear?.length > 0, body: (a, put) => <Equipment draft={{ gear: a.gear || [] }} set={(d) => put({ gear: d.gear })} label="" /> },
   choice("days", "How many days a week?", "days", ["2", "3", "4", "5", "6"].map((n) => [n, n + " days", "calendar", "green"])),
-  { id: "split", title: "How do you want to split it up?", skip: { split: undefined }, ok: (a) => !!a.split, body: (a, put) => <SplitChoices value={a.split} change={(split) => put({ split })} days={+a.days || 3}
+  { id: "split", title: "How do you want to split it up?", skip: { split: undefined }, ok: (a) => !!a.split, body: (a, put) => <SplitChoices value={a.split} change={(split) => put({ split })}
     best={bestSplit({ weekGoal: +a.days || 3, coach: { experience: a.experience, equipment: a.equipment === "pick" ? a.gear?.length ? "gym" : "home" : a.equipment } })} /> },
   { id: "own", title: (a) => `What do you train on day ${dayAt(a) + 1}?`, when: (a) => a.split === "own", skip: { split: undefined }, ok: (a) => ownDays(a)[dayAt(a)].length > 0,
     turn: (a) => { const i = ownDays(a).findIndex((m) => !m.length); return i >= 0 && { ownAt: i }; }, body: (a, put) => <OwnDays a={a} put={put} /> },
@@ -196,7 +196,7 @@ function Ready({ profile, onReady }) {
         <ul>{r.exercises.map((x) => <li key={x.exId}><Thumb e={find(x.exId)} size={60} /><span>{fullName(find(x.exId))}<small>{x.sets.length} sets</small></span></li>)}</ul>
       </details>)}
     </div>
-    <button className="btn panel wide" onClick={() => { haptic(); change(true); }}>Change my split</button>
+    <button className="btn panel wide" onClick={() => { haptic(); change(true); }}>Change my plan</button>
     {switching && <SplitPicker onClose={() => change(false)} />}
   </>;
 }

@@ -10,8 +10,8 @@ def feel(page, card):
     def tap(name):
         page.get_by_role("button", name=name, exact=True).last.click()
 
-    page.locator(".warm-card").get_by_role("button", name="Skip").click()
-    expect(page.locator(".warm-card")).to_have_count(0)
+    page.locator(".warm-first").get_by_role("button", name="Skip").click()
+    expect(page.locator(".warm-first")).to_have_count(0)
     first = page.locator(".ex-card").first
     first.get_by_label("Set 1 reps", exact=True).fill("8")
     if first.get_by_label("Set 1 weight", exact=True).count():
@@ -133,7 +133,7 @@ def check(page, width, demo):
     card.click()
     tap("Start workout")
     expect(page.locator(".active-stats").get_by_text("Time", exact=True)).to_be_visible()
-    expect(page.locator(".warm-card")).to_be_visible()
+    expect(page.locator(".warm-first")).to_be_visible()
     if demo:
         feel(page, card)
     print("Passed", width)

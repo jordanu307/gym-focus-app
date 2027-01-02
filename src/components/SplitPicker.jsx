@@ -24,10 +24,10 @@ export function MiniBody({ muscles }) {
     <svg key={i} viewBox="78 0 204 400"><Figure compact rear={i === 1} detail={detail} state={(id) => { const g = regionGroup(id); return muscles.includes(g) ? groupColor(g) + " on" : ""; }} /></svg>)}</span>;
 }
 
-// best: the split Spotter would pick for this many days, marked so it's easy to choose.
-export const SplitChoices = ({ value, change, best, days }) => <div className="split-list" role="radiogroup" aria-label="Split">
-  {[{ id: "auto", name: "Pick for me", days: [] }, { id: "own", name: "Let me pick", days: [] }, ...SPLITS].map((s) => <button key={s.id} role="radio" aria-label={s.name} aria-checked={value === s.id} onClick={() => { haptic(); change(s.id); }}>
-    <span><b>{s.name}{s.id === best && <em className="next-tag">Best for {days} {days === 1 ? "day" : "days"}</em>}</b><i className="round-mark" aria-hidden="true">{value === s.id && <IconCheck size={16} />}</i></span>
+// "Pick for me" shows what you'd get: best is the split Spotter picks for your days and equipment.
+export const SplitChoices = ({ value, change, best }) => <div className="split-list" role="radiogroup" aria-label="Split">
+  {[{ id: "auto", name: "Pick for me", days: findSplit(best).days }, { id: "own", name: "Let me pick", days: [] }, ...SPLITS].map((s) => <button key={s.id} role="radio" aria-label={s.name} aria-checked={value === s.id} onClick={() => { haptic(); change(s.id); }}>
+    <span><b>{s.name}{s.id === "auto" && <em className="next-tag">{findSplit(best).name}</em>}</b><i className="round-mark" aria-hidden="true">{value === s.id && <IconCheck size={16} />}</i></span>
     {s.days.length > 0 && <span className="split-days">{s.days.map((d) => <span key={d.name}><MiniBody muscles={d.muscles} /><small>{d.name.replace(/ (day|body)( [AB])?$/, "$2").replace(/ and /, ", ")}</small></span>)}</span>}
   </button>)}</div>;
 
@@ -60,11 +60,11 @@ export default function SplitPicker({ onClose }) {
     const plain = id !== "own" && JSON.stringify(days.map((x) => x.muscles)) === JSON.stringify(weekOf(id).map((x) => x.muscles));
     saveSplit({ id: !plain ? "own" : id === "auto" ? bestSplit(profile) : id, ...(plain && id === "auto" ? { auto: true } : {}), days: days.filter((x) => x.muscles.length).map(({ typed, ...x }) => x) }, ready); onClose(); };
 
-  if (page === 1) return <Screen title="Your split" className="split-page" onBack={onClose} foot={<button className="btn accent wide" disabled={!id} onClick={next}>Continue</button>}>
-    <SplitChoices value={id} change={pick} best={bestSplit(profile)} days={profile.weekGoal} />
+  if (page === 1) return <Screen title="Your plan" className="split-page" onBack={onClose} foot={<button className="btn accent wide" disabled={!id} onClick={next}>Continue</button>}>
+    <SplitChoices value={id} change={pick} best={bestSplit(profile)} />
   </Screen>;
   return <Screen title={id === "auto" ? "Your week" : findSplit(id)?.name || "My own split"} className="split-page" onBack={() => go(1)}
-    foot={<button className="btn accent wide" disabled={!ready.length || (!profile.coach && !place)} onClick={save}>{ready.length === 1 ? "Make 1 routine" : `Make ${ready.length} routines`}</button>}>
+    foot={<button className="btn accent wide" disabled={!ready.length || (!profile.coach && !place)} onClick={save}>Use this plan</button>}>
     {!profile.coach && <Choices label="Where do you train?" options={places} value={place} change={setPlace} />}
     {days.map((day, i) => <section className="split-day" key={i}>
       <header><MiniBody muscles={day.muscles} />

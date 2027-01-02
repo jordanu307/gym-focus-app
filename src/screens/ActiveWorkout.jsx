@@ -4,7 +4,7 @@ import { useStore, updateActive, updateProfile, newExercise, finishActive, start
 import { findExercise, fullName } from "../data/exercises.js";
 import { metricsOf, parseMetrics, timedOnly, timedTotals, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, lastTap, leftOpen, workoutMs, workoutPace } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
-import { WarmUpPlayer, warmUpMinutes } from "../components/WarmUp.jsx";
+import { WarmUpFirst, WarmUpPlayer, warmUpMinutes } from "../components/WarmUp.jsx";
 import PlateSheet from "../components/PlateSheet.jsx";
 import WorkoutSettings from "./WorkoutSettings.jsx";
 import { warmUpForExercises } from "../data/warmups.js";
@@ -62,6 +62,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const [effort, setEffort] = useState(null);     // { exKey, setKey }
   const [linking, setLinking] = useState(null);   // exKey
   const [warming, warm] = useState(false);
+  const [planned] = useState(w.exercises.length > 0 && !w.timed); // started from a routine, so the warm-up comes first
   const heart = useHeart(), { check } = useCheck();
   const adult = parseMetrics(metricsOf(profile)).age >= 18;
   const [manualRest, setManualRest] = useState(false);
@@ -155,9 +156,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   // The screen goes dark when you haven't touched it for a while, filming or not (rules in lib/dim.js). The camera keeps
   // running underneath. A tap on the dimmed screen never presses a button behind it.
   const menu = Boolean(picker || setMenu || exMenu || finishing || restFor || manualRest || settings || plates || effort || linking || filmSettings);
-  const busy = menu || Boolean(replacement || howTo || warming);
+  const warmUp = profile.warmUp === false || w.warmedUp || doneSets(w) ? [] : warmUpForExercises(w.exercises, find);
+  const warmFirst = planned && warmUp.length > 0 && !warming && !hidden;
+  const busy = menu || Boolean(replacement || howTo || warming || warmFirst);
   // Not while you follow the warm-up. With the workout put away, only if it's still filming. A computer only dims to film.
-  const canDim = !warming && !replacement && (tl.on || (!hidden && TOUCH));
+  const canDim = !warming && !warmFirst && !replacement && (tl.on || (!hidden && TOUCH));
   const after = dimAfter(profile, { menu: menu || hidden, reading: !!howTo });
   useEffect(() => {
     const mark = () => { touched.current = Date.now(); };
@@ -340,6 +343,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     }
   };
 
+  // Started something else while this one is open? With nothing logged or filmed there's nothing to lose, so just do it.
+  const inUse = sets > 0 || tl.frames > 0 || tl.on;
+  const replaceIt = () => { setSwitching(true); discard(null, true); };
+  useEffect(() => { if (replacement && !inUse) replaceIt(); }, [replacement]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The exercise you're on, for the camera page and the dimmed screen.
   const nowEx = onNow(w.exercises, lastDone?.next || lastDone?.exKey);
   const filmEx = (picked && w.exercises.find((x) => x.key === picked)) || nowEx;
@@ -350,7 +358,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const changeRest = (d) => { haptic(); setRest((x) => (x ? { ...x, endsAt: x.endsAt + d * 1000, total: Math.max(1, x.total + d) } : x)); };
   const skipRest = () => { haptic(); setRest(null); };
 
-  const warmUp = profile.warmUp === false || w.warmedUp || sets ? [] : warmUpForExercises(w.exercises, find);
+  const warmed = () => { warm(false); updateActive((a) => ({ ...a, warmedUp: true })); };
 
   return (
     <section className={"active" + (hidden ? " minimized" : "")} aria-hidden={hidden}>
@@ -377,10 +385,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         {stale && <div className="stale" role="status"><p><b>Still working out?</b></p>
           <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish it</button></div>}
 
-        {warmUp.length > 0 && <section className="warm-card">
+        {/* A workout you put together as you go only offers it. */}
+        {warmUp.length > 0 && !planned && <section className="warm-card">
           <Art name="flame" color="orange" size={44} />
           <div><b>Warm-up</b><span>{warmUpMinutes(warmUp)}</span></div>
-          <button className="text-btn" onClick={() => { haptic(); updateActive((a) => ({ ...a, warmedUp: true })); }}>Skip</button>
+          <button className="text-btn" onClick={() => { haptic(); warmed(); }}>Skip</button>
           <button className="btn panel small" onClick={() => { haptic(); warm(true); }}>Start</button>
         </section>}
 
@@ -503,7 +512,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
       {filmSettings && <FilmSettings videoRef={tl.videoRef} onClose={() => setFilmSettings(false)} onMore={() => { setFilmSettings(false); setSettings(true); }} />}
       {settings && <WorkoutSettings onBack={() => setSettings(false)} />}
-      {warming && <WarmUpPlayer ids={warmUp} onClose={() => warm(false)} onDone={() => { warm(false); updateActive((a) => ({ ...a, warmedUp: true })); }} />}
+      {warmFirst && <WarmUpFirst ids={warmUp} onStart={() => warm(true)} onSkip={warmed} onBack={onMinimize} />}
+      {warming && !hidden && <WarmUpPlayer ids={warmUp} onClose={() => warm(false)} onDone={() => { warmed(); setToast({ title: "You’re warm", body: "Time for your first set." }); }} />}
       {plates && (() => {
         const ex = w.exercises.find((e) => e.key === plates.exKey);
         return ex && <PlateSheet unit={w.unit} most={maxWeight(find(ex.exId), w.unit)} weight={plates.weight} name={fullName(find(ex.exId))} onClose={() => showPlates(null)}
@@ -528,10 +538,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         </Sheet>;
       })()}
 
-      {replacement && <Sheet title="Switch routines?" onClose={() => !switching && clearReplacement()}>
-        <p>Starting “{replacement.name}” will discard your current “{w.title}” workout, including {sets} logged {sets === 1 ? "set" : "sets"} and any recording. Your saved routine stays intact.</p>
-        <button className="btn panel wide" disabled={switching} onClick={clearReplacement}>Keep {w.title}</button>
-        <button className="btn danger wide" disabled={switching} onClick={() => { setSwitching(true); discard(null, true); }}>Discard &amp; start {replacement.name}</button>
+      {replacement && inUse && <Sheet title={`${w.title} is still going`} onClose={() => !switching && clearReplacement()}>
+        <p className="sheet-line">{sets ? `You logged ${sets} ${sets === 1 ? "set" : "sets"}${tl.frames ? " and filmed a timelapse" : ""}.` : "You filmed a timelapse."}</p>
+        <button className="btn accent wide" disabled={switching} onClick={clearReplacement}>Keep going</button>
+        <button className="btn panel wide" disabled={switching} onClick={() => { clearReplacement(); setFinishing(true); }}>Finish and save it</button>
+        <button className="btn danger wide" disabled={switching} onClick={replaceIt}>Delete it and start {replacement.name}</button>
       </Sheet>}
       {finishing && <FinishSheet w={w} tlFrames={tl.frames} onSave={finish} onClose={() => setFinishing(false)} onDiscard={discard} />}
     </section>

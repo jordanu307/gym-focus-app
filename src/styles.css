@@ -322,10 +322,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .cal-month h2 { font: 850 var(--t5)/1 var(--font); margin: 28px 0 10px; }
 
 /* ---------- Workout tab ---------- */
-.routine .btn.panel { color: var(--accent); }
-.routines { display: flex; flex-direction: column; gap: 14px; }
-.routine { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 18px; }
-.routine h3 { font: 800 var(--t4)/1.2 var(--font); }
 .big-input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--line-2); font: 850 var(--t6)/1.2 var(--font); padding: 6px 0 10px; margin: 4px 0 14px; color: var(--text); }
 .big-input:focus { outline: none; border-color: var(--accent); }
 .big-input::placeholder { color: var(--mute-2); }

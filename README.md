@@ -6,7 +6,7 @@ A workout tracker that films a timelapse of your workout and scores it when you 
 
 ## Using it
 
-1. Go to **Workout** and tap **Empty workout**, start one of your routines, or pick a ready-made one from **Explore**.
+1. Go to **Workout** and tap **Start today's workout**, start any day of your plan, or pick from **Ready-made workouts**, **Empty workout** and **Timed workout**.
 2. Prop your phone up and tap the red **record** button. Auto films like the iPhone's Time-Lapse: fast at first, slower as the workout goes on, so every workout becomes a 12 to 24 second video.
 3. Add exercises (about 800, grouped by muscle, or create your own) and log each set: weight, reps, then tick it off. Last time's numbers show in grey and the rest timer starts on its own.
 4. Each exercise gets a suggested rest time based on research (about 2:30 to 3:00 for heavy squats and presses, 1:15 for curls and raises, 0:45 for abs). Tap the rest chip to change it; Spotter remembers your pick for that exercise.

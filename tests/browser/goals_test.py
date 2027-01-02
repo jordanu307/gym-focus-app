@@ -69,10 +69,11 @@ def run(p, width, height, name):
     tap("Chest")
     expect(page.locator(".coach h2")).to_have_text("Chest day")
     names = page.locator(".coach-move strong").all_text_contents()
-    assert len(names) >= 3 and all(re.search("Bench|Chest|Fly|Push|Dip|Flye", n) for n in names), names
+    assert len(names) >= 3 and all(re.search("Bench|Chest|Fly|Push|Dip|Crossover", n) for n in names), names
     page.screenshot(path=SHOTS / f"goals-plan-{name}.png")
     tap("Start workout")
     expect(page.locator(".active:not(.minimized)")).to_be_visible()
+    page.locator(".warm-first").get_by_role("button", name="Skip").click()
     expect(page.locator(".screen")).to_have_count(0)
 
     # Saved after a reload.

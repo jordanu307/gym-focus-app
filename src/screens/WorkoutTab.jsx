@@ -1,107 +1,111 @@
-// Start a workout: empty, timed, one of your routines, or a ready-made one from Explore.
+// Start a workout. Today's comes first, then the other days of your plan, then your own routines, then everything else.
 import { ask } from "../components/Ask.jsx";
 import { useState } from "react";
 import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
+import { groupOf } from "../data/groups.js";
 import { COLLECTIONS, goalText, toRoutine } from "../data/explore.js";
 import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
-import { nextUp, splitDays, splitName } from "../data/splits.js";
+import { nextUp, splitDays } from "../data/splits.js";
 import { routineMinutes } from "../lib/split.js";
+import { exerciseTarget } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
+import DailyCoach from "../components/DailyCoach.jsx";
 import SplitPicker, { MiniBody } from "../components/SplitPicker.jsx";
 import ExercisePicker from "../components/ExercisePicker.jsx";
-import Sheet, { Screen } from "../components/Sheet.jsx";
+import { Screen, WithBar } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCheck, IconDots, IconNext, IconPlus } from "../components/icons.jsx";
+import { IconCheck, IconNext, IconPlus } from "../components/icons.jsx";
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function WorkoutTab({ onOpenActive, onReplace }) {
   const { routines, active, customExercises, profile, workouts } = useStore();
   const find = (id) => findExercise(id, customExercises);
-  const [view, setView] = useState("mine");
+  const [page, go] = useState(null); // "timed", "ready" or "plan"
   const [editing, setEditing] = useState(null);
-  const [timed, setTimed] = useState(false);
-  const [menu, setMenu] = useState(null);
-  const [shelf, openShelf] = useState(null);
-  const [splitting, chooseSplit] = useState(false);
+  const [looking, look] = useState(null); // the id of an open routine
   const days = splitDays(profile), upNext = days.length ? days[nextUp(days, workouts, find)].name : null;
-  const week = profile.coach && !days.length; // they answered the questions but have no routines yet
+  const plan = routines.filter((r) => r.fromSplit), mine = routines.filter((r) => !r.fromSplit), seen = routines.find((r) => r.id === looking);
 
   const begin = (r) => { if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
+  const open = (x) => () => { haptic(); go(x); };
+  const line = (r) => <li key={r.id} className="plan-line">
+    <button onClick={() => { haptic(); look(r.id); }} aria-label={`See ${r.name}`}>
+      <MiniBody muscles={[...new Set(r.exercises.map((x) => groupOf(find(x.exId))))]} />
+      <span><b>{r.name}</b><small>{plural(r.exercises.length, "exercise")}, {routineMinutes(r.exercises)} min</small></span></button>
+    {active && active.routineId === r.id ? <em className="next-tag">Now</em> : r.fromSplit && r.name === upNext && !active ? <em className="next-tag">Today</em> : <button className="btn panel small" aria-label={`Start ${r.name}`} onClick={() => begin(r)}>Start</button>}
+  </li>;
 
   return (
     <section className="page workout-tab">
       <header className="top"><h1 className="title">Workout</h1></header>
 
       {/* With a workout going, the strip at the bottom is the way back to it. */}
-      {!active && (
-        <div className="tiles start-btns">
-          <button className="tile" onClick={() => begin(null)}><Art name="dumbbell" color="violet" size={40} />Empty workout</button>
-          <button className="tile" onClick={() => { haptic(); setTimed(true); }}><Art name="clock" color="orange" size={40} />Timed workout</button>
-        </div>
-      )}
+      <DailyCoach big onOpenActive={onOpenActive} />
+
+      {(plan.length > 0 || profile.coach) && <>
+        <header className="part-head"><h2 className="section-title">Your plan</h2>{plan.length > 0 && <button className="text-btn accent" onClick={open("plan")}>Change</button>}</header>
+        {plan.length > 0 ? <ul className="plan-lines">{plan.map(line)}</ul>
+          : <button className="row-btn" onClick={open("plan")}><Art name="calendar" color="violet" size={34} /><span>Make a routine for each day</span><IconNext size={20} /></button>}
+      </>}
+
+      {mine.length > 0 && <><h2 className="section-title">Your routines</h2><ul className="plan-lines">{mine.map(line)}</ul></>}
+
+      <h2 className="section-title">Something else</h2>
+      <div className="other-ways">
+        <button className="row-btn" onClick={open("ready")}><Art name="rack" color="blue" size={34} /><span>Ready-made workouts</span><IconNext size={20} /></button>
+        <button className="row-btn" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><Art name="ruler" color="green" size={34} /><span>Make your own routine</span><IconNext size={20} /></button>
+        {!active && <><button className="row-btn" onClick={() => begin(null)}><Art name="dumbbell" color="violet" size={34} /><span>Empty workout</span><IconNext size={20} /></button>
+          <button className="row-btn" onClick={open("timed")}><Art name="clock" color="orange" size={34} /><span>Timed workout</span><IconNext size={20} /></button></>}
+      </div>
 
       {/* Any exercise can be timed. */}
-      {timed && <ExercisePicker title="Timed workout" timed onClose={() => setTimed(false)}
+      {page === "timed" && <ExercisePicker title="Timed workout" timed onClose={() => go(null)}
         onPick={(ids) => {
-          setTimed(false);
+          go(null);
           begin({
             name: ids.length === 1 ? find(ids[0]).name : "Timed workout", timed: true,
             exercises: ids.map((exId) => ({ exId, timed: find(exId).kind !== "time", sets: Array.from({ length: find(exId).muscle === "cardio" ? 1 : 3 }, () => ({ type: "normal" })) })),
           });
         }} />}
-
-      <div className="icon-tabs" role="tablist">
-        {[["mine", "My routines"], ["explore", "Explore"]].map(([id, label]) =>
-          <button key={id} role="tab" aria-selected={view === id} className={view === id ? "on" : ""} onClick={() => { haptic(); setView(id); }}>{label}</button>)}
-      </div>
-
-      {view === "explore" ? <div className="shelves">
-        {COLLECTIONS.map((c) => <button key={c.id} className={"shelf-tile tint-" + c.color} onClick={() => { haptic(); openShelf(c); }}>
-          <Art name={c.art} color={c.color} size={52} /><b>{c.name}</b></button>)}
-      </div> : <>
-        <button className="split-card" onClick={() => { haptic(); chooseSplit(true); }}>
-          {days.length ? <MiniBody muscles={[...new Set(days.flatMap((d) => d.muscles))]} /> : <Art name="calendar" color="violet" size={44} />}
-          <span><b>{days.length ? splitName(profile) : week ? "Make my week" : "Choose your split"}</b><small>{days.length ? `${days.length} ${days.length === 1 ? "day" : "days"}` : week ? `A routine for each of your ${profile.weekGoal} days` : "Get a routine for each day"}</small></span><IconNext size={22} /></button>
-        <div className="routines">
-          {routines.map((r) => (
-            <article key={r.id} className="routine">
-              <header>
-                <div><h3>{r.name}{r.fromSplit && r.name === upNext && <em className="next-tag">Up next</em>}</h3>
-                  <small>{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small></div>
-                <button className={"btn small " + (r.fromSplit && r.name === upNext ? "accent" : "panel")} aria-label={`${active ? "Switch to" : "Start"} ${r.name}`} onClick={() => begin(r)}>{active ? "Switch" : "Start"}</button>
-                <button className="round-btn" onClick={() => setMenu(r)} aria-label={`Options for ${r.name}`}><IconDots size={24} /></button>
-              </header>
-              <Strip list={r.exercises} find={find} />
-              <p>{r.exercises.map((x) => find(x.exId).name).join(", ")}</p>
-            </article>
-          ))}
-        </div>
-        {!routines.length && <p className="muted routines-empty">Build your own, or pick one from Explore.</p>}
-        <button className="btn panel wide new-routine" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><IconPlus size={22} /> New routine</button>
-      </>}
-
-      {menu && (
-        <Sheet title={menu.name} onClose={() => setMenu(null)}>
-          <ul className="menu">
-            <li><button onClick={() => { setEditing(menu); setMenu(null); }}>Edit routine</button></li>
-            <li><button className="danger" onClick={async () => { const { id, name } = menu; setMenu(null); if (await ask({ title: `Delete ${name}?`, body: "Workouts you did with it stay.", yes: "Delete" })) deleteRoutine(id); }}>Delete routine</button></li>
-          </ul>
-        </Sheet>
-      )}
-
-      {splitting && <SplitPicker onClose={() => chooseSplit(false)} />}
-      {shelf && <Shelf shelf={shelf} find={find} onClose={() => openShelf(null)} onStart={(r) => { openShelf(null); begin(r); }} />}
+      {page === "plan" && <SplitPicker onClose={() => go(null)} />}
+      {page === "ready" && <WithBar><Ready find={find} onClose={() => go(null)} onStart={(r) => { go(null); begin(r); }} /></WithBar>}
+      {seen && <WithBar><RoutinePage routine={seen} find={find} workouts={workouts} profile={profile} onClose={() => look(null)} onEdit={() => setEditing(seen)}
+        onStart={() => { look(null); begin(seen); }} onDelete={async () => { if (await ask({ title: `Delete ${seen.name}?`, body: "Workouts you did with it stay.", yes: "Delete" })) { look(null); deleteRoutine(seen.id); } }} /></WithBar>}
       {editing && <RoutineEditor routine={editing} find={find} profile={profile} onClose={() => setEditing(null)} />}
     </section>
   );
 }
 
+// One of your routines: every exercise with its sets, then Start.
+function RoutinePage({ routine, find, workouts, profile, onClose, onEdit, onStart, onDelete }) {
+  const [how, show] = useState(null);
+  return <Screen title={routine.name} className="shelf" onBack={onClose} right={<button className="text-btn" onClick={() => { haptic(); onEdit(); }}>Edit</button>}
+    foot={<button className="btn accent wide" onClick={onStart}>Start workout</button>}>
+    <p className="plan-size">{plural(routine.exercises.length, "exercise")}, {routineMinutes(routine.exercises)} min</p>
+    <ul className="move-rows named">{routine.exercises.map((x, i) => { const e = find(x.exId); return <li key={x.exId + i}><button aria-label={"How to do " + fullName(e)} onClick={() => { haptic(); show(e); }}><Thumb e={e} size={68} /></button>
+      <span><b>{fullName(e)}</b><small>{plural(x.sets.length, "set")}, {x.timed ? "timed" : exerciseTarget(e, workouts, profile).text}</small></span></li>; })}</ul>
+    <button className="btn panel danger wide delete-routine" onClick={onDelete}>Delete routine</button>
+    {how && <HowToSheet e={how} onClose={() => show(null)} />}
+  </Screen>;
+}
+
+// Workouts that come with Spotter: by place, then one place.
+function Ready({ find, onClose, onStart }) {
+  const [shelf, open] = useState(null);
+  if (shelf) return <Shelf shelf={shelf} find={find} onClose={() => open(null)} onStart={onStart} />;
+  return <Screen title="Ready-made workouts" className="shelf" onBack={onClose}><div className="shelves">
+    {COLLECTIONS.map((c) => <button key={c.id} className={"shelf-tile tint-" + c.color} onClick={() => { haptic(); open(c); }}><Art name={c.art} color={c.color} size={52} /><b>{c.name}</b></button>)}
+  </div></Screen>;
+}
+
 // The first few exercises of a routine, as pictures.
 const Strip = ({ list, find }) => <span className="move-strip" aria-hidden="true">{list.slice(0, 5).map((x) => <Thumb key={x.exId} e={find(x.exId)} size={60} />)}</span>;
 
-// One Explore collection: its routines, then one routine with every exercise.
+// One place: its workouts, then one workout with every exercise.
 function Shelf({ shelf, find, onClose, onStart }) {
   const [routine, open] = useState(null), [how, show] = useState(null);
   const saved = useStore((s) => s.routines);

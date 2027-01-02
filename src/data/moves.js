@@ -55,7 +55,7 @@ for (const id in BY_MUSCLE) BY_MUSCLE[id] = BY_MUSCLE[id].split(" ").map((x) => 
 // (American College of Sports Medicine, 2026).
 const DAYS = {
   "abs arms back chest glutes legs shoulders": ["squat bench row hamstrings side tri curl crunch fly", "hinge ohp pulldown lunge curl tri2 incline raise", "squat incline row2 thrust side curl2 tri hold"],
-  "arms back chest shoulders": ["bench row ohp pulldown side tri curl fly rear", "incline pulldown press2 row2 curl side tri2 rear", "bench row ohp pulldown curl2 tri rear fly"],
+  "arms back chest shoulders": ["bench row ohp pulldown side tri curl fly rear", "incline pulldown press2 row2 side curl tri2 rear", "bench row ohp pulldown curl2 tri rear fly"],
   "abs calves glutes legs": ["squat hinge lunge hamstrings calf crunch quads thrust calf2", "squat thrust quads hamstrings calf2 raise lunge glute2", "hinge squat lunge quads calf hold hamstrings"],
   "arms chest shoulders triceps": ["bench ohp incline side tri fly tri2", "incline press2 ohp side tri2 fly tri", "bench ohp incline tri side fly tri2"],
   "arms back biceps": ["pulldown row curl row2 curl2 face lowback curl3", "row pulldown curl2 row2 face curl3 lowback", "pulldown row2 curl row face curl2"],

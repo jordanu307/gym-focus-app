@@ -34,9 +34,10 @@ export default function MovePlayer({ steps, verb, ready = 3, demo, end: finish, 
   // Keep the screen on while you follow along.
   useEffect(keepAwake, []);
   const finished = !move;
-  useEffect(() => { if (finished) onFinish?.(); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (finished) { onFinish?.(); if (!finish) onDone(); } }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
   const picture = useMemo(() => move && demo(move, paused), [step, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (finished && !finish) return null; // nothing to show at the end: straight on to what comes next
   if (finished) return (
     <Screen title="Done" label="All done" className="recovery rec-end" onBack={onDone} foot={<button className="btn accent wide" onClick={() => { haptic(); onDone(); }}>{finish.button || "Done"}</button>}>
       <Art name={finish.art} color={finish.color} size={132} />

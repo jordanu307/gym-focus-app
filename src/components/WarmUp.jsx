@@ -1,20 +1,32 @@
 // The warm-up before a workout: what it is, one move on the 3D figure, and the follow-along player.
 import { useState } from "react";
 import Art from "./Art.jsx";
-import Sheet from "./Sheet.jsx";
+import Sheet, { Screen } from "./Sheet.jsx";
 import Form3D from "./Form3D.jsx";
 import MovePlayer from "./MovePlayer.jsx";
 import { IconNext } from "./icons.jsx";
 import { WARMUPS, warmUpRig, warmUpSeconds, warmUpSteps } from "../data/warmups.js";
-import { fmtClock } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
+import { usePhoneBar } from "../lib/phoneBar.js";
 
 export const warmUpMinutes = (ids) => `${Math.max(1, Math.round(warmUpSeconds(ids) / 60))} min`;
 
 export function WarmUpPlayer({ ids, onClose, onDone }) {
   return <MovePlayer steps={warmUpSteps(ids)} verb="Go" onClose={onClose} onDone={onDone}
-    demo={(move, paused) => { const rig = warmUpRig(move.id, move.side); return <Form3D key={rig.id} rig={rig} bare paused={paused} fallback={<div className="stretch-placeholder" />} />; }}
-    end={{ title: "You’re warm", art: "flame", color: "orange", button: "Start lifting", facts: [["Time", fmtClock(warmUpSeconds(ids) * 1000)], ["Moves", ids.length]] }} />;
+    demo={(move, paused) => { const rig = warmUpRig(move.id, move.side); return <Form3D key={rig.id} rig={rig} bare paused={paused} fallback={<div className="stretch-placeholder" />} />; }} />;
+}
+
+// The first thing you see when a workout opens: do the warm-up, or skip it. Either way it's gone afterwards.
+export function WarmUpFirst({ ids, onStart, onSkip, onBack }) {
+  const rig = warmUpRig(ids[0], "Left");
+  usePhoneBar("--tint", ".warm-first");
+  return <Screen title="Warm-up" className="recovery warm-first" onBack={onBack} foot={<div className="warm-keys">
+    <button className="btn accent wide" onClick={() => { haptic("success"); onStart(); }}>Start warm-up</button>
+    <button className="btn panel wide" onClick={() => { haptic(); onSkip(); }}>Skip</button></div>}>
+    <Form3D rig={rig} bare fallback={<div className="stretch-placeholder" />} />
+    <h2>{warmUpMinutes(ids)} to get warm</h2>
+    <ul>{ids.map((id) => <li key={id}>{WARMUPS[id].name}</li>)}</ul>
+  </Screen>;
 }
 
 // On the plan page: the moves, each opening a preview.

@@ -30,7 +30,7 @@ with sync_playwright() as p:
     page.locator(".score-box").evaluate("e => e.scrollIntoView({ block: 'start' })"); shot("finish"); page.locator(".screen").get_by_role("button", name="Back").click()
     tap("Profile"); page.locator(".me-tabs, [role=tablist]").first.evaluate("e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY + 250)"); shot("improve")
     page.evaluate("window.scrollTo(0, 0)"); tap("Workout"); shot("plan")
-    page.locator(".routine header .btn").first.click(); page.wait_for_timeout(1200)
+    page.locator(".plan-line .btn").first.click(); page.locator(".warm-first").get_by_role("button", name="Skip").click(); page.wait_for_timeout(1200)
     for n in (1, 2): page.locator(f"button[aria-label='Complete set {n}']").first.click(); page.wait_for_timeout(500)
     shot("lift")
 

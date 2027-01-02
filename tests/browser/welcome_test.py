@@ -85,7 +85,7 @@ def everything(browser, width):
     # Four days a week means four workouts, all of them saved, not one sample.
     expect(page.locator(".plan-day")).to_have_count(4); expect(page.locator(".plan-day").first.locator("li")).not_to_have_count(0)
     expect(page.locator(".plan-week p")).to_contain_text("Intermediate")
-    page.get_by_role("button", name="Change my split").click(); expect(page.locator(".split-page .next-tag")).to_have_text("Best for 4 days"); page.locator(".split-page button[aria-label='Back']").click()
+    page.get_by_role("button", name="Change my plan").click(); expect(page.locator(".split-page .next-tag")).to_have_text("Upper and lower"); page.locator(".split-page button[aria-label='Back']").click()
     page.screenshot(path=SHOTS / f"welcome-plan-{width}.png")
     go.click()
     title(page, "Save your progress")
@@ -109,8 +109,8 @@ def everything(browser, width):
         s.workouts = [{ id: 'w1', title: 'Upper A', unit: 'lb', startedAt: t, endedAt: t + 36e5, notes: '', timelapse: null, exercises: s.routines[0].exercises.map((x, i) => ({ key: 'e' + i, exId: x.exId, notes: '', restSec: 90, sets: [{ key: 's', type: 'normal', weight: 50, reps: 8, seconds: null, done: true, doneAt: t }] })) }]; localStorage.setItem(k, JSON.stringify(s)); }""")
     page.reload(); expect(page.locator(".coach-card")).to_contain_text("Lower A")
     # Changing how often you train offers new routines, and keeps the ones you edited.
-    page.get_by_role("button", name="Workout", exact=True).last.click(); expect(page.locator(".routine", has_text="Up next").locator("h3")).to_contain_text("Lower A")
-    page.get_by_role("button", name="Options for Upper B").click(); page.get_by_role("button", name="Edit routine").click(); page.get_by_role("button", name="Remove").first.click(); page.get_by_role("button", name="Save", exact=True).click()
+    page.get_by_role("button", name="Workout", exact=True).last.click(); expect(page.locator(".today-card b").first).to_have_text("Lower A"); expect(page.locator(".plan-line", has_text="Today")).to_contain_text("Lower A")
+    page.get_by_role("button", name="See Upper B").click(); page.get_by_role("button", name="Edit", exact=True).click(); page.get_by_role("button", name="Remove").first.click(); page.get_by_role("button", name="Save", exact=True).click(); page.locator(".screen").last.get_by_role("button", name="Back").click()
     page.get_by_role("button", name="Profile", exact=True).last.click(); page.locator("button[aria-label='Settings']").click(); page.locator(".set-row", has_text="Weekly goal").locator("select").select_option("6")
     page.get_by_text("Update your routines to match?").wait_for(); page.get_by_role("button", name="Update", exact=True).click(); page.wait_for_timeout(400)
     routines = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('spotter.') && JSON.parse(localStorage.getItem(k)).routines))).routines.map(r => r.name)")
@@ -230,7 +230,7 @@ def tour(browser):
         assert len(state["workouts"]) == 12 and not state["active"]
         # Leave a mess for the next person. A plain reload keeps it; opening the tour again doesn't.
         page.get_by_role("button", name="Workout", exact=True).last.click()
-        page.locator(".routine header .btn").first.click()
+        page.locator(".plan-line .btn").first.click()
         page.reload()
         assert json.loads(page.evaluate("localStorage.getItem('spotter.demo.v5')"))["active"]
     assert not page.errors, page.errors

@@ -105,7 +105,7 @@ with sync_playwright() as p:
         for metric in ("Time","Volume","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend", f"{metric}-{width}")
-        weeks([0, 3, 4])
+        weeks([0, 2, 3])
         tap("3 months")
         check(".trend", f"12weeks-{width}")
         weeks([0, 5, 10])
