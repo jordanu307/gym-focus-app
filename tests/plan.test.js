@@ -88,3 +88,16 @@ test("shuffling or swapping leaves the saved routine alone", () => {
   const swapped = saved.map((x) => x.exId); swapped[0] = focusPlan(split.days[0].muscles, [], me, { ...check, routine: saved }, find, stretches, now).exercises[0].alternatives[0];
   assert.deepEqual(go({ picks: swapped }).slice(0, 2), swapped.slice(0, 2));
 });
+test("an older plan gets offered the better workouts once, and nothing changes without a yes", async () => {
+  const store = await import("../src/lib/store.js"), { betterPlan, keepMyPlan, savePlan, takeBetterPlan } = await import("../src/lib/plan.js");
+  store.updateProfile({ ...person({ days: 4 }), split: null }); savePlan("auto"); assert.equal(betterPlan(), null, "a new plan is already the best one");
+  const older = () => store.saveSplit({ id: "upper", auto: true, days: [{ name: "Upper A", muscles: ["chest"] }] }, [{ name: "Upper A", exercises: [{ exId: "fx-drag_curl", restSec: 60, sets: [{ type: "normal" }] }] }]);
+  const from = (recipe) => store.updateProfile({ split: { ...store.getState().profile.split, recipe } }), names = () => store.getState().routines.map((r) => r.name).join();
+  older(); from(undefined); store.saveRoutine({ name: "Mine", exercises: [{ exId: "curl-db", sets: [{ type: "normal" }] }] });
+  assert.ok(betterPlan()); assert.match(names(), /Upper A/); assert.equal(store.getState().routines.filter((r) => r.fromSplit).length, 1);
+  keepMyPlan(); assert.equal(betterPlan(), null); assert.equal(store.getState().routines.filter((r) => r.fromSplit).length, 1);
+  from(1); takeBetterPlan(); assert.equal(betterPlan(), null); assert.equal(names().split(",").sort().join(), "Lower A,Lower B,Mine,Upper A,Upper B");
+  // Days you chose yourself keep their names and muscles.
+  store.saveSplit({ id: "own", days: [{ name: "Beach day", muscles: ["chest", "arms"] }] }, [{ name: "Beach day", exercises: [{ exId: "fx-drag_curl", restSec: 60, sets: [{ type: "normal" }] }] }]); from(1); takeBetterPlan();
+  assert.deepEqual(store.getState().profile.split.days, [{ name: "Beach day", muscles: ["chest", "arms"] }]); assert.ok(store.getState().routines.find((r) => r.name === "Beach day").exercises.length >= 4);
+});

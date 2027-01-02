@@ -2,6 +2,7 @@
 // your profile and workouts to your Supabase account, so they're backed up and friends can see them.
 import { useSyncExternalStore } from "react";
 import { findExercise, isBuiltIn } from "../data/exercises.js";
+import { RECIPE } from "../data/moves.js";
 import { isUnnamed, nameFor } from "./names.js";
 import { restFor } from "./rest.js";
 import { saneWorkout } from "./limits.js";
@@ -184,7 +185,7 @@ export function saveSplit(split, made = []) {
   const keep = state.routines.filter(r => !untouchedSplit(r));
   const edited = new Set(keep.filter((r) => r.fromSplit).map((r) => r.name));
   const fresh = made.filter((r) => !edited.has(r.name)).map((r) => ({ ...r, id: newId(), fromSplit: r.exercises.map((x) => x.exId).join() }));
-  write({ ...state, routines: split ? [...fresh, ...keep] : state.routines, profile: { ...state.profile, split } });
+  write({ ...state, routines: split ? [...fresh, ...keep] : state.routines, profile: { ...state.profile, split: split && { ...split, recipe: RECIPE } } });
 }
 export const deleteRoutine = (id) => write({ ...state, routines: state.routines.filter((r) => r.id !== id) });
 

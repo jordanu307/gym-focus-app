@@ -1,6 +1,6 @@
 // Start a workout. Today's comes first, then the other days of your plan, then your own routines, then everything else.
 import { ask } from "../components/Ask.jsx";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { groupOf } from "../data/groups.js";
@@ -9,6 +9,7 @@ import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
 import { nextUp, splitDays } from "../data/splits.js";
 import { routineMinutes } from "../lib/split.js";
+import { betterPlan, keepMyPlan, takeBetterPlan } from "../lib/plan.js";
 import { exerciseTarget } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
@@ -29,6 +30,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
   const [looking, look] = useState(null); // the id of an open routine
   const days = splitDays(profile), upNext = days.length ? days[nextUp(days, workouts, find)].name : null;
   const plan = routines.filter((r) => r.fromSplit), mine = routines.filter((r) => !r.fromSplit), seen = routines.find((r) => r.id === looking);
+  const better = useMemo(() => plan.length > 0 && !!betterPlan(), [profile, routines]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const begin = (r) => { if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
   const open = (x) => () => { haptic(); go(x); };
@@ -48,6 +50,8 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
 
       {(plan.length > 0 || profile.coach) && <>
         <header className="part-head"><h2 className="section-title">Your plan</h2>{plan.length > 0 && <button className="text-btn accent" onClick={open("plan")}>Change</button>}</header>
+        {better && <section className="plan-news"><Art name="star" color="yellow" size={40} /><b>Better workouts are ready</b>
+          <div className="two-btns"><button className="btn panel" onClick={() => { haptic(); keepMyPlan(); }}>Keep mine</button><button className="btn panel" onClick={() => { haptic("success"); takeBetterPlan(); }}>Update</button></div></section>}
         {plan.length > 0 ? <ul className="plan-lines">{plan.map(line)}</ul>
           : <button className="row-btn" onClick={open("plan")}><Art name="calendar" color="violet" size={34} /><span>Make a routine for each day</span><IconNext size={20} /></button>}
       </>}

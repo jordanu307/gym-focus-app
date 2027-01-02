@@ -67,6 +67,11 @@ def run(browser, width, height, scheme):
     names = [r["name"] for r in saved()["routines"]]
     assert names[:3] == ["Full body A", "Full body B", "Full body C"] and "Upper body" not in names and "Push day" in names, names
 
+    # Someone with a plan from before the workouts got better is asked once, and a no sticks.
+    page.evaluate(f"() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); delete s.profile.split.recipe; s.routines[0].exercises.pop(); s.routines[0].fromSplit = s.routines[0].exercises.map(x => x.exId).join(); localStorage.setItem('{KEY}', JSON.stringify(s)); }}"); page.reload(); tap("Workout")
+    expect(page.get_by_text("Better workouts are ready")).to_be_visible(); page.screenshot(path=SHOTS / f"better-{width}.png"); assert fits(); had = saved()["routines"]
+    tap("Keep mine"); expect(page.locator(".plan-news")).to_have_count(0); page.reload(); tap("Workout"); expect(page.locator(".today-card")).to_be_visible(); expect(page.locator(".plan-news")).to_have_count(0); assert saved()["routines"] == had
+
     # Ready-made workouts show what's inside.
     page.get_by_role("button", name="Ready-made workouts").click(); page.locator(".shelf-tile").first.click()
     expect(page.locator(".explore-row").first.locator("img")).to_have_count(5)

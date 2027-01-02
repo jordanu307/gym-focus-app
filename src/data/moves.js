@@ -2,6 +2,8 @@
 // Groups split by | go from best to fallback. Spotter uses the first group you have the equipment for and never mixes in a worse
 // one just for variety. Within a group, week A, B and C take turns.
 // rank: 0 is a big lift, 1 another lift for several muscles, 2 one muscle, 3 calves and abs. Workouts go in that order.
+// RECIPE goes up when this file gives clearly better workouts, so people with an older plan are offered the new one.
+export const RECIPE = 2;
 const m = (muscle, rank, text, side) => ({ muscle, rank, tiers: text.split("|").map((t) => t.trim().split(" ")), ...(side ? { side } : {}) });
 export const MOVES = {
   bench: m("chest", 0, "bench-bb bench-db chest-press-m | fx-dumbbell_floor_press | push-up | fx-incline_push-up"),

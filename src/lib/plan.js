@@ -1,9 +1,10 @@
 // Your answers become a week of routines, saved on the phone. Used by sign-up, the split page and the settings.
-import { getState, saveSplit } from "./store.js";
+import { getState, saveSplit, updateProfile } from "./store.js";
 import { findExercise } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
 import { freshCheckIn } from "./checkin.js";
 import { makePlan, nameDays, splitRoutines } from "./split.js";
+import { RECIPE } from "../data/moves.js";
 
 export const planFor = (id) => {
   const { workouts, profile, customExercises } = getState();
@@ -37,3 +38,15 @@ export function newPlan() {
   const id = profile.split.auto ? "auto" : profile.split.id, next = planFor(id);
   return next.routines.length && sign(next.routines) !== sign(routines.filter((r) => r.fromSplit)) ? id : null;
 }
+
+// Spotter got better at writing workouts (RECIPE in data/moves.js) and your plan is from before that: the new week, if it's
+// different. Your days stay the way you set them, and routines you edited stay too.
+export function betterPlan() {
+  const { profile, routines, workouts, customExercises } = getState(), split = profile.split;
+  if (!profile.coach || !split?.days?.length || split.recipe === RECIPE) return null;
+  const find = (x) => findExercise(x, customExercises);
+  const next = split.id === "own" ? { split, routines: splitRoutines(split.days, workouts, profile, freshCheckIn(), find, stretches).filter((r) => r.exercises.length) } : planFor(split.auto ? "auto" : split.id);
+  return next.routines.length && sign(next.routines) !== sign(routines.filter((r) => r.fromSplit)) ? next : null;
+}
+export function takeBetterPlan() { const next = betterPlan(); if (next) saveSplit(next.split, next.routines); }
+export const keepMyPlan = () => updateProfile({ split: { ...getState().profile.split, recipe: RECIPE } });
