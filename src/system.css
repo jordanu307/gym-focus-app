@@ -75,17 +75,17 @@ body button:enabled:active { filter:none; }
 :root { --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='%23666a80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); }
 [data-theme=dark] { --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='%23a5a9bf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); }
 select { appearance:none; -webkit-appearance:none; background-image:var(--arrow) !important; background-repeat:no-repeat !important; background-size:20px 20px !important; background-position:right var(--arrow-in,12px) center !important; padding-right:calc(var(--arrow-in,12px) + 26px) !important; text-overflow:ellipsis; }
-:is(.how-drop,.plan-day,.coach details,.asked details,.film-info details) > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none; cursor:pointer; }
-:is(.how-drop,.plan-day,.coach details,.asked details,.film-info details) > summary::-webkit-details-marker { display:none; }
-:is(.how-drop,.plan-day,.coach details,.asked details,.film-info details) > summary::after { content:""; flex:none; width:20px; height:20px; background:var(--arrow) center/contain no-repeat; transition:rotate .15s; }
-:is(.how-drop,.plan-day,.coach details,.asked details,.film-info details)[open] > summary::after { rotate:180deg; }
+:is(.how-drop,.plan-day,.coach details,.asked details) > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none; cursor:pointer; }
+:is(.how-drop,.plan-day,.coach details,.asked details) > summary::-webkit-details-marker { display:none; }
+:is(.how-drop,.plan-day,.coach details,.asked details) > summary::after { content:""; flex:none; width:20px; height:20px; background:var(--arrow) center/contain no-repeat; transition:rotate .15s; }
+:is(.how-drop,.plan-day,.coach details,.asked details)[open] > summary::after { rotate:180deg; }
 .set-row select,:is(.sheet,.screen) .set-row select { min-height:44px; max-width:60%; padding-left:8px; --arrow-in:0px; border:0; background-color:transparent; color:var(--mute); font-size:var(--t3); font-weight:550; text-align:right; text-align-last:right; }
 
 /* ---------- Choices ---------- */
 /* Two or three options side by side */
-.seg-chips,.plan-mode,.range-pick,.demo-choice,.rig-model { display:flex; gap:4px; width:100%; padding:4px; border-radius:var(--r-m); background:var(--panel-2); }
-:is(.seg-chips .chip,.rec-switch button,.plan-mode button,.range-pick button,.demo-choice button,.rig-model button) { flex:1; justify-content:center; min-height:44px; height:auto; padding:6px 8px; border-radius:var(--r-s); background:transparent; box-shadow:none; color:var(--mute); font-size:var(--t2); font-weight:620; }
-:is(.seg-chips .chip.solid,:is(.rec-switch,.plan-mode,.range-pick,.demo-choice,.rig-model) button[aria-pressed=true]) { background:var(--panel); color:var(--text); box-shadow:0 1px 3px #0002; }
+.seg-chips,.plan-mode,.range-pick,.rig-model { display:flex; gap:4px; width:100%; padding:4px; border-radius:var(--r-m); background:var(--panel-2); }
+:is(.seg-chips .chip,.rec-switch button,.plan-mode button,.range-pick button,.rig-model button) { flex:1; justify-content:center; min-height:44px; height:auto; padding:6px 8px; border-radius:var(--r-s); background:transparent; box-shadow:none; color:var(--mute); font-size:var(--t2); font-weight:620; }
+:is(.seg-chips .chip.solid,:is(.rec-switch,.plan-mode,.range-pick,.rig-model) button[aria-pressed=true]) { background:var(--panel); color:var(--text); box-shadow:0 1px 3px #0002; }
 .rig-model { width:auto; }
 /* Tabs that switch the page */
 .exercise-tabs,.icon-tabs { display:flex; gap:0; margin:8px 0 20px; border-bottom:1px solid var(--line-2); }
