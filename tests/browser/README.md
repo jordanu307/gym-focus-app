@@ -80,9 +80,9 @@ Run `python tests/browser/paper_test.py` on preview to check the feed, illustrat
 
 ### Exercise demonstrations
 
-With a production preview running, run `python tests/browser/forms_test.py`. It checks our 3D demos and videos, that nothing loads from another site, reduced motion, playback speed, seeking, narrow layouts and whether each local exercise and stretch video loads at its expected resolution. The test saves five frames per clip to `v7/review-*.jpg`. Inspect the movement, equipment, hands, feet and camera angle when changing clips. Watch the full rep too. A stand-in for YouTube checks that the player loads only on a tap, stays on the same page and closes. Check real availability and exercise form separately. Use a browser with H.264 support. For example, on a Mac with Chrome installed, run `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" python tests/browser/forms_test.py`.
+With a production preview running, run `python tests/browser/forms_test.py`. It checks that every demo is our 3D athlete, that no video or anything from another site loads, the written steps, narrow layouts, and the stretches in Recovery.
 
-Run `python tests/browser/session_test.py` against preview. It checks weekly minutes, the hip thrust video, camera preview, record celebrations, returning to busy equipment, switching routines, playing a demo without selecting the exercise, recap navigation, the star animation, replay and the workout chart. It uses demo data.
+Run `python tests/browser/session_test.py` against preview. It checks weekly minutes, the hip thrust demo, camera preview, record celebrations, returning to busy equipment, switching routines, playing a demo without selecting the exercise, recap navigation, the star animation, replay and the workout chart. It uses demo data.
 
 ### 3D exercise demos
 
@@ -90,12 +90,12 @@ Use a WebGL 2 browser. If needed, set `CHROME_PATH` as described above.
 
 - With `npm run dev` running, use `python tests/browser/studio_test.py` to check both athletes, the five original shortcuts, playback, seeking, rotation, zoom and responsive layout at `/dev/form/`.
 - On that same dev server, `python tests/browser/rig_review.py` renders every mapped exercise at four points in a cycle. It checks for blank frames and saves labeled contact sheets in `v7/rig-review-*.jpg`. The four images use the default camera, the side and a rear angle, with both models represented. Check the sheets for missing parts, grip, equipment and clearance. Use the studio selector and slow playback to inspect transitions. Avoid editing the app while the browser generates these images because Vite reloads the page.
-- After `npm run build` and `npm run preview`, run `python tests/browser/rigs_test.py` for opening exercises in 3D, switching between 3D and video, reduced motion, controls, narrow layouts and cleanup. It fails if anything loads from another site. Run `forms_test.py` separately for the video library.
+- After `npm run build` and `npm run preview`, run `python tests/browser/rigs_test.py` for opening exercises in 3D, reduced motion, controls, narrow layouts and cleanup. It fails if anything loads from another site. Run `forms_test.py` separately for the video library.
 
 `npm test` also samples 121 points per exercise on each model and checks equipment transforms. Visual inspection and technical checks have limits. They cannot establish that every movement is appropriate for a particular lifter.
 
 
-For exercise previews, `forms_test.py` and `session_test.py` check that the athlete appears first and no video or external frame is present. They then choose Video and check playback. The local clip checks use the real files. To inspect a particular movement, open the development studio and choose its name. The URL updates so you can share that exact view with someone running the same branch locally.
+For exercise previews, `forms_test.py` and `session_test.py` check that the 3D athlete is there and no video or external frame is.
 
 ### Timed workouts
 
@@ -104,7 +104,7 @@ Run `python tests/browser/timed_test.py` against the production preview. It logs
 ### Muscle diagrams and Recovery demos
 
 - With the production preview running, use `python tests/browser/muscles_test.py` to check muscle names, switching between front and back close-ups and resetting the view at two phone widths.
-- Run `python tests/browser/recovery_test.py` and `python tests/browser/forms_test.py` on preview for 3D stretch selection, the optional video and the hold timer.
+- Run `python tests/browser/recovery_test.py` and `python tests/browser/forms_test.py` on preview for 3D stretch selection and the hold timer.
 - With the development server running, use `python tests/browser/rig_review.py --stretches` to render four frames for each of the 40 stretches into `v7/stretch-review-*.jpg`. Check the opening position, transition, hold and opposite side against the instructions. Look closely at hand placement, foot contact and fixed supports. The script checks for empty frames. A human still needs to judge technique.
 
 ### Weekly goals and charts

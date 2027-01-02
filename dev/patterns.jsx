@@ -3,7 +3,6 @@
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/rubik/wght.css";
 import "../src/styles.css";
-import { filmFor } from "../src/data/films.js";
 import Thumb from "../src/components/Thumb.jsx";
 import { PATTERNS, patternFor } from "../src/data/patterns.js";
 import { EXERCISES, fullName } from "../src/data/exercises.js";
@@ -30,7 +29,7 @@ function App() {
             {examples(byPattern[n] || []).map((e) => (
               <div key={e.id} className={"mc-" + e.muscle}>
                 <div style={{ height: 120 }}><Thumb e={e} size={110} /></div>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>{filmFor(e) && "Video"}<span className="small">{fullName(e)}</span></div>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}><span className="small">{fullName(e)}</span></div>
               </div>
             ))}
           </div>

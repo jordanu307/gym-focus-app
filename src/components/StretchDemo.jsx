@@ -1,17 +1,15 @@
 // A stretch on the 3D figure. Only the ones near the screen keep a 3D view open.
 import { useEffect, useRef, useState } from "react";
 import Form3D from "./Form3D.jsx";
-import { Player } from "./FormDemo.jsx";
+import "./form-demo.css";
 import MuscleMap from "./MuscleMap.jsx";
 import { stretchRig } from "../data/stretchRigs.js";
 import { library } from "../data/stretches.js";
-import { stretchFilms } from "../data/films.js";
 import { frontRegions, backRegions } from "../data/muscleRegions.js";
 
 export default function StretchDemo({ id, side, once = false, paused = false }) {
   const ref = useRef(null);
-  const [near, setNear] = useState(once), [video, setVideo] = useState(false);
-  const clip = !once && stretchFilms[id]; // a few stretches also have a real video
+  const [near, setNear] = useState(once);
   useEffect(() => {
     if (once) return;
     const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: "160px" });
@@ -20,11 +18,7 @@ export default function StretchDemo({ id, side, once = false, paused = false }) 
   }, [once]);
   const rig = stretchRig(id, side);
   return <div className="stretch-demo" ref={ref}>
-    {clip && <div className="demo-choice" role="group" aria-label={library[id].name}>
-      <button aria-pressed={!video} onClick={() => setVideo(false)}>3D view</button>
-      <button aria-pressed={video} onClick={() => setVideo(true)}>Video</button>
-    </div>}
-    {video ? <Player name={library[id].name} id={clip} stretch /> : near ? <Form3D key={rig.id} rig={rig} once={once} paused={paused} fallback={<Flat id={id} />} /> : <div className="stretch-placeholder" />}
+    {near ? <Form3D key={rig.id} rig={rig} once={once} paused={paused} fallback={<Flat id={id} />} /> : <div className="stretch-placeholder" />}
   </div>;
 }
 

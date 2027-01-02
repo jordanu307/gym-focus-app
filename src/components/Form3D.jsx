@@ -6,7 +6,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
 // `once` is the stretch player: move into the stretch, then stay there. `bare` keeps looping (warm-ups).
 // Neither shows controls.
-export default function Form3D({ rig:initialRig, onVideo, once=false, bare=false, paused=false, fallback }) {
+export default function Form3D({ rig:initialRig, once=false, bare=false, paused=false, fallback }) {
   const [rig,setRig]=useState(initialRig);
   const preferred=useStore(s=>(s.profile.metrics??s.profile.coach?.metrics)?.gender==="female");
   const [female,setFemale]=useState(preferred);
@@ -75,7 +75,6 @@ export default function Form3D({ rig:initialRig, onVideo, once=false, bare=false
   if(status==="error"&&fallback)return fallback;
   if(status==="error")return <div className="form-demo">
     <p>3D isn’t available on this device.</p>
-    <button className="filter-btn" onClick={onVideo}>Show video</button>
   </div>;
 
   const turn=(dx,dy)=>{setMoved(true);change({yaw:view.current.yaw+dx,pitch:clamp(view.current.pitch+dy,0,79)});};
