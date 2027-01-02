@@ -1,6 +1,7 @@
 // "Train chest today" means chest. When you pick muscles, every exercise in the workout is for them.
 // Soreness, yesterday's training or a bad night make the workout lighter; they never swap the muscle.
 // Pain is the one exception: then there is no workout.
+import { inOrder } from "./order.js";
 import { BUILD } from "./goals.js";
 import { dailyPlan, dayStart, exerciseTarget, gearFor, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
 import { restFor } from "./rest.js";
@@ -197,6 +198,10 @@ const routineAreas = (exercises, find, areas) => new Set(exercises.map((x) => Ob
 
 // The workout on the Home card: your picks if you made any today, otherwise Spotter chooses the muscles.
 export function planToday(workouts, profile, check, find, areas, now = Date.now(), routines = []) {
+  const plan = pickToday(workouts, profile, check, find, areas, now, routines);
+  return { ...plan, exercises: inOrder(plan.exercises, check.order) };
+}
+function pickToday(workouts, profile, check, find, areas, now, routines) {
   if (check.focus?.length) return focusPlan(check.focus, workouts, profile, check, find, areas, now);
   const rest = dailyPlan(workouts, profile, check, find, areas, now);
   // With a split, today is the next day of it, or the day you tapped (even on a rest day).

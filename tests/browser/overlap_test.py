@@ -48,7 +48,7 @@ LIVE = {"live", "live-empty", "live-pad", "set-type", "live-rest", "exercise-men
 MORE = [("recovery", lambda g: (g.tap("Recovery"), [g.tap(n) for n in ("Neck", "Chest", "Back")])),
         ("live-rest-pad", lambda g: (dict(screens())["live-rest"](g), g.page.get_by_label("Set 2 weight").click())), ("edit-pad", lambda g: (dict(screens())["edit-workout"](g), g.page.get_by_label("Set 1 weight").first.click()))]
 
-COVERS = {"edit-workout", "edit-pad", "workout-menu", "share-picture", "new-routine", "edit-profile", "workout-settings", "training-plan"}  # editors and menus hide everything else on purpose
+COVERS = {"edit-workout", "edit-pad", "workout-menu", "share-picture", "new-routine", "edit-routine", "edit-profile", "workout-settings", "training-plan"}  # editors and menus hide everything else on purpose
 
 def put_away(page):
     page.locator(".tab", has_text="Workout").click(); page.get_by_text("Empty workout").click(); page.get_by_label("Minimize workout").click(); page.locator(".tab", has_text="Home").click()

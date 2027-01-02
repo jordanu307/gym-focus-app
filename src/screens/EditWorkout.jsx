@@ -14,9 +14,9 @@ import { maxReps, maxWeight } from "../lib/limits.js";
 import { timedOnly } from "../lib/stats.js";
 import { weightStart, weightStep } from "../lib/quicklog.js";
 import { haptic } from "../lib/haptics.js";
-import OrderSheet from "../components/Reorder.jsx";
+import OrderSheet, { useReorder } from "../components/Reorder.jsx";
 import { moveTo } from "../lib/order.js";
-import { IconClose, IconDotsV, IconPlus } from "../components/icons.jsx";
+import { IconClose, IconDotsV, IconGrip, IconPlus } from "../components/icons.jsx";
 
 const pad = (n) => String(n).padStart(2, "0");
 const forInput = (at) => { const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -25,13 +25,13 @@ export default function EditWorkout({ id, onBack }) {
   const { workouts, customExercises } = useStore(), w = workouts.find((x) => x.id === id);
   const [d, set] = useState(() => w && startEdit(w)), [first] = useState(() => JSON.stringify(d));
   const [picking, pick] = useState(false), [menu, openMenu] = useState(null), [typing, pickType] = useState(null), [err, say] = useState(""), [ordering, order] = useState(false);
+  const move = (from, to) => { say(""); set((o) => ({ ...o, exercises: moveTo(o.exercises, from, to) })); }, drag = useReorder(d?.exercises.length || 0, move);
   if (!w || !d) return <Screen title="Edit workout" onBack={onBack}><p className="muted pad">This workout was deleted.</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises), info = (x) => (x.timed || x.sets.some((s) => s.seconds > 0) ? { ...find(x.exId), kind: "time" } : find(x.exId));
   const put = (patch) => { say(""); set((o) => ({ ...o, ...patch })); };
   const change = (key, fn) => { say(""); set((o) => ({ ...o, exercises: o.exercises.map((x) => (x.key === key ? fn(x) : x)) })); };
   const changeSet = (key, setKey, patch) => change(key, (x) => ({ ...x, sets: x.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) }));
   const removeSet = (key, setKey) => change(key, (x) => ({ ...x, sets: x.sets.filter((s) => s.key !== setKey) }));
-  const move = (from, to) => { say(""); set((o) => ({ ...o, exercises: moveTo(o.exercises, from, to) })); };
   const back = async () => { if (JSON.stringify(d) === first || await ask({ title: "Leave without saving?", body: "Your changes will be gone.", yes: "Leave", no: "Keep editing" })) onBack(); };
   const save = () => {
     const r = finishEdit(w, d, info);
@@ -48,9 +48,10 @@ export default function EditWorkout({ id, onBack }) {
       <label className="line tall"><span>Notes</span><textarea rows={2} value={d.notes} maxLength={1000} placeholder="How it went" onChange={(e) => put({ notes: e.target.value })} /></label>
     </div>
 
-    {d.exercises.map((x) => { const e = info(x); let n = 0; const extra = e.muscle === "cardio" || x.sets.some((s) => s.miles > 0) ? "miles" : e.kind === "time" && x.sets.some((s) => s.weight > 0) ? "weight" : null; return (
-      <article className="ex-card" key={x.key}>
-        <header><Thumb e={e} size={60} /><div className="ex-name"><h3>{fullName(e)}</h3><span>{e.target}</span></div>
+    <div className={"ex-list" + (drag.held === null ? "" : " folded")} ref={drag.list}>{d.exercises.map((x, i) => { const e = info(x), row = drag.row(i), many = d.exercises.length > 1; let n = 0; const extra = e.muscle === "cardio" || x.sets.some((s) => s.miles > 0) ? "miles" : e.kind === "time" && x.sets.some((s) => s.weight > 0) ? "weight" : null; return (
+      <article ref={row.ref} className={"ex-card " + row.className} key={x.key}>
+        <header {...(many ? drag.hold(i) : {})}><Thumb e={e} size={60} /><div className="ex-name"><h3>{fullName(e)}</h3><span>{e.target}</span></div>
+          {many && <button {...drag.handle(i, fullName(e))}><IconGrip size={22} /></button>}
           <button className="round-btn sm ghost" onClick={() => { haptic(); openMenu(x.key); }} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button></header>
         <table className={"sets fix k-" + e.kind}>
           <thead><tr><th>Set</th>{e.kind === "weight" && <th>{w.unit}</th>}{e.kind !== "time" && <th>Reps</th>}{e.kind === "time" && <><th>Min</th><th>Sec</th>{extra && <th>{extra === "miles" ? "Miles" : w.unit}</th>}</>}<th aria-label="Remove" /></tr></thead>
@@ -63,7 +64,7 @@ export default function EditWorkout({ id, onBack }) {
           </tr>; })}</tbody>
         </table>
         <button className="add-set" onClick={() => { haptic(); change(x.key, (o) => { const last = o.sets.at(-1); return { ...o, sets: [...o.sets, { key: newId(), type: "normal", weight: last?.weight ?? null, reps: last?.reps ?? null, seconds: last?.seconds ?? null, done: true }] }; }); }}><IconPlus size={18} /> Add set</button>
-      </article>); })}
+      </article>); })}</div>
     <button className="btn panel wide" onClick={() => { haptic(); pick(true); }}><IconPlus size={20} /> Add exercise</button>
 
     {picking && <ExercisePicker onClose={() => pick(false)} onPick={(ids) => { haptic("success"); put({ exercises: [...d.exercises, ...ids.map((exId) => { const x = newExercise(exId, 1); return { ...x, sets: x.sets.map((s) => ({ ...s, done: true })) }; })] }); pick(false); }} />}

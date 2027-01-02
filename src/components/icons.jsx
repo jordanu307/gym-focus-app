@@ -25,6 +25,7 @@ export const IconNext = (p) => <S sw={2} {...p}><path d="M9.5 5.5 16 12l-6.5 6.5
 export const IconDown = (p) => <S sw={2} {...p}><path d="M6 9.5l6 6 6-6" /></S>;
 export const IconSearch = (p) => <S {...p}><circle cx="11" cy="11" r="6.4" /><path d="M20 20l-4.4-4.4" /></S>;
 export const IconGrip = (p) => <S sw={2.4} {...p}><path d="M5 8h14M5 12h14M5 16h14" /></S>;
+export const IconSwap = (p) => <S sw={2} {...p}><path d="M4.5 8.5h13M14 5l3.5 3.5L14 12M19.5 15.5h-13M10 12l-3.5 3.5L10 19" /></S>;
 export const IconPlus = (p) => <S sw={2} {...p}><path d="M5.5 12h13M12 5.5v13" /></S>;
 export const IconClose = (p) => <S sw={2} {...p}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></S>;
 export const IconPlay = (p) => <S {...p}><path d="M8 5.6v12.8a.6.6 0 0 0 .9.5l10-6.4a.6.6 0 0 0 0-1L8.9 5.1a.6.6 0 0 0-.9.5z" fill="currentColor" stroke="none" /></S>;

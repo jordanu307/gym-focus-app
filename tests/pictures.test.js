@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { EXERCISES, findExercise } from "../src/data/exercises.js";
 import { stretches } from "../src/data/stretches.js";
+import { WARMUPS } from "../src/data/warmups.js";
 import { SPLITS, nextDay, splitDays, splitName } from "../src/data/splits.js";
 import { CLOSE, GROUPS, groupOf, partShapes, regionGroup } from "../src/data/groups.js";
 import { regions } from "../src/data/muscleRegions.js";
@@ -17,7 +18,7 @@ const find = (id) => findExercise(id, []);
 const file = (url) => new URL("../public/" + decodeURIComponent(url.replace(/^\.\//, "")), import.meta.url);
 
 test("every exercise has its picture, for both figures, and none is blank or huge", () => {
-  for (const e of EXERCISES) for (const female of [false, true]) {
+  for (const e of [...EXERCISES, ...Object.values(WARMUPS)]) for (const female of [false, true]) {
     const path = file(movePicture(e, female));
     assert.ok(existsSync(path), `No picture for ${e.id}. Run scripts/make_pictures.py ${e.id}`);
     const { size } = statSync(path);

@@ -9,6 +9,7 @@ import { modelTarget } from "../src/form/stage.js";
 import { group } from "../src/form/shapes.js";
 import { v } from "../src/form/poses.js";
 import { EXERCISES, findExercise } from "../src/data/exercises.js";
+import { WARMUPS, warmUpRig } from "../src/data/warmups.js";
 
 export const ids = () => EXERCISES.map((e) => e.id);
 const canvas = document.createElement("canvas");
@@ -61,14 +62,16 @@ function look(body, gear) {
 const BEHIND = new Set(["Lats", "Upper back", "Lower back", "Traps", "Hamstrings", "Glutes", "Calves", "Triceps", "Abductors"]);
 // Lying down, a turned view stops looking like the exercise, so those barely turn.
 const LYING = [0, 15, -15, 30, -30], TURNS = [0, 20, -20, 40, -40, 60, -60], FAR = [80, -80, 105, -105, 130, -130, 155, -155];
-const PEAK = .46;
+// The moment that shows a move best: the bottom of a squat, the top of a curl. Lunges switch legs, so they're at the bottom sooner.
+const peakOf = (rig) => (rig.motion === "walk" ? .28 : rig.motion === "split" && (rig.has("step") || rig.has("reverse")) ? .23 : .46);
 export function picture(id, options) {
   const root = group(scene);
   try { return take(root, id, options); } finally { root.removeFromParent(); root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }
 }
 function take(root, id, { size = 192, cycle, yaw, pitch, loose = 1.2, gearOnly = false, female = false, quality = .82, view } = {}) {
-  const e = findExercise(id), rig = resolveTiming({ ...rigFor(e) }), body = group(root), gear = group(root);
-  const move = athlete(body, modelTarget(rig), female), use = apparatus(gear, rig, female);
+  const warm = id.startsWith("warm-") && id.slice(5), e = warm ? { target: WARMUPS[warm].glow?.[0] } : findExercise(id), rig = warm ? warmUpRig(warm, "Left") : resolveTiming({ ...rigFor(e) }), body = group(root), gear = group(root);
+  const move = athlete(body, modelTarget(rig), female, rig.glow && { parts: rig.glow, side: rig.both ? 0 : rig.direction }), use = apparatus(gear, rig, female);
+  const PEAK = peakOf(rig);
   body.traverse((o) => { if (o.isMesh && o.material === working) o.scale.multiplyScalar(1.1); });
   let pose; const set = (t) => { pose = sample(rig, t, female); }, draw = (side) => { move(pose); use(pose, side); root.updateMatrixWorld(true); };
   let best = view || { d: 0, t: cycle ?? PEAK, tilt: pitch ?? rig.pitch };

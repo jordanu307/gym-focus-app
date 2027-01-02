@@ -15,7 +15,7 @@ def run(p, width, height):
     key = lambda name: tap(pad.get_by_role("button", name=name, exact=True)); box = lambda n, what: card.get_by_label(f"Set {n} {what}")
     numbers = lambda: card.evaluate("c => [...c.querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('input')].map(i => i.value).join('x')).join(' ')")
     rest = lambda: (lambda m, s: int(m) * 60 + int(s))(*page.locator(".rest-time b").inner_text().split(":"))
-    chip = lambda: card.locator(".ex-chips .chip").first.inner_text().strip()
+    chip = lambda: card.locator(".ex-chips .chip:not(.swap-chip)").first.inner_text().strip()
     # Type one set and the others follow.
     tap(card.get_by_role("button", name="Add set")); tap(box(1, "weight"))
     for k in "60": key(k)

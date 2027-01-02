@@ -3,7 +3,7 @@
 Run it again after changing how a move looks or adding exercises:
   npm run dev                               (leave this running)
   python3 scripts/make_pictures.py          every picture, about 20 minutes
-  python3 scripts/make_pictures.py bench-bb squat-bb     only these
+  python3 scripts/make_pictures.py bench-bb squat-bb     only these (warm-march for a warm-up move)
 
 It opens dev/pictures.js in a browser, which uses the app's own 3D model, so nothing comes from the internet.
 """
@@ -24,6 +24,9 @@ GEAR = {
     "bench": ("fx-bench_dips", {}), "rack": ("fx-rack_pulls", {}), "pulldown": ("lat-pulldown", {}), "legs": ("leg-press", {}), "extension": ("leg-ext", {}),
     "curl": ("leg-curl", {}), "calves": ("calf-raise", {}), "shoulder": ("shoulder-press-m", {}),
 }
+
+# Warm-up moves that aren't exercises, and the moment of each that shows it best.
+WARM = {"march": .75, "armcircles": .25, "torsotwist": .75, "cat": .5, "legswing": .25, "hipcircle": .5}
 
 
 def work(jobs):
@@ -54,6 +57,7 @@ if __name__ == "__main__":
         ids = page.evaluate("async () => (await import('/src/data/exercises.js')).EXERCISES.map((e) => e.id)")
         browser.close()
     jobs = [([ROOT / "moves" / who / f"{id}.webp" for who in "mf"], id, {}) for id in ids if (not only and "--gear" not in sys.argv) or id in only]
+    jobs += [([ROOT / "moves" / who / f"warm-{id}.webp" for who in "mf"], f"warm-{id}", {"cycle": t, "yaw": None}) for id, t in WARM.items() if (not only and "--gear" not in sys.argv) or f"warm-{id}" in only]
     if "--missing" in sys.argv: jobs = [j for j in jobs if not all(p.exists() for p in j[0])]
     if not only:
         jobs += [([ROOT / "gear" / f"{name}.webp"], id, {**{k: v for k, v in o.items() if k != "person"}, "gearOnly": not o.get("person"), "size": 256}) for name, (id, o) in GEAR.items()]

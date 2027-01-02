@@ -5,6 +5,12 @@ export function moveTo(list, from, to) {
   out.splice(to, 0, ...out.splice(from, 1));
   return out;
 }
+// Today's exercises in the order you dragged them into. Anything new since then goes at the end.
+export function inOrder(exercises, order) {
+  if (!order?.length) return exercises;
+  const at = (x) => { const i = order.indexOf(x.exId); return i < 0 ? order.length : i; };
+  return [...exercises].sort((a, b) => at(a) - at(b));
+}
 // Where the row you're dragging belongs now. tops and heights are the rows as they were when you picked it up, dy is how far
 // your finger has moved. It changes places when its edge reaches the middle of the next row.
 export function dropAt(tops, heights, from, dy) {

@@ -36,13 +36,13 @@ import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
 import SwapSheet from "../components/SwapSheet.jsx";
-import OrderSheet from "../components/Reorder.jsx";
+import OrderSheet, { useReorder } from "../components/Reorder.jsx";
 import { swapExercise } from "../lib/swap.js";
 import { moveTo } from "../lib/order.js";
 import { groupOf } from "../data/groups.js";
 import Thumb from "../components/Thumb.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCamera, IconCheck, IconDotsV, IconDown, IconGrip, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
+import { IconCamera, IconCheck, IconDotsV, IconDown, IconGrip, IconSwap, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 // Plain words for effort: RPE 8 means you had two reps left.
 const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -309,6 +309,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   };
 
   const moveEx = (from, to) => updateActive((a) => ({ ...a, exercises: moveTo(a.exercises, from, to) }));
+  const drag = useReorder(w.exercises.length, moveEx), movable = w.exercises.length > 1;
   const swapFor = (exKey, id) => {
     haptic("success"); swap(null); setPicker(null); setTip(null);
     updateActive((a) => ({ ...a, exercises: swapExercise(a.exercises, exKey, (n) => newExercise(id, n, undefined, a.timed && find(id).kind !== "time")) }));
@@ -405,8 +406,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
             defer(keys => keys.filter(k => k !== ex.key));
             updateActive(a => ({ ...a, exercises: [ex, ...a.exercises.filter(x => x.key !== ex.key)] }));
           }}>{find(ex.exId).name}<b>Do now</b></button>)}
-        {w.exercises.map((ex) => (
-          <ExerciseCard key={ex.key} ex={ex} e={info(ex)} unit={w.unit} workouts={workouts} startedAt={w.startedAt} routineId={profile.prevFrom === "routine" ? w.routineId : null}
+        <div className={"ex-list" + (drag.held === null ? "" : " folded")} ref={drag.list}>{w.exercises.map((ex, i) => (
+          <ExerciseCard key={ex.key} row={drag.row(i)} hold={movable ? drag.hold(i) : null} grip={movable ? drag.handle(i, fullName(find(ex.exId))) : null} ex={ex} e={info(ex)} unit={w.unit} workouts={workouts} startedAt={w.startedAt} routineId={profile.prevFrom === "routine" ? w.routineId : null}
             onPlates={(set, weight) => showPlates({ exKey: ex.key, setKey: set?.key, weight })} onEffort={(set) => setEffort({ exKey: ex.key, setKey: set.key })}
             onSet={(set, patch) => editSet(ex.key, set.key, patch)} onOver={tooBig}
             onToggle={toggleDone}
@@ -417,7 +418,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
             onHow={() => setHowTo(ex.exId)}
             onNotes={(notes) => editEx(ex.key, (e) => ({ ...e, notes }))} onSwap={() => { haptic(); swap(ex.key); }}
           />
-        ))}
+        ))}</div>
         <button className={"btn wide " + (w.exercises.length ? "panel" : "accent")} onClick={() => { haptic(); setPicker({}); }}><IconPlus size={20} /> Add exercise</button>
         {w.exercises.length > 1 && <button className="btn panel wide" onClick={() => { haptic(); order(true); }}><IconGrip size={20} /> Change order</button>}
         <div className="two-btns">
@@ -572,7 +573,7 @@ function Stopwatch({ since, n, onStart, onStop }) {
     : <button className="stopwatch" onClick={onStart}><IconTimer size={22} />Time set {n}</button>;
 }
 
-function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onSuperset, restNext, onMenu, onRest, onHow, onNotes, onSwap }) {
+function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onSuperset, restNext, onMenu, onRest, onHow, onNotes, onSwap, row, hold, grip }) {
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const [running, run] = useState(null); // { key, since }
   const profile = useStore(s => s.profile);
@@ -605,18 +606,19 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
   };
 
   return (
-    <article className={"ex-card" + (ex.superset ? " superset s-" + ex.superset : "")} id={"ex-" + ex.key}>
+    <article ref={row.ref} className={"ex-card " + row.className + (ex.superset ? " superset s-" + ex.superset : "")} id={"ex-" + ex.key}>
       {ex.superset && <span className="superset-tag">Superset {ex.superset}</span>}
-      <header>
-        <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={66} /></button>
+      <header {...hold}>
+        <button onClick={onHow} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={60} /></button>
         <button className="ex-name" onClick={onHow}><h3>{fullName(e)}</h3><span>{e.target || "How to"}</span></button>
+        {grip && <button {...grip}><IconGrip size={22} /></button>}
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>
       <div className="ex-chips">
+        <button className="chip swap-chip" onClick={onSwap} aria-label={`Swap ${fullName(e)}`}><IconSwap size={18} /> Swap</button>
         <button className={"chip" + (restNext ? " on" : "")} onClick={onRest}>{restNext ? "Rest " + fmtClock(restNext * 1000) : "No rest"}</button>
         <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}>Note</button>
         {bar && <button className="chip" onClick={() => { const i = next < 0 ? ex.sets.length - 1 : next; haptic(); onPlates(next < 0 ? null : ex.sets[i], ex.sets[i]?.weight ?? prevFor(i)?.weight ?? null); }}>Plates</button>}
-        <button className="chip" onClick={onSwap} aria-label={`Swap ${fullName(e)}`}>Swap</button>
       </div>
       {target && <div className="lift-target"><b>Target</b> {target.text}</div>}
       {noteOpen && <input className="ex-notes" value={ex.notes} onChange={(x) => onNotes(x.target.value)} placeholder="Seat height, grip, how it felt…" aria-label="Exercise note" autoFocus={!ex.notes} />}
