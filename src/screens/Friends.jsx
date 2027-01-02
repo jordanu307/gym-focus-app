@@ -40,7 +40,7 @@ export default function FriendsScreen({ onBack, nav }) {
     try { await navigator.clipboard.writeText(SITE_URL); setNote("Link copied."); } catch { /* not allowed */ }
   };
 
-  if (IS_DEMO) return <Screen title="Friends" onBack={onBack}><ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul></Screen>;
+  if (IS_DEMO) return <Screen title="Friends" onBack={onBack}><ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} listed onOpen={() => nav.person(p.id)} />)}</ul></Screen>;
   if (ready && !user) {
     return (
       <Screen title="Friends" onBack={onBack}>
@@ -84,7 +84,7 @@ export default function FriendsScreen({ onBack, nav }) {
 
       <h2 className="list-title">Your friends{social.friends.length ? ` (${social.friends.length})` : ""}</h2>
       {social.friends.length ? (
-        <ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul>
+        <ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} listed onOpen={() => nav.person(p.id)} />)}</ul>
       ) : social.loaded ? <p className="muted small">No friends yet</p> : <p className="muted small">Loading…</p>}
 
       {social.outgoing.length > 0 && (
@@ -99,19 +99,19 @@ export default function FriendsScreen({ onBack, nav }) {
 }
 
 // One person in a list, with the right button for how you're connected.
-function PersonRow({ p, onOpen }) {
+function PersonRow({ p, onOpen, listed }) {
   return (
     <li className="person-row">
       <button className="person-main" onClick={onOpen}>
         <Avatar name={p.name || p.username} photo={p.avatar} size={44} />
         <span><b>{p.name || p.username}</b><span className="muted small">@{p.username}</span></span>
       </button>
-      <FriendButton id={p.id} small />
+      <FriendButton id={p.id} small listed={listed} />{listed && <IconNext size={20} className="chev" />}
     </li>
   );
 }
 
-export function FriendButton({ id, small = false }) {
+export function FriendButton({ id, small = false, listed = false }) {
   useSocial(); // re-render when friendships change
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -119,7 +119,7 @@ export function FriendButton({ id, small = false }) {
   const run = async (fn, buzz = "tap") => { haptic(buzz); setBusy(true); setErr((await fn(id)) || ""); setBusy(false); };
   const cls = "btn " + (small ? "small " : "wide ");
   let button;
-  if (rel === "friend") button = small ? <span className="muted small friend-tag">Friends</span> : null;
+  if (rel === "friend") button = small && !listed ? <span className="muted small friend-tag">Friends</span> : null;
   else if (rel === "incoming") button = (
     <span className="two-inline">
       <button className={cls + "accent"} disabled={busy} onClick={() => run(acceptRequest, "success")}>Accept</button>

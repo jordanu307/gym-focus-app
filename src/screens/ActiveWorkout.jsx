@@ -358,7 +358,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         <button className="round-btn" onClick={onMinimize} aria-label="Minimize workout"><IconDown size={22} /></button>
         <input className="title-input" value={w.title} onChange={(e) => updateActive((a) => ({ ...a, title: e.target.value }))} aria-label="Workout name" />
         <button className="round-btn" onClick={() => setManualRest(true)} aria-label="Start a rest timer"><IconTimer size={22} /></button>
-        <button className="btn accent small" onClick={() => { haptic(); setFinishing(true); }}>Finish</button>
+        <button className={"btn small " + (sets ? "accent" : "panel")} onClick={() => { haptic(); setFinishing(true); }}>Finish</button>
       </header>
 
       <div className="active-stats" inert={filming}>
@@ -381,7 +381,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           <Art name="flame" color="orange" size={44} />
           <div><b>Warm-up</b><span>{warmUpMinutes(warmUp)}</span></div>
           <button className="text-btn" onClick={() => { haptic(); updateActive((a) => ({ ...a, warmedUp: true })); }}>Skip</button>
-          <button className="btn small" onClick={() => { haptic(); warm(true); }}>Start</button>
+          <button className="btn panel small" onClick={() => { haptic(); warm(true); }}>Start</button>
         </section>}
 
         {w.exercises.filter(ex => later.includes(ex.key) && ex.sets.some(s => !s.done)).map(ex =>
@@ -402,13 +402,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
             onNotes={(notes) => editEx(ex.key, (e) => ({ ...e, notes }))}
           />
         ))}
-        {!w.exercises.length && (
-          <div className="empty-ex">
-            <h2 className="display-md">Get started</h2>
-            
-          </div>
-        )}
-        <button className="btn accent wide" onClick={() => { haptic(); setPicker({}); }}><IconPlus size={20} /> Add exercise</button>
+        <button className={"btn wide " + (w.exercises.length ? "panel" : "accent")} onClick={() => { haptic(); setPicker({}); }}><IconPlus size={20} /> Add exercise</button>
         <div className="two-btns">
           <button className="btn panel" onClick={() => setSettings(true)}>Settings</button>
           <button className="btn panel danger" onClick={discard}>Discard</button>

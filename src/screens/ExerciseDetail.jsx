@@ -41,7 +41,7 @@ export default function ExerciseDetail({ id, onBack, nav }) {
       </div>
       {view === "How to" ? <div className="ex-hero">
         <FormDemo e={e} />
-        {steps.length > 0 && <><h2 className="section-title">How to do it</h2><ol className="cues">{steps.map((c) => <li key={c}>{c}</li>)}</ol></>}
+        {steps.length > 0 && <><h2 className="sr-only">Steps</h2><ol className="cues">{steps.map((c) => <li key={c}>{c}</li>)}</ol></>}
         <Targets e={e} />
       </div> : !r.sessions ? (
         <div className="first-session">

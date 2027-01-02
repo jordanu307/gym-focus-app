@@ -112,7 +112,7 @@ export default function Profile({ nav }) {
           <button className="tile" onClick={nav.exercises}><Art name="dumbbell" color="blue" size={34} /> Exercises</button>
           <button className="tile" onClick={nav.goals}><Art name="target" color="red" size={34} /> Goals</button>
           <button className="tile" onClick={nav.calendar}><Art name="calendar" color="green" size={34} /> Calendar</button>
-          <button className="tile" onClick={nav.leaderboard}><Art name="trophy" color="yellow" size={34} /> Leaders</button>
+          <button className="tile" onClick={nav.leaderboard}><Art name="trophy" color="yellow" size={34} /> Leaderboard</button>
         </div>
       </>}
 

@@ -118,7 +118,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
         <button className="tile board-tile" onClick={nav.leaderboard}>
           <Art name="trophy" color="yellow" size={42} />
           <span><b>Leaderboard</b>{rows.length > 1 && <small>You’re {ordinal(myRank)} this week</small>}</span>
-          {rows.length > 1 && <span className="faces" aria-hidden="true">{rows.slice(0, 3).map((r) => <Avatar key={r.id} name={r.name} photo={r.photo} color={r.color} size={34} />)}</span>}
+          {rows.length > 1 && <span className="faces" aria-hidden="true">{rows.slice(0, 3).map((r) => <Avatar key={r.id} name={r.name} photo={r.photo} color={r.color} size={28} />)}</span>}
           <IconNext size={20} />
         </button>
       )}

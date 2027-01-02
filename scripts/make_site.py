@@ -26,11 +26,11 @@ with sync_playwright() as p:
         Image.open(io.BytesIO(page.screenshot())).convert("RGB").resize((520, 1040), Image.LANCZOS).save(OUT / f"{name}.webp", quality=84, method=6)
 
     page.locator(".board-tile").click(); shot("compete"); page.locator(".board").get_by_role("button", name="Back").click()
-    page.locator("article.post button").first.click(); page.wait_for_timeout(800)
+    page.locator("article.post .post-main").first.click(); page.wait_for_timeout(800)
     page.locator(".score-box").evaluate("e => e.scrollIntoView({ block: 'start' })"); shot("finish"); page.locator(".screen").get_by_role("button", name="Back").click()
     tap("Profile"); page.locator(".me-tabs, [role=tablist]").first.evaluate("e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY + 250)"); shot("improve")
     page.evaluate("window.scrollTo(0, 0)"); tap("Workout"); shot("plan")
-    page.get_by_role("button", name="Start routine").first.click(); page.wait_for_timeout(1200)
+    page.locator(".routine header .btn").first.click(); page.wait_for_timeout(1200)
     for n in (1, 2): page.locator(f"button[aria-label='Complete set {n}']").first.click(); page.wait_for_timeout(500)
     shot("lift")
 

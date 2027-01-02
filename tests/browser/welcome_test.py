@@ -206,7 +206,7 @@ def tour(browser):
         assert len(state["workouts"]) == 12 and not state["active"]
         # Leave a mess for the next person. A plain reload keeps it; opening the tour again doesn't.
         page.get_by_role("button", name="Workout", exact=True).last.click()
-        page.get_by_role("button", name="Start routine", exact=True).first.click()
+        page.locator(".routine header .btn").first.click()
         page.reload()
         assert json.loads(page.evaluate("localStorage.getItem('spotter.demo.v5')"))["active"]
     assert not page.errors, page.errors

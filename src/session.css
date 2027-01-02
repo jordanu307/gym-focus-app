@@ -11,7 +11,7 @@
 .act-text small { color:var(--mute); }
 .act-value { justify-content:space-between; font-size:var(--t2); font-weight:450; color:var(--mute); padding-top:7px; flex-wrap:wrap; }
 .act-value strong { color:var(--text); font-weight:650; }
-.act-group .act-row { align-items:flex-start; padding:18px 0; }
+.act-group .act-row { align-items:flex-start; padding:18px 0; } @media (max-width:350px) { .act-row .cover { display:none; } }
 .act-group .act-text { min-width:0; text-align:left; line-height:1.4; }
 .map-base { fill:var(--map-body); }
 .map-region,.map-detail { fill:var(--map-rest); stroke:var(--map-line); stroke-width:1.1; stroke-linejoin:round; }
@@ -27,7 +27,7 @@
 .muscle-key { min-width:0; padding-left:8px; }
 .muscle-group + .muscle-group { margin-top:10px; }
 .muscle-group small { color:var(--mute); font-size:var(--t2); }
-.muscle-group button { overflow-wrap:anywhere; display:flex; align-items:center; gap:9px; width:100%; min-height:40px; font-size:var(--t2); font-weight:500; line-height:1.2; text-align:left; }
+.muscle-group button { overflow-wrap:anywhere; display:flex; align-items:center; gap:9px; width:100%; min-height:44px; font-size:var(--t2); font-weight:500; line-height:1.2; text-align:left; }
 .muscle-group button::before { content:""; flex:none; width:12px; height:12px; border-radius:4px; background:var(--primary-muscle); }
 .muscle-group button.trained::before { background:var(--assist-muscle); }
 .muscle-group button[aria-pressed=true] { color:var(--accent); font-weight:600; }
@@ -61,7 +61,7 @@
   :is(.fresh .post-stats,.sheet .facts) div:nth-child(2) { animation-delay:.12s; }
   :is(.fresh .post-stats,.sheet .facts) div:nth-child(3) { animation-delay:.24s; }
   .fresh .grade-ring .arc,.sheet .grade-ring .arc { animation:sweep .95s ease-out both; }
-  .fresh .grade-ring b,.sheet .grade-ring b,.prs .pr-text,.act-badge { animation:medal .55s .2s ease-out both; }
+  .fresh .grade-ring b,.sheet .grade-ring b,.prs .pr-text { animation:medal .55s .2s ease-out both; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .record-hit { color:#ffbf61; animation:medal .65s ease-out both; }

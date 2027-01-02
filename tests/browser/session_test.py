@@ -39,7 +39,7 @@ with sync_playwright() as p:
     tap("Back")
     tap("Back")
     tap("Workout")
-    tap("Start routine")
+    page.locator(".routine header .btn").first.click()
     tap("Add exercise")
     page.get_by_label("Search exercises").fill("one arm floor press")
     page.locator(".picker .thumb-btn").first.click()
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     assert active()["exercises"][0]["sets"][1]["done"]
     old = active()["id"]
     tap("Minimize workout")
-    page.get_by_role("button",name="Switch to this").nth(1).click()
+    page.get_by_role("button",name="Switch to").nth(1).click()
     shot("switch")
     tap("Keep Push day")
     # Discard asks first, in Spotter's own pop-up, and "Keep going" changes nothing.
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     expect(pop).to_have_count(0)
     assert active()["id"] == old
     tap("Minimize workout")
-    page.get_by_role("button",name="Switch to this").nth(1).click()
+    page.get_by_role("button",name="Switch to").nth(1).click()
     tap("Discard & start Leg day")
     expect(page.locator(".title-input")).to_have_value("Leg day")
     assert active()["id"] != old
