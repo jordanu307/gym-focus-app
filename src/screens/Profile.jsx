@@ -20,6 +20,7 @@ import Cover, { Avatar } from "../components/Cover.jsx";
 import Post from "../components/Post.jsx";
 import { haptic } from "../lib/haptics.js";
 import { IconBack, IconNext, IconSettings, IconShare } from "../components/icons.jsx";
+import { SITE_URL, canShareLinks, shareLink } from "../lib/native.js";
 
 const compact = new Intl.NumberFormat("en", { notation:"compact", maximumFractionDigits:1 });
 const METRICS = [
@@ -48,8 +49,9 @@ export default function Profile({ nav }) {
   const show = (v) => { if (view !== v) haptic(); setView(v); };
   const about = [profile.gym, profile.since && `Training for ${yearsText(profile.since).toLowerCase()}`, favorite && `Loves ${fullName(favorite)}`].filter(Boolean);
   const share = async () => {
-    const url = "https://jordanu307.github.io/gym-focus-app/", text = `${profile.username ? "@" + profile.username : name} on Spotter`;
-    try { if (navigator.share) await navigator.share({ title: "Spotter", text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); say("Copied"); setTimeout(() => say(""), 2500); } } catch { /* closed the share sheet */ }
+    const text = `${profile.username ? "@" + profile.username : name} on Spotter`;
+    if (canShareLinks()) return shareLink(text);
+    try { await navigator.clipboard.writeText(`${text} ${SITE_URL}`); say("Copied"); setTimeout(() => say(""), 2500); } catch { /* not allowed */ }
   };
 
   return (

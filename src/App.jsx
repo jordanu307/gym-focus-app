@@ -16,6 +16,7 @@ import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
+import AppUpdate from "./components/AppUpdate.jsx";
 import { haptic } from "./lib/haptics.js";
 import { copyOfWorkout, getState, startWorkout, training, updateProfile, useStore } from "./lib/store.js";
 import { useAccount } from "./lib/account.js";
@@ -121,6 +122,7 @@ function App() {
         />
       )}
 
+      <AppUpdate busy={!!active || stack.some((s) => s.type === "edit")} />
       {active && open !== "active" && (
         <button className="mini-bar" onClick={() => setOpen("active")}>
           <span className="rec-dot" aria-hidden="true" />

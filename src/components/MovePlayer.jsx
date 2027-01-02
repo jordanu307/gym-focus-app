@@ -5,6 +5,7 @@ import { Screen } from "./Sheet.jsx";
 import Art from "./Art.jsx";
 import { IconBack, IconNext, IconPause, IconPlay } from "./icons.jsx";
 import { haptic, chime } from "../lib/haptics.js";
+import { keepAwake } from "../lib/native.js";
 
 export const HowTo = ({ cue }) => <details className="how-drop"><summary>How to do it</summary><p>{cue}</p></details>;
 
@@ -31,11 +32,7 @@ export default function MovePlayer({ steps, verb, ready = 3, demo, end: finish, 
     return () => clearInterval(id);
   }, [end, move]);
   // Keep the screen on while you follow along.
-  useEffect(() => {
-    let lock;
-    navigator.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {});
-    return () => { lock?.release().catch(() => {}); };
-  }, []);
+  useEffect(keepAwake, []);
   const finished = !move;
   useEffect(() => { if (finished) onFinish?.(); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
   const picture = useMemo(() => move && demo(move, paused), [step, paused]); // eslint-disable-line react-hooks/exhaustive-deps

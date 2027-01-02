@@ -6,6 +6,7 @@ import { useStore, updateProfile } from "../lib/store.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic, chime, SOUNDS } from "../lib/haptics.js";
 import { DIM_TIMES, dimValue } from "../lib/dim.js";
+import { IN_APP, ask } from "../lib/native.js";
 import { useHeart, connectHeart, disconnectHeart } from "../lib/heart.js";
 
 const RESTS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 300];
@@ -21,6 +22,7 @@ export default function WorkoutSettings({ onBack }) {
   const alerts = async () => {
     haptic(); say({});
     if (profile.restAlerts) return updateProfile({ restAlerts: false });
+    if (IN_APP) { if (await ask("alerts")) updateProfile({ restAlerts: true }); else say({ alerts: "Turn on notifications for Spotter in your iPhone’s Settings first." }); return; }
     try {
       if (!("Notification" in window) || !Notification.requestPermission) throw Error();
       if (await Notification.requestPermission() === "granted") updateProfile({ restAlerts: true });

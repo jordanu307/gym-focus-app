@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build && vite build --mode site",
+    "build": "vite build && node scripts/app-files.mjs && vite build --mode site",
+    "ios": "npm run build && node scripts/ios-site.mjs",
     "preview": "vite preview --host",
     "test": "node --test tests/*.test.js",
     "import-exercises": "node scripts/import-exercises.mjs"

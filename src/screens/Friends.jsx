@@ -16,6 +16,7 @@ import { haptic } from "../lib/haptics.js";
 import { IconDots, IconNext, IconShare } from "../components/icons.jsx";
 import ReportSheet from "../components/Report.jsx";
 import Sheet from "../components/Sheet.jsx";
+import { SITE_URL, canShareLinks, shareLink } from "../lib/native.js";
 
 // ---------- Friends: search, requests, your friends ----------
 export default function FriendsScreen({ onBack, nav }) {
@@ -35,11 +36,8 @@ export default function FriendsScreen({ onBack, nav }) {
   }, [q]);
 
   const share = async () => {
-    const url = location.origin + location.pathname;
-    try {
-      if (navigator.share) await navigator.share({ title: "Spotter", text: unnamed || !account.profile ? "Join me on Spotter." : `Add me on Spotter. I'm @${account.profile.username}.`, url });
-      else { await navigator.clipboard.writeText(url); setNote("Link copied."); }
-    } catch { /* closed the share sheet */ }
+    if (canShareLinks()) return shareLink(unnamed || !account.profile ? "Join me on Spotter." : `Add me on Spotter. I'm @${account.profile.username}.`);
+    try { await navigator.clipboard.writeText(SITE_URL); setNote("Link copied."); } catch { /* not allowed */ }
   };
 
   if (IS_DEMO) return <Screen title="Friends" onBack={onBack}><ul className="people">{social.friends.map((p) => <PersonRow key={p.id} p={p} onOpen={() => nav.person(p.id)} />)}</ul></Screen>;
