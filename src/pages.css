@@ -105,8 +105,6 @@
 .routine header { display:flex; align-items:center; gap:4px; } .routine header > div { flex:1; min-width:0; } .routine header small { display:block; margin-top:2px; color:var(--mute); font-size:var(--t2); font-weight:500; } .routine header .btn { flex:none; height:auto; min-width:84px; } .routine header .round-btn { margin-right:-10px; } .routine h3 { font-size:var(--t4); font-weight:700; }
 .routine .move-strip { margin-top:12px; } .routine p { margin:8px 0 0; color:var(--mute); font-size:var(--t2); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .new-routine { margin-top:24px; } .routines-empty { padding:22px 0 0; }
-.resume-card { display:flex; align-items:center; gap:14px; width:100%; min-height:76px; margin-bottom:22px; padding:12px 18px; border:2px solid var(--green); border-bottom-width:4px; border-radius:var(--r-m); background:var(--done-bg); text-align:left; }
-.resume-card > span:nth-child(2) { flex:1; } .resume-card b { display:block; font-weight:600; } .resume-card small { color:var(--mute); font-size:var(--t2); } .resume-card .mini-resume { color:var(--text); font-weight:700; }
 .shelves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 
 .shelf-tile { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:22px; min-height:138px; padding:16px; border-color:transparent; border-bottom-color:#0002; background:var(--tint); font-size:var(--t4); font-weight:700; text-align:left; }

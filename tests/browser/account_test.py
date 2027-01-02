@@ -143,8 +143,9 @@ async def main():
         print("9. settings shows the signed-in email:", "tester@example.com" in txt)
         await pg.screenshot(path=SHOTS / "a3-settings.png")
         await pg.click("text=Sign out"); await pg.wait_for_timeout(1200)
-        txt = await pg.locator(".screen").inner_text()
-        print("10. signed out, Continue with Google is back:", "Continue with Google" in txt)
+        # Signing out ends on the sign-in page, and there's a way back without an account.
+        await pg.get_by_role("button", name="I already have an account").wait_for(); await pg.get_by_role("button", name="Back to Spotter").click(); await pg.locator(".tabbar").wait_for()
+        print("10. signed out, on the sign-in page, and back:", await pg.locator(".welcome").count() == 0)
         st = json.loads(await pg.evaluate("localStorage.getItem('spotter.v4')"))
         print("11. workouts still on the phone after signing out:", len(st["workouts"]))
         # Someone else signs in on the same phone: the first person's workouts must not go into their account.

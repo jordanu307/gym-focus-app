@@ -322,8 +322,6 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .cal-month h2 { font: 850 var(--t5)/1 var(--font); margin: 28px 0 10px; }
 
 /* ---------- Workout tab ---------- */
-.resume-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border-radius: var(--r-m); border: 1.5px solid var(--accent); background: var(--accent-dim); text-align: left; }
-.resume-card > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .routine .btn.panel { color: var(--accent); }
 .routines { display: flex; flex-direction: column; gap: 14px; }
 .routine { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); padding: 18px; }

@@ -60,7 +60,7 @@ function App({ onSignInPage }) {
   const [open, setOpen] = useState(training(active) ? "active" : null); // "active" shows the live workout full screen
   const live = open === "active" && !!active;                  // the workout can end by itself (discarded, erased), so never trust `open` alone
   const [stack, setStack] = useState([]);                      // screens on top of the tabs: { type, id }
-  const [now, setNow] = useState(Date.now());
+  const [, tick] = useState(0);
 
   const push = (type, id) => setStack((s) => [...s, { type, id }]);
   const pop = () => setStack((s) => s.slice(0, -1));
@@ -105,7 +105,7 @@ function App({ onSignInPage }) {
   useEffect(() => { const t = setTimeout(makePendingVideos, 2500); return () => clearTimeout(t); }, []);
   useEffect(() => {
     if (!active || live) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => tick((n) => n + 1), 1000); // the strip's clock
     return () => clearInterval(id);
   }, [active, live]);
 
@@ -139,7 +139,7 @@ function App({ onSignInPage }) {
       {active && !live && (
         <button className="mini-bar" onClick={() => setOpen("active")}>
           <span className="rec-dot" aria-hidden="true" />
-          <span className="mini-text"><b>{active.title}</b><span>{leftOpen(active, now) ? "Not finished" : fmtClock(now - active.startedAt)}</span></span>
+          <span className="mini-text"><b>{active.title}</b><span>{leftOpen(active) ? "Not finished" : fmtClock(Date.now() - active.startedAt)}</span></span>
           <span className="mini-resume">Resume</span>
         </button>
       )}
