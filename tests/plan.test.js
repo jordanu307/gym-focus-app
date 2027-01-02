@@ -66,8 +66,9 @@ test("today is your next routine, exactly as you saved it, and any day can be pi
   // A routine you changed yourself is kept: one exercise you added, one set.
   mine[0] = { ...mine[0], exercises: [{ exId: "calf-raise", restSec: 60, sets: [{ type: "normal" }] }] };
   assert.deepEqual(today().exercises.map((x) => [x.exId, x.sets.length]), [["calf-raise", 1]]);
-  // Tapping a day works on a rest day too. Sore muscles make it lighter, pain still stops it.
-  assert.match(today([did("Upper A", 0.1)]).name, /^Rest/); assert.equal(today([did("Upper A", 0.1)], { splitDay: "Lower B" }).name, "Lower B");
+  // Trained already, or reached the week's goal? The next day is there anyway. Sore muscles make a day lighter, pain still stops it.
+  assert.equal(today([did("Upper A", 0.1)]).name, "Lower A"); assert.ok(today([did("Upper A", 0.1)]).exercises.length);
+  assert.equal(today([1, 2, 3, 4, 5, 6].map((n) => did("Upper A", n * .4))).name, "Lower A"); assert.equal(today([did("Upper A", 0.1)], { splitDay: "Lower B" }).name, "Lower B");
   const sore = today([], { splitDay: "Lower A", sore: ["quads"] }); assert.ok(sore.exercises[0].sets.length < today([], { splitDay: "Lower A" }).exercises[0].sets.length);
   assert.equal(today([], { splitDay: "Lower A", pain: true }).exercises.length, 0);
   // Sore quads: a day without legs goes first.

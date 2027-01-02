@@ -32,11 +32,11 @@ test("recent training changes priority and yesterday's work excludes moves", () 
   assert.equal(ids(plan({}, [workout(1,"leg-press","warmup")]))[0], "leg-press");
   assert.deepEqual(ids(plan({}, [workout(4,"leg-press")])), ids(plan()));
 });
-test("assist muscles, pain, weekly goal and finished sessions can block training", () => {
+test("sore muscles are left out and pain stops training, but nobody is told to rest", () => {
   assert.ok(!ids(plan({sore:["triceps"]})).includes("chest-press-m"));
   assert.ok(!ids(plan({sore:["biceps"]})).includes("cable-row"));
-  for (const p of [plan({pain:true}), plan({sore:Object.keys(stretches)}), plan({},[workout(0,"curl-db")]),
-    plan({},[workout(1,"curl-db")], {}, {weekGoal:1})]) assert.deepEqual(ids(p), []);
+  for (const p of [plan({pain:true}), plan({sore:Object.keys(stretches)})]) assert.deepEqual(ids(p), []);
+  for (const p of [plan({},[workout(0,"curl-db")]), plan({},[workout(1,"curl-db")], {}, {weekGoal:1})]) assert.ok(ids(p).length > 1);
 });
 test("a last workout that was too much reduces volume", () => {
   const p = plan({feel:"much"});
@@ -58,7 +58,7 @@ test("optional measurements validate independently and convert in both direction
   assert.ok(parseMetrics({...fields, age:"16.5"}).errors.age);
   assert.ok(parseMetrics({weight:"-10"}).errors.weight);
 });
-test("age limits volume without overriding rest days or an easier check-in", () => {
+test("age limits volume without overriding pain or an easier check-in", () => {
   const teen = {metrics:{age:"17"}};
   const youth = plan({}, [], teen);
   assert.equal(youth.exercises.length, 3);

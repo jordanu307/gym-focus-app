@@ -10,7 +10,7 @@ with sync_playwright() as p:
     said = lambda what: page.evaluate("what => said.filter(m => m.do === what)", what); tap = lambda name: page.get_by_role("button", name=name, exact=True).first.tap()
     page.wait_for_function("said.some(m => m.do === 'ready')"); assert said("clock")[-1]["light"] is False
     # Real taps, screen on, and a reminder when rest ends.
-    tap("Workout"); page.get_by_text("Empty workout").tap(); assert said("haptic"); page.wait_for_function("said.some(m => m.do === 'awake' && m.on)")
+    tap("Workout"); page.get_by_text("New workout").tap(); assert said("haptic"); page.wait_for_function("said.some(m => m.do === 'awake' && m.on)")
     page.locator(".active-body").get_by_text("Add exercise").tap(); page.get_by_label("Search exercises").fill("incline bench press dumbbell"); page.locator(".picker .ex-row").first.tap(); page.get_by_text("Add 1 exercise").tap()
     tap("Settings"); alerts = page.get_by_role("switch", name="Notify me when rest ends"); alerts.tap(); expect(alerts).to_have_attribute("aria-checked", "true"); page.get_by_role("button", name="Back", exact=True).last.tap()
     tap("Complete set 1"); page.wait_for_function("said.some(m => m.do === 'rest' && m.at > Date.now() + 100000)"); assert said("rest")[-1]["next"] == "Incline Bench Press, set 2 of 3", said("rest")[-1]

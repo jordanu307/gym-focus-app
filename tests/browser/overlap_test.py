@@ -51,7 +51,7 @@ MORE = [("recovery", lambda g: (g.tap("Recovery"), [g.tap(n) for n in ("Neck", "
 COVERS = {"edit-workout", "edit-pad", "workout-menu", "share-picture", "new-routine", "edit-routine", "edit-profile", "workout-settings", "training-plan"}  # editors and menus hide everything else on purpose
 
 def put_away(page):
-    page.locator(".tab", has_text="Workout").click(); page.get_by_text("Empty workout").click(); page.get_by_label("Minimize workout").click(); page.locator(".tab", has_text="Home").click()
+    page.locator(".tab", has_text="Workout").click(); page.get_by_text("New workout").click(); page.get_by_label("Minimize workout").click(); page.locator(".tab", has_text="Home").click()
 
 if __name__ == "__main__":
     pick = lambda key: next((a.split("=")[1].split(",") for a in sys.argv if a.startswith(key + "=")), None)

@@ -50,7 +50,7 @@ MEASURE = r"""() => {
 
 def screens():
     """name, how to get there from a fresh Home page. g has the helpers below."""
-    add = lambda g, *names: (g.tap("Workout"), g.text("Empty workout"), g.page.locator(".active-body").get_by_text("Add exercise").click(), [(g.page.get_by_label("Search exercises").fill(n), g.page.locator(".picker .ex-row").first.click()) for n in names], g.page.get_by_text(f"Add {len(names)} exercise").click())
+    add = lambda g, *names: (g.tap("Workout"), g.text("New workout"), g.page.locator(".active-body").get_by_text("Add exercise").click(), [(g.page.get_by_label("Search exercises").fill(n), g.page.locator(".picker .ex-row").first.click()) for n in names], g.page.get_by_text(f"Add {len(names)} exercise").click())
     past = lambda g: (g.tap("Profile"), g.page.get_by_role("tab", name="Workouts").click())
     menu = lambda g: (past(g), g.page.locator(".past article.post").first.get_by_role("button", name="Options for").click())
     goto = lambda g, words: (g.tap("Profile"), g.label("Settings"), g.page.locator(".settings, .screen").last.get_by_text(words, exact=True).first.click())
@@ -64,10 +64,10 @@ def screens():
         ("exercise", lambda g: (g.tap("Profile"), g.page.locator(".tile", has_text="Exercises").click(), g.page.locator(".browser .search input").fill("bench press barbell"), g.page.locator(".browser .ex-row").first.click())),
         ("exercise-progress", lambda g: (g.tap("Profile"), g.page.locator(".tile", has_text="Exercises").click(), g.page.locator(".browser .search input").fill("bench press barbell"), g.page.locator(".browser .ex-row").first.click(), g.tap("Progress"))),
         ("workout-detail", lambda g: (past(g), g.page.locator(".past .post-main").first.click())), ("workout-menu", menu), ("share-picture", lambda g: (menu(g), g.tap("Share workout"), g.page.wait_for_timeout(1500))), ("edit-workout", lambda g: (menu(g), g.tap("Edit workout"))),
-        ("live-empty", lambda g: (g.tap("Workout"), g.text("Empty workout"))), ("live", lambda g: add(g, "incline bench press dumbbell", "squat barbell")),
+        ("live-empty", lambda g: (g.tap("Workout"), g.text("New workout"))), ("live", lambda g: add(g, "incline bench press dumbbell", "squat barbell")),
         ("live-pad", lambda g: (add(g, "squat barbell"), g.page.get_by_label("Set 1 weight").click())), ("set-type", lambda g: (add(g, "squat barbell"), g.page.get_by_role("button", name="Set type for").click())),
         ("live-rest", lambda g: (add(g, "squat barbell"), g.label("Complete set 1"), g.page.wait_for_timeout(4500))), ("exercise-menu", lambda g: (add(g, "squat barbell"), g.page.locator(".active-body").get_by_role("button", name="Options for").first.click())),
-        ("picker", lambda g: (g.tap("Workout"), g.text("Empty workout"), g.page.locator(".active-body").get_by_text("Add exercise").click())), ("how-to", lambda g: (add(g, "squat barbell"), g.page.locator(".ex-name").first.click())),
+        ("picker", lambda g: (g.tap("Workout"), g.text("New workout"), g.page.locator(".active-body").get_by_text("Add exercise").click())), ("how-to", lambda g: (add(g, "squat barbell"), g.page.locator(".ex-name").first.click())),
         ("finish", lambda g: (add(g, "squat barbell"), g.label("Complete set 1"), g.page.wait_for_timeout(4500), g.tap("Finish"))), ("film", lambda g: (add(g, "squat barbell"), g.text("Film a timelapse"), g.page.wait_for_timeout(1500), g.label("Start filming"))),
         ("edit-routine", lambda g: (g.tap("Workout"), g.page.locator(".plan-line > button").first.click(), g.tap("Edit"))), ("new-routine", lambda g: (g.tap("Workout"), g.page.get_by_text("Make your own routine").first.click())), ("welcome", lambda g: g.page.goto(PREVIEW_URL + "?demo&welcome")),
     ]

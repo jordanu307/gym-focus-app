@@ -13,11 +13,11 @@ def run(p, width, height):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), where
     for name in ["Workout", "Recovery", "Profile", "Home"]: page.locator(".tab", has_text=name).click(); there(name)
     # Throw a workout away: this used to hide the bar until you started another one.
-    page.locator(".tab", has_text="Workout").click(); page.get_by_text("Empty workout").click(); expect(bar).to_have_count(0); tap("Discard"); page.wait_for_timeout(300)
+    page.locator(".tab", has_text="Workout").click(); page.get_by_text("New workout").click(); expect(bar).to_have_count(0); tap("Discard"); page.wait_for_timeout(300)
     if page.get_by_role("button", name="Discard", exact=True).count(): tap("Discard")
     there("after discarding")
     # Put one away, finish one, and read what you did.
-    page.get_by_text("Empty workout").click(); page.locator(".active-body").get_by_text("Add exercise").click(); page.get_by_label("Search exercises").fill("bench press barbell"); page.locator(".picker .ex-row").first.click(); page.get_by_text("Add 1 exercise").click()
+    page.get_by_text("New workout").click(); page.locator(".active-body").get_by_text("Add exercise").click(); page.get_by_label("Search exercises").fill("bench press barbell"); page.locator(".picker .ex-row").first.click(); page.get_by_text("Add 1 exercise").click()
     page.get_by_label("Minimize workout").click(); there("with a workout put away"); page.locator(".mini-bar").click(); expect(bar).to_have_count(0)
     page.get_by_label("Complete set 1").first.click(); page.wait_for_timeout(300); tap("Finish"); tap("Save workout"); page.wait_for_timeout(1200)
     for _ in range(6):

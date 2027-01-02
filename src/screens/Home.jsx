@@ -10,11 +10,12 @@ import { useEffect, useMemo, useState } from "react";
 import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
 import { findExercise } from "../data/exercises.js";
-import { weekStreak, weeklyPace, ago, allRecords, fmtDuration, weekStart, workoutMs } from "../lib/stats.js";
+import { dateOf, daysOff, shiftDays, weekStreak, weeklyPace, ago, allRecords, fmtDuration, weekStart, workoutMs } from "../lib/stats.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
 import WeeklyPace from "../components/WeeklyPace.jsx";
+import { longDay, tapDay } from "../components/RestDays.jsx";
 
 import { IconBell, IconCalendar, IconCheck, IconNext, Logo } from "../components/icons.jsx";
 
@@ -41,7 +42,6 @@ export default function Home({ nav, onStart, onOpenActive }) {
     return [...workouts.map((w) => ({ key: w.id, w })), ...theirs].sort((a, b) => b.w.startedAt - a.w.startedAt);
   }, [workouts, social.friends, social.workouts]);
   const start = weekStart(Date.now());
-  const trained = new Set(workouts.filter((w) => w.startedAt >= start).map((w) => new Date(w.startedAt).getDay()));
   const today = new Date().getDay();
   const week = workouts.filter((w) => w.startedAt >= start);
   const pace = weeklyPace(workouts, profile);
@@ -53,7 +53,7 @@ export default function Home({ nav, onStart, onOpenActive }) {
   const [timeView, showTime] = useState(false);
   const { minutes, count: weekCount } = pace;
   const { rows } = useBoard("points");
-  const streak = weekStreak(workouts), myRank = rows.findIndex((r) => r.me) + 1;
+  const streak = weekStreak(workouts, undefined, profile.restDays), off = daysOff(profile.restDays, workouts), myRank = rows.findIndex((r) => r.me) + 1;
 
   return (
     <section className="page home">
@@ -76,12 +76,11 @@ export default function Home({ nav, onStart, onOpenActive }) {
         </div>
         <ol className="week-days">
           {DAYS.map((day, i) => {
-            const date = new Date(start);
-            date.setDate(date.getDate() + i);
+            const at = shiftDays(start, i), did = week.find((w) => new Date(w.startedAt).getDay() === i), rest = off.includes(dateOf(at));
+            const inside = <><span>{day}</span>{did ? <b><IconCheck size={20} /></b> : rest ? <i className="off"><Art name="moon" color="violet" size={24} /></i> : <i>{new Date(at).getDate()}</i>}</>;
             return (
               <li key={day} aria-current={i === today ? "date" : undefined}>
-                <span>{day}</span>
-                {trained.has(i) ? <b aria-label="Workout logged"><IconCheck size={20} /></b> : <i>{date.getDate()}</i>}
+                {i > today ? inside : <button aria-label={`${longDay(at)}: ${did ? did.title : rest ? "rest day" : "nothing logged"}`} onClick={() => (did ? nav.workout(did.id) : tapDay(at, rest))}>{inside}</button>}
               </li>
             );
           })}

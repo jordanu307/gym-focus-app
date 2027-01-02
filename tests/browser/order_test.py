@@ -19,7 +19,7 @@ with sync_playwright() as p:
         touch("touchEnd"); page.wait_for_timeout(450)
     now = lambda: page.evaluate("() => JSON.parse(localStorage.getItem('spotter.demo.v5')).active.exercises.map((x) => ({ id: x.exId, types: x.sets.map((s) => s.type), done: x.sets.filter((s) => s.done).length, pair: x.superset || null }))")
     # Someone who answered the questions and uses the Push and pull plan.
-    page.goto(PREVIEW_URL + "?demo"); tap("Workout"); tap("Empty workout"); tap("Minimize workout")
+    page.goto(PREVIEW_URL + "?demo"); tap("Workout"); tap("New workout"); tap("Minimize workout")
     page.evaluate("() => { const k = 'spotter.demo.v5', s = JSON.parse(localStorage.getItem(k)); s.active = null; s.profile.metrics = { units: 'us', age: '25' }; s.profile.coach = { goal: 'muscle', experience: 'regular', equipment: 'gym', pushups: 10 }; s.profile.sessionMinutes = 60; localStorage.setItem(k, JSON.stringify(s)); }")
     page.reload(); tap("Workout"); tap("Choose a plan"); tap("Back"); expect(page.get_by_role("radio", name="Let me pick")).to_be_visible(); page.get_by_role("radio", name="Push, pull, legs").click(); shot("plan"); tap("Continue"); shot("plan-week"); tap("Use this plan"); shot("workout")
     expect(page.get_by_role("button", name="Choose plan")).to_be_visible()

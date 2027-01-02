@@ -17,7 +17,7 @@ def run(browser, width, height, scheme):
     saved = lambda: json.loads(page.evaluate(f"localStorage.getItem('{KEY}')"))
     fits = lambda: page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
-    tap("Workout"); tap("Empty workout"); tap("Add exercise")
+    tap("Workout"); tap("New workout"); tap("Add exercise")
     # Every row shows the model doing the move, and the picture opens the 3D demo.
     first = page.locator(".picker .ex-li img").first
     expect(first).to_have_js_property("naturalWidth", 192)
