@@ -355,3 +355,20 @@
 .edit-page .sets .set-tag { background:var(--panel-2); } .drop-set { display:grid; place-items:center; width:44px; height:48px; margin-left:auto; color:var(--mute); }
 .edit-page .screen-foot .err-text { margin:0 0 10px; text-align:center; }
 @media (max-width:360px) { .profile-page .icon-tabs button { font-size:var(--t2); } }
+
+/* ---------- Kinds of sets, and the buttons under the sets table ---------- */
+.set-btns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; } .ex-card .set-btns .add-set { margin:0; padding:0 4px; font-size:var(--t3); white-space:nowrap; }
+.active .sets tr:not(.done) .set-tag { background:var(--panel-2); }
+:is(.t-restpause,.t-backoff,.t-pause,.t-slow,.t-partial,.t-superset).set-tag { color:var(--accent); }
+.set-types .menu-label { text-align:left; } .set-types .menu-label small { display:block; margin-top:4px; color:var(--mute); font-size:var(--t2); font-weight:500; line-height:1.35; }
+.set-types li button { padding-block:8px; } .what-sets { display:block; margin:6px auto 14px; min-height:44px; color:var(--accent); }
+.suggest span { display:block; margin-top:4px; }
+
+/* ---------- The tip after a set that went wrong ---------- */
+.nudge { position:fixed; z-index:62; left:50%; top:calc(74px + var(--safe-t)); display:grid; grid-template-columns:40px 1fr 40px; gap:4px 12px; align-items:center; width:min(420px,calc(100vw - 24px)); padding:14px; border-radius:var(--r-l);
+  background:var(--panel); color:var(--text); box-shadow:0 12px 40px #14183640,0 0 0 1px var(--line-2); translate:-50% 0; animation:nudge-in .35s cubic-bezier(.2,1.2,.4,1); }
+@keyframes nudge-in { from { transform:translateY(-60%); opacity:0; } }
+.nudge b { font-size:var(--t3); font-weight:700; } .nudge p { margin-top:2px; font-size:var(--t2); font-weight:500; line-height:1.35; } .nudge .btn { grid-column:1/-1; margin-top:8px; }
+.nudge.on-film { top:calc(224px + var(--safe-t)); }
+@media (prefers-reduced-motion:reduce) { .nudge { animation:none; } }
+@media (max-width:360px) { .active .sets td.prev { padding-left:8px; } .ex-card .set-btns { gap:6px; } .ex-card .set-btns .add-set { font-size:var(--t2); } }

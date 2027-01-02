@@ -91,13 +91,13 @@ with sync_playwright() as p:
     # Tap the picture, change the numbers, log it. Rest starts by itself.
     page.get_by_role("button", name="Log a set", exact=True).click(position={"x": 180, "y": 360})
     page.get_by_label("Log weight").fill("135"); page.get_by_label("Log reps").fill("8")
-    tap("More weight"); expect(page.get_by_label("Log weight")).to_have_value("140")
+    tap("More weight"); expect(page.get_by_label("Log weight")).to_have_value("137.5")
     page.screenshot(path=SHOTS / "film-log.png")
     tap("Log set"); expect(page.locator(".film-log")).to_have_count(0)
     expect(page.locator(".film-clock")).to_contain_text("Rest")
     first = active()["exercises"][0]["sets"][0]
-    assert first["done"] and first["weight"] == 140 and first["reps"] == 8, first
-    page.locator(".film-now").click(); expect(page.get_by_label("Log weight")).to_have_value("140")
+    assert first["done"] and first["weight"] == 137.5 and first["reps"] == 8, first
+    page.locator(".film-now").click(); expect(page.get_by_label("Log weight")).to_have_value("137.5")
     tap("Undo last set"); assert not active()["exercises"][0]["sets"][0]["done"]
     tap("Log set"); assert active()["exercises"][0]["sets"][0]["done"]
 
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="−15").click()
     page.wait_for_selector(".ready.full", timeout=16000)
     expect(page.locator(".dim")).to_have_count(0); expect(page.locator(".ready")).to_contain_text("Bench Press")
-    expect(page.locator(".ready")).to_contain_text("140 lb × 8")
+    expect(page.locator(".ready")).to_contain_text("137.5 lb × 8")
     expect(page.locator(".ready")).to_have_css("pointer-events", "none")
     expect(page.locator(".ready.go")).to_be_visible(timeout=7000); expect(page.locator(".ready")).to_have_count(0, timeout=4000)
 

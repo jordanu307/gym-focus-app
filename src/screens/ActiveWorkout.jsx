@@ -2,7 +2,7 @@ import { ask } from "../components/Ask.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, updateActive, updateProfile, newExercise, finishActive, startWorkout, discardActive, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
-import { timedOnly, timedTotals, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, lastTap, leftOpen, workoutMs, workoutPace } from "../lib/stats.js";
+import { metricsOf, parseMetrics, timedOnly, timedTotals, timedSetText, previousSets, convert, workoutVolume, doneSets, findPRs, PR_LABELS, prValue, fmtClock, fmtDuration, fmtMiles, fmtNum, fmtWeight, lastTap, leftOpen, workoutMs, workoutPace } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import { WarmUpPlayer, warmUpMinutes } from "../components/WarmUp.jsx";
 import PlateSheet from "../components/PlateSheet.jsx";
@@ -13,14 +13,19 @@ import { warmUpSets } from "../lib/plates.js";
 import { impossible, maxReps, maxVolume, maxWeight } from "../lib/limits.js";
 import { useHeart, takeHeart } from "../lib/heart.js";
 import RecordStar from "../components/RecordStar.jsx";
-import { recommendedRest } from "../lib/rest.js";
+import { autoRest, recommendedRest, restAfter } from "../lib/rest.js";
+import { dimAfter, shouldDim } from "../lib/dim.js";
+import { nudge } from "../lib/nudge.js";
+import { isMain, lighter, setType } from "../lib/settypes.js";
+import Nudge from "../components/Nudge.jsx";
 import { useTimelapse } from "../lib/timelapse.js";
 import { useLast } from "../lib/useLast.js";
-import { onNow, setLabel, weightStep } from "../lib/quicklog.js";
+import { carryOn, changeType, onNow, setLabel, weightStart, weightStep } from "../lib/quicklog.js";
 import Film, { Dimmed, FilmSettings, GetReady, Go, INSTALLED } from "./Film.jsx";
 import DecimalField from "../components/DecimalField.jsx";
 import TimedFields from "../components/TimedFields.jsx";
 import SetType, { TYPE_LABEL, TYPE_NAME } from "../components/SetType.jsx";
+import { useCheck } from "../components/CheckIn.jsx";
 import { closePad } from "../components/NumberPad.jsx";
 import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
@@ -34,8 +39,9 @@ import { HowToSheet } from "../components/HowTo.jsx";
 import { IconCamera, IconCheck, IconDotsV, IconDown, IconNote, IconPlates, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 // Plain words for effort: RPE 8 means you had two reps left.
+const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 const EFFORT = [[10, "Nothing left"], [9.5, "Maybe one more"], [9, "1 rep left"], [8.5, "1 or 2 left"], [8, "2 reps left"], [7.5, "2 or 3 left"], [7, "3 reps left"], [6, "4 or more left"]];
-const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
+const REST_OPTIONS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 300];
 
 export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacement, clearReplacement }) {
   const { active: w, workouts, profile, customExercises } = useStore();
@@ -55,19 +61,23 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const [effort, setEffort] = useState(null);     // { exKey, setKey }
   const [linking, setLinking] = useState(null);   // exKey
   const [warming, warm] = useState(false);
-  const heart = useHeart();
+  const heart = useHeart(), { check } = useCheck();
+  const adult = parseMetrics(metricsOf(profile)).age >= 18;
   const [manualRest, setManualRest] = useState(false);
   const [settings, setSettings] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [toast, setToast] = useState(null);
   const [flash, setFlash] = useState(null);       // rest just ended: { at, go }, where go is the full-screen "Go"
   const goRef = useRef(false);
+  const touched = useRef(Date.now());             // the last time you did anything, for dimming
   const [lastDone, setLastDone] = useState(null); // { exKey, setKey, next }: the set you ticked and where to go after it
   const [film, setFilm] = useState(false);        // the full-screen camera is open
   const [log, setLog] = useState(false);          // its log panel is open
   const [picked, pick] = useState(null);          // an exercise chosen with the arrows in that panel
   const [timing, setTiming] = useState(null);     // { exKey, since }: timing a set from the camera
   const [filmSettings, setFilmSettings] = useState(false);
+  const [tip, setTip] = useState(null);           // the small tip after a set that went wrong: { exKey, setKey, ...nudge }
+  const tipped = useRef([]);                      // exercises that already had one
 
   // Keep the screen on while a workout runs (the phone is often propped up filming).
   const awake = profile.keepAwake !== false;
@@ -99,6 +109,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       haptic("alert");
       setFlash({ at: Date.now(), go: goRef.current });
       setRest(null);
+      touched.current = Date.now();
       if (!goRef.current) setToast({ title: "Rest is over", body: "Time for your next set." });
     }, Math.max(0, left));
     return () => { clearTimeout(t1); clearTimeout(t2); };
@@ -139,42 +150,48 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const closeFilm = () => { setFilm(false); setLog(false); if (!tl.on) tl.stop(); };
   useEffect(() => { if (!log) pick(null); }, [log]);
 
-  // While filming, the screen fades after the time you chose. The camera keeps running underneath.
-  // A tap on the dimmed screen never presses a button behind it.
-  const busy = Boolean(replacement || picker || setMenu || exMenu || howTo || finishing || restFor || manualRest || settings || plates || effort || linking || warming || filmSettings);
-  const canDim = tl.on && !hidden && !busy && !tl.warning && !tl.opening;
+  // ---------- Dimming ----------
+  // The screen goes dark when you haven't touched it for a while, filming or not (rules in lib/dim.js). The camera keeps
+  // running underneath. A tap on the dimmed screen never presses a button behind it.
+  const menu = Boolean(picker || setMenu || exMenu || finishing || restFor || manualRest || settings || plates || effort || linking || filmSettings);
+  const busy = menu || Boolean(replacement || howTo || warming);
+  // Not while you follow the warm-up. With the workout put away, only if it's still filming. A computer only dims to film.
+  const canDim = !warming && !replacement && (tl.on || (!hidden && TOUCH));
+  const after = dimAfter(profile, { menu: menu || hidden, reading: !!howTo });
   useEffect(() => {
-    const delay = (profile.dimSec ?? 10) * 1000;
-    if (!canDim || !delay) { setDimmed(false); return; }
+    const mark = () => { touched.current = Date.now(); };
+    const events = ["pointerdown", "pointermove", "pointerup", "keydown", "input", "wheel", "scroll", "visibilitychange"];
+    events.forEach((ev) => document.addEventListener(ev, mark, { capture: true, passive: true }));
+    return () => events.forEach((ev) => document.removeEventListener(ev, mark, true));
+  }, []);
+  useEffect(() => {
+    if (!canDim) { setDimmed(false); touched.current = Date.now(); return; }
     if (dimmed) return;
-    let timer;
-    const arm = () => {
-      clearTimeout(timer);
-      if (document.hidden || document.activeElement?.matches("input, textarea, select")) return;
-      // Near the end of a rest, leave room for the three-second fade and five bright seconds before the chime.
-      const soon = (wait) => rest && rest.endsAt - Date.now() <= wait + 8000;
-      if (soon(delay)) return;
-      timer = setTimeout(() => { if (!soon(0)) { setLog(false); setDimmed(true); } }, delay);
-    };
-    arm();
-    const events = ["pointerdown", "pointerup", "keydown", "scroll", "focusin", "focusout", "visibilitychange"];
-    events.forEach((ev) => document.addEventListener(ev, arm, { capture: true, passive: true }));
-    return () => {
-      clearTimeout(timer);
-      events.forEach((ev) => document.removeEventListener(ev, arm, true));
-    };
-  }, [canDim, profile.dimSec, dimmed, rest]);
+    const id = setInterval(() => {
+      if (document.hidden || !shouldDim({ now: Date.now(), touched: touched.current, after, restEnds: rest?.endsAt })) return;
+      closePad(); document.activeElement?.matches("input, textarea") && document.activeElement.blur();
+      setLog(false); setDimmed(true);
+    }, 500);
+    return () => clearInterval(id);
+  }, [canDim, after, dimmed, rest]);
+  const wake = () => { haptic(); touched.current = Date.now(); setDimmed(false); if (film && !hidden && !rest && !busy) setLog(true); };
 
   // ---------- Editing ----------
   const editEx = (exKey, fn) => updateActive((a) => ({ ...a, exercises: a.exercises.map((e) => (e.key === exKey ? fn(e) : e)) }));
   // Typing past what anyone has ever done: say what the most is.
   const tooBig = (what) => setToast({ title: "Check that number", body: what });
-  const editSet = (exKey, setKey, patch) => {
+  const editSet = (exKey, setKey, patch, hint) => {
     const x = w.exercises.find((e) => e.key === exKey), s = x?.sets.find((e) => e.key === setKey), next = { ...s, ...patch };
     if (next.done && info(x).kind !== "time" && impossible(info(x), next, w.unit)) return tooBig(`${fmtWeight(next.weight || 0)} ${w.unit} × ${next.reps} is past every record.`);
-    return saveSet(exKey, setKey, patch);
+    return saveSet(exKey, setKey, patch, hint);
   };
-  const saveSet = (exKey, setKey, patch) => editEx(exKey, (e) => ({ ...e, sets: e.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) }));
+  // What you type fills the sets after it. hint: these numbers came from last time, so leave the other sets' hints alone.
+  const saveSet = (exKey, setKey, patch, hint = false) => editEx(exKey, (e) => ({ ...e, sets: hint ? e.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) : carryOn(e.sets, setKey, patch, w.unit) }));
+  const pickType = (exKey, setKey, type) => editEx(exKey, (e) => {
+    if (setKey) return { ...e, sets: changeType(e.sets, setKey, type, w.unit) };
+    const last = e.sets.findLast((s) => isMain(s.type)) || e.sets.at(-1), key = newId(); // every set is done: add one of this kind
+    return { ...e, sets: changeType([...e.sets, { key, type: "normal", weight: last?.weight ?? null, reps: null, seconds: null, done: false }], key, type, w.unit) };
+  });
 
   const toggleDone = (ex, set, prev) => {
     if (set.done) { haptic(); editSet(ex.key, set.key, { done: false, doneAt: null }); return; }
@@ -202,16 +219,34 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       if (hit) setToast({ record: true, title: "New record: " + find(ex.exId).name,
         body: PR_LABELS[hit.kind] + ", " + prValue(hit,w.unit) });
     }
-    editSet(ex.key, set.key, patch);
+    // Only tapping the check repeats last time, set by set. If you typed anything, the sets after it copy this one.
+    editSet(ex.key, set.key, patch, set.weight == null && set.reps == null && set.seconds == null);
     const allDone = ex.sets.every((s) => s.key === set.key || s.done);
     haptic(allDone ? "success" : "tap");
     // In a superset you go straight to the next exercise and rest after the last one.
-    const { rest: resting, next } = afterSet(w.exercises.map((x) => (x.key === ex.key ? { ...x, sets: x.sets.map((s) => (s.key === set.key ? { ...s, done: true } : s)) } : x)), ex);
-    if (resting && ex.restSec) setRest({ endsAt: Date.now() + ex.restSec * 1000, total: ex.restSec });
-    else if (!resting) setRest(null);
+    const did = { ...set, ...patch }, now = w.exercises.map((x) => (x.key === ex.key ? { ...x, sets: x.sets.map((s) => (s.key === set.key ? did : s)) } : x)), mine = now.find((x) => x.key === ex.key);
+    const { rest: resting, next } = afterSet(now, ex), sec = resting ? restAfter({ exercises: now, ex: mine, set: did, profile, find }) : 0;
+    setRest(sec ? { endsAt: Date.now() + sec * 1000, total: sec } : null);
+    const up = mine.sets.slice(mine.sets.findIndex((s) => s.key === set.key) + 1).find((s) => !s.done);
+    if (up?.type === "drop" && !ex.superset) setToast({ title: "Drop set, no rest", body: up.weight > 0 ? `Go again with ${fmtWeight(up.weight)} ${w.unit}.` : "Lower the weight and go again." });
+    // Something went clearly wrong: one small tip, once per exercise and at most three in a workout.
+    const wrong = profile.nudges !== false && !check.pain && tipped.current.length < 3 && !tipped.current.includes(ex.key)
+      && nudge({ ex: mine, e: info(ex), set: did, last: prev, unit: w.unit, rest: autoRest(ex.exId, profile) ? recommendedRest(find(ex.exId)) : ex.restSec, adult });
+    if (wrong) tipped.current.push(ex.key);
+    setTip(wrong ? { ...wrong, exKey: ex.key, setKey: set.key } : null);
     setLastDone({ exKey: ex.key, setKey: set.key, next });
     if (next && !film && profile.supersetScroll !== false) requestAnimationFrame(() => document.getElementById("ex-" + next)?.scrollIntoView({ behavior: "smooth", block: "start" }));
     return true;
+  };
+
+  const useTip = () => {
+    haptic("success");
+    if (tip.kind === "rest") setRest((r) => (r ? { ...r, endsAt: r.endsAt + 30000, total: r.total + 30 } : { endsAt: Date.now() + 30000, total: 30 }));
+    else editEx(tip.exKey, (x) => {
+      const at = x.sets.findIndex((s) => s.key === tip.setKey);
+      return { ...x, sets: x.sets.map((s, i) => (i <= at || s.done || s.type === "warmup" ? s : tip.kind === "reps" ? { ...s, reps: tip.reps } : setType(s.type).share ? { ...s, weight: lighter(tip.weight, s.type, w.unit) } : { ...s, weight: tip.weight })) };
+    });
+    setTip(null);
   };
 
   // From the camera, the numbers on the panel are the numbers saved.
@@ -243,14 +278,21 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const addSet = (ex) => {
     haptic();
     editEx(ex.key, (e) => {
-      const last = e.sets[e.sets.length - 1];
+      const last = e.sets.findLast((s) => isMain(s.type)) || e.sets.at(-1); // not the lighter weight of a drop set
       return { ...e, sets: [...e.sets, { key: newId(), type: "normal", weight: last?.weight ?? null, reps: last?.reps ?? null, seconds: last?.seconds ?? null, done: false }] };
     });
   };
 
   const addExercises = (ids) => {
     haptic("success");
-    updateActive((a) => ({ ...a, exercises: [...a.exercises, ...ids.map((id) => newExercise(id, 3, undefined, a.timed && find(id).kind !== "time"))] }));
+    const mate = picker?.superset; // picked to go back to back with this one
+    updateActive((a) => {
+      const add = ids.map((id) => newExercise(id, 3, undefined, a.timed && find(id).kind !== "time")), at = a.exercises.findIndex((x) => x.key === mate);
+      if (at < 0) return { ...a, exercises: [...a.exercises, ...add] };
+      const ex = a.exercises[at], mates = a.exercises.filter((x) => x.key !== mate && ex.superset && x.superset === ex.superset).map((x) => x.key);
+      const list = [...a.exercises.slice(0, at + 1), ...add, ...a.exercises.slice(at + 1)];
+      return { ...a, exercises: linkSuperset(list, mate, [...mates, ...add.map((x) => x.key)]) };
+    });
     setPicker(null);
   };
 
@@ -261,6 +303,14 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     [list[i], list[j]] = [list[j], list[i]];
     return { ...a, exercises: list };
   });
+
+  // The rest coming after the next set, if it goes as planned, so the button and the timer say the same.
+  const nextRest = (ex) => {
+    const set = ex.sets.find((s) => !s.done) || ex.sets.at(-1);
+    if (!set) return autoRest(ex.exId, profile) ? recommendedRest(find(ex.exId)) : ex.restSec;
+    const mine = { ...ex, sets: ex.sets.map((s) => (s.key === set.key ? { ...s, done: true } : s)) };
+    return restAfter({ exercises: w.exercises.map((x) => (x.key === ex.key ? mine : x)), ex: mine, set, profile, find });
+  };
 
   const volume = workoutVolume(w), timed = timedTotals(w);
   // Left open for hours: say so instead of showing a clock that has run for days.
@@ -343,8 +393,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
             onPlates={(set, weight) => showPlates({ exKey: ex.key, setKey: set?.key, weight })} onEffort={(set) => setEffort({ exKey: ex.key, setKey: set.key })}
             onSet={(set, patch) => editSet(ex.key, set.key, patch)} onOver={tooBig}
             onToggle={toggleDone}
-            onSetMenu={(set) => setSetMenu({ exKey: ex.key, setKey: set.key })}
-            onAddSet={() => addSet(ex)}
+            onSetMenu={(set) => setSetMenu({ exKey: ex.key, setKey: set?.key })}
+            onAddSet={() => addSet(ex)} onSuperset={() => setLinking(ex.key)} restNext={nextRest(ex)}
             onMenu={() => setExMenu(ex.key)}
             onRest={() => setRestFor(ex.key)}
             onHow={() => setHowTo(ex.exId)}
@@ -368,14 +418,15 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       <Film tl={tl} open={filming} dimmed={dimmed && canDim} w={w} ex={filmEx} info={info} history={history}
         rest={rest} timing={timing} log={log} setLog={setLog} onPick={pick} onSet={(set, patch) => editSet(filmEx.key, set.key, patch)} onOver={tooBig} onLog={filmLog}
         onAddSet={() => addSet(filmEx)} onTime={setTiming} onUndo={undone ? undoLast : null} onRest={changeRest} onSkipRest={skipRest} onStartRest={() => setManualRest(true)}
-        onList={() => setFilm(false)} onClose={closeFilm} onFinish={() => { haptic(); setFinishing(true); }} onAddExercise={() => { haptic(); setPicker({}); }} onSettings={() => setFilmSettings(true)} onHow={(id) => { haptic(); setHowTo(id); }} />
+        onType={(exKey, setKey) => setSetMenu({ exKey, setKey })} onList={() => setFilm(false)} onClose={closeFilm} onFinish={() => { haptic(); setFinishing(true); }} onAddExercise={() => { haptic(); setPicker({}); }} onSettings={() => setFilmSettings(true)} onHow={(id) => { haptic(); setHowTo(id); }} />
       {rest && nowEx && !hidden && profile.restFlash !== false && <GetReady rest={rest} w={w} ex={nowEx} info={info} history={history} full={goRef.current} />}
 
       {toast?.record && !replacement && !dimmed && !hidden &&
         <RecordStar key={toast.title + toast.body} title="Personal record" detail={toast.body} />}
       {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash && !hidden && (flash.go ? <Go key={flash.at} /> : <div className="flash" key={flash.at} aria-hidden="true" />)}
-      {dimmed && canDim && <Dimmed film={film} w={w} rest={rest} timing={timing} current={current} onWake={() => { haptic(); setDimmed(false); if (film && !rest) setLog(true); }} />}
+      {dimmed && canDim && <Dimmed film={filming} on={tl.on} w={w} rest={rest} timing={timing} current={current} onWake={wake} />}
+      {tip && !dimmed && !hidden && !busy && !toast && <Nudge tip={tip} film={filming} onUse={useTip} onClose={() => setTip(null)} />}
 
       {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
       {howTo && <HowToSheet e={find(howTo)} onClose={() => setHowTo(null)} />}
@@ -383,9 +434,10 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
       {setMenu && (() => {
         const ex = w.exercises.find((e) => e.key === setMenu.exKey);
         const set = ex?.sets.find((s) => s.key === setMenu.setKey);
-        if (!set) return null;
+        if (!ex || (!set && setMenu.setKey)) return null;
+        if (!set) return <SetType title="Add a set" onPick={(type) => pickType(ex.key, null, type)} onClose={() => setSetMenu(null)} onSuperset={() => setLinking(ex.key)} />;
         return (
-          <SetType type={set.type} onPick={(type) => editSet(ex.key, set.key, { type })} onClose={() => setSetMenu(null)}
+          <SetType title={setLabel(ex.sets, ex.sets.indexOf(set)).replace(/ of \d+$/, "")} type={set.type} onPick={(type) => pickType(ex.key, set.key, type)} onClose={() => setSetMenu(null)} onSuperset={() => setLinking(ex.key)}
             onRemove={() => editEx(ex.key, (e) => ({ ...e, sets: e.sets.filter((x) => x.key !== set.key) }))} />
         );
       })()}
@@ -397,10 +449,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           <Sheet title="Rest timer" onClose={() => setRestFor(null)}>
             <div className="suggest">
               <b>Suggested: {recommendedRest(find(ex.exId)) ? fmtClock(recommendedRest(find(ex.exId)) * 1000) : "off"}</b>
+              {recommendedRest(find(ex.exId)) >= 75 && <span>A little more after hard sets and late in your workout.</span>}
             </div>
             <ul className="menu cols">
               {[...new Set([...REST_OPTIONS, recommendedRest(find(ex.exId))])].sort((a, b) => a - b).map((sec) => (
-                <li key={sec}><button className={(ex.restSec === sec ? "on" : "") + (sec === recommendedRest(find(ex.exId)) ? " rec" : "")} onClick={() => {
+                <li key={sec}><button className={(sec === (autoRest(ex.exId, profile) ? recommendedRest(find(ex.exId)) : ex.restSec) ? "on" : "") + (sec === recommendedRest(find(ex.exId)) ? " rec" : "")} onClick={() => {
                   haptic();
                   editEx(ex.key, (x) => ({ ...x, restSec: sec }));
                   // Remember the choice for this exercise; picking the suggestion goes back to suggesting.
@@ -434,8 +487,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           <Sheet title={fullName(find(ex.exId))} onClose={() => setExMenu(null)}>
             <ul className="menu">
               <li><button onClick={() => { setExMenu(null); setHowTo(ex.exId); }}>How to do it</button></li>
-              <li><button onClick={() => { setExMenu(null); setRestFor(ex.key); }}>Rest timer<span className="muted">{ex.restSec ? fmtClock(ex.restSec * 1000) : "Off"}</span></button></li>
-              {w.exercises.length > 1 && <li><button onClick={() => { setExMenu(null); setLinking(ex.key); }}>Superset{ex.superset && <span className="muted">{ex.superset}</span>}</button></li>}
+              <li><button onClick={() => { setExMenu(null); setRestFor(ex.key); }}>Rest timer<span className="muted">{nextRest(ex) ? fmtClock(nextRest(ex) * 1000) : "Off"}</span></button></li>
+              <li><button onClick={() => { setExMenu(null); setLinking(ex.key); }}>Superset{ex.superset && <span className="muted">{ex.superset}</span>}</button></li>
               {find(ex.exId).kind === "weight" && !ex.timed && !ex.sets.some((s) => s.done || s.type === "warmup") && previousSets(workouts, ex.exId, w.startedAt, false) &&
                 <li><button onClick={() => { haptic("success"); editEx(ex.key, withWarmUps); setExMenu(null); }}>Add warm-up sets</button></li>}
               {ex.sets.some(s => !s.done) && w.exercises.length > 1 && !later.includes(ex.key) &&
@@ -472,7 +525,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
         const ex = w.exercises.find((e) => e.key === linking);
         if (!ex) return null;
         const mates = w.exercises.filter((x) => x.key !== ex.key && ex.superset && x.superset === ex.superset).map((x) => x.key);
-        return <Sheet title="Superset" onClose={() => setLinking(null)} foot={<button className="btn accent wide" onClick={() => setLinking(null)}>Done</button>}>
+        return <Sheet title="Superset" onClose={() => setLinking(null)} foot={<div className="two-btns"><button className="btn panel" onClick={() => { setLinking(null); setPicker({ superset: ex.key }); }}>New exercise</button><button className="btn accent" onClick={() => setLinking(null)}>Done</button></div>}>
           <p className="sheet-line">Do {fullName(find(ex.exId))} back to back with:</p>
           <ul className="menu">{w.exercises.filter((x) => x.key !== ex.key).map((x) => { const on = mates.includes(x.key); return (
             <li key={x.key}><button role="checkbox" aria-checked={on} className={on ? "on" : ""} onClick={() => { haptic(); updateActive((a) => ({ ...a, exercises: linkSuperset(a.exercises, ex.key, on ? mates.filter((k) => k !== x.key) : [...mates, x.key]) })); }}>
@@ -502,7 +555,7 @@ function Stopwatch({ since, n, onStart, onStop }) {
     : <button className="stopwatch" onClick={onStart}><IconTimer size={22} />Time set {n}</button>;
 }
 
-function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onMenu, onRest, onHow, onNotes }) {
+function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onSuperset, restNext, onMenu, onRest, onHow, onNotes }) {
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const [running, run] = useState(null); // { key, since }
   const profile = useStore(s => s.profile);
@@ -512,6 +565,13 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
     if (e.kind === "weight") return `${fmtWeight(p.weight || 0)} × ${p.reps}`;
     if (e.kind === "reps") return `× ${p.reps}`;
     return <>{fmtClock((p.seconds || 0) * 1000)}{p.miles > 0 && <small>{p.miles} mi</small>}</>;
+  };
+  // Grey numbers to start from: last time's, or the set you just did when there's no last time. Drop sets start lighter.
+  const start = (i, was) => {
+    const s = ex.sets[i], low = setType(s.type).share, warm = s.type === "warmup";
+    if (was && !low) return was;
+    const d = ex.sets.slice(0, i).findLast((x) => x.done && (x.type === "warmup") === warm);
+    return d ? { weight: low ? lighter(d.weight, s.type, unit) : d.weight, reps: d.reps, seconds: d.seconds } : was;
   };
   let n = 0;
 
@@ -535,7 +595,7 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>
       <div className="ex-chips">
-        <button className={"chip" + (ex.restSec ? " on" : "")} onClick={onRest}><IconTimer size={17} /> Rest {ex.restSec ? fmtClock(ex.restSec * 1000) : "off"}</button>
+        <button className={"chip" + (restNext ? " on" : "")} onClick={onRest}><IconTimer size={17} /> {restNext ? "Rest " + fmtClock(restNext * 1000) : "No rest"}</button>
         <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}><IconNote size={17} /> Note</button>
         {bar && <button className="chip" onClick={() => { const i = next < 0 ? ex.sets.length - 1 : next; haptic(); onPlates(next < 0 ? null : ex.sets[i], ex.sets[i]?.weight ?? prevFor(i)?.weight ?? null); }}><IconPlates size={19} /> Plates</button>}
       </div>
@@ -555,12 +615,12 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
         <tbody>
           {ex.sets.map((s, i) => {
             if (s.type !== "warmup") n++;
-            const p = prevFor(i);
+            const was = prevFor(i), p = start(i, was);
             return (
               <tr key={s.key} className={s.done ? "done" : ""}>
                 <td><button className={"set-tag t-" + s.type} onClick={() => onSetMenu(s)} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
-                <td className="prev">{prevText(p)}</td>
-                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} pad={{ name: "weight", hint: p?.weight, step: weightStep(unit), start: loaded ? (unit === "kg" ? 20 : 45) : weightStep(unit) * 2 }} max={maxWeight(e, unit)} over={(m) => onOver(`The most for this lift is ${fmtNum(m)} ${unit}.`)} aria-label={`Set ${i + 1} weight`} /></td>}
+                <td className="prev">{prevText(was)}</td>
+                {e.kind === "weight" && <td><DecimalField value={s.weight} placeholder={p?.weight != null ? fmtWeight(p.weight) : ""} change={weight => onSet(s, { weight })} pad={{ name: "weight", hint: p?.weight, step: weightStep(unit), start: weightStart(unit, loaded) }} max={maxWeight(e, unit)} over={(m) => onOver(`The most for this lift is ${fmtNum(m)} ${unit}.`)} aria-label={`Set ${i + 1} weight`} /></td>}
                 {e.kind !== "time" && <td><DecimalField whole value={s.reps} placeholder={p?.reps ?? ""} change={(reps) => onSet(s, { reps })} pad={{ name: "reps", hint: p?.reps, step: 1, start: 8, done: s.done ? null : () => onToggle(ex, s, p) }} max={maxReps(e)} over={(m) => onOver(`The most for one set is ${m} reps.`)} aria-label={`Set ${i + 1} reps`} /></td>}
                 {rpe && <td><button className={"rpe" + (s.rpe ? " on" : "")} onClick={() => onEffort(s)} aria-label={`Set ${i + 1} effort${s.rpe ? ", " + s.rpe : ""}`}>{s.rpe ?? "–"}</button></td>}
                 {e.kind === "time" && <TimedFields set={s} previous={p} index={i + 1} extra={extra} unit={unit} change={patch => onSet(s, patch)} done={s.done ? null : () => onToggle(ex, s, p)} />}
@@ -572,7 +632,11 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
       </table>
       {e.kind === "time" && profile.stopwatch !== false && (running || next >= 0) &&
         <Stopwatch since={running?.since} n={next + 1} onStart={() => { haptic(); run({ key: ex.sets[next].key, since: Date.now() }); }} onStop={stop} />}
-      <button className="add-set" onClick={onAddSet}><IconPlus size={18} /> Add set</button>
+      <div className="set-btns">
+        <button className="add-set" onClick={onAddSet} aria-label="Add set"><IconPlus size={18} /> Set</button>
+        <button className="add-set" onClick={() => { haptic(); onSetMenu(ex.sets[next] || null); }} aria-label={`Set type for ${fullName(e)}`}>Set type</button>
+        <button className="add-set" onClick={() => { haptic(); onSuperset(); }} aria-label={`Superset ${fullName(e)}`}>Superset</button>
+      </div>
     </article>
   );
 }

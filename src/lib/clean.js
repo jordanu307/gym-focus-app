@@ -1,5 +1,6 @@
 // Workouts that arrive from the internet (a friend's, or your own from another phone) are rebuilt field by field before
 // the app uses them. Whatever someone puts in their own account, it can't crash or trick yours.
+import { cleanType } from "./settypes.js";
 import { findExercise } from "../data/exercises.js";
 import { saneWorkout } from "./limits.js";
 import { isUnnamed, nameFor } from "./names.js";
@@ -10,7 +11,7 @@ const list = (v, max) => (Array.isArray(v) ? v.slice(0, max).filter((x) => x && 
 const ID = /^[A-Za-z0-9_.()'&,+-]{1,90}$/;
 
 const cleanSet = (s, i) => ({
-  key: text(s.key, 40) || "s" + i, type: ["normal", "warmup", "drop", "failure"].includes(s.type) ? s.type : "normal",
+  key: text(s.key, 40) || "s" + i, type: cleanType(s.type),
   weight: num(s.weight, 0, 5000), reps: num(s.reps, 0, 10000), seconds: num(s.seconds, 0, 604800),
   ...(num(s.miles, 0, 1000) != null ? { miles: num(s.miles, 0, 1000) } : {}), ...(num(s.rpe, 1, 10) != null ? { rpe: num(s.rpe, 1, 10) } : {}),
   done: s.done === true, ...(num(s.doneAt, 0, 1e14) != null ? { doneAt: num(s.doneAt, 0, 1e14) } : {}),
@@ -45,7 +46,7 @@ export const safePicture = (src) => (typeof src === "string" && /^data:image\/(j
 // this list stays on the phone: birthday, height, weight, check-ins, heart rate, stretches, your photo.
 const SETTINGS = ["unit", "weekGoal", "weekMinutes", "availableDays", "sessionMinutes", "aim", "build", "spots", "split", "favorite", "styles", "gym", "since", "bio", "link", "color",
   "theme", "suggestRest", "restSec", "restByEx", "restAlerts", "restFlash", "dimSec", "dimPicture", "dimClock", "haptics", "sound", "keepAwake", "recordAlerts", "livePr", "prevFrom", "plates", "bar", "rpe",
-  "stopwatch", "supersetScroll", "warmUp", "warmUpSets", "trainingPromptSeen", "welcomed"];
+  "stopwatch", "supersetScroll", "warmUp", "warmUpSets", "nudges", "trainingPromptSeen", "welcomed"];
 const COACH = ["goal", "experience", "equipment", "gear", "pushups", "phase"];
 // Only plain values survive: text, numbers, yes or no, and lists and groups of those.
 function plain(v, depth = 0) {
@@ -61,7 +62,7 @@ const cleanRoutine = (r, i) => ({
   id: text(r.id, 64) || "r" + i, name: text(r.name, 80) || "Routine", ...(typeof r.fromSplit === "string" ? { fromSplit: text(r.fromSplit, 2000) } : {}),
   exercises: list(r.exercises, 60).filter((x) => ID.test(x.exId || "")).map((x) => ({
     exId: x.exId, restSec: num(x.restSec, 0, 3600) ?? 90, ...(x.timed === true ? { timed: true } : {}), ...(/^[A-H]$/.test(x.superset || "") ? { superset: x.superset } : {}),
-    sets: list(x.sets, 50).map((s) => ({ type: ["normal", "warmup", "drop", "failure"].includes(s.type) ? s.type : "normal" })),
+    sets: list(x.sets, 50).map((s) => ({ type: cleanType(s.type) })),
   })),
 });
 const cleanMade = (e) => ({ id: e.id, name: text(e.name, 60) || "Exercise", muscle: text(e.muscle, 20), target: text(e.target, 30), secondary: [], compound: false, equipment: text(e.equipment, 30), kind: ["weight", "reps", "time"].includes(e.kind) ? e.kind : "weight", custom: true });

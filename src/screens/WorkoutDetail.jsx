@@ -1,4 +1,5 @@
 // A finished workout, yours or a friend's: what you did, how it scored, and every set.
+import { TYPE_LABEL, TYPE_NAME } from "../lib/settypes.js";
 import { useMemo, useState } from "react";
 import { MuscleBalance } from "../components/Charts.jsx";
 import WorkoutStory from "../components/WorkoutStory.jsx";
@@ -22,7 +23,6 @@ import { useStore } from "../lib/store.js";
 import { milePace, timedOnly, timedTotals, timedSetText, topRecords, doneSets, fmtDuration, fmtMiles, fmtNum, fmtWeight, fmtClock, workoutMs, workoutPace, workoutVolume } from "../lib/stats.js";
 import { IconDots, IconPlay, IconTrophyFill } from "../components/icons.jsx";
 
-const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
 
 export function setText(s, kind, unit) {
   if (kind === "time" || s.seconds > 0) {
@@ -149,7 +149,7 @@ function Exercise({ ex, e, unit, medals, onOpen }) {
         if (s.type !== "warmup") n++;
         const medal = medals.get(s.key);
         return <tr key={s.key} className={medal ? "best" : ""}>
-          <td><span className={"set-tag t-" + s.type}>{TYPE_LABEL[s.type] || n}</span></td>
+          <td><span className={"set-tag t-" + s.type} title={TYPE_NAME[s.type]}>{TYPE_LABEL[s.type] || n}</span></td>
           <td><span className="log-val">{setText(s, timed ? "time" : e.kind, unit)}{s.rpe && <small className="log-rpe">RPE {s.rpe}</small>}{medal && <span className="log-medal" title={medal}><IconTrophyFill size={18} /><span className="sr-only">{medal}</span></span>}</span></td>
           <td>{rests[i] != null ? fmtClock(rests[i] * 1000) : ""}</td>
         </tr>;

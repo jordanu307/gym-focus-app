@@ -5,12 +5,10 @@ import Art from "../components/Art.jsx";
 import { useStore, updateProfile } from "../lib/store.js";
 import { fmtClock } from "../lib/stats.js";
 import { haptic, chime, SOUNDS } from "../lib/haptics.js";
+import { DIM_TIMES, dimValue } from "../lib/dim.js";
 import { useHeart, connectHeart, disconnectHeart } from "../lib/heart.js";
 
-export const DIM_TIMES = [[5, "5 seconds"], [10, "10 seconds"], [15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"], [0, "Never"]];
-// Older versions had 20 seconds; show it as the closest choice.
-export const dimValue = (profile) => { const s = profile.dimSec ?? 10; return DIM_TIMES.some(([v]) => v === s) ? s : 15; };
-const RESTS = [0, 30, 60, 90, 120, 150, 180, 240, 300];
+const RESTS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 300];
 
 export default function WorkoutSettings({ onBack }) {
   const profile = useStore((s) => s.profile), heart = useHeart();
@@ -60,8 +58,9 @@ export default function WorkoutSettings({ onBack }) {
       <h2>During the workout</h2>
       <div className="opts">
         {toggle("medal", "yellow", "Celebrate new records", "livePr")}
+        {toggle("dumbbell", "orange", "Tips after a tough set", "nudges")}
         {toggle("sun", "yellow", "Keep the screen on", "keepAwake")}
-        {pick("moon", "violet", "Dim while filming", dimValue(profile), DIM_TIMES, (v) => set({ dimSec: +v }))}
+        {pick("moon", "violet", "Dim the screen after", dimValue(profile), DIM_TIMES, (v) => set({ dimSec: +v }))}
       </div>
       <h2>Sensors</h2>
       <div className="opts">

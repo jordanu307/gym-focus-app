@@ -31,6 +31,8 @@ const STUDIES = [
   ["Which reps work, 2021", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7927075/"],
   ["Sets in one workout, 2025", "https://sportrxiv.org/index.php/server/preprint/view/537"],
   ["Young lifters, 2009", "https://pubmed.ncbi.nlm.nih.gov/19620931/"],
+  ["Rest and muscle growth, 2024", "https://pubmed.ncbi.nlm.nih.gov/39205815/"],
+  ["Rest on bench press, 2007", "https://pubmed.ncbi.nlm.nih.gov/17237951/"],
   ["Longer runs and injuries, 2025", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110"],
 ];
 
@@ -67,7 +69,7 @@ export default function HowItWorks({ onBack, at, alone = false }) {
     </Part>
 
     <Part id="rest" title="Rest timer">
-      <p>Big, heavy lifts get longer rests than small ones. Change any of them and Spotter remembers.</p>
+      <p>Big, heavy lifts get longer rests than small ones. You get a little more after a hard set and late in a long workout. Change any of them and Spotter remembers.</p>
     </Part>
 
     <Part id="video" title="Timelapse">

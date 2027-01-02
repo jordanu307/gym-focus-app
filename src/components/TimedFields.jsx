@@ -4,7 +4,7 @@ import DecimalField from "./DecimalField.jsx";
 import { usePad } from "./NumberPad.jsx";
 import { fmtWeight, milePace, setDuration, timeParts } from "../lib/stats.js";
 import { maxMiles, maxSeconds, maxWeight } from "../lib/limits.js";
-import { weightStep } from "../lib/quicklog.js";
+import { weightStart, weightStep } from "../lib/quicklog.js";
 
 const Part = ({ text, hint, label, type, step, max, done, onBlur }) => {
   const keys = usePad({ name: label, text, hint: hint || "", step, start: step, max, type, done });
@@ -36,7 +36,7 @@ export default function TimedFields({ set, previous, index, change, extra, unit 
         step={field === "minutes" ? 1 : 5} max={field === "minutes" ? maxSeconds() / 60 : 59} type={(raw) => edit(field, raw)} done={field === "seconds" && !extra ? done : null} onBlur={() => setDraft(null)} /></td>
     ))}
     {extra === "weight" && <td><DecimalField max={maxWeight({ target: "" }, unit)} value={set.weight} aria-label={`Set ${index} weight`} placeholder={previous?.weight ? fmtWeight(previous.weight) : "—"}
-      change={(weight) => change({ weight })} pad={{ name: "weight", hint: previous?.weight, step: weightStep(unit), done }} /></td>}
+      change={(weight) => change({ weight })} pad={{ name: "weight", hint: previous?.weight, step: weightStep(unit), start: weightStart(unit), done }} /></td>}
     {extra === "miles" && <td><DecimalField distance max={maxMiles()} value={set.miles} aria-label={`Set ${index} miles`}
       placeholder="—" change={(miles) => change({ miles })} pad={{ name: "miles", step: 0.1, start: 1, done }} />
       {pace && <small className="interval-pace">{pace}/mi</small>}

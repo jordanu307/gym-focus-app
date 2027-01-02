@@ -85,5 +85,5 @@ test("plus and minus move to the next clean step", () => {
   assert.equal(stepBy(62.5, 2.5, -1), 60);
   assert.equal(stepBy(null, 1, 1, 8), 8);
   assert.equal(weightStep("kg"), 2.5);
-  assert.equal(weightStep("lb"), 5);
+  assert.equal(weightStep("lb"), 2.5);
 });

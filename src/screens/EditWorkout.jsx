@@ -12,7 +12,7 @@ import { findExercise, fullName } from "../data/exercises.js";
 import { finishEdit, startEdit } from "../lib/editworkout.js";
 import { maxReps, maxWeight } from "../lib/limits.js";
 import { timedOnly } from "../lib/stats.js";
-import { weightStep } from "../lib/quicklog.js";
+import { weightStart, weightStep } from "../lib/quicklog.js";
 import { haptic } from "../lib/haptics.js";
 import { IconClose, IconDotsV, IconPlus } from "../components/icons.jsx";
 
@@ -54,7 +54,7 @@ export default function EditWorkout({ id, onBack }) {
           <thead><tr><th>Set</th>{e.kind === "weight" && <th>{w.unit}</th>}{e.kind !== "time" && <th>Reps</th>}{e.kind === "time" && <><th>Min</th><th>Sec</th>{extra && <th>{extra === "miles" ? "Miles" : w.unit}</th>}</>}<th aria-label="Remove" /></tr></thead>
           <tbody>{x.sets.map((s, i) => { if (s.type !== "warmup") n++; return <tr key={s.key}>
             <td><button className={"set-tag t-" + s.type} onClick={() => { haptic(); pickType({ key: x.key, set: s.key }); }} aria-label={`Set ${i + 1}, ${TYPE_NAME[s.type]}. Change type`}>{TYPE_LABEL[s.type] || n}</button></td>
-            {e.kind === "weight" && <td><DecimalField value={s.weight} max={maxWeight(e, w.unit)} over={(m) => say(`The most for this lift is ${m} ${w.unit}.`)} change={(weight) => changeSet(x.key, s.key, { weight })} aria-label={`Set ${i + 1} weight`} pad={{ name: "weight", step: weightStep(w.unit), start: weightStep(w.unit) * 2 }} /></td>}
+            {e.kind === "weight" && <td><DecimalField value={s.weight} max={maxWeight(e, w.unit)} over={(m) => say(`The most for this lift is ${m} ${w.unit}.`)} change={(weight) => changeSet(x.key, s.key, { weight })} aria-label={`Set ${i + 1} weight`} pad={{ name: "weight", step: weightStep(w.unit), start: weightStart(w.unit) }} /></td>}
             {e.kind !== "time" && <td><DecimalField whole value={s.reps} max={maxReps(e)} over={(m) => say(`The most for one set is ${m} reps.`)} change={(reps) => changeSet(x.key, s.key, { reps })} aria-label={`Set ${i + 1} reps`} pad={{ name: "reps", step: 1, start: 8 }} /></td>}
             {e.kind === "time" && <TimedFields set={s} index={i + 1} extra={extra} unit={w.unit} change={(patch) => changeSet(x.key, s.key, patch)} />}
             <td><button className="drop-set" onClick={() => { haptic(); removeSet(x.key, s.key); }} aria-label={`Remove set ${i + 1}`}><IconClose size={20} /></button></td>

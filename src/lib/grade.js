@@ -60,8 +60,13 @@ export function restByExercise(w, find) {
     const at = clusters.flatMap((c, i) => (has(c, exId).length ? [i] : []));
     const later = at.slice(1).flatMap((i) => has(clusters[i], exId));
     if (!rec || !later.length) continue;
+    // Drop sets, rest-pause and the sets after a warm-up are meant to have short rests, so less is expected around them.
+    const mine = clusters.flatMap((c) => has(c, exId).map((x) => x.set)), meant = mine.slice(-later.length).reduce((n, s, i) => {
+      const before = mine[mine.length - later.length + i - 1];
+      return n + (s.type === "drop" ? 0 : s.type === "restpause" ? 15 : before?.type === "warmup" ? Math.min(rec, 60) : rec);
+    }, 0) / later.length;
     const sec = span(at[0], at.at(-1)) / 1000 - later.reduce((n, x) => n + setSeconds(x.set), 0);
-    out.push({ exId, rec, n: later.length, sec: Math.max(0, sec / later.length) });
+    out.push({ exId, rec: meant, n: later.length, sec: Math.max(0, sec / later.length) });
   }
   clusters.forEach((c, i) => {
     const first = c.sets[0].exId;
@@ -217,7 +222,7 @@ export function gradeWorkout(w, history, find, profile) {
       }
       add("lift", "rest", "Rest", q, `${note}${fmtRest(restAvg)} between sets`);
       const worst = !note && rests.map((r) => ({ ...r, q: restQuality(r.sec, r.rec) })).filter((r) => r.q < 0.8).sort((a, b) => a.q - b.q)[0];
-      if (worst) tips.push({ part: "rest", title: worst.between ? "Take shorter breaks between exercises" : `Rest ${fmtRest(worst.rec)} on ${find(worst.exId).name}` });
+      if (worst) tips.push({ part: "rest", title: worst.between ? "Take shorter breaks between exercises" : `Rest ${fmtRest(recommendedRest(find(worst.exId)))} on ${find(worst.exId).name}` });
       else if (note && q < 0.8) tips.push({ part: "rest", title: restAvg < 60 ? "Rest longer between sets" : "Take shorter rests" });
     }
     const p = progressOf(lifts, (s, kind, unit) => setValue(s, kind, unit, w.unit));
