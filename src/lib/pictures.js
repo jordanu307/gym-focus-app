@@ -3,7 +3,7 @@
 import { hasRig } from "../form/registry.js";
 
 const base = import.meta.env?.BASE_URL ?? "./";
-export const movePicture = (e, female = false) => (hasRig(e) ? `${base}moves/${female ? "f" : "m"}/${encodeURIComponent(e.id)}.webp` : null);
+export const movePicture = (e, female = false) => (e.picture || hasRig(e) ? `${base}moves/${female ? "f" : "m"}/${encodeURIComponent(e.picture || e.id)}.webp` : null);
 export const gearPicture = (name) => `${base}gear/${name}.webp`;
 // "Smith Machine" → "smith-machine"
 export const gearKey = (equipment) => equipment.toLowerCase().replace(/\s+/g, "-");

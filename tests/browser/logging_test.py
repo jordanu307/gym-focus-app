@@ -42,7 +42,7 @@ def run(page, width):
     tap("Workout")
     page.get_by_role("button", name="Start Push day", exact=True).first.click()
     card = page.locator(".warm-first")
-    expect(card).to_be_visible(); expect(card.get_by_role("heading", name="min to get warm")).to_be_visible(); fits(".warm-first .screen-body")
+    expect(card).to_be_visible(); expect(card.get_by_role("heading", name="Warm-up")).to_be_visible(); fits(".warm-first .screen-body")
     page.wait_for_timeout(900); page.screenshot(path=SHOTS / f"warm-first-{width}.png")
     card.get_by_role("button", name="Start warm-up").click()
     expect(page.locator(".rig-stage canvas")).to_be_visible(timeout=20000)

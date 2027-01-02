@@ -15,7 +15,7 @@ export const WARMUPS = {
   hipcircle: w("Hip circles", 30, "Hands on your hips. Draw big slow circles. Switch direction halfway.", { glow: ["Glutes"], view: [30, 9], loop: 2800 }),
   squats: w("Easy squats", 30, "Sit down as low as feels good and stand back up. No weight.", { exId: "fx-bodyweight_squat" }),
 };
-for (const id in WARMUPS) WARMUPS[id].id = id;
+for (const id in WARMUPS) Object.assign(WARMUPS[id], { id, picture: WARMUPS[id].exId || "warm-" + id });
 
 const UPPER = ["chest", "back", "shoulders", "arms"], LOWER = ["legs", "glutes", "calves"];
 // Four moves for the muscles you're about to train.

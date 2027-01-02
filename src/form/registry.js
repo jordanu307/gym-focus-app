@@ -474,8 +474,8 @@ export function basicRig(e) {
     leglift:63,pushup:59,rollout:68,bridge:64,split:62,walk:60,back:67,
     kneel:66,cableRow:63,legs:58,sled:61,hack:54,bike:69,erg:63})[motion]||43;
   const pitch=["bench","fly","press","skull","pullover","bridge","abs","leglift","twist","deadbug","hip","pushup"].includes(motion)?21:9;
-  const duration=options.includes("fast")?2300:({run:1060,stairs:2000,bike:1900,rope:920,jacks:1800,walk:5000})[motion]||4200;
-  const rig={angle,pitch,duration,id:e.id,name:e.name,target:e.target,gear:e.equipment,motion,has:key=>options.includes(key)};
+  const duration=options.includes("fast")?2300:({run:1060,stairs:2000,bike:1900,rope:920,jacks:1800,walk:5600})[motion]||(motion==="split"&&(options.includes("step")||options.includes("reverse"))?6800:4200);
+  const rig={angle,pitch,duration,id:e.id,name:e.name,target:e.target,gear:e.equipment,motion,has:key=>options.includes(key),...(motion==="walk"||motion==="split"?{speed:2.8}:{})};
   if(variations.has(e.id)){
     rig.variation=true;
     const [yaw,view,ms,limit]=cameras[motion]||[47,12,4400,2.6];

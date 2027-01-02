@@ -168,7 +168,7 @@ export function apparatus(root,r,female=false){
   if(h("box"))seat(frame,sample(r,.5,female).hip.y-.103,-.263);
   if(h("supported"))bench(group(frame,-.363,0,.146),false);
   if(m==="pushup"&&(h("elevated")||h("decline"))||m==="split"&&h("rear")){
-    const b=group(frame,0,0,h("elevated")?.432:h("rear")?-.463:-.81);
+    const b=group(frame,0,0,h("elevated")?.432:h("rear")?-.56:-.81);
     b.rotation.y=Math.PI/2;
     bench(b,false);
   }

@@ -13,7 +13,7 @@ const finisher = (profile, i) => (!withCardio(profile) ? null : profile.coach?.e
 export function splitRoutines(days, workouts, profile, check, find, areas, now = Date.now()) {
   const used = new Set();
   // A routine is for every week, so today's soreness or yesterday's workout shouldn't make it shorter.
-  const older = workouts.filter((w) => w.endedAt < now - 3 * 864e5), calm = { ...check, sore: [], pain: false, feel: "", picks: [], routine: undefined, minutes: undefined };
+  const older = workouts.filter((w) => w.endedAt < now - 3 * 864e5), calm = { ...check, sore: [], pain: false, feel: "", picks: [], order: undefined, routine: undefined, minutes: undefined };
   const lifting = withCardio(profile) ? { ...profile, sessionMinutes: Math.max(10, (profile.sessionMinutes ?? 45) - CARDIO_MIN - 2) } : profile;
   return days.map((day, i) => {
     const plan = focusPlan(day.muscles, older, lifting, { ...calm, rotation: day.turn || 0, focus: day.muscles, spots: day.spots ?? profile.spots }, find, areas, now);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { findExercise } from "../src/data/exercises.js";
 import { groupOf } from "../src/data/groups.js";
 import { swapExercise, swapsFor } from "../src/lib/swap.js";
-import { dropAt, moveTo } from "../src/lib/order.js";
+import { dropAt, inOrder, moveTo } from "../src/lib/order.js";
 import { inStyle, styleOf, stylesFor } from "../src/lib/styles.js";
 
 const find = (id) => findExercise(id, []), grown = { coach: { equipment: "gym", experience: "regular" }, metrics: { units: "us", age: "25" } };
@@ -64,4 +64,11 @@ test("heavier styles are for adults", () => {
   assert.deepEqual(ids({}), ["steady", "superset"]);
   assert.equal(ids(grown).length, 4);
   assert.equal(styleOf({ style: "drop", metrics: { units: "us", age: "16" } }).id, "steady");
+});
+test("today's workout stays in the order you dragged it into", () => {
+  const list = ["a", "b", "c", "d"].map((exId) => ({ exId })), ids = (x) => x.map((y) => y.exId).join("");
+  assert.equal(ids(inOrder(list, undefined)), "abcd"); assert.equal(ids(inOrder(list, [])), "abcd");
+  assert.equal(ids(inOrder(list, ["c", "a", "d", "b"])), "cadb");
+  assert.equal(ids(inOrder(list, ["c", "gone", "a"])), "cabd", "new ones go last, in their own order");
+  assert.equal(ids(list), "abcd", "the plan itself isn't touched");
 });

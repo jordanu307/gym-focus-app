@@ -18,7 +18,8 @@ import { planToday } from "../lib/focus.js";
 import { stretches } from "../data/stretches.js";
 import SplitPicker, { MiniBody } from "../components/SplitPicker.jsx";
 import StylePicker from "../components/StylePicker.jsx";
-import OrderSheet from "../components/Reorder.jsx";
+import { useReorder } from "../components/Reorder.jsx";
+import SwapSheet from "../components/SwapSheet.jsx";
 import { styleOf } from "../lib/styles.js";
 import { moveTo } from "../lib/order.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
@@ -145,7 +146,8 @@ function Shelf({ shelf, find, onClose, onStart }) {
 function RoutineEditor({ routine, find, profile, onClose }) {
   const [name, setName] = useState(routine.name);
   const [list, setList] = useState(routine.exercises.map((x) => ({ ...x, key: newId() })));
-  const [picking, setPicking] = useState(false), [ordering, order] = useState(false);
+  const [picking, setPicking] = useState(false), [swapping, swap] = useState(null), [choosing, choose] = useState(null);
+  const drag = useReorder(list.length, (from, to) => setList((l) => moveTo(l, from, to)));
 
   const setCount = (key, n) => setList((l) => l.map((x) => {
     if (x.key !== key) return x;
@@ -154,6 +156,9 @@ function RoutineEditor({ routine, find, profile, onClose }) {
     sets.length = Math.max(1, n);
     return { ...x, sets };
   }));
+  // The new exercise keeps the place and the sets of the old one.
+  const swapFor = (key, exId) => { haptic("success"); swap(null); choose(null); setList((l) => l.map((x) => (x.key === key ? { key, exId, restSec: restFor(find(exId), profile), sets: x.sets, ...(x.timed && find(exId).kind !== "time" ? { timed: true } : {}) } : x))); };
+  const at = list.find((x) => x.key === swapping);
   const ok = name.trim() && list.length;
   const save = () => { saveRoutine({ ...(routine.fromSplit ? { fromSplit: routine.fromSplit } : {}), id: routine.id, name: name.trim(), exercises: list.map(({ key, ...x }) => x) }); onClose(); };
 
@@ -161,23 +166,26 @@ function RoutineEditor({ routine, find, profile, onClose }) {
     <Screen title={routine.id ? "Edit routine" : "New routine"} onBack={onClose}
       right={<button className="text-btn accent" disabled={!ok} onClick={save}>Save</button>}>
       <input className="big-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Routine name" aria-label="Routine name" />
-      <ul className="routine-edit">
-        {list.map((x) => (
-          <li key={x.key}>
-            <Thumb e={find(x.exId)} size={60} />
-            <span className="re-name">{fullName(find(x.exId))}</span>
-            <span className="stepper">
-              <button onClick={() => setCount(x.key, x.sets.length - 1)} aria-label="One less set">−</button>
-              <b>{x.sets.length}</b>
-              <button onClick={() => setCount(x.key, x.sets.length + 1)} aria-label="One more set">+</button>
-            </span>
-            <button className="text-btn danger" onClick={() => setList((l) => l.filter((y) => y.key !== x.key))} aria-label={`Remove ${fullName(find(x.exId))}`}>Remove</button>
-          </li>
-        ))}
+      <ul className="routine-edit" ref={drag.list}>
+        {list.map((x, i) => { const name = fullName(find(x.exId)); return (
+          <li key={x.key} {...drag.row(i)} {...drag.hold(i)}>
+            <Thumb e={find(x.exId)} size={64} />
+            <b>{name}</b>
+            {list.length > 1 && <button {...drag.handle(i, name)}><IconGrip size={24} /></button>}
+            <div className="re-keys">
+              <span className="stepper">
+                <button disabled={x.sets.length < 2} onClick={() => setCount(x.key, x.sets.length - 1)} aria-label="One less set">−</button>
+                <b>{plural(x.sets.length, "set")}</b>
+                <button onClick={() => setCount(x.key, x.sets.length + 1)} aria-label="One more set">+</button>
+              </span>
+              <button className="text-btn" onClick={() => { haptic(); swap(x.key); }} aria-label={`Swap ${name}`}>Swap</button>
+              <button className="text-btn danger" onClick={() => { haptic(); setList((l) => l.filter((y) => y.key !== x.key)); }} aria-label={`Remove ${name}`}>Remove</button>
+            </div>
+          </li>); })}
       </ul>
-      <button className="btn accent wide" onClick={() => setPicking(true)}><IconPlus size={20} /> Add exercise</button>
-      {list.length > 1 && <button className="btn panel wide" onClick={() => { haptic(); order(true); }}><IconGrip size={20} /> Change order</button>}
-      {ordering && <OrderSheet items={list.map((x) => ({ key: x.key, e: find(x.exId), name: fullName(find(x.exId)), note: plural(x.sets.length, "set") }))} onMove={(from, to) => setList((l) => moveTo(l, from, to))} onClose={() => order(false)} />}
+      <button className="btn accent wide" onClick={() => { haptic(); setPicking(true); }}><IconPlus size={20} /> Add exercise</button>
+      {at && <SwapSheet ex={at} find={find} taken={list.map((x) => x.exId)} onPick={(id) => swapFor(at.key, id)} onMore={() => { haptic(); choose(at); swap(null); }} onClose={() => swap(null)} />}
+      {choosing && <ExercisePicker single title="Swap for" muscle={groupOf(find(choosing.exId))} onClose={() => choose(null)} onPick={(ids) => swapFor(choosing.key, ids[0])} />}
       {picking && <ExercisePicker onClose={() => setPicking(false)} onPick={(ids) => {
         setList((l) => [...l, ...ids.map((exId) => ({ key: newId(), exId, restSec: restFor(find(exId), profile), sets: [{ type: "normal" }, { type: "normal" }, { type: "normal" }] }))]);
         setPicking(false);

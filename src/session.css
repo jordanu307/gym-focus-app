@@ -81,12 +81,18 @@
 /* Camera closed: one short row. The clock is already at the top of the workout. */
 
 /* ---------- Put the exercises in any order, and swap one ---------- */
-.drag-list { margin:0 0 6px; touch-action:pan-y; }
-.drag-row { position:relative; display:flex; align-items:center; gap:14px; min-height:72px; border-bottom:1px solid var(--line); background:var(--panel); }
-.drag-row > span:nth-child(2) { flex:1; min-width:0; } .drag-row b { display:block; font-size:var(--t3); font-weight:650; line-height:1.25; overflow-wrap:anywhere; } .drag-row small { display:block; margin-top:3px; color:var(--mute); font-size:var(--t2); }
-.drag-handle { display:grid; place-items:center; flex:none; width:52px; height:60px; margin-right:-4px; border-radius:var(--r-m); outline-offset:-3px; color:var(--mute); cursor:grab; touch-action:none; }
-.drag-row.making-room { transition:transform .16s ease-out; }
-.drag-row.held { z-index:2; border-radius:var(--r-m); border-color:transparent; background:var(--panel-2); box-shadow:0 10px 28px #10184033; } .drag-row.held .drag-handle { color:var(--accent); cursor:grabbing; }
+.drag-row { position:relative; } .drag-row.making-room { transition:transform .16s ease-out; } .drag-row.held { z-index:2; border-radius:var(--r-m); border-color:transparent; background:var(--panel-2); box-shadow:0 10px 28px #10184033; cursor:grabbing; }
+:is(.coach-move,.routine-edit li).held { margin-inline:-10px; padding-inline:10px; }
+.drag-handle { display:grid; place-items:center; flex:none; width:46px; height:56px; border-radius:var(--r-m); outline-offset:-3px; color:var(--mute); cursor:grab; touch-action:none; } .drag-row.held .drag-handle { color:var(--accent); cursor:grabbing; }
+[data-hold] { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; } [data-hold] img { -webkit-user-drag:none; }
+.drag-list { margin:0 0 6px; } .drag-list li { display:flex; align-items:center; gap:14px; min-height:72px; border-bottom:1px solid var(--line); background:var(--panel); }
+.drag-list li > span:nth-child(2) { flex:1; min-width:0; } .drag-list b { display:block; font-size:var(--t3); font-weight:650; line-height:1.25; overflow-wrap:anywhere; } .drag-list small { display:block; margin-top:3px; color:var(--mute); font-size:var(--t2); }
+@media (max-width:360px) { :is(.active,.edit-page) .ex-card h3 { font-size:var(--t3); } }
+/* While you drag an exercise, they all fold up to their name so you can see the whole workout. */
+.ex-list.folded { padding-bottom:100vh; } .ex-list.folded .ex-card { margin:0 0 10px; padding:10px 12px; } .ex-list.folded .ex-card > :not(header) { display:none; } .ex-list.folded .ex-card header { margin:0; } .ex-list.folded .ex-card header > .round-btn { display:none; }
+.ex-card header .drag-handle { width:44px; margin:0 -13px; } .ex-list.folded .ex-card header .drag-handle { margin-right:-6px; } .ex-card header .drag-handle + .round-btn { margin-right:-10px; }
+.ex-chips .swap-chip,.ex-chips .swap-chip svg { color:var(--accent); } .ex-chips .chip.swap-chip { background:var(--accent-dim); } .ex-chips { gap:6px; } .ex-chips .chip { padding-inline:10px; } @media (max-width:385px) { .swap-chip svg { display:none; } }
+.coach .move-line .drag-handle { margin:0 -12px 0 -8px; }
 .swap-list .menu-label { gap:14px; } .menu.swap-list li button { min-height:80px; } .swap-list b { display:block; font-size:var(--t3); font-weight:650; line-height:1.25; } .swap-list small { display:block; margin-top:3px; color:var(--mute); font-size:var(--t2); font-weight:500; }
 .ex-chips { flex-wrap:wrap; }
 

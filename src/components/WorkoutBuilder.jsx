@@ -7,6 +7,9 @@ import { HowToSheet } from "./HowTo.jsx";
 import Thumb from "./Thumb.jsx";
 import EquipGrid from "./EquipGrid.jsx";
 import Sheet from "./Sheet.jsx";
+import { IconGrip } from "./icons.jsx";
+import { useReorder } from "./Reorder.jsx";
+import { moveTo } from "../lib/order.js";
 
 // The pictures for each piece of gear Spotter asks about.
 const PICTURE = { db: "dumbbell", bar: "barbell", press: "machine" };
@@ -20,9 +23,11 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
   const [swap, setSwap] = useState(null);
   const { exercises, canRefresh } = plan;
   const selected = exercises.find(x => x.exId === swap);
+  const drag = useReorder(exercises.length, (from, to) => update({ order: moveTo(exercises.map(x => x.exId), from, to) }));
   const replace = id => {
     haptic();
-    update({ picks: exercises.map(x => x === selected ? id : x.exId) });
+    const ids = exercises.map(x => x === selected ? id : x.exId);
+    update({ picks: ids, order: ids });
     setSwap(null);
   };
   return <>
@@ -36,10 +41,10 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
       </label>
       <button className="text-btn" disabled={!canRefresh} onClick={() => {
         haptic();
-        update({ picks: [], rotation: (check.rotation ?? 0) + 1 });
+        update({ picks: [], order: undefined, rotation: (check.rotation ?? 0) + 1 });
       }}>Shuffle</button>
     </div>
-    {exercises.map(({ exId, sets, target, alternatives, spot }) => <div className="coach-move" key={exId}>
+    <div className="coach-moves" ref={drag.list}>{exercises.map(({ exId, sets, target, alternatives, spot }, i) => <div {...drag.row(i)} {...drag.hold(i)} className={"coach-move " + drag.row(i).className} key={exId}>
       <div className="move-line">
         <button aria-label={"Show " + fullName(find(exId))} onClick={() => setDemo(find(exId))}><Thumb e={find(exId)} size={68} /></button>
         <div><strong>{fullName(find(exId))}</strong>
@@ -48,8 +53,9 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
         </div>
         {!!alternatives.length && <button className="text-btn" aria-label={"Swap " + fullName(find(exId))}
           onClick={() => setSwap(exId)}>Swap</button>}
+        {exercises.length > 1 && <button {...drag.handle(i, fullName(find(exId)))}><IconGrip size={22} /></button>}
       </div>
-    </div>)}
+    </div>)}</div>
     {demo && <HowToSheet e={demo} onClose={() => setDemo(null)} />}
     {selected && <Sheet title="Swap exercise" onClose={() => setSwap(null)}>
       {selected.alternatives.map(id => <button key={id} className="row-btn" onClick={() => replace(id)}>

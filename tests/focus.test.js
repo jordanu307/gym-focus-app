@@ -109,3 +109,9 @@ test("ready-made routines only use what their name says", () => {
   only("db-arms", (e) => e.muscle === "arms"); only("gym-push", (e) => ["chest", "shoulders", "arms"].includes(e.muscle)); only("gym-pull", (e) => ["back", "arms"].includes(e.muscle));
   only("cardio-mix", (e) => e.muscle === "cardio");
 });
+test("dragging today's exercises changes the order and nothing else", () => {
+  const p = planToday([], profile(), check(), find, stretches, now), ids = p.exercises.map((x) => x.exId), turned = [...ids].reverse();
+  const q = planToday([], profile(), check({ order: turned }), find, stretches, now);
+  assert.deepEqual(q.exercises.map((x) => x.exId), turned);
+  assert.deepEqual(q.exercises.map((x) => x.sets.length).reverse(), p.exercises.map((x) => x.sets.length)); assert.equal(q.estimate, p.estimate);
+});

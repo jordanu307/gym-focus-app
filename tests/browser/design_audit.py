@@ -69,7 +69,7 @@ def screens():
         ("live-rest", lambda g: (add(g, "squat barbell"), g.label("Complete set 1"), g.page.wait_for_timeout(4500))), ("exercise-menu", lambda g: (add(g, "squat barbell"), g.page.locator(".active-body").get_by_role("button", name="Options for").first.click())),
         ("picker", lambda g: (g.tap("Workout"), g.text("Empty workout"), g.page.locator(".active-body").get_by_text("Add exercise").click())), ("how-to", lambda g: (add(g, "squat barbell"), g.page.locator(".ex-name").first.click())),
         ("finish", lambda g: (add(g, "squat barbell"), g.label("Complete set 1"), g.page.wait_for_timeout(4500), g.tap("Finish"))), ("film", lambda g: (add(g, "squat barbell"), g.text("Film a timelapse"), g.page.wait_for_timeout(1500), g.label("Start filming"))),
-        ("new-routine", lambda g: (g.tap("Workout"), g.page.get_by_text("Make your own routine").first.click())), ("welcome", lambda g: g.page.goto(PREVIEW_URL + "?demo&welcome")),
+        ("edit-routine", lambda g: (g.tap("Workout"), g.page.locator(".plan-line > button").first.click(), g.tap("Edit"))), ("new-routine", lambda g: (g.tap("Workout"), g.page.get_by_text("Make your own routine").first.click())), ("welcome", lambda g: g.page.goto(PREVIEW_URL + "?demo&welcome")),
     ]
 
 class Go:

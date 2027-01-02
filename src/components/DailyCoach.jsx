@@ -102,7 +102,7 @@ export default function DailyCoach({ onOpenActive, label, focus, big }) {
   const onboarding = !label && !big && user && !profile.trainingPromptSeen && !profile.coach && !screen;
   const close = () => show(null);
   const review = () => show("plan");
-  const aim = (list, splitDay) => update({ focus: list, splitDay, picks: [], rotation: 0 }), days = splitDays(profile);
+  const aim = (list, splitDay) => update({ focus: list, splitDay, picks: [], order: undefined, rotation: 0 }), days = splitDays(profile);
   const openIt = () => { haptic(); if (focus) aim(focus); show(profile.coach ? "plan" : "setup"); };
   const find = id => findExercise(id, customExercises);
   const coach = profile.coach;
@@ -112,7 +112,7 @@ export default function DailyCoach({ onOpenActive, label, focus, big }) {
   const begin = () => {
     if (getState().active || !plan.exercises.length) return;
     startWorkout(myStyle(plan));
-    update({ picks: [], rotation: 0, splitDay: undefined });
+    update({ picks: [], order: undefined, rotation: 0, splitDay: undefined });
     haptic("success");
     close();
     onOpenActive();
@@ -146,7 +146,7 @@ export default function DailyCoach({ onOpenActive, label, focus, big }) {
       </div>
       {train.length > 0 && <button className="set-row plan-row" onClick={() => { haptic(); pickParts(true); }}>Exact parts<span>{spots.length ? spots.length === 1 ? spots[0].label : spots.length + " picked" : "All"} <IconNext size={18} /></span></button>}
       {parts && <Sheet title="Exact parts" onClose={() => pickParts(false)} foot={<button className="btn accent wide" onClick={() => pickParts(false)}>Done</button>}>
-        <SpotPicker muscles={train} value={spots.map((s) => s.id)} change={(list) => update({ spots: list, picks: [], rotation: 0 })} />
+        <SpotPicker muscles={train} value={spots.map((s) => s.id)} change={(list) => update({ spots: list, picks: [], order: undefined, rotation: 0 })} />
       </Sheet>}
       <h2 className="display-md">{plan.name}</h2>
       {!!plan.exercises.length && <p className="plan-size">{plan.exercises.length} exercises, {plan.estimate} min</p>}
