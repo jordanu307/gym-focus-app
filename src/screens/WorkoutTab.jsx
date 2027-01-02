@@ -9,16 +9,23 @@ import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
 import { nextUp, splitDays } from "../data/splits.js";
 import { routineMinutes } from "../lib/split.js";
-import { betterPlan, keepMyPlan, takeBetterPlan } from "../lib/plan.js";
+import { betterPlan, keepMyPlan, myStyle, takeBetterPlan } from "../lib/plan.js";
 import { exerciseTarget } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
+import { useCheck } from "../components/CheckIn.jsx";
+import { planToday } from "../lib/focus.js";
+import { stretches } from "../data/stretches.js";
 import SplitPicker, { MiniBody } from "../components/SplitPicker.jsx";
+import StylePicker from "../components/StylePicker.jsx";
+import OrderSheet from "../components/Reorder.jsx";
+import { styleOf } from "../lib/styles.js";
+import { moveTo } from "../lib/order.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import { Screen, WithBar } from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCheck, IconNext, IconPlus } from "../components/icons.jsx";
+import { IconCheck, IconGrip, IconNext, IconPlus } from "../components/icons.jsx";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -32,13 +39,15 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
   const plan = routines.filter((r) => r.fromSplit), mine = routines.filter((r) => !r.fromSplit), seen = routines.find((r) => r.id === looking);
   const better = useMemo(() => plan.length > 0 && !!betterPlan(), [profile, routines]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const begin = (r) => { if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
+  const { check } = useCheck(), resting = useMemo(() => !!profile.coach && !planToday(workouts, profile, check, find, stretches, undefined, routines)?.exercises.length, [workouts, profile, check, routines]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const begin = (made) => { const r = made?.fromSplit ? myStyle(made) : made; if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
   const open = (x) => () => { haptic(); go(x); };
   const line = (r) => <li key={r.id} className="plan-line">
     <button onClick={() => { haptic(); look(r.id); }} aria-label={`See ${r.name}`}>
       <MiniBody muscles={[...new Set(r.exercises.map((x) => groupOf(find(x.exId))))]} />
       <span><b>{r.name}</b><small>{plural(r.exercises.length, "exercise")}, {routineMinutes(r.exercises)} min</small></span></button>
-    {active && active.routineId === r.id ? <em className="next-tag">Now</em> : r.fromSplit && r.name === upNext && !active ? <em className="next-tag">Today</em> : <button className="btn panel small" aria-label={`Start ${r.name}`} onClick={() => begin(r)}>Start</button>}
+    {active && active.routineId === r.id ? <em className="next-tag">Now</em> : r.fromSplit && r.name === upNext && !active && !resting ? <em className="next-tag">Today</em> : <button className="btn panel small" aria-label={`Start ${r.name}`} onClick={() => begin(r)}>Start</button>}
   </li>;
 
   return (
@@ -49,11 +58,12 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
       <DailyCoach big onOpenActive={onOpenActive} />
 
       {(plan.length > 0 || profile.coach) && <>
-        <header className="part-head"><h2 className="section-title">Your plan</h2>{plan.length > 0 && <button className="text-btn accent" onClick={open("plan")}>Change</button>}</header>
+        <header className="part-head"><h2 className="section-title">Your plan</h2>{plan.length > 0 && <button className="text-btn accent" onClick={open("plan")}>Choose plan</button>}</header>
         {better && <section className="plan-news"><Art name="star" color="yellow" size={40} /><b>Better workouts are ready</b>
           <div className="two-btns"><button className="btn panel" onClick={() => { haptic(); keepMyPlan(); }}>Keep mine</button><button className="btn panel" onClick={() => { haptic("success"); takeBetterPlan(); }}>Update</button></div></section>}
         {plan.length > 0 ? <ul className="plan-lines">{plan.map(line)}</ul>
-          : <button className="row-btn" onClick={open("plan")}><Art name="calendar" color="violet" size={34} /><span>Make a routine for each day</span><IconNext size={20} /></button>}
+          : <button className="row-btn" onClick={open("plan")}><Art name="calendar" color="violet" size={34} /><span>Choose a plan</span><IconNext size={20} /></button>}
+        <button className="row-btn style-row" onClick={open("style")}><Art name="chart" color="green" size={34} /><span>Training style<small>{styleOf(profile).name}</small></span><IconNext size={20} /></button>
       </>}
 
       {mine.length > 0 && <><h2 className="section-title">Your routines</h2><ul className="plan-lines">{mine.map(line)}</ul></>}
@@ -76,6 +86,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
           });
         }} />}
       {page === "plan" && <SplitPicker onClose={() => go(null)} />}
+      {page === "style" && <StylePicker onClose={() => go(null)} />}
       {page === "ready" && <WithBar><Ready find={find} onClose={() => go(null)} onStart={(r) => { go(null); begin(r); }} /></WithBar>}
       {seen && <WithBar><RoutinePage routine={seen} find={find} workouts={workouts} profile={profile} onClose={() => look(null)} onEdit={() => setEditing(seen)}
         onStart={() => { look(null); begin(seen); }} onDelete={async () => { if (await ask({ title: `Delete ${seen.name}?`, body: "Workouts you did with it stay.", yes: "Delete" })) { look(null); deleteRoutine(seen.id); } }} /></WithBar>}
@@ -134,7 +145,7 @@ function Shelf({ shelf, find, onClose, onStart }) {
 function RoutineEditor({ routine, find, profile, onClose }) {
   const [name, setName] = useState(routine.name);
   const [list, setList] = useState(routine.exercises.map((x) => ({ ...x, key: newId() })));
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(false), [ordering, order] = useState(false);
 
   const setCount = (key, n) => setList((l) => l.map((x) => {
     if (x.key !== key) return x;
@@ -165,6 +176,8 @@ function RoutineEditor({ routine, find, profile, onClose }) {
         ))}
       </ul>
       <button className="btn accent wide" onClick={() => setPicking(true)}><IconPlus size={20} /> Add exercise</button>
+      {list.length > 1 && <button className="btn panel wide" onClick={() => { haptic(); order(true); }}><IconGrip size={20} /> Change order</button>}
+      {ordering && <OrderSheet items={list.map((x) => ({ key: x.key, e: find(x.exId), name: fullName(find(x.exId)), note: plural(x.sets.length, "set") }))} onMove={(from, to) => setList((l) => moveTo(l, from, to))} onClose={() => order(false)} />}
       {picking && <ExercisePicker onClose={() => setPicking(false)} onPick={(ids) => {
         setList((l) => [...l, ...ids.map((exId) => ({ key: newId(), exId, restSec: restFor(find(exId), profile), sets: [{ type: "normal" }, { type: "normal" }, { type: "normal" }] }))]);
         setPicking(false);

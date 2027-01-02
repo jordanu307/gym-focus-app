@@ -30,6 +30,7 @@ const STUDIES = [
   ["More reps or more weight, 2022", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903"],
   ["Which reps work, 2021", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7927075/"],
   ["Sets in one workout, 2025", "https://sportrxiv.org/index.php/server/preprint/view/537"],
+  ["Exercise order, 2021", "https://pubmed.ncbi.nlm.nih.gov/32077380/"],
   ["Young lifters, 2009", "https://pubmed.ncbi.nlm.nih.gov/19620931/"],
   ["Rest and muscle growth, 2024", "https://pubmed.ncbi.nlm.nih.gov/39205815/"],
   ["Rest on bench press, 2007", "https://pubmed.ncbi.nlm.nih.gov/17237951/"],
@@ -65,6 +66,7 @@ export default function HowItWorks({ onBack, at, alone = false }) {
     <Part id="today" title="Today’s workout">
       <div className="works-row">{DAY.map((id) => <Thumb key={id} e={findExercise(id)} size={62} />)}</div>
       <p>It follows your plan. Big lifts come first, and Pick for me trains each big muscle about twice a week.</p>
+      <p>Push and pull days finish one muscle before the next. Muscles grow about the same in any order, but you get strongest at what you do first, so some weeks start with a different muscle.</p>
       <p>Pick a muscle instead, and every exercise is for that muscle.</p>
       <p>If you’re sore there or trained it yesterday, you get a lighter version. If something hurts, you don’t get one.</p>
     </Part>

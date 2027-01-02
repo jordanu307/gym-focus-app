@@ -14,6 +14,8 @@ import { maxReps, maxWeight } from "../lib/limits.js";
 import { timedOnly } from "../lib/stats.js";
 import { weightStart, weightStep } from "../lib/quicklog.js";
 import { haptic } from "../lib/haptics.js";
+import OrderSheet from "../components/Reorder.jsx";
+import { moveTo } from "../lib/order.js";
 import { IconClose, IconDotsV, IconPlus } from "../components/icons.jsx";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -22,14 +24,14 @@ const forInput = (at) => { const d = new Date(at); return `${d.getFullYear()}-${
 export default function EditWorkout({ id, onBack }) {
   const { workouts, customExercises } = useStore(), w = workouts.find((x) => x.id === id);
   const [d, set] = useState(() => w && startEdit(w)), [first] = useState(() => JSON.stringify(d));
-  const [picking, pick] = useState(false), [menu, openMenu] = useState(null), [typing, pickType] = useState(null), [err, say] = useState("");
+  const [picking, pick] = useState(false), [menu, openMenu] = useState(null), [typing, pickType] = useState(null), [err, say] = useState(""), [ordering, order] = useState(false);
   if (!w || !d) return <Screen title="Edit workout" onBack={onBack}><p className="muted pad">This workout was deleted.</p></Screen>;
   const find = (exId) => findExercise(exId, customExercises), info = (x) => (x.timed || x.sets.some((s) => s.seconds > 0) ? { ...find(x.exId), kind: "time" } : find(x.exId));
   const put = (patch) => { say(""); set((o) => ({ ...o, ...patch })); };
   const change = (key, fn) => { say(""); set((o) => ({ ...o, exercises: o.exercises.map((x) => (x.key === key ? fn(x) : x)) })); };
   const changeSet = (key, setKey, patch) => change(key, (x) => ({ ...x, sets: x.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) }));
   const removeSet = (key, setKey) => change(key, (x) => ({ ...x, sets: x.sets.filter((s) => s.key !== setKey) }));
-  const move = (key, by) => set((o) => { const list = [...o.exercises], i = list.findIndex((x) => x.key === key), j = i + by; if (j < 0 || j >= list.length) return o; [list[i], list[j]] = [list[j], list[i]]; return { ...o, exercises: list }; });
+  const move = (from, to) => { say(""); set((o) => ({ ...o, exercises: moveTo(o.exercises, from, to) })); };
   const back = async () => { if (JSON.stringify(d) === first || await ask({ title: "Leave without saving?", body: "Your changes will be gone.", yes: "Leave", no: "Keep editing" })) onBack(); };
   const save = () => {
     const r = finishEdit(w, d, info);
@@ -66,9 +68,9 @@ export default function EditWorkout({ id, onBack }) {
 
     {picking && <ExercisePicker onClose={() => pick(false)} onPick={(ids) => { haptic("success"); put({ exercises: [...d.exercises, ...ids.map((exId) => { const x = newExercise(exId, 1); return { ...x, sets: x.sets.map((s) => ({ ...s, done: true })) }; })] }); pick(false); }} />}
     {typed && <SetType type={typed.type} onPick={(type) => changeSet(typing.key, typing.set, { type })} onRemove={() => removeSet(typing.key, typing.set)} onClose={() => pickType(null)} />}
+    {ordering && <OrderSheet items={d.exercises.map((x) => ({ key: x.key, e: find(x.exId), name: fullName(find(x.exId)) }))} onMove={move} onClose={() => order(false)} />}
     {at && <Sheet title={fullName(find(at.exId))} onClose={() => openMenu(null)}><ul className="menu">
-      <li><button onClick={() => { move(at.key, -1); openMenu(null); }}>Move up</button></li>
-      <li><button onClick={() => { move(at.key, 1); openMenu(null); }}>Move down</button></li>
+      {d.exercises.length > 1 && <li><button onClick={() => { openMenu(null); order(true); }}>Change order</button></li>}
       <li><button className="danger" onClick={() => { put({ exercises: d.exercises.filter((x) => x.key !== at.key) }); openMenu(null); }}>Remove exercise</button></li>
     </ul></Sheet>}
   </Screen>;

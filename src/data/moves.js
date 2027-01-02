@@ -1,9 +1,10 @@
 // The building blocks of every workout Spotter writes: one kind of movement each, with the exercises that do it.
 // Groups split by | go from best to fallback. Spotter uses the first group you have the equipment for and never mixes in a worse
 // one just for variety. Within a group, week A, B and C take turns.
-// rank: 0 is a big lift, 1 another lift for several muscles, 2 one muscle, 3 calves and abs. Workouts go in that order.
+// rank: 0 is a big lift, 1 another lift for several muscles, 2 one muscle, 3 calves and abs. Workouts go in that order;
+// push and pull days also keep each muscle's exercises together (focus.js).
 // RECIPE goes up when this file gives clearly better workouts, so people with an older plan are offered the new one.
-export const RECIPE = 2;
+export const RECIPE = 3;
 const m = (muscle, rank, text, side) => ({ muscle, rank, tiers: text.split("|").map((t) => t.trim().split(" ")), ...(side ? { side } : {}) });
 export const MOVES = {
   bench: m("chest", 0, "bench-bb bench-db chest-press-m | fx-dumbbell_floor_press | push-up | fx-incline_push-up"),
@@ -59,7 +60,7 @@ const DAYS = {
   "abs arms back chest glutes legs shoulders": ["squat bench row hamstrings side tri curl crunch fly", "hinge ohp pulldown lunge curl tri2 incline raise", "squat incline row2 thrust side curl2 tri hold"],
   "arms back chest shoulders": ["bench row ohp pulldown side tri curl fly rear", "incline pulldown press2 row2 side curl tri2 rear", "bench row ohp pulldown curl2 tri rear fly"],
   "abs calves glutes legs": ["squat hinge lunge hamstrings calf crunch quads thrust calf2", "squat thrust quads hamstrings calf2 raise lunge glute2", "hinge squat lunge quads calf hold hamstrings"],
-  "arms chest shoulders triceps": ["bench ohp incline side tri fly tri2", "incline press2 ohp side tri2 fly tri", "bench ohp incline tri side fly tri2"],
+  "arms chest shoulders triceps": ["bench ohp incline side tri fly tri2", "incline press2 ohp side tri2 fly tri", "ohp bench incline tri side fly tri2"],
   "arms back biceps": ["pulldown row curl row2 curl2 face lowback curl3", "row pulldown curl2 row2 face curl3 lowback", "pulldown row2 curl row face curl2"],
   "calves glutes legs": ["squat hinge lunge hamstrings calf quads thrust calf2", "squat thrust hamstrings quads calf2 lunge calf glute2", "hinge squat lunge calf thrust quads"],
   "back chest": ["bench row incline pulldown fly row2 press2 face", "incline pulldown press2 row2 fly face"],

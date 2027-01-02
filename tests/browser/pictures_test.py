@@ -49,7 +49,7 @@ def run(browser, width, height, scheme):
 
     # A split of your own: two days, muscles picked on the body, a routine for each.
     page.evaluate(f"() => {{ const s = JSON.parse(localStorage.getItem('{KEY}')); s.profile.coach = {{ goal: 'muscle', experience: 'regular', equipment: 'gym', pushups: 10 }}; s.active = null; localStorage.setItem('{KEY}', JSON.stringify(s)); }}"); page.reload(); tap("Workout")
-    page.get_by_role("button", name="Make a routine for each day").click(); expect(page.locator(".split-day")).to_have_count(3); tap("Back")
+    page.get_by_role("button", name="Choose a plan").click(); expect(page.locator(".split-day")).to_have_count(3); tap("Back")
     expect(page.get_by_role("radio", name="Pick for me").locator(".next-tag")).to_have_text("Full body"); page.screenshot(path=SHOTS / f"plans-{width}.png"); assert fits()
     page.get_by_role("radio", name="Upper and lower").click(); tap("Continue")
     expect(page.locator(".split-day")).to_have_count(2)
@@ -62,7 +62,7 @@ def run(browser, width, height, scheme):
     assert s["profile"]["split"]["id"] == "own" and "arms" in s["profile"]["split"]["days"][1]["muscles"], s["profile"]["split"]
     assert s["routines"][0]["name"] == "Upper body" and [r["name"] for r in s["routines"]].count("Push day") == 1, [r["name"] for r in s["routines"]]
     # Choosing again replaces the routines the split made, never your own.
-    tap("Change"); page.get_by_role("radio", name="Full body").click(); tap("Continue")
+    tap("Choose plan"); page.get_by_role("radio", name="Full body").click(); tap("Continue")
     page.get_by_role("button", name="Use this plan").click()  # three days a week, three different days
     names = [r["name"] for r in saved()["routines"]]
     assert names[:3] == ["Full body A", "Full body B", "Full body C"] and "Upper body" not in names and "Push day" in names, names

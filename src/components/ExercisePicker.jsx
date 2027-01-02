@@ -22,10 +22,10 @@ const KINDS = [
 ];
 
 // Search, filter by equipment and muscle, grouped by muscle group. Used to pick exercises and to browse them.
-function ExerciseBrowser({ picked = [], onRow, mode, timed = false }) {
+function ExerciseBrowser({ picked = [], onRow, mode, timed = false, muscle }) {
   const { customExercises: custom, workouts, profile } = useStore();
   const [q, setQ] = useState("");
-  const [{ groups: muscles, parts }, setMuscles] = useState({ groups: [], parts: [] }); // like arms, and only the long head
+  const [{ groups: muscles, parts }, setMuscles] = useState({ groups: muscle ? [muscle] : [], parts: [] }); // like arms, and only the long head
   const [equip, setEquip] = useState([]);
   const [filter, setFilter] = useState(null);    // "muscle" | "equipment"
   const [how, setHow] = useState(null);          // exercise to preview
@@ -125,7 +125,7 @@ function ExerciseBrowser({ picked = [], onRow, mode, timed = false }) {
 }
 
 // Pick one or more exercises, or make your own.
-export default function ExercisePicker({ onPick, onClose, title = "Add exercise", timed = false, single = false }) {
+export default function ExercisePicker({ onPick, onClose, title = "Add exercise", timed = false, single = false, muscle }) {
   const [picked, setPicked] = useState([]);
   const [creating, setCreating] = useState(false);
   const toggle = (id) => {
@@ -137,7 +137,7 @@ export default function ExercisePicker({ onPick, onClose, title = "Add exercise"
       foot={picked.length > 0 && (
         <button className="btn accent wide" onClick={() => onPick(picked)}>{timed ? "Start with" : "Add"} {picked.length} exercise{picked.length === 1 ? "" : "s"}</button>
       )}>
-      <ExerciseBrowser mode="pick" timed={timed} picked={picked} onRow={(e) => (single ? onPick([e.id]) : toggle(e.id))} />
+      <ExerciseBrowser mode="pick" timed={timed} muscle={muscle} picked={picked} onRow={(e) => (single ? onPick([e.id]) : toggle(e.id))} />
       {creating && <CustomExercise timed={timed} onDone={(ex) => { setCreating(false); if (ex) single ? onPick([ex.id]) : toggle(ex.id); }} />}
     </Screen>
   );

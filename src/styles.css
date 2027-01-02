@@ -185,12 +185,20 @@ button:enabled:active { scale: .965; filter: brightness(1.14); transition-durati
 .tab.on { color: var(--accent); }
 .tab.on svg { filter: drop-shadow(0 0 8px var(--accent-dim)); }
 
-/* Everything at the bottom stacks with no gaps: the tabs, then a strip for the workout you put away or a new version, then a
-   page's own button. --dock is how tall the stack is, and every page ends above it. Nothing floats over a page. */
+/* At the bottom: the tabs, then a small pill for the workout you put away (or a strip for a new version), then a page's own
+   button. --dock is how tall the stack is, and every page ends above it. The page fades out behind the pill, so words never
+   run into it. */
 :root { --tabs: calc(72px + var(--safe-b)); --strip: 0px; --dock: calc(var(--tabs) + var(--strip)); }
-:root:has(:is(.mini-bar, .app-update)) { --strip: 60px; }
-.mini-bar, .app-update { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); bottom: var(--tabs); width: min(480px, 100%); height: 60px;
+:root:has(.app-update) { --strip: 60px; }
+:root:has(.mini-bar) { --strip: 72px; }
+.app-update { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); bottom: var(--tabs); width: min(480px, 100%); height: 60px;
   display: flex; align-items: center; gap: 12px; padding: 0 var(--pad); background: var(--panel-2); border-top: 2px solid var(--line-2); color: var(--text); font-size: var(--t3); text-align: left; }
+.mini-bar { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabs) + 10px); width: min(330px, calc(100% - 48px)); height: 52px; border-radius: 26px;
+  display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--panel); border: 2px solid var(--line-2); box-shadow: 0 8px 24px #10184026; color: var(--text); font-size: var(--t3); text-align: left; }
+.mini-bar:active { transform: translateX(-50%) scale(.98); }
+.mini-fade { position: fixed; z-index: 28; left: 50%; transform: translateX(-50%); bottom: var(--tabs); width: min(480px, 100%); height: calc(var(--strip) + 14px); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
+/* Under a page's own button, or a page that stops above the pill, there's nothing to fade: just paper. */
+:root:has(:is(.rec-go, .screen.with-bar)) .mini-fade { height: var(--strip); background: var(--bg); }
 /* The page never slides up behind the phone's clock. */
 .app::before { content: ""; position: fixed; z-index: 29; inset: 0 0 auto; height: var(--safe-t); background: var(--bg); }
 

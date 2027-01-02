@@ -35,9 +35,14 @@ import { IN_APP, ask as askPhone, keepAwake } from "../lib/native.js";
 import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
+import SwapSheet from "../components/SwapSheet.jsx";
+import OrderSheet from "../components/Reorder.jsx";
+import { swapExercise } from "../lib/swap.js";
+import { moveTo } from "../lib/order.js";
+import { groupOf } from "../data/groups.js";
 import Thumb from "../components/Thumb.jsx";
 import { HowToSheet } from "../components/HowTo.jsx";
-import { IconCamera, IconCheck, IconDotsV, IconDown, IconNote, IconPlates, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
+import { IconCamera, IconCheck, IconDotsV, IconDown, IconGrip, IconPlus, IconTimer, IconTrophyFill } from "../components/icons.jsx";
 
 // Plain words for effort: RPE 8 means you had two reps left.
 const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -61,6 +66,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   const [plates, showPlates] = useState(null);     // { exKey, setKey, weight }
   const [effort, setEffort] = useState(null);     // { exKey, setKey }
   const [linking, setLinking] = useState(null);   // exKey
+  const [swapping, swap] = useState(null);        // exKey
+  const [ordering, order] = useState(false);
   const [warming, warm] = useState(false);
   const [planned] = useState(w.exercises.length > 0 && !w.timed); // started from a routine, so the warm-up comes first
   const heart = useHeart(), { check } = useCheck();
@@ -155,7 +162,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   // ---------- Dimming ----------
   // The screen goes dark when you haven't touched it for a while, filming or not (rules in lib/dim.js). The camera keeps
   // running underneath. A tap on the dimmed screen never presses a button behind it.
-  const menu = Boolean(picker || setMenu || exMenu || finishing || restFor || manualRest || settings || plates || effort || linking || filmSettings);
+  const menu = Boolean(picker || setMenu || exMenu || finishing || restFor || manualRest || settings || plates || effort || linking || swapping || ordering || filmSettings);
   const warmUp = profile.warmUp === false || w.warmedUp || doneSets(w) ? [] : warmUpForExercises(w.exercises, find);
   const warmFirst = planned && warmUp.length > 0 && !warming && !hidden;
   const busy = menu || Boolean(replacement || howTo || warming || warmFirst);
@@ -288,6 +295,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
   };
 
   const addExercises = (ids) => {
+    if (picker?.swap) return swapFor(picker.swap, ids[0]);
     haptic("success");
     const mate = picker?.superset; // picked to go back to back with this one
     updateActive((a) => {
@@ -300,13 +308,12 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     setPicker(null);
   };
 
-  const moveEx = (exKey, dir) => updateActive((a) => {
-    const i = a.exercises.findIndex((e) => e.key === exKey), j = i + dir;
-    if (j < 0 || j >= a.exercises.length) return a;
-    const list = [...a.exercises];
-    [list[i], list[j]] = [list[j], list[i]];
-    return { ...a, exercises: list };
-  });
+  const moveEx = (from, to) => updateActive((a) => ({ ...a, exercises: moveTo(a.exercises, from, to) }));
+  const swapFor = (exKey, id) => {
+    haptic("success"); swap(null); setPicker(null); setTip(null);
+    updateActive((a) => ({ ...a, exercises: swapExercise(a.exercises, exKey, (n) => newExercise(id, n, undefined, a.timed && find(id).kind !== "time")) }));
+    setToast({ title: "Swapped", body: `Now it’s ${fullName(find(id))}.`, done: true });
+  };
 
   // The rest coming after the next set, if it goes as planned, so the button and the timer say the same.
   const nextRest = (ex) => {
@@ -408,10 +415,11 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
             onMenu={() => setExMenu(ex.key)}
             onRest={() => setRestFor(ex.key)}
             onHow={() => setHowTo(ex.exId)}
-            onNotes={(notes) => editEx(ex.key, (e) => ({ ...e, notes }))}
+            onNotes={(notes) => editEx(ex.key, (e) => ({ ...e, notes }))} onSwap={() => { haptic(); swap(ex.key); }}
           />
         ))}
         <button className={"btn wide " + (w.exercises.length ? "panel" : "accent")} onClick={() => { haptic(); setPicker({}); }}><IconPlus size={20} /> Add exercise</button>
+        {w.exercises.length > 1 && <button className="btn panel wide" onClick={() => { haptic(); order(true); }}><IconGrip size={20} /> Change order</button>}
         <div className="two-btns">
           <button className="btn panel" onClick={() => setSettings(true)}>Settings</button>
           <button className="btn panel danger" onClick={discard}>Discard</button>
@@ -427,12 +435,15 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
       {toast?.record && !replacement && !dimmed && !hidden &&
         <RecordStar key={toast.title + toast.body} title="Personal record" detail={toast.body} />}
-      {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
+      {toast && !replacement && !dimmed && !hidden && <div className="toast" role="status">{toast.record ? <IconTrophyFill size={24} className="record-hit" /> : toast.done ? <IconCheck size={22} /> : <IconTimer size={22} />}<div><b>{toast.title}</b><small>{toast.body}</small></div></div>}
       {flash && !hidden && (flash.go ? <Go key={flash.at} /> : <div className="flash" key={flash.at} aria-hidden="true" />)}
       {dimmed && canDim && <Dimmed film={filming} on={tl.on} w={w} rest={rest} timing={timing} current={current} onWake={wake} />}
       {tip && !dimmed && !hidden && !busy && !toast && <Nudge tip={tip} film={filming} onUse={useTip} onClose={() => setTip(null)} />}
 
-      {picker && <ExercisePicker onClose={() => setPicker(null)} onPick={addExercises} />}
+      {picker && <ExercisePicker {...(picker.swap ? { single: true, title: "Swap for", muscle: groupOf(find(w.exercises.find((x) => x.key === picker.swap)?.exId)) } : {})} onClose={() => setPicker(null)} onPick={addExercises} />}
+      {swapping && w.exercises.some((x) => x.key === swapping) && <SwapSheet ex={w.exercises.find((x) => x.key === swapping)} find={find} taken={w.exercises.map((x) => x.exId)}
+        onPick={(id) => swapFor(swapping, id)} onMore={() => { haptic(); setPicker({ swap: swapping }); swap(null); }} onClose={() => swap(null)} />}
+      {ordering && <OrderSheet items={w.exercises.map((x) => { const did = x.sets.filter((s) => s.done).length; return { key: x.key, e: find(x.exId), name: fullName(find(x.exId)), note: did ? did === x.sets.length ? "Done" : `${did} of ${x.sets.length} sets done` : "" }; })} onMove={moveEx} onClose={() => order(false)} />}
       {howTo && <HowToSheet e={find(howTo)} onClose={() => setHowTo(null)} />}
 
       {setMenu && (() => {
@@ -491,6 +502,8 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
           <Sheet title={fullName(find(ex.exId))} onClose={() => setExMenu(null)}>
             <ul className="menu">
               <li><button onClick={() => { setExMenu(null); setHowTo(ex.exId); }}>How to do it</button></li>
+              <li><button onClick={() => { setExMenu(null); swap(ex.key); }}>Swap exercise</button></li>
+              {w.exercises.length > 1 && <li><button onClick={() => { setExMenu(null); order(true); }}>Change order</button></li>}
               <li><button onClick={() => { setExMenu(null); setRestFor(ex.key); }}>Rest timer<span className="muted">{nextRest(ex) ? fmtClock(nextRest(ex) * 1000) : "Off"}</span></button></li>
               <li><button onClick={() => { setExMenu(null); setLinking(ex.key); }}>Superset{ex.superset && <span className="muted">{ex.superset}</span>}</button></li>
               {find(ex.exId).kind === "weight" && !ex.timed && !ex.sets.some((s) => s.done || s.type === "warmup") && previousSets(workouts, ex.exId, w.startedAt, false) &&
@@ -502,8 +515,6 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
                   setExMenu(null);
                 }}>Do this later</button></li>}
               {find(ex.exId).kind !== "time" && !ex.sets.some((s) => s.done) && <li><button onClick={() => { haptic(); editEx(ex.key, (x) => ({ ...x, timed: !x.timed })); setExMenu(null); }}>{ex.timed ? "Log reps" : "Log time instead of reps"}</button></li>}
-              <li><button onClick={() => { moveEx(ex.key, -1); setExMenu(null); }}>Move up</button></li>
-              <li><button onClick={() => { moveEx(ex.key, 1); setExMenu(null); }}>Move down</button></li>
               <li><button className="danger" onClick={() => { updateActive((a) => ({ ...a, exercises: a.exercises.filter((e) => e.key !== ex.key) })); setExMenu(null); }}>Remove exercise</button></li>
             </ul>
           </Sheet>
@@ -561,7 +572,7 @@ function Stopwatch({ since, n, onStart, onStop }) {
     : <button className="stopwatch" onClick={onStart}><IconTimer size={22} />Time set {n}</button>;
 }
 
-function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onSuperset, restNext, onMenu, onRest, onHow, onNotes }) {
+function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, onEffort, onSet, onToggle, onOver, onSetMenu, onAddSet, onSuperset, restNext, onMenu, onRest, onHow, onNotes, onSwap }) {
   const [noteOpen, setNoteOpen] = useState(!!ex.notes);
   const [running, run] = useState(null); // { key, since }
   const profile = useStore(s => s.profile);
@@ -576,7 +587,8 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
   const start = (i, was) => {
     const s = ex.sets[i], low = setType(s.type).share, warm = s.type === "warmup";
     if (was && !low) return was;
-    const d = ex.sets.slice(0, i).findLast((x) => x.done && (x.type === "warmup") === warm);
+    const d = ex.sets.slice(0, i).findLast((x) => x.done && (x.type === "warmup") === warm && (s.type !== "backoff" || isMain(x.type))); // a back-off is measured from your heavy set
+    if (!d && low && was && setType(was.type).share !== low) return { ...was, weight: lighter(was.weight, s.type, unit) }; // it was a full-weight set last time
     return d ? { weight: low ? lighter(d.weight, s.type, unit) : d.weight, reps: d.reps, seconds: d.seconds } : was;
   };
   let n = 0;
@@ -601,9 +613,10 @@ function ExerciseCard({ ex, e, unit, workouts, startedAt, routineId, onPlates, o
         <button className="round-btn sm ghost" onClick={onMenu} aria-label={`Options for ${fullName(e)}`}><IconDotsV size={20} /></button>
       </header>
       <div className="ex-chips">
-        <button className={"chip" + (restNext ? " on" : "")} onClick={onRest}><IconTimer size={17} /> {restNext ? "Rest " + fmtClock(restNext * 1000) : "No rest"}</button>
-        <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}><IconNote size={17} /> Note</button>
-        {bar && <button className="chip" onClick={() => { const i = next < 0 ? ex.sets.length - 1 : next; haptic(); onPlates(next < 0 ? null : ex.sets[i], ex.sets[i]?.weight ?? prevFor(i)?.weight ?? null); }}><IconPlates size={19} /> Plates</button>}
+        <button className={"chip" + (restNext ? " on" : "")} onClick={onRest}>{restNext ? "Rest " + fmtClock(restNext * 1000) : "No rest"}</button>
+        <button className={"chip" + (noteOpen ? " on" : "")} onClick={() => setNoteOpen((o) => !o)}>Note</button>
+        {bar && <button className="chip" onClick={() => { const i = next < 0 ? ex.sets.length - 1 : next; haptic(); onPlates(next < 0 ? null : ex.sets[i], ex.sets[i]?.weight ?? prevFor(i)?.weight ?? null); }}>Plates</button>}
+        <button className="chip" onClick={onSwap} aria-label={`Swap ${fullName(e)}`}>Swap</button>
       </div>
       {target && <div className="lift-target"><b>Target</b> {target.text}</div>}
       {noteOpen && <input className="ex-notes" value={ex.notes} onChange={(x) => onNotes(x.target.value)} placeholder="Seat height, grip, how it felt…" aria-label="Exercise note" autoFocus={!ex.notes} />}

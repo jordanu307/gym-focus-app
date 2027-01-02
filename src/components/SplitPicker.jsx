@@ -60,7 +60,7 @@ export default function SplitPicker({ onClose }) {
     const plain = id !== "own" && JSON.stringify(days.map((x) => x.muscles)) === JSON.stringify(weekOf(id).map((x) => x.muscles));
     saveSplit({ id: !plain ? "own" : id === "auto" ? bestSplit(profile) : id, ...(plain && id === "auto" ? { auto: true } : {}), days: days.filter((x) => x.muscles.length).map(({ typed, ...x }) => x) }, ready); onClose(); };
 
-  if (page === 1) return <Screen title="Your plan" className="split-page" onBack={onClose} foot={<button className="btn accent wide" disabled={!id} onClick={next}>Continue</button>}>
+  if (page === 1) return <Screen title="Choose a plan" className="split-page" onBack={onClose} foot={<button className="btn accent wide" disabled={!id} onClick={next}>Continue</button>}>
     <SplitChoices value={id} change={pick} best={bestSplit(profile)} />
   </Screen>;
   return <Screen title={id === "auto" ? "Your week" : findSplit(id)?.name || "My own split"} className="split-page" onBack={() => go(1)}
