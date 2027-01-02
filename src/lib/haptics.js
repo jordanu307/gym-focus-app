@@ -1,14 +1,16 @@
 // Feedback you can feel and hear, without any library.
 // Android: the Vibration API. iPhone: Safari has no Vibration API, but toggling a hidden switch
 // control (<input type="checkbox" switch>) makes the phone tick. That works from iOS 17.4 up to
-// iOS 26.4 and only inside a tap; Apple turned it off in 26.5, so on newer iPhones taps are silent.
+// iOS 26.4 and only inside a tap; Apple turned it off in 26.5, so on newer iPhones taps are silent. The iPhone app uses the real thing.
 import { getState } from "./store.js";
+import { IN_APP, ask } from "./native.js";
 
 let label = null;
 const on = () => getState().profile.haptics !== false;
 
 export function haptic(kind = "tap") {
   if (!on()) return;
+  if (IN_APP) { ask("haptic", { kind }); return; }
   try {
     if (navigator.vibrate) {
       navigator.vibrate(kind === "success" ? [12, 70, 20] : kind === "alert" ? [250, 120, 250, 120, 400] : 10);

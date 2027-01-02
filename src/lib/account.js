@@ -12,6 +12,7 @@ import { findExercise } from "../data/exercises.js";
 import { removeAllClips, uploadPendingClips } from "./clips.js";
 import { cleanBackup, cleanWorkout, forOnline, mergeBackups, safePicture } from "./clean.js";
 import { clearSocial, refreshSocial } from "./social.js";
+import { APP_RETURN, IN_APP, ask } from "./native.js";
 import { eraseFrames } from "./frames.js";
 
 const AUTO_USERNAME = /^user[0-9a-f]{10}$/; // the temporary username a new account starts with
@@ -30,10 +31,23 @@ export const getAccount = () => acct;
 
 // ---------- Signing in and out ----------
 export async function signInWithGoogle() {
+  if (IN_APP) return signInFromApp();
   // Come back to the page you're on (the Spotter site, or the test copy on a laptop).
   const back = location.origin + location.pathname;
   const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } });
   if (error) set({ note: "Couldn't open Google sign-in. Check your connection and try again." });
+}
+
+// In the iPhone app, Google opens in Apple's sign-in window. It hands back a one-time code, which only this phone can use.
+async function signInFromApp() {
+  const sorry = () => set({ note: "Google sign-in didn't finish. Check your connection and try again." });
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: APP_RETURN, skipBrowserRedirect: true } });
+  if (error || !data?.url) return sorry();
+  const back = await ask("signIn", { url: data.url });
+  if (typeof back !== "string") return; // you closed it
+  const code = back.startsWith(APP_RETURN) && new URL(back).searchParams.get("code");
+  if (!code || (await supabase.auth.exchangeCodeForSession(code)).error) return sorry();
+  set({ note: "" });
 }
 
 export async function signOut() {

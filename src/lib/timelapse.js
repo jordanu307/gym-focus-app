@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveChunk, thinTimelapse } from "./frames.js";
 import { drawGymScene } from "./scene.js";
+import { shareFile } from "./native.js";
 import { clampZoom, cropBox, findWideLens, splitZoom } from "./lens.js";
 
 const LONG_SIDE = 1080;     // pixels on the long side of each photo (1080 × 608 for 16:9)
@@ -347,6 +348,8 @@ async function record(blobs, sizes, { fps, onProgress, stop }) {
 }
 
 export async function shareOrDownload(blob, name) {
+  const sent = await shareFile(blob, name); // the iPhone app
+  if (sent) return sent;
   const file = new File([blob], name, { type: blob.type });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: name }); return "shared"; } catch { /* cancelled */ return "cancelled"; }

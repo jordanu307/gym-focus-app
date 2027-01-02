@@ -16,6 +16,7 @@ import Settings from "./screens/Settings.jsx";
 import { ExercisesScreen } from "./components/ExercisePicker.jsx";
 import FriendsScreen, { PersonScreen, FriendWorkoutScreen } from "./screens/Friends.jsx";
 import { makePendingVideos } from "./lib/videos.js";
+import AppUpdate from "./components/AppUpdate.jsx";
 import { haptic } from "./lib/haptics.js";
 import { copyOfWorkout, getState, startWorkout, training, updateProfile, useStore } from "./lib/store.js";
 import { useAccount } from "./lib/account.js";
@@ -23,6 +24,7 @@ import { fmtClock, leftOpen } from "./lib/stats.js";
 import NumberPad from "./components/NumberPad.jsx";
 import RecoveryTab from "./screens/Recovery.jsx";
 import { IconBody, IconHome, IconHomeFill, IconDumbbell, IconDumbbellFill, IconYou, IconYouFill } from "./components/icons.jsx";
+import { WithBar } from "./components/Sheet.jsx";
 
 const TABS = [
   { id: "home", label: "Home", Icon: IconHome, On: IconHomeFill },
@@ -53,6 +55,7 @@ function App() {
   const [replacement, replace] = useState(null);
   const [tab, setTab] = useState("home");
   const [open, setOpen] = useState(training(active) ? "active" : null); // "active" shows the live workout full screen
+  const live = open === "active" && !!active;                  // the workout can end by itself (discarded, erased), so never trust `open` alone
   const [stack, setStack] = useState([]);                      // screens on top of the tabs: { type, id }
   const [now, setNow] = useState(Date.now());
 
@@ -76,15 +79,34 @@ function App() {
     start: (routine) => { haptic("success"); setStack([]); if (active) replace(routine); else startWorkout(routine); setOpen("active"); },
   };
 
+  // The page for one thing on the stack.
+  const pageOf = (s, key) => {
+    if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} fresh={s.fresh} onBack={pop} nav={nav} />;
+    if (s.type === "edit") return <EditWorkout key={key} id={s.id} onBack={pop} />;
+    if (s.type === "exercise") return <ExerciseDetail key={key} id={s.id} onBack={pop} nav={nav} />;
+    if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
+    if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
+    if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
+    if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} nav={nav} />;
+    if (s.type === "goals") return <Goals key={key} onBack={pop} onOpenActive={() => { setStack([]); setOpen("active"); }} />;
+    if (s.type === "settings") return <Settings key={key} nav={nav} onBack={pop} />;
+    if (s.type === "how") return <Suspense key={key} fallback={null}><HowItWorks onBack={pop} /></Suspense>;
+    if (s.type === "friends") return <FriendsScreen key={key} onBack={pop} nav={nav} />;
+    if (s.type === "person") return <PersonScreen key={key} id={s.id} onBack={pop} nav={nav} />;
+    if (s.type === "fworkout") { const [owner, id] = s.id.split("/"); return <FriendWorkoutScreen key={key} owner={owner} id={id} onBack={pop} nav={nav} />; }
+    return null;
+  };
+
   // Finish any timelapse videos that weren't made yet (for example if the app was closed early).
   useEffect(() => { const t = setTimeout(makePendingVideos, 2500); return () => clearTimeout(t); }, []);
   useEffect(() => {
-    if (!active || open === "active") return;
+    if (!active || live) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [active, open]);
+  }, [active, live]);
 
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+  useEffect(() => { if (!active) setOpen(null); }, [active]);
 
   return (
     <CheckProvider>
@@ -95,33 +117,21 @@ function App() {
         {tab === "profile" && <Profile nav={nav} />}
 
       {stack.map((s, i) => {
-        const key = i + s.type + (s.id || "");
-        if (s.type === "workout") return <WorkoutDetail key={key} id={s.id} fresh={s.fresh} onBack={pop} nav={nav} />;
-        if (s.type === "edit") return <EditWorkout key={key} id={s.id} onBack={pop} />;
-        if (s.type === "exercise") return <ExerciseDetail key={key} id={s.id} onBack={pop} nav={nav} />;
-        if (s.type === "activity") return <Activity key={key} onBack={pop} nav={nav} />;
-        if (s.type === "calendar") return <Calendar key={key} onBack={pop} nav={nav} />;
-        if (s.type === "exercises") return <ExercisesScreen key={key} onBack={pop} onOpen={nav.exercise} />;
-        if (s.type === "leaderboard") return <Leaderboard key={key} onBack={pop} nav={nav} />;
-        if (s.type === "goals") return <Goals key={key} onBack={pop} onOpenActive={() => { setStack([]); setOpen("active"); }} />;
-        if (s.type === "settings") return <Settings key={key} nav={nav} onBack={pop} />;
-        if (s.type === "how") return <Suspense key={key} fallback={null}><HowItWorks onBack={pop} /></Suspense>;
-        if (s.type === "friends") return <FriendsScreen key={key} onBack={pop} nav={nav} />;
-        if (s.type === "person") return <PersonScreen key={key} id={s.id} onBack={pop} nav={nav} />;
-        if (s.type === "fworkout") { const [owner, id] = s.id.split("/"); return <FriendWorkoutScreen key={key} owner={owner} id={id} onBack={pop} nav={nav} />; }
-        return null;
+        const key = i + s.type + (s.id || ""), page = pageOf(s, key);
+        return s.type === "edit" ? page : <WithBar key={key}>{page}</WithBar>;
       })}
 
       {/* The live workout stays mounted while minimized, so filming keeps going. */}
       {active && (
         <ActiveWorkout key={active.id} replacement={replacement} clearReplacement={() => replace(null)}
-          hidden={open !== "active"}
+          hidden={!live}
           onMinimize={() => setOpen(null)}
           onFinished={(id) => { setOpen(null); setTab("home"); setStack([{ type: "workout", id, fresh: true }]); }}
         />
       )}
 
-      {active && open !== "active" && (
+      <AppUpdate busy={!!active || stack.some((s) => s.type === "edit")} />
+      {active && !live && (
         <button className="mini-bar" onClick={() => setOpen("active")}>
           <span className="rec-dot" aria-hidden="true" />
           <span className="mini-text"><b>{active.title}</b><span>{leftOpen(active, now) ? "Not finished" : fmtClock(now - active.startedAt)}</span></span>
@@ -129,7 +139,7 @@ function App() {
         </button>
       )}
 
-      {open !== "active" && (
+      {!live && (
         <nav className="tabbar" aria-label="Main">
           {TABS.map(({ id, label, Icon, On }) => (
             <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => { if (tab !== id) haptic(); setTab(id); setStack([]); }} aria-current={tab === id ? "page" : undefined}>

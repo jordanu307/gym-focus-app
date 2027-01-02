@@ -1,4 +1,6 @@
 node_modules/
 dist/
+ios/site/
+xcuserdata/
 .DS_Store
 _to_delete/

@@ -29,3 +29,5 @@
 @media (prefers-reduced-motion:no-preference) { .welcome main > * { animation:step-in .32s cubic-bezier(.2,.8,.2,1) both; } @keyframes step-in { from { opacity:0; translate:18px 0; } } }
 /* Changing the split from the plan page opens over sign-up. */
 .split-page { z-index:60; }
+
+.options.many i { border-radius:9px; } .pick.all { grid-column:1/-1; }

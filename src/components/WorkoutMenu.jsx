@@ -9,6 +9,7 @@ import { shareOrDownload } from "../lib/timelapse.js";
 import { workoutPicture } from "../lib/shareCard.js";
 import { haptic } from "../lib/haptics.js";
 import { IconCheck, IconCopy, IconKeep, IconLock, IconPencil, IconPlay, IconShare, IconTrash, IconUsers } from "./icons.jsx";
+import { IN_APP } from "../lib/native.js";
 
 const Row = ({ icon: Icon, children, ...rest }) => <li><button {...rest}><span className="menu-label"><Icon size={26} />{children}</span></button></li>;
 
@@ -50,7 +51,7 @@ function SharePicture({ w, onClose }) {
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
   }, [w]); // eslint-disable-line react-hooks/exhaustive-deps
   const file = `${w.title.replace(/[^\w ]+/g, "").trim() || "workout"}.png`;
-  const phone = typeof navigator !== "undefined" && !!navigator.canShare;
+  const phone = IN_APP || (typeof navigator !== "undefined" && !!navigator.canShare);
   const send = async () => {
     haptic(); const r = await shareOrDownload(pic.blob, file);
     if (r === "shared") onClose(); else if (r === "downloaded") say("Saved to your downloads.");

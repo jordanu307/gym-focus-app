@@ -31,6 +31,7 @@ import { deleteTimelapse } from "../lib/frames.js";
 import { makePendingVideos } from "../lib/videos.js";
 import { useAccount } from "../lib/account.js";
 import { haptic, chime } from "../lib/haptics.js";
+import { IN_APP, ask as askPhone, keepAwake } from "../lib/native.js";
 import { useNow } from "../lib/time.js";
 import ExercisePicker from "../components/ExercisePicker.jsx";
 import Sheet from "../components/Sheet.jsx";
@@ -81,15 +82,7 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
 
   // Keep the screen on while a workout runs (the phone is often propped up filming).
   const awake = profile.keepAwake !== false;
-  useEffect(() => {
-    if (!awake) return;
-    let lock = null;
-    const grab = async () => { try { lock = await navigator.wakeLock?.request("screen"); } catch { /* unsupported */ } };
-    const onVis = () => document.visibilityState === "visible" && grab();
-    grab();
-    document.addEventListener("visibilitychange", onVis);
-    return () => { document.removeEventListener("visibilitychange", onVis); lock?.release?.(); };
-  }, [awake]);
+  useEffect(() => (awake ? keepAwake() : undefined), [awake]);
 
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); }, [toast]);
 
@@ -114,6 +107,14 @@ export default function ActiveWorkout({ hidden, onMinimize, onFinished, replacem
     }, Math.max(0, left));
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [rest, profile.restAlerts]);
+
+  // iPhone app: if the phone is locked or you're in another app, a notification says rest is over.
+  useEffect(() => {
+    if (!IN_APP || !profile.restAlerts) return;
+    const ex = rest && onNow(w.exercises, lastDone?.next || lastDone?.exKey), at = ex?.sets.findIndex((s) => !s.done);
+    askPhone("rest", rest ? { at: rest.endsAt, ...(ex ? { next: `${find(ex.exId).name}, ${setLabel(ex.sets, at).toLowerCase()}` } : {}) } : {});
+  }, [rest, profile.restAlerts]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { askPhone("rest"); }, []);
 
   // ---------- Timelapse ----------
   const wRef = useRef(w);

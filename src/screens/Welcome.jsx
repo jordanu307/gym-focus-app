@@ -10,7 +10,9 @@ import Birthday from "../components/Birthday.jsx";
 import { GoogleButton, SignInButton } from "../components/Account.jsx";
 import { IconArrowLeft, IconCheck, Logo } from "../components/icons.jsx";
 import { useAccount } from "../lib/account.js";
-import { AIMS, BUILD } from "../lib/goals.js";
+import { AIMS, BUILD, aimsOf, mainAim } from "../lib/goals.js";
+import { IN_APP } from "../lib/native.js";
+import PushUps from "../components/PushUps.jsx";
 import { stretches } from "../data/stretches.js";
 import { ACCOUNT_AGE, birthdayOf } from "../lib/age.js";
 import { fillCoach } from "../lib/focus.js";
@@ -40,10 +42,10 @@ export function profileFrom(a, profile, workouts, find) {
     ...(cm ? us ? { feet: String(Math.floor(inches / 12)), inches: String(inches % 12) } : { height: String(Math.round(cm)) } : {}) };
   const build = a.build || profile.build || [];
   const next = {
-    ...(a.name?.trim() ? { name: a.name.trim().slice(0, 40) } : {}), ...(a.goal ? { aim: a.goal } : {}), build, spots: [],
+    ...(a.name?.trim() ? { name: a.name.trim().slice(0, 40) } : {}), ...(a.goals?.length ? { aims: a.goals, aim: mainAim(a.goals) } : {}), build, spots: [],
     unit: us ? "lb" : "kg", birthday, metrics, ...(a.days ? { weekGoal: +a.days, weekMinutes: null } : {}), ...(a.minutes ? { sessionMinutes: +a.minutes } : {}),
   };
-  const coach = fillCoach({ goal: a.goal, experience: a.experience, ...(a.equipment === "pick" ? { gear: a.gear || [], equipment: a.gear?.length ? "gym" : "home" } : { equipment: a.equipment }), pushups: answered(a.pushups) ? +a.pushups : undefined }, workouts, { ...profile, ...next }, find);
+  const coach = fillCoach({ goal: mainAim(a.goals), experience: a.experience, ...(a.equipment === "pick" ? { gear: a.gear || [], equipment: a.gear?.length ? "gym" : "home" } : { equipment: a.equipment }), pushups: answered(a.pushups) ? +a.pushups : undefined }, workouts, { ...profile, ...next }, find);
   return { ...next, coach: { ...coach, metrics: metricsOf({ metrics, birthday }) }, trainingPromptSeen: true };
 }
 
@@ -67,9 +69,9 @@ export default function Welcome({ onDone }) {
   };
   const finish = () => { haptic("success"); updateProfile({ welcomed: true }); onDone(); };
 
-  if (at < 0) return <Hello note={note} start={() => next()} />;
+  if (at < 0) return <Hello note={note} start={() => next()} skip={finish} />;
   const young = saved && metricsOf(saved).age && +metricsOf(saved).age < ACCOUNT_AGE;
-  const body = page ? <><h1>{page.title.split("push-ups").flatMap((x, i) => (i ? [<span key={i} className="keep">push-ups</span>, x] : [x]))}</h1>{page.note && <p className="why"><Art name="lock" color="violet" size={20} />{page.note}</p>}{page.body(a, put)}</>
+  const body = page ? <><h1>{page.title.split("push-ups").flatMap((x, i) => (i ? [<span key={i} className="keep">push-ups</span>, x] : [x]))}</h1>{page.hint && <p className="why">{page.hint}</p>}{page.note && <p className="why"><Art name="lock" color="violet" size={20} />{page.note}</p>}{page.body(a, put)}</>
     : at === pages.length ? <Ready profile={saved} onReady={() => setMade(true)} />
       : <Login young={young} note={note} finish={finish} />;
   return <section className="welcome" aria-label="Welcome">
@@ -85,7 +87,7 @@ export default function Welcome({ onDone }) {
 const find = (id) => findExercise(id, getState().customExercises);
 
 // ---------- Hello ----------
-function Hello({ start, note }) {
+function Hello({ start, skip, note }) {
   const rig = useMemo(() => rigFor(findExercise("fx-power_clean")) || rigFor(findExercise("curl-db")), []);
   return <section className="welcome hello">
     <header><Logo word /></header>
@@ -94,16 +96,25 @@ function Hello({ start, note }) {
       <h1>Watch yourself get stronger</h1>
       <button className="btn wide" onClick={start}>Get started</button>
       {!IS_DEMO && <SignInButton className="text-btn">I already have an account</SignInButton>}
+      {/* For Jordan while the iPhone app is being tested. Take it out before anyone else gets the app. */}
+      {IN_APP && <button className="text-btn" onClick={skip}>Skip for now</button>}
       {note && <p className="err-text">{note}</p>}
     </footer>
   </section>;
 }
 
 // ---------- Questions ----------
-const Options = ({ label, list, value, change, cols }) => <div className={"options" + (cols ? " cols" : "")} role="radiogroup" aria-label={label}>
-  {list.map(([id, text, art, color]) => <button key={id} role="radio" aria-checked={value === id} onClick={() => { haptic(); change(id); }}>
-    {art && <Art name={art} color={color} size={38} />}<b>{text}</b><i aria-hidden="true">{value === id && <IconCheck size={16} />}</i></button>)}
-</div>;
+// A list as the value means you can pick several.
+const Options = ({ label, list, value, change, cols }) => { const many = Array.isArray(value); return <div className={"options" + (cols ? " cols" : "") + (many ? " many" : "")} role={many ? "group" : "radiogroup"} aria-label={label}>
+  {list.map(([id, text, art, color]) => { const on = many ? value.includes(id) : value === id; return <button key={id} role={many ? "checkbox" : "radio"} aria-checked={on} onClick={() => { haptic(); change(many ? (on ? value.filter((x) => x !== id) : [...value, id]) : id); }}>
+    {art && <Art name={art} color={color} size={38} />}<b>{text}</b><i aria-hidden="true">{on && <IconCheck size={16} />}</i></button>; })}
+</div>; };
+const ALL = BUILD.map((b) => b.id), GOALS = [["muscle", "dumbbell", "violet"], ["strength", "bolt", "yellow"], ["cardio", "heart", "red"], ["sport", "trophy", "yellow"], ["health", "star", "green"], ["habit", "flame", "orange"]].map(([id, art, color]) => [id, AIMS[id], art, color]);
+// The slider's number is the answer, so Continue works right away. Skip forgets it.
+function PushUpPage({ a, put }) {
+  useEffect(() => { if (a.pushups === undefined) put({ pushups: 10 }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <PushUps value={a.pushups ?? 10} change={(pushups) => put({ pushups })} />;
+}
 const choice = (id, title, key, list, more = {}) => ({ id, title, ok: (a) => answered(a[key]), body: (a, put) => <Options label={title} list={list} value={a[key]} change={(x) => put({ [key]: x })} cols={more.cols} />, ...more });
 
 // Height and weight use the same wheels as Edit profile. Answers are kept in cm and kg, so switching units never drifts.
@@ -122,13 +133,13 @@ const PRIVATE = "Stays on your phone", PLACES = { home: "No equipment", db: "Dum
 
 const PAGES = [
   { id: "name", title: "What should we call you?", ok: (a) => !!a.name?.trim(), body: (a, put) => <input className="name" autoFocus autoComplete="given-name" enterKeyHint="done" maxLength={40} value={a.name || ""} placeholder="Your name" aria-label="Your name" onChange={(e) => put({ name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /> },
-  choice("goal", "What’s your main goal?", "goal", [["muscle", AIMS.muscle, "dumbbell", "violet"], ["strength", AIMS.strength, "bolt", "yellow"], ["habit", AIMS.habit, "flame", "orange"]]),
+  { id: "goal", title: "What are your goals?", hint: "Pick as many as you want", skip: { goals: undefined }, ok: (a) => a.goals?.length > 0, body: (a, put) => <Options label="Goals" list={GOALS} value={a.goals || []} change={(goals) => put({ goals })} /> },
   { id: "build", title: "What do you want to build?", ok: (a) => a.build.length > 0, body: (a, put) => <>
     <BodyMuscles value={a.build} onTap={(id) => put({ build: a.build.includes(id) ? a.build.filter((x) => x !== id) : [...a.build, id] })} />
-    <div className="pick-grid" role="group" aria-label="Muscles">{BUILD.map((b) => { const on = a.build.includes(b.id); return <button key={b.id} className="pick" aria-pressed={on} onClick={() => { haptic(); put({ build: on ? a.build.filter((x) => x !== b.id) : [...a.build, b.id] }); }}>{b.label}<i aria-hidden="true">{on && <IconCheck size={16} />}</i></button>; })}</div>
+    <div className="pick-grid" role="group" aria-label="Muscles"><button className="pick all" aria-pressed={ALL.every((id) => a.build.includes(id))} onClick={() => { haptic(); put({ build: ALL.every((id) => a.build.includes(id)) ? [] : ALL }); }}>All<i aria-hidden="true">{ALL.every((id) => a.build.includes(id)) && <IconCheck size={16} />}</i></button>{BUILD.map((b) => { const on = a.build.includes(b.id); return <button key={b.id} className="pick" aria-pressed={on} onClick={() => { haptic(); put({ build: on ? a.build.filter((x) => x !== b.id) : [...a.build, b.id] }); }}>{b.label}<i aria-hidden="true">{on && <IconCheck size={16} />}</i></button>; })}</div>
   </> },
   choice("experience", "Have you lifted before?", "experience", Object.entries(LEVELS).map(([id, label], i) => [id, label, "level" + (i + 1), "violet"])),
-  choice("pushups", "How many push-ups can you do?", "pushups", [["0", "None yet", "house", "blue"], ["5", "1 to 10", "flame", "orange"], ["10", "More than 10", "bolt", "yellow"]]),
+  { id: "pushups", title: "How many push-ups can you do?", skip: { pushups: undefined }, ok: (a) => answered(a.pushups), body: (a, put) => <PushUpPage a={a} put={put} /> },
   choice("equipment", "Where do you train?", "equipment", [["home", "No equipment", "house", "teal"], ["db", "Dumbbells", "dumbbell", "violet"], ["gym", "Full gym", "rack", "blue"], ["pick", "Let me pick", "star", "yellow"]]),
   { id: "gear", title: "What do you have?", when: (a) => a.equipment === "pick", ok: (a) => a.gear?.length > 0, body: (a, put) => <Equipment draft={{ gear: a.gear || [] }} set={(d) => put({ gear: d.gear })} label="" /> },
   choice("days", "How many days a week?", "days", ["2", "3", "4", "5", "6"].map((n) => [n, n + " days", "calendar", "green"])),
@@ -158,7 +169,7 @@ function Ready({ profile, onReady }) {
     <h1>{profile.name ? `Your plan is ready, ${profile.name}` : "Your plan is ready"}</h1>
     <section className="plan-week"><b>{days} {days === 1 ? "workout" : "workouts"} a week</b>
       <div aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((d) => <i key={d} className={Math.round(d * days / 7) > Math.round((d - 1) * days / 7) ? "on" : ""} />)}</div>
-      <p>{[AIMS[me.coach.goal], LEVELS[me.coach.experience], `${me.sessionMinutes || 45} min`, PLACES[me.coach.gear ? "own" : me.coach.equipment]].map((x) => <span key={x}>{x}</span>)}</p></section>
+      <p>{[...aimsOf(me).map((x) => AIMS[x]), LEVELS[me.coach.experience], `${me.sessionMinutes || 45} min`, PLACES[me.coach.gear ? "own" : me.coach.equipment]].map((x) => <span key={x}>{x}</span>)}</p></section>
     <div className="plan-days">
       {week.map((r, i) => <details key={r.id} className="plan-day" open={i === 0}>
         <summary><span><b>{r.name}</b><small>{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small></span></summary>

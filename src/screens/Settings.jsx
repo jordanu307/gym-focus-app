@@ -14,6 +14,7 @@ import { AccountSettings } from "../components/Account.jsx";
 import { eraseThisPhone, useAccount } from "../lib/account.js";
 import { exportData } from "../lib/export.js";
 import { offerPlan } from "../components/offerPlan.js";
+import { SITE_URL, canShareLinks, shareLink } from "../lib/native.js";
 
 const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0, Math.round(b / 1e6))} MB`);
 const tlBytes = (w) => w.timelapse?.bytes ?? (w.timelapse?.frames || 0) * 70e3;
@@ -109,22 +110,19 @@ export default function Settings({ nav, onBack }) {
 function InviteFriends() {
   const [message, setMessage] = useState("");
   // Share the public app, never a local preview address, profile data or auth parameters.
-  const url = "https://jordanu307.github.io/gym-focus-app/";
   const send = async share => {
     setMessage("");
     try {
-      if (share) await navigator.share({ title: "Spotter", url });
+      if (share) await shareLink("Join me on Spotter.");
       else {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(SITE_URL);
         setMessage("Link copied");
       }
-    } catch (err) {
-      if (err.name !== "AbortError") setMessage(url);
-    }
+    } catch { setMessage(SITE_URL); }
   };
   return <div className="invite-actions">
     <h2>Invite friends</h2>
-    {navigator.share && <button onClick={() => send(true)}><IconShare size={20} />Share</button>}
+    {canShareLinks() && <button onClick={() => send(true)}><IconShare size={20} />Share</button>}
     <button onClick={() => send(false)}><IconClipboard size={20} />Copy link</button>
     {message && <p role="status">{message}</p>}
   </div>;

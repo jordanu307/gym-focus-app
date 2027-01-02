@@ -41,18 +41,22 @@ def everything(browser, width):
     expect(go).to_be_disabled()  # nothing is picked for you
     page.get_by_label("Your name").fill("Jordan")
     go.click()
-    for question, answer in [("What’s your main goal?", "Get stronger")]:
-        title(page, question)
-        expect(page.locator("[aria-checked=true]")).to_have_count(0)
-        pick(page, answer)
-        go.click()
+    title(page, "What are your goals?"); goal = lambda name: page.get_by_role("checkbox", name=name, exact=True)
+    expect(page.get_by_role("checkbox")).to_have_count(6); expect(page.locator("[aria-checked=true]")).to_have_count(0); expect(go).to_be_disabled()
+    for name in ["Get stronger", "Better cardio", "Stay consistent"]: goal(name).click()
+    goal("Stay consistent").click(); expect(page.locator("[aria-checked=true]")).to_have_count(2); page.screenshot(path=SHOTS / f"welcome-goals-{width}.png"); go.click()
+    # All picks every muscle, and takes them all away again.
+    tap(page, "All"); expect(page.locator(".pick[aria-pressed=true]")).to_have_count(9); tap(page, "All"); expect(page.locator(".pick[aria-pressed=true]")).to_have_count(0); expect(go).to_be_disabled()
     tap(page, "Chest")
     tap(page, "Legs")
     go.click()
     title(page, "Have you lifted before?")  # the big muscles are enough, no page of exact parts
-    for answer in ["Intermediate", "More than 10", "Full gym", "4 days", "Upper and lower", "45 min"]:
+    for answer in ["Intermediate", None, "Full gym", "4 days", "Upper and lower", "45 min"]:
         expect(page.locator("[aria-checked=true]")).to_have_count(0)
-        pick(page, answer)
+        if answer: pick(page, answer)
+        else:  # the push-ups slider: none, any number, and 100+ at the end
+            bar, says = page.get_by_role("slider", name="How many push-ups can you do?"), page.locator(".push-ups output"); title(page, "How many push-ups can you do?")
+            bar.fill("0"); expect(says).to_have_text("None yet"); bar.fill("100"); expect(says).to_have_text("100+"); page.screenshot(path=SHOTS / f"welcome-pushups-{width}.png"); bar.fill("37"); expect(says).to_have_text("37")
         assert page.locator(".welcome main").evaluate("el => el.scrollWidth <= el.clientWidth")
         go.click()
     page.get_by_label("Month").select_option("2")
@@ -89,7 +93,8 @@ def everything(browser, width):
     p = profile(page)
     assert (p["name"], p["aim"], p["build"], p["spots"], p["weekGoal"], p["sessionMinutes"], p["birthday"]) == ("Jordan", "strength", ["chest", "legs"], [], 4, 45, "2000-02-20"), p
     assert (p["metrics"]["weight"], p["metrics"]["feet"], p["metrics"]["inches"], p["metrics"]["gender"]) == ("165", "5", "10", "male"), p["metrics"]
-    assert (p["coach"]["equipment"], p["coach"]["experience"], p["coach"]["pushups"]) == ("gym", "regular", 10), p["coach"]
+    assert (p["coach"]["equipment"], p["coach"]["experience"], p["coach"]["pushups"]) == ("gym", "regular", 37), p["coach"]
+    assert p["aims"] == ["strength", "cardio"] and p["coach"]["goal"] == "strength", p
     # The split became a routine for each day.
     assert p["split"]["id"] == "upper"
     routines = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('spotter.') && JSON.parse(localStorage.getItem(k)).routines))).routines.map(r => r.name)")

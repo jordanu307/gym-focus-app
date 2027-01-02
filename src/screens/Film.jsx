@@ -9,6 +9,7 @@ import { setLabel, stepBy, suggestSet, weightStart, weightStep } from "../lib/qu
 import { useLast } from "../lib/useLast.js";
 import { updateProfile, useStore } from "../lib/store.js";
 import { haptic } from "../lib/haptics.js";
+import { IN_APP } from "../lib/native.js";
 import { useNow } from "../lib/time.js";
 import { fullName } from "../data/exercises.js";
 import { DIM_TIMES, dimValue } from "../lib/dim.js";
@@ -119,7 +120,7 @@ function BigClock({ since, rest, timing, on }) {
 }
 
 // On the Home Screen the page reaches the rounded corners of the phone, so the line has to curve with them.
-export const INSTALLED = typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
+export const INSTALLED = IN_APP || (typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches);
 
 // A line around the picture that runs out as your rest does, so you can see it from across the room.
 function RestRing({ rest }) {

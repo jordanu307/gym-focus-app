@@ -1,6 +1,6 @@
 import { maxVolume } from "./limits.js";
 import { INTERMEDIATE, levelOf } from "../data/levels.js";
-import { BUILD, buildFamilies, phasesFor } from "./goals.js";
+import { BUILD, aimsOf, buildFamilies, phasesFor } from "./goals.js";
 import { restFor } from "./rest.js";
 import { setType } from "./settypes.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
@@ -693,7 +693,7 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
   }
   if (!pool.length) return { ...rest("Rest today"), reasons: ["No suitable moves fit today’s constraints. Take today off.", ...reasons] };
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45;
-  const volume = phase === "bulk" || (goal === "muscle" && phase !== "cut");
+  const volume = phase === "bulk" || (aimsOf(profile).includes("muscle") && phase !== "cut");
   const sets = youth || easy || level === 0 || minutes <= 15 ? 1
     : volume && minutes >= 40 ? 3 : 2;
   const limit = Math.min(easy ? 2 : youth || goal === "habit" ? 3 : phase === "cut" ? 4 : 5,
