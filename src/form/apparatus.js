@@ -124,11 +124,14 @@ export function apparatus(root,r,female=false){
     const hold=sample(r,.5,female);
     if(p.seated)seat(frame,.434,-.02,.35,.64);
     if(p.wall)box(frame,trim,0,.98,p.wall+.019,1.02,1.96,.038,.012);
-    if(hold.sidewall)box(frame,trim,hold.sidewall+Math.sign(hold.sidewall)*.02,.98,r.move==="wallbiceps"?-.43:r.move==="legswing"?.1:-.27,.038,1.96,.74,.012);
+    if(hold.sidewall)box(frame,trim,hold.sidewall+Math.sign(hold.sidewall)*.02,.98,r.move==="wallbiceps"?-.43:.1,.038,1.96,.74,.012);
+    // The arm is behind these, so they let it show through.
+    const glassy=()=>{const see=trim.clone();see.transparent=true;see.opacity=.34;see.depthWrite=false;return see;};
+    if(hold.panel){const {x,z,wide}=hold.panel;box(frame,glassy(),x,1.04,z,wide,2.08,.038,.012);}
     if(hold.frame){
       const {x,z}=hold.frame;
-      for(const s of sides)box(frame,trim,s*x,1.04,z,.1,2.08,.08,.012);
-      box(frame,trim,0,2.12,z,2*x+.1,.1,.08,.012);
+      for(const s of sides)box(frame,glassy(),s*x,1.04,z,.1,2.08,.08,.012);
+      box(frame,glassy(),0,2.12,z,2*x+.1,.1,.08,.012);
     }
     if(p.mat)box(frame,mat,0,-.009,p.mat[0],.78,.024,p.mat[1],.008);
     if(r.move==="shelf"){box(frame,pad,0,.92,1.19,1.1,.05,.32,.018);box(frame,trim,0,.45,1.24,.98,.9,.2,.012);}
@@ -795,7 +798,7 @@ function machine(frame,moving,updates,r,p){
     const sled=m==="sled";
     const cart=group(moving);
     const plate=box(sled?cart:frame,trim,0,sled?0:.065,sled?0:.224,.633,.064,.47);
-    plate.rotation.x=sled?-.785:-.43;
+    plate.rotation.x=sled?.785:-.43; // a sled's plate faces back down the rails, toward the feet
     if(!sled){
       box(cart,pad,0,.108,-.317,.39,.91,.083).rotation.x=-.76;
       for(const s of sides)box(cart,pad,.155*s,.51,-.35,.125,.114,.29).rotation.x=-.76;
@@ -811,7 +814,10 @@ function machine(frame,moving,updates,r,p){
     }
     updates.push(q=>{
       const ankle=q.limbs[1].ankle;
-      if(sled){const d=h("calf")?.061*q.t:0;cart.position.set(0,ankle.y+.015+d,ankle.z+.153+d);}
+      if(sled){ // against the balls of the feet; for calves, only the lower edge
+        const {shoe}=q.limbs[1],up=h("calf")?.17:-.03,ball=at(ankle,0,-.087*Math.cos(shoe)-.1*Math.sin(shoe),-.087*Math.sin(shoe)+.1*Math.cos(shoe));
+        cart.position.set(0,ball.y+(.032+up)*Math.SQRT1_2,ball.z+(.032-up)*Math.SQRT1_2);
+      }
       else cart.position.copy(q.hip);
     });
   }

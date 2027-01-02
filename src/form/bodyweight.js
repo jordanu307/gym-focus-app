@@ -97,7 +97,7 @@ function plank(r) {
   // Spider: low on bent arms; one leg turns out and the knee comes up to its elbow.
   const low = { ...FOREARM, hip: [.37, -.3], tilt: -1.45, hands: [["w", .3, .05, .55], ["w", .3, .05, .55]], elbow: [[.8, .2, -.6], [.8, .2, -.6]],
     feet: foot(.1, .22, -1.16, 1.2), knee: [.46, -.4, .3] };
-  const out = foot(.55, .32, -.4, .4), still = foot(.1, .22, -1.16, 1.2), KNEE_OUT = [1, .2, .3], KNEE_DOWN = [.46, -.4, .3];
+  const out = foot(.55, .32, -.4, 1.35), still = foot(.1, .22, -1.16, 1.2), KNEE_OUT = [1, .2, .3], KNEE_DOWN = [.46, -.4, .3];
   const knee = s => ({ ...low, feet: s < 0 ? [out, still] : [still, out], knee: s < 0 ? [KNEE_OUT, KNEE_DOWN] : [KNEE_DOWN, KNEE_OUT] });
   return { keys: [k(0, low), k(.2, knee(-1)), k(.28, knee(-1)), k(.5, low), k(.7, knee(1)), k(.78, knee(1))], angle: 20, pitch: 25, duration: 4400 };
 }

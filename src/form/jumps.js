@@ -313,14 +313,14 @@ function kneelJump(r) {
   const a = arms(r);
   // Kneeling: shins and the tops of the feet on the floor.
   // Knees on the floor just ahead of the hips, shins and feet flat behind.
-  const kneel = (hipY, hipZ, tilt) => ({ hip: [hipY, hipZ], tilt, head: .1, feet: [.14, .364, -.435, -1.35], knee: [.1, -.25, 1], hands: a.set, elbow: a.el });
+  const kneel = (hipY, hipZ, tilt) => ({ hip: [hipY, hipZ], tilt, head: .1, feet: [.14, .228, -.766, 2.97], knee: [.1, -.25, 1], hands: a.set, elbow: a.el });
   return {
     keys: [at(0, kneel(.53, .06, -.08)), at(.1, kneel(.53, .06, -.08)), at(.24, kneel(.414, -.3, -.45)),
       at(.36, { hip: [.72, -.15], tilt: -.35, head: .1, feet: [.14, .22, -.15, .4], knee: [.14, .62, 1], hands: a.set, elbow: a.el }),
       at(.46, { legs: [.55, 1.4], tilt: -.4, head: .2, feet: feet(), hands: a.set, elbow: a.el }), at(.62, stand(a)), at(.7, stand(a)),
       at(.8, { legs: [.55, 1.4], tilt: -.4, head: .2, feet: feet(), hands: a.set, elbow: a.el }),
       // Feet lift as they turn over to lie flat behind the knees.
-      at(.86, { hip: [.62, -.05], tilt: -.25, head: .15, feet: [.14, .274, -.29, -.7], knee: [.1, -.4, 1], hands: a.set, elbow: a.el }),
+      at(.86, { hip: [.62, -.05], tilt: -.25, head: .15, feet: [.14, .107, -.585, 1.6], knee: [.1, -.4, 1], hands: a.set, elbow: a.el }),
       at(.93, kneel(.515, .02, -.15))],
     angle: 70, pitch: 8, duration: 5200, speed: 3.5,
   };

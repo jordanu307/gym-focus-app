@@ -33,9 +33,10 @@ export function ankleOf(limb, pose) {
   const q = new Quaternion().setFromEuler(new Euler(pitch, yaw, roll, lying ? "ZXY" : "YXZ")), toe = FRONT.clone().applyQuaternion(q), up = UP.clone().applyQuaternion(q);
   const kneeBend = 180 - between(thigh, shin.clone().negate());
   let front = flat(thigh.clone().negate(), shin);
-  // A straight leg has no bend to read, so the knee faces the way the hips do.
-  const body = flat(pose.orientation ? FRONT.clone().applyQuaternion(pose.orientation) : (pose.front || FRONT).clone(), shin), k = Math.min(1, Math.max(0, (kneeBend - 6) / 14));
-  front = (front.length() > 1e-6 ? front.normalize() : front).multiplyScalar(k).addScaledVector(body.length() > .05 ? body.normalize() : FRONT, 1 - k).normalize();
+  // A straight leg has no bend to read. Swing a hanging leg to where this one points and see where its knee faces.
+  const body = pose.orientation ? FRONT.clone().applyQuaternion(pose.orientation) : (pose.front || FRONT).clone(), down = (pose.orientation ? UP.clone().applyQuaternion(pose.orientation) : (pose.up || UP).clone()).negate();
+  const hang = flat(body, down).normalize().applyQuaternion(new Quaternion().setFromUnitVectors(down, ankle.clone().sub(socket).normalize())), k = Math.min(1, Math.max(0, (kneeBend - 12) / 20));
+  front = (front.length() > 1e-6 ? front.normalize() : front).multiplyScalar(k).addScaledVector(flat(hang, shin).normalize(), 1 - k).normalize();
   const side = front.clone().cross(shin);
   const point = Math.atan2(-toe.dot(shin), toe.dot(front)) * DEG, flatToe = flat(toe, shin);
   const spin = flatToe.length() > .2 ? Math.atan2(flatToe.dot(side), flatToe.dot(front)) * DEG : 0;

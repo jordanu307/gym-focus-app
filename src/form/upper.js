@@ -10,7 +10,7 @@ function supported(c,female,r){
   const tilt=slope-half;
   return skeleton(c,female,{
     hip,tilt:side?tilt+.154:tilt,slope,head:side?-.341:-slope*.23,twist:side?half:0,
-    legs:s=>h("flat")?stride(arc(-1.568),arc(-1.55),1.306):leg(plant(.162*s,-.507)),
+    legs:s=>h("flat")?{...stride(arc(-1.568),arc(-1.55),side?1.5:1.306),...(side&&{roll:half,lying:true})}:leg(plant(.162*s,-.507)),
     arms:(s,sh)=>{
       if(s<0&&h("one"))return hand(v(-.128,.847,.793),v(-1,.25,.14));
       if(h("curl"))return reach(arc(.036,.098*s),arc(.259+2.32*t));

@@ -28,8 +28,10 @@ function hang(r) {
     const start = { ...base, tilt: .08, feet: foot(.1, .63, .44, .3), knee: [.1, .4, 1] };
     // Leaning back as the legs rise; at the top the shins are just under the bar. With the
     // legs up the kneecaps face back toward the head, so the knee bend turns with the hips.
-    const top = { ...base, hip: [1.271, .427], tilt: .9, head: .2, feet: foot(.1, 2.05, .2, -1.0), knee: [.1, .3, -1] };
-    return { keys: [{ t: 0, ...start }, { t: .1, ...start }, { t: .45, ...top }, { t: .55, ...top }], props, angle: 75, pitch: 5, duration: 4400 };
+    const top = { ...base, hip: [1.271, .427], tilt: .9, head: .2, feet: foot(.1, 2.05, .2, -2.5), knee: [.1, .3, -1] };
+    // Halfway the legs point straight ahead.
+    const mid = { ...base, hip: [1.15, .2], tilt: .45, head: .1, feet: foot(.1, 1.33, .99, -1.25), knee: [.1, .5, .3] };
+    return { keys: [{ t: 0, ...start }, { t: .1, ...start }, { t: .27, ...mid }, { t: .45, ...top }, { t: .55, ...top }, { t: .78, ...mid }], props, angle: 75, pitch: 5, duration: 4800 };
   }
   if (h("sprints")) {
     const up = foot(.1, .69, .44, .3), drive = s => ({ ...base, feet: s < 0 ? [up, straight] : [straight, up], knee: [.12, .4, 1] });
@@ -155,7 +157,7 @@ function buttKick() {
   return {
     keys: [k(0, [.95, 0], FLAT(.1, 0)), k(.15, [.95, 0], FLAT(.1, 0)), k(.3, [.8, -.05], FLAT(.1, 0), { tilt: -.25 }),
       k(.42, [1.02, 0], foot(.1, .224, .02, .9), { hands: [["s", .1, .1, .35], ["s", .1, .1, .35]] }),
-      k(.52, [1.22, 0], foot(.1, 1.02, -.28, .6), { knee: [[.12, .4, 1], [.1, -1, .2]] }),
+      k(.52, [1.22, 0], foot(.1, 1.02, -.28, 2.7), { knee: [[.12, .4, 1], [.1, -1, .2]] }),
       k(.64, [1.02, 0], foot(.1, .224, .02, .9)), k(.74, [.84, -.04], FLAT(.1, 0), { tilt: -.2 })],
     angle: 75, pitch: 8, duration: 3000, speed: 3.5,
   };

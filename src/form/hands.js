@@ -32,6 +32,9 @@ const room = ({ bent, sure }) => mix(mix(180, 45, sure), 4, bent);
 // Clearly the wrong way round, not just a little past the end.
 const wrong = (twist, f) => max(0, -room(f) - 24 - twist, twist - 204 - room(f));
 
+// Between two sides that are both possible, the one that twists a bent arm less.
+const strain = (twist, f) => f.bent * max(0, -10 - twist, twist - 190) ** 2 / 4;
+
 // What the hands can turn by themselves. Bars, machines, floors and pull-up bars stay where they are; the hand follows them.
 const SPLIT = new Set(["face", "cableAbs", "kneel", "cross", "overhead", "fly", "cablePress", "highCurl", "cableRow", "rotator", "deck",
   "machineRow", "machineDip", "machineCrunch", "machineShrug", "machineDead", "tricepsMachine", "kneelingRow"]);
@@ -127,8 +130,12 @@ function openHand(limb, pose, rig, j, t, raw, female) {
   limb.fingers = v(0, 1, 0).applyQuaternion(turn); limb.palm = v(0, 0, 1).applyQuaternion(turn);
 }
 
-// Curls and underhand lifts hold the bar with the palms up, whatever the move itself says about the line of the handle.
-const palmsUp = ({ name = "" }) => /underhand|chin-?up|palms?-up|supinated|bicep|finger curl/i.test(name) || (/\bcurls?\b/i.test(name) && !/reverse|hammer|leg|hamstring|wrist|zottman|ball|palms-down/i.test(name));
+// Some names say which way the palms go, whatever the move itself says about the line of the handle: 1 up, -1 down.
+function namedGrip({ name = "" }) {
+  if (/palms?-down|pronated|reverse (barbell |cable |plate |dumbbell |ez.?bar )?(preacher )?curl/i.test(name)) return -1;
+  if (/underhand|chin-?up|palms?-up|supinated|bicep|finger curl|reverse[- ]grip|reverse triceps/i.test(name)) return 1;
+  return /\bcurls?\b/i.test(name) && !/reverse|hammer|leg|hamstring|wrist|zottman|ball/i.test(name) ? 1 : 0;
+}
 
 const plans = new WeakMap();
 // Which side of the handle each palm belongs on, decided once for the whole rep so a hand never flips halfway.
@@ -136,20 +143,22 @@ function plan(rig, raw, female) {
   if (!plans.has(rig)) plans.set(rig, {});
   const mine = plans.get(rig), key = female ? "f" : "m";
   if (mine[key]) return mine[key];
-  const cost = [[0, 0], [0, 0]], up = palmsUp(rig);
+  const cost = [[0, 0], [0, 0]], sums = [[0, 0, 0], [0, 0, 0]], named = namedGrip(rig);
   for (let i = 0; i < 24; i++) {
     const pose = raw(rig, i / 24, female);
-    pose.limbs.forEach((limb, j) => { if (limb.fingers) return; const f = forearm(limb, pose), t = twistOf(f, limb.axis); cost[j][0] += wrong(t, f) ** 2; const other = t > 90 ? t - 180 : t + 180; cost[j][1] += wrong(other, f) ** 2; if (up) cost[j][t > other ? 0 : 1] += 900 * f.bent; });
+    pose.limbs.forEach((limb, j) => { if (limb.fingers) return; const f = forearm(limb, pose), t = twistOf(f, limb.axis); cost[j][0] += wrong(t, f) ** 2 + strain(t, f); const other = t > 90 ? t - 180 : t + 180, k = .01 + f.bent; sums[j][0] += k * t; sums[j][1] += k * other; sums[j][2] += k; cost[j][1] += wrong(other, f) ** 2 + strain(other, f); if (named) cost[j][t > other === named > 0 ? 0 : 1] += 90000 * f.bent; });
   }
-  return (mine[key] = cost.map(([same, other]) => (other < same * .7 ? -1 : 1)));
+  return (mine[key] = cost.map(([same, other], j) => { const flip = other < same * .7; return { side: flip ? -1 : 1, usual: sums[j][flip ? 1 : 0] / (sums[j][2] || 1) }; }));
 }
 
 // Raised out to the side with the palms down, so the handles stay level along the body the whole way.
 const LEVEL = new Set(["benchRear"]);
 // How far the forearm is turned to hold a handle along this line.
-function twistFor(limb, f, axis, free, rig) {
+function twistFor(limb, f, { side, usual }, free, rig) {
   if (limb.twist != null) return limb.twist;
-  const across = flat(axis, f.along).length(), twist = clamp(twistOf(f, axis), -room(f), 180 + room(f));
+  const axis = limb.axis.clone().multiplyScalar(side), across = flat(axis, f.along).length(), far = twistOf(f, axis);
+  const near = far - usual > 180 ? far - 360 : far - usual < -180 ? far + 360 : far; // all the way round is the same hand
+  const twist = clamp(near, -room(f), 180 + room(f));
   // A handle that points down the forearm says nothing about which way the palm goes. Thumbs up is the natural choice.
   const held = mix(90, twist, ease((across - .15) / .4));
   return free && !LEVEL.has(rig.motion) ? mix(held, 90, (limb.neutral || 0) * f.bent) : held; // a straight arm turns as one piece, so there the room decides
@@ -161,7 +170,7 @@ function carried(rig, raw, female, side) {
   const mine = turning.get(rig), key = female ? "f" : "m";
   if (!mine[key]) {
     const lists = [[], []];
-    for (let i = 0; i < FRAMES; i++) { const pose = raw(rig, i / FRAMES, female); pose.limbs.forEach((limb, j) => lists[j].push(twistFor(limb, forearm(limb, pose), limb.axis.clone().multiplyScalar(side[j]), true, rig))); }
+    for (let i = 0; i < FRAMES; i++) { const pose = raw(rig, i / FRAMES, female); pose.limbs.forEach((limb, j) => lists[j].push(twistFor(limb, forearm(limb, pose), side[j], true, rig))); }
     const { reach, weigh } = spread(rig);
     mine[key] = lists.map((list) => list.map((_, i) => { let sum = 0, all = 0; for (let n = -reach; n <= reach; n++) { const k = weigh(n); sum += k * list[(i + n + FRAMES) % FRAMES]; all += k; } return sum / all; }));
   }
@@ -175,9 +184,9 @@ export function settle(rig, pose, raw, t, female) {
     if (limb.fingers) return;
     if (emptyHand(rig, limb)) return openHand(limb, pose, rig, j, t, raw, female);
     if (cups(rig)) return cup(limb, pose);
-    const f = forearm(limb, pose), axis = limb.axis.clone().multiplyScalar(side[j]), lean = asin(clamp(axis.dot(f.along), -1, 1)) / DEG;
+    const f = forearm(limb, pose), lean = side[j].side * asin(clamp(limb.axis.dot(f.along), -1, 1)) / DEG;
     const list = free && limb.twist == null && carried(rig, raw, female, side)[j];
-    const twist = list ? mix(list[i % FRAMES], list[(i + 1) % FRAMES], at - i) : twistFor(limb, f, axis, free, rig);
+    const twist = list ? mix(list[i % FRAMES], list[(i + 1) % FRAMES], at - i) : twistFor(limb, f, side[j], free, rig);
     const tip = limb.twist != null || (free && limb.neutral && f.bent > .5) ? 0 : clamp(lean, free ? -18 : -24, free ? 18 : 24) * DEG;
     limb.hold = handleFor(f, twist).multiplyScalar(cos(tip)).addScaledVector(f.along, sin(tip));
     if (free || limb.twist != null) limb.axis = limb.hold.clone();

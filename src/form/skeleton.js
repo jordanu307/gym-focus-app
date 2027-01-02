@@ -52,7 +52,7 @@ export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,
   const limbs=sides.map(s=>{
     const socket=along(hip,extras.sideLying||extras.turn?side:v(1),s*(female?.107:.096));
     const lower=legs?.(s,socket,info)||leg(plant(s*.151,.041));
-    const {shoe=0}=lower;
+    const {shoe=0,yaw,roll:shoeRoll,lying}=lower;
     let {ankle}=lower,knee;
     if(ankle)knee=joint(socket,ankle,lengths.thigh,lengths.shin,lower.pole||v(.136*s,.5,1));
     else{
@@ -72,7 +72,7 @@ export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,
       grip=along(elbow,upper.lower.clone().normalize(),lengths.forearm);
     }
     const {twist,flex,flat,point,onto,neutral,idle}=upper;
-    return {s,shoulder:sh,socket,knee,ankle,elbow,grip,axis,shoe,fold,twist,flex,flat,point,onto,neutral,idle:idle??upper.relaxed};
+    return {s,shoulder:sh,socket,knee,ankle,elbow,grip,axis,shoe,fold,twist,flex,flat,point,onto,neutral,idle:idle??upper.relaxed,...(yaw!=null&&{yaw}),...(shoeRoll!=null&&{roll:shoeRoll}),...(lying&&{lying})};
   });
   return {...info,limbs,bar:info.bar||mid(limbs[0].grip,limbs[1].grip)};
 }

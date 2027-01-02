@@ -225,6 +225,8 @@ function drawn(r,c,female) {
       ankle=add(knee,arc(l),shin);
       if(m==="pull"||m==="dip")shoe=.41;
       if(m==="hang")shoe=.56-t*1.26;
+      if(m==="leglift")shoe=footPitch-(l-PI/2); // the foot turns with the shin, so raised soles face the ceiling
+      if(m==="proneCurl")shoe=footPitch+1.691*t;
     }
     if(m==="calf"&&!h("shrug")||h("prone")) ankle=v(s*foot,.087*cos(shoe)+.192*sin(shoe),toe+.192-.192*cos(shoe)+.087*sin(shoe));
     if(m==="rope")ankle.y+=.119*t;
@@ -260,7 +262,8 @@ function drawn(r,c,female) {
       if(s===frontLeg)ankle=v(.123*s,.087+(h("reverse")?0:.064*sin(PI*gap)),.334*gap);
       else {
         shoe=1.16*gap;
-        ankle=v(.123*s,.087*cos(shoe)+.196*sin(shoe)+(h("reverse")?.064*sin(PI*gap):0)+(h("rear")?.299:0),-.46*gap);
+        ankle=v(.123*s,.087*cos(shoe)+.196*sin(shoe)+(h("reverse")?.064*sin(PI*gap):0),-.46*gap);
+        if(h("rear")){shoe=2.9;ankle.y=.503;ankle.z=-.41;} // laces down on the bench
       }
     }
     if(m==="rollout"||m==="kneel"||kneeling){
@@ -293,8 +296,8 @@ function drawn(r,c,female) {
       ankle=v(s*.107,.107+Math.max(0,-sin(a))*(h("walk")?.098:.315),.35*cos(a));
       shoe=.8*Math.max(0,-sin(a));
     }
-    if(m==="sled"&&h("calf")){ankle=v(s*.196,1.222+.012*t,.594+.012*t);shoe=-.95+.72*t;}
-    else if(m==="sled"){ankle=v(s*(h("narrow")?.12:.195),.628+(.60-.267*t),.60-.267*t);shoe=-.76;}
+    if(m==="sled"&&h("calf")){ankle=v(s*.196,1.222,.594);shoe=-2.56+.68*t;} // soles against the plate, toes up
+    else if(m==="sled"){ankle=v(s*(h("narrow")?.12:.195),.628+(.60-.267*t),.60-.267*t);shoe=-3*PI/4;}
     if(m==="hack"){ankle=v(s*(h("narrow")?.134:.195),.118,.142);shoe=-.43;}
     const legPole=v(s*(foot>.2?.38:.14),.62,1);
     if(m==="sled")legPole.set(.14*s,1,-.55);
