@@ -18,6 +18,7 @@ import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import DecimalField from "../components/DecimalField.jsx";
 import { IconBack, IconCheck, IconClipboard, IconClose, IconFlip, IconNext, IconPlay, IconPlus, IconSettings, IconTimer } from "../components/icons.jsx";
+import { usePhoneBar } from "../lib/phoneBar.js";
 import "./film.css";
 
 export const dimLook = (profile) => ({ picture: profile.dimPicture ?? 15, clock: profile.dimClock ?? 60 });
@@ -30,13 +31,7 @@ export default function Film({ tl, open, dimmed, w, ex, info, history, rest, tim
   const fingers = useRef(new Map()), pinch = useRef(null), pinched = useRef(false);
   useEffect(() => { if (!pop) return; const id = setTimeout(() => setPop(null), 1300); return () => clearTimeout(id); }, [pop]);
   // Black behind the phone's clock and battery, like the rest of the page.
-  useEffect(() => {
-    const bar = open && document.querySelector('meta[name="theme-color"]');
-    if (!bar) return;
-    const was = bar.content;
-    bar.content = "#000000";
-    return () => { bar.content = was; };
-  }, [open]);
+  usePhoneBar(open && "#000000");
 
   const spread = () => { const [a, b] = [...fingers.current.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   const down = (e) => {

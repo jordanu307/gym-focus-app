@@ -74,7 +74,7 @@ test("the publish steps are pinned, and only the last one may publish", () => {
 test("the finished app loads its styles in the order they're listed", { skip: !existsSync(new URL("../dist/index.html", import.meta.url)) && "run npm run build first" }, () => {
   const html = read("dist/index.html"), css = [...html.matchAll(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)"/g)].map(([, f]) => read("dist/" + f)).join("");
   // One rule that only lives in each file. Newer files come later, so they win.
-  const at = [".resume-card{", ".coach .coach-move summary{", ".screen.exercise-view", "text-align-last:right", ".coach-card,.home .coach-card{", ".oops{"].map((x) => [x, css.indexOf(x)]);
+  const at = [".rest-bar.ending{", ".coach .coach-move summary{", ".screen.exercise-view", "text-align-last:right", ".coach-card,.home .coach-card{", ".oops{"].map((x) => [x, css.indexOf(x)]);
   for (const [x, i] of at) assert.ok(i >= 0, x + " is missing");
   const order = at.map(([, i]) => i); assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });

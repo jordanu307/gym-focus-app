@@ -27,6 +27,8 @@ Use the smallest one that does what was asked.
 
 Asked for a review only? Report, don't edit. Asked for ideas or mockups? Draw them and wait. If polish turns structural halfway, finish the safe part, stop, and show the rest.
 
+**Nothing gets pushed for publishing until it passes this guide.** That's Jordan's rule, for every feature and every AI, not only for design work: sections 1 to 6 of the standards, `design_audit.py` and `overlap_test.py`. Put the result in the pull request under "Design check".
+
 Merging to `main` publishes the live site, so that always needs Jordan's clear yes, whatever the size.
 
 ## 2. Write a short brief (skip for a touch-up)

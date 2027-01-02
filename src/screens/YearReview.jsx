@@ -1,5 +1,6 @@
 // Your year: one colored page for each thing worth remembering. Tap or swipe through it.
 import { useMemo, useState } from "react";
+import { usePhoneBar } from "../lib/phoneBar.js";
 import { Screen } from "../components/Sheet.jsx";
 import Art from "../components/Art.jsx";
 import MuscleMap from "../components/MuscleMap.jsx";
@@ -27,6 +28,7 @@ export default function YearReview({ year, onBack }) {
   const find = (id) => findExercise(id, customExercises);
   const r = useMemo(() => yearReview(workouts, year, find, profile.unit), [workouts, year, profile.unit]); // eslint-disable-line react-hooks/exhaustive-deps
   const [at, setAt] = useState(0);
+  usePhoneBar("--y", ".year", at);
   if (!r) return <Screen title={String(year)} onBack={onBack}><p className="muted pad">Nothing logged in {year}.</p></Screen>;
   const lifted = r.muscles.groups.filter((g) => g.id !== "cardio"), top = Math.max(...r.months), hours = Math.round(r.ms / 36e5);
   const s = (n, one, many = one + "s") => (n === 1 ? one : many);

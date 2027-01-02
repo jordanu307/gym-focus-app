@@ -1,10 +1,9 @@
 // Start a workout: empty, timed, one of your routines, or a ready-made one from Explore.
 import { ask } from "../components/Ask.jsx";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useStore, startWorkout, saveRoutine, deleteRoutine, newId } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { COLLECTIONS, goalText, toRoutine } from "../data/explore.js";
-import { fmtClock, leftOpen } from "../lib/stats.js";
 import { haptic } from "../lib/haptics.js";
 import { restFor } from "../lib/rest.js";
 import { nextUp, splitDays, splitName } from "../data/splits.js";
@@ -28,8 +27,6 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
   const [splitting, chooseSplit] = useState(false);
   const days = splitDays(profile), upNext = days.length ? days[nextUp(days, workouts, find)].name : null;
   const week = profile.coach && !days.length; // they answered the questions but have no routines yet
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { if (!active) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [active]);
 
   const begin = (r) => { if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
 
@@ -37,13 +34,8 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
     <section className="page workout-tab">
       <header className="top"><h1 className="title">Workout</h1></header>
 
-      {active ? (
-        <button className="resume-card" onClick={() => { haptic(); onOpenActive(); }}>
-          <span className="rec-dot" aria-hidden="true" />
-          <span><b>{active.title}</b><small>{leftOpen(active, now) ? "Not finished" : fmtClock(now - active.startedAt)}</small></span>
-          <span className="mini-resume">Resume</span>
-        </button>
-      ) : (
+      {/* With a workout going, the strip at the bottom is the way back to it. */}
+      {!active && (
         <div className="tiles start-btns">
           <button className="tile" onClick={() => begin(null)}><Art name="dumbbell" color="violet" size={40} />Empty workout</button>
           <button className="tile" onClick={() => { haptic(); setTimed(true); }}><Art name="clock" color="orange" size={40} />Timed workout</button>

@@ -22,7 +22,9 @@ AUDIT_DIR=/tmp/after  python tests/browser/design_audit.py 390
 
 `design_audit.py` opens every screen with the sample data, takes its picture and lists what it can measure: pale or tiny text, small tap targets, cut-off or spilling words, pages too wide, unnamed buttons, commas in buttons, more than one main button. Add `dark`, `tall` (whole page in one picture), widths, or `only=home,live`. Add a line to `screens()` when you add a page.
 
-It finds candidates, not verdicts. Day buttons at 320 and set boxes at 320 are known and fine.
+`python tests/browser/overlap_test.py` has to say "Nothing overlaps". It opens every page on an iPhone shape with its notch and home bar, as usual, with a workout put away, and with "New version ready" showing. Look at any new bar, strip or sheet in all three.
+
+`design_audit.py` finds candidates, not verdicts. Day buttons at 320 and set boxes at 320 are known and fine.
 
 - Same sample data, width and theme for both pictures.
 - Sample data only (`?demo`). Never a real person's workouts, name or photos.

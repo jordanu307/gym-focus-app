@@ -6,6 +6,14 @@ from browser_settings import CHROME_PATH, PREVIEW_URL
 def run(p, width):
     browser = p.chromium.launch(executable_path=CHROME_PATH)
     page = browser.new_context(viewport={"width": width, "height": 844}, accept_downloads=True).new_page(); errors = []
+    # Test both paths on every browser without opening a real OS share sheet.
+    page.add_init_script("""
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: undefined });
+      Object.defineProperty(navigator, 'share', { value: async ({files}) => {
+        const [file] = files;
+        window.sharedPicture = { name: file.name, type: file.type, size: file.size };
+      } });
+    """)
     page.on("pageerror", lambda e: errors.append(str(e))); page.goto(PREVIEW_URL + "?demo")
     tap = lambda name: page.get_by_role("button", name=name, exact=True).last.click()
     state = lambda: json.loads(page.evaluate("localStorage.getItem('spotter.demo.v5')"))
@@ -20,6 +28,13 @@ def run(p, width):
     menu(); tap("Share workout"); expect(page.locator(".share-pic img")).to_be_visible(); assert page.evaluate("document.querySelector('.share-pic img').naturalHeight") == 1350
     with page.expect_download() as got: tap("Save picture")
     assert got.value.suggested_filename.endswith(".png"); tap("Close")
+    page.evaluate("""() => Object.defineProperty(navigator, 'canShare', {
+        value: ({files}) => files.length === 1 && files[0].type === 'image/png'
+    })""")
+    menu(); tap("Share workout"); tap("Share")
+    expect(page.locator(".share-pic")).to_have_count(0)
+    pic = page.evaluate("window.sharedPicture")
+    assert pic["name"] == got.value.suggested_filename and pic["type"] == "image/png" and pic["size"] > 0
     # Save as routine
     menu(); tap("Save as routine"); expect(page.get_by_text("Saved as routine")).to_be_visible(); routines = len(state()["routines"]); tap("Close")
     # Edit: nothing is saved until you say so.

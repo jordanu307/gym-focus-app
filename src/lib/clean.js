@@ -1,5 +1,6 @@
 // Workouts that arrive from the internet (a friend's, or your own from another phone) are rebuilt field by field before
 // the app uses them. Whatever someone puts in their own account, it can't crash or trick yours.
+import { sameRoutine, untouchedSplit } from "./routines.js";
 import { cleanType } from "./settypes.js";
 import { findExercise } from "../data/exercises.js";
 import { saneWorkout } from "./limits.js";
@@ -60,6 +61,7 @@ function plain(v, depth = 0) {
 const only = (keys, from) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, plain(from[k])]).filter(([, v]) => v !== undefined));
 const cleanRoutine = (r, i) => ({
   id: text(r.id, 64) || "r" + i, name: text(r.name, 80) || "Routine", ...(typeof r.fromSplit === "string" ? { fromSplit: text(r.fromSplit, 2000) } : {}),
+  ...(r.splitEdited === true && typeof r.fromSplit === "string" ? { splitEdited: true } : {}),
   exercises: list(r.exercises, 60).filter((x) => ID.test(x.exId || "")).map((x) => ({
     exId: x.exId, restSec: num(x.restSec, 0, 3600) ?? 90, ...(x.timed === true ? { timed: true } : {}), ...(/^[A-H]$/.test(x.superset || "") ? { superset: x.superset } : {}),
     sets: list(x.sets, 50).map((s) => ({ type: cleanType(s.type) })),
@@ -81,10 +83,13 @@ export function cleanBackup(raw) {
 export function mergeBackups(here, there) {
   const [win, other] = here.profile.coach ? [here, there] : [there, here];
   const add = (a, b) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
-  const written = (r) => r.fromSplit && r.exercises.map((x) => x.exId).join() === r.fromSplit; // made by Spotter, never edited
-  const same = (r) => win.routines.some((x) => x.name === r.name && JSON.stringify(x.exercises) === JSON.stringify(r.exercises));
+  // A saved edit beats an untouched generated day, including when the other
+  // phone changed a setting and would otherwise win the merge.
+  const edits = other.routines.filter(r => r.fromSplit && !untouchedSplit(r));
+  const preferred = win.routines.filter(r => !untouchedSplit(r) || !edits.some(e => e.id === r.id || e.name === r.name));
+  const same = r => preferred.some(x => x.name === r.name && sameRoutine(x, r));
   return {
-    routines: add(win.routines, other.routines.filter((r) => !same(r) && !(written(r) && win.profile.split))),
+    routines: add(preferred, other.routines.filter(r => !same(r) && !(untouchedSplit(r) && win.profile.split))),
     customExercises: add(win.customExercises, other.customExercises),
     profile: { ...other.profile, ...win.profile, restByEx: { ...other.profile.restByEx, ...win.profile.restByEx } },
   };

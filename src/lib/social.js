@@ -22,7 +22,14 @@ export function useSocial() {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => social);
 }
 export const getSocial = () => social;
-export const clearSocial = () => { loadedAt = 0; set({ loaded: false, friends: [], incoming: [], outgoing: [], workouts: [], error: "" }); };
+let revision = 0;
+export function clearSocial() {
+  revision++;
+  running = null;
+  met.clear();
+  loadedAt = 0;
+  set({ loaded: false, friends: [], incoming: [], outgoing: [], workouts: [], error: "" });
+}
 
 const me = () => getAccount().user?.id;
 
@@ -35,11 +42,13 @@ export function refreshSocial(maxAge = 0) {
   if (IS_DEMO || !me()) return Promise.resolve();
   if (running) return running;
   if (maxAge && Date.now() - loadedAt < maxAge) return Promise.resolve();
+  const started = revision;
   running = (async () => {
     try {
       const id = me();
       const { data: links, error } = await supabase.from("friendships")
         .select(`requester, addressee, status, created_at, from:profiles!friendships_requester_fkey(${PROFILE}), to:profiles!friendships_addressee_fkey(${PROFILE})`);
+      if (started !== revision) return;
       if (error) throw error;
       const friends = [], incoming = [], outgoing = [];
       for (const l of links || []) {
@@ -55,6 +64,7 @@ export function refreshSocial(maxAge = 0) {
         const since = new Date(Date.now() - 30 * 864e5).toISOString();
         const { data, error: wErr } = await supabase.from("workouts").select(WORKOUT)
           .in("user_id", friends.map((f) => f.id)).gte("started_at", since).order("started_at", { ascending: false }).limit(200);
+        if (started !== revision) return;
         if (wErr) throw wErr;
         workouts = data || [];
       }
@@ -62,9 +72,9 @@ export function refreshSocial(maxAge = 0) {
       loadedAt = Date.now();
       set({ loaded: true, friends, incoming, outgoing, workouts, error: "" });
     } catch {
-      set({ loaded: true, error: "Couldn't load your friends. Check your connection." });
+      if (started === revision) set({ loaded: true, error: "Couldn't load your friends. Check your connection." });
     } finally {
-      running = null;
+      if (started === revision) running = null;
     }
   })();
   return running;
@@ -76,7 +86,9 @@ const met = new Map(); // people from a search, so their page can open before yo
 export async function searchPeople(text) {
   const q = text.trim().toLowerCase().replace(/^@/, "").replace(/[^a-z0-9._]/g, "").slice(0, 20);
   if (q.length < 3 || !me()) return [];
+  const started = revision;
   const { data } = await supabase.rpc("find_people", { q });
+  if (started !== revision) return [];
   for (const p of data || []) met.set(p.id, p);
   return data || [];
 }

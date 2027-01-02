@@ -21,12 +21,24 @@ test("exercises only they have are left out, and so is a superset with nobody le
 });
 test("it knows when you already have it, and never makes two routines with one name", () => {
   const r = routineFromFriend(friend([ex("squat-bb"), ex("rdl")]));
-  assert.ok(sameRoutine({ name: "My legs", exercises: [{ exId: "squat-bb" }, { exId: "rdl" }] }, r));
-  assert.ok(!sameRoutine({ name: "Leg day", exercises: [{ exId: "rdl" }, { exId: "squat-bb" }] }, r));
+  assert.ok(sameRoutine({ ...r, name: "My legs" }, r));
+  assert.ok(!sameRoutine({ ...r, exercises: [...r.exercises].reverse() }, r));
   assert.equal(freeName("Leg day", []), "Leg day");
   assert.equal(freeName("Leg day", [{ name: "Leg day" }, { name: "Leg day 2" }]), "Leg day 3");
 });
 test("the demo's sample friends only use real exercises", () => {
   const { friends, workouts } = demoSocial();
   for (const w of workouts) { assert.ok(friends.some((f) => f.id === w.user_id)); for (const e of w.data.exercises) assert.ok(isBuiltIn(e.exId), e.exId); assert.ok(w.data.endedAt < Date.now()); }
+});
+
+test("same lifts can be different routines", () => {
+  const r = routineFromFriend(friend([ex("squat-bb"), ex("rdl")]));
+  const change = patch => ({ ...r, exercises: [{ ...r.exercises[0], ...patch }, r.exercises[1]] });
+  assert.equal(sameRoutine(r, change({ sets: [{ type: "normal" }] })), false);
+  assert.equal(sameRoutine(r, change({ sets: [{ type: "normal" }, { type: "normal" }] })), false);
+  assert.equal(sameRoutine(r, change({ restSec: 90 })), false);
+  assert.equal(sameRoutine(r, change({ timed: true })), false);
+  const paired = tag => ({ ...r, exercises: r.exercises.map(e => ({ ...e, superset: tag })) });
+  assert.equal(sameRoutine(r, paired("A")), false);
+  assert.equal(sameRoutine(paired("A"), paired("B")), true);
 });

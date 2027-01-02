@@ -9,12 +9,13 @@ import Birthday from "./Birthday.jsx";
 import { Avatar } from "./Cover.jsx";
 import Sheet from "./Sheet.jsx";
 import { haptic } from "../lib/haptics.js";
+import { IN_APP } from "../lib/native.js";
 
 // Every way into an account goes through here. If we don't know how old you are yet, it asks first, the same way for
 // everyone. Under 13 the app works on the phone without an account.
-export function SignInButton({ className, children }) {
+export function SignInButton({ className, children, after }) {
   const profile = useStore((s) => s.profile), [busy, setBusy] = useState(false), [born, setBorn] = useState(null), [young, sorry] = useState(false);
-  const open = async () => { setBusy(true); await signInWithGoogle(); setBusy(false); };
+  const open = async () => { setBusy(true); const done = await signInWithGoogle(); setBusy(false); if (done) after?.(); };
   const start = () => { haptic(); const age = accountAge(profile); if (age === "ok") open(); else if (age === "young") sorry(true); else setBorn({}); };
   const next = () => {
     haptic();
@@ -31,19 +32,22 @@ export function SignInButton({ className, children }) {
       <p className="sheet-line">Everything else in Spotter works on this phone without one.</p></Sheet>}
   </>;
 }
-export const GoogleButton = ({ label = "Continue with Google" }) => <SignInButton className="btn google wide">{label}</SignInButton>;
+export const GoogleButton = ({ label = "Continue with Google", after }) => <SignInButton className="btn google wide" after={after}>{label}</SignInButton>;
 
 // The Account part of Settings.
-export function AccountSettings() {
+export function AccountSettings({ onSignInPage }) {
   const { ready, user, syncing, note } = useAccount();
   const [busy, setBusy] = useState(""), [blocked, seeBlocked] = useState(false);
-  if (IS_DEMO) return <p className="muted small set-note">Accounts are off in the demo.</p>;
+  // For Jordan while he's testing: a way back to the first page without signing out. Take it out with "Skip for now".
+  const again = (IN_APP || IS_DEMO) && <button className="set-row blocked-row" onClick={() => { haptic(); onSignInPage(); }}><span>Sign-in page</span><IconNext size={20} /></button>;
+  if (IS_DEMO) return <div className="set-group pad-in"><p className="muted small">Accounts are off in the demo.</p>{again}</div>;
   if (!ready) return null;
   if (!user) {
     return (
       <div className="set-group pad-in">
         <GoogleButton />
         {note && <p className="small err-text">{note}</p>}
+        {again}
       </div>
     );
   }
@@ -59,12 +63,13 @@ export function AccountSettings() {
       <p className="muted small">{user.email}</p>
       {note && <p className="small err-text">{note}</p>}
       <div className="two-btns">
-        <button className="btn panel" onClick={() => { haptic(); signOut(); }}>Sign out</button>
+        <button className="btn panel" onClick={async () => { haptic(); await signOut(); onSignInPage(); }}>Sign out</button>
         <button className="btn panel danger" onClick={remove}>Delete account</button>
       </div>
       {busy && <p className="small accent-text">{busy}</p>}
       <button className="set-row blocked-row" onClick={() => { haptic(); seeBlocked(true); }}><span>Blocked people</span><IconNext size={20} /></button>
       {blocked && <Blocked onClose={() => seeBlocked(false)} />}
+      {again}
     </div>
   );
 }

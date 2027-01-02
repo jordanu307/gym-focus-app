@@ -169,7 +169,7 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
 .lift-target b { display:inline; margin-right:4px; }
 
 /* ---------- Tab bar ---------- */
-.tabbar { padding:6px 8px calc(6px + var(--safe-b)); background:var(--bg); border-top:2px solid var(--line); box-shadow:none; }
+.tabbar { height:var(--tabs); padding:6px 8px calc(6px + var(--safe-b)); background:var(--bg); border-top:2px solid var(--line); box-shadow:none; }
 .tab { height:56px; gap:4px; border:2px solid transparent; border-radius:var(--r-m); font-size:var(--t1); font-weight:600; }
 .tab svg { width:26px; height:26px; }
 .tab.on { background:var(--accent-dim); border-color:var(--bar-soft); color:var(--accent); }
@@ -195,7 +195,7 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
 @media (min-width:860px) {
   :root { --side:232px; --gutter:max(40px,calc((100vw - var(--side) - 680px) / 2)); }
   .app { padding-left:var(--side); }
-  .tabbar { left:0; top:0; bottom:0; transform:none; width:var(--side); display:flex; flex-direction:column; justify-content:flex-start; gap:6px; padding:28px 16px; border:0; border-right:2px solid var(--line); border-radius:0; z-index:41; }
+  .tabbar { left:0; top:0; bottom:0; height:auto; transform:none; width:var(--side); display:flex; flex-direction:column; justify-content:flex-start; gap:6px; padding:28px 16px; border:0; border-right:2px solid var(--line); border-radius:0; z-index:41; }
   .tab { flex-direction:row; justify-content:flex-start; gap:14px; height:54px; padding:0 16px; font-size:var(--t3); }
   .screen { left:var(--side); z-index:40; }
   .active { left:0; z-index:42; --gutter:max(40px,calc((100vw - 760px) / 2)); }
@@ -204,8 +204,8 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
   body > .story,body > .screen.week-edit { left:0; z-index:90; --gutter:max(40px,calc((100vw - 620px) / 2)); }
   .sheet-wrap { align-items:center; }
   .sheet { border-radius:var(--r-l); border-bottom:1px solid var(--line); padding:20px 24px 24px; }
-  .mini-bar { left:calc(50% + var(--side) / 2); bottom:24px; }
-  .rest-bar { bottom:24px; }
+  :root { --tabs:0px; }
+  .mini-bar,.app-update { left:var(--side); right:0; width:auto; transform:none; padding-inline:var(--gutter); }
   .player-view { max-width:420px; margin-inline:auto; }
   .ex-rows { display:block; }
 }
