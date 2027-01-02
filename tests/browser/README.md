@@ -22,11 +22,17 @@ In one terminal, run `npm run dev` and leave it running. In your Python terminal
 
 ```sh
 python tests/browser/account_test.py
+python tests/browser/backup_test.py
+python tests/browser/switch_test.py
+python tests/browser/routines_test.py
 python tests/browser/friends_test.py
 python tests/browser/clips_test.py
 ```
 
 - **account_test** checks sign-in and sign-out, profile names, a taken username, workout syncing in both directions, deletion and what stays on the phone.
+- **backup_test** checks that two simulated phones can save and restore routines, settings, and workout edits.
+- **switch_test** signs two people in on one phone. It checks the next backup after a settings change, a late friend response, a reload, and switching back.
+- **routines_test** edits only the set count, refreshes the plan, then starts a friend’s version of the same exercises with a different number of sets.
 - **friends_test** checks the feed and leaderboard, accepting a request, username search, sending a request, viewing a friend's profile and read-only workout, and removing a friend.
 - **clips_test** plays Maya's sample video from `maya-clip.mp4`, checks sharing a new clip and its expiration date, then checks removal when the workout goes private.
 
@@ -42,12 +48,14 @@ npx vite preview
 In the Python terminal, run these scripts.
 
 ```sh
+python tests/browser/history_test.py
 python tests/browser/hide_test.py
 python tests/browser/video_test.py
 python tests/browser/run7.py
 python tests/browser/recovery_test.py
 ```
 
+- **history_test** checks past workout actions at three widths. It downloads the workout picture and checks what goes to a simulated share menu.
 - **hide_test** checks the five-second camera preview, hidden recording, continued recording while minimized and saved photo chunks.
 - **video_test** checks how a saved workout becomes a video, what stays in browser storage, playback in workout details, feed autoplay and camera settings.
 - **run7** opens `?demo` and takes screenshots of the feed, leaderboard, routine, filming, rest timer, dimming, exercise picker, finish screen, profile, settings and exercise search.
