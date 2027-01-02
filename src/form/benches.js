@@ -23,7 +23,7 @@ function setup(r) {
 // Hands relative to their own shoulder (world axes): hanging, or swung through an
 // angle in the plane given by the action.
 const hangAt = (x = .02) => ["s", x, -.64, .02];
-const swing = (a, plane) => plane === "side" ? ["s", ARM * sin(a), -ARM * cos(a), 0]
+const swing = (a, plane) => plane === "side" ? ["s", .642 * sin(a), -.642 * cos(a), 0]
   : plane === "front" ? ["s", .02, -ARM * cos(a), ARM * sin(a)]
   : ["s", .02, -ARM * cos(a), -ARM * sin(a)];
 // Curl with the upper arm hanging still: the hand turns about a fixed elbow.
@@ -37,7 +37,7 @@ function work(r, action, x) {
   if (action === "row") {
     // Row from hanging arms to the hands beside the lower ribs, elbows up.
     // A barbell stops under the pad; dumbbells finish beside the ribs.
-    const top = r.gear === "Barbell" ? ["b", -.1, .31, x] : ["b", -.26, -.06, x + .03];
+    const top = r.gear === "Barbell" ? ["b", -.1, .31, x] : ["b", -.24, .06, x + .03];
     const low = hangAt(x - .2);
     keys = [{ t: 0, hands: pair(rest, low), elbow: [.4, -1, -.2] }, { t: .1, hands: pair(rest, low) },
       { t: .45, hands: pair(rest, top), elbow: [.4, 1, -.5] }, { t: .55, hands: pair(rest, top) }];

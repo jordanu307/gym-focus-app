@@ -104,7 +104,7 @@ function wire(c,female,{has:h}){
   const press=h("press"),flip=h("flip"),rotation=h("rotation");
   const a=press?0:rotation?1.238*t:-.9+1.8*t;
   const height=press||rotation?0:flip?.098-.411*t:(h("low")?1:-1)*(-.394+.742*t);
-  const depth=press?.226+.39*t:flip?.263:.584-.984*height**2;
+  const depth=press?.226+.39*t:flip?.263:.54-.55*height**2;
   return skeleton(c,female,{hip:v(0,.906,0),tilt:flip?-.66*t:0,twist:a,
     legs:fixedLegs(.267,.059),
     arms:(s,sh,{local})=>hand(local(.489+height,depth,.048*s),v(s,-1,-.18))});

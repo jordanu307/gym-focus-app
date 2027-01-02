@@ -314,7 +314,7 @@ function pose(prep, r, c, female) {
     const lo = Math.floor(code), axis = axisOf(lo).lerp(axisOf(Math.min(3, lo + 1)), code - lo);
     if (axis.length() < 1e-3) axis.set(0, 0, s);
     axis.normalize();
-    return { s, ankle, knee, socket, shoulder, elbow, grip, axis, shoe, kb: Math.min(1, Math.max(0, x[o + 10])), palm: Math.min(1, Math.max(-1, x[40 + j])) };
+    return { s, ankle, knee, socket, shoulder, elbow, grip, axis, shoe, neutral: Math.max(0, 1 - Math.abs(code - 1)), kb: Math.min(1, Math.max(0, x[o + 10])), palm: Math.min(1, Math.max(-1, x[40 + j])) };
   });
   let bar = one ? limbs[1].grip.clone() : limbs[0].grip.clone().lerp(limbs[1].grip, .5);
   let ball = Number.isNaN(x[36]) ? null : v(x[36], x[37], x[38]);

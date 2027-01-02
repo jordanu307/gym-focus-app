@@ -65,7 +65,7 @@ function catchBell(c,female){
     [.5,.727,-.091,-.185,.937,2.874],[.651,.942,0,0,1.013,2.911],
     [.741,.942,0,0,1.013,2.911],[.857,.888,-.084,-.231,.022,.46],[1,.471,-.245,-.953,.016,.077]
   ]);
-  return skeleton(c,female,{hip:v(0,y,z),tilt,arms:s=>reach(arc(upper,.287*s),arc(lower,.166*s),v(0,0,1))});
+  return skeleton(c,female,{hip:v(0,y,z),tilt,arms:s=>({...reach(arc(upper,.31*s),arc(lower,.2*s),v(0,0,1)),twist:30+60*Math.min(1,(lower-upper)/1.2)})}); // palms in all the way up
 }
 
 function climbStep(c,female){

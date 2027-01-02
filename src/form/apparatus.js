@@ -9,7 +9,7 @@ import {sample,original} from "./movements.js";
 import {props} from "./sequences.js";
 
 const mat=material(0xb9b2ff,.95);
-const at=(p,x,y,z)=>p.clone().add(v(x,y,z));
+const at=(p,x,y,z)=>p.clone().add(v(x,y,z)),along=(p,d,k)=>p.clone().addScaledVector(d,k);
 function link(root,mat,radius){
   const line=rod(root,mat,v(),v(0,1),radius);
   return (a,b)=>{align(line,a,b); line.scale.y=a.distanceTo(b);};
@@ -48,6 +48,13 @@ function bell(root){
     b.rotation.x=p.c==null?0:-1.5*p.t+.49*(1-p.t);
   };
 }
+// A handle lies across the palm, whichever way the hand turns.
+const Z=v(0,0,1);
+function follow(handle,limb){
+  handle.position.copy(limb.grip);
+  const line=limb.hold||limb.axis;
+  handle.quaternion.setFromUnitVectors(Z,line.z<0?line.clone().negate():line);
+}
 function cable(frame,moving,r,start){
   const {motion:m,has:h}=r;
   const dual=["cross","overhead","fly","cablePress","highCurl","lat"].includes(m)||m==="lateral"&&!h("one");
@@ -83,9 +90,16 @@ function cable(frame,moving,r,start){
   });
   const handle=group(moving);
   if(!split){
-    if(h("vee")||m==="cableRow"){
+    if(m==="cableRow"){
+      // Two upright grips joined at the cable, so the palms face each other.
       for(const s of sides){
-        const x=s*(m==="cableRow"?.077:.13);
+        const grip=group(moving),yoke=link(moving,iron,.011);
+        rod(grip,rubber,v(0,0,-.071),v(0,0,.071),.018);
+        drives.push(p=>{const l=p.limbs[s===1?1:0];follow(grip,l);yoke(l.grip,at(p.bar,0,.02,.1));});
+      }
+    }else if(h("vee")){
+      for(const s of sides){
+        const x=s*.13;
         rod(handle,iron,v(0,.051,.05),v(x,0,0),.018);
         rod(handle,rubber,v(x,0,-.071),v(x,0,.071),.018);
       }
@@ -94,7 +108,7 @@ function cable(frame,moving,r,start){
     for(const s of sides)if(!h("one")||s===1){
       const handle=group(moving);
       rod(handle,pad,v(0,0,-.066),v(0,0,.066),.018);
-      drives.push(p=>handle.position.copy(p.limbs[s===1?1:0].grip));
+      drives.push(p=>follow(handle,p.limbs[s===1?1:0]));
     }
   }
   return p=>{handle.position.copy(p.bar);for(const drive of drives)drive(p);};
@@ -139,7 +153,8 @@ export function apparatus(root,r,female=false){
   }
   const lying=["press","fly","skull","pullover"].includes(m);
   if(lying&&!h("floor")&&!h("incline")&&!h("decline"))bench(frame,false,.004); // the back rests on the pad
-  if(h("incline")||h("seated")||["deck","machinePress","preacher","legs","sled"].includes(m)){
+  if(m==="balance"&&h("seated"))seat(frame,.452,-.02,.42,.46);
+  else if(h("incline")||h("seated")||["deck","machinePress","preacher","legs","sled"].includes(m)){
     seat(frame,p.hip.y-.14,p.hip.z+.085,m==="legs"?.538:.37);
     if(h("incline")||["deck","machinePress","legs","sled"].includes(m)||m==="overhead")support(frame,p);
   }
@@ -541,14 +556,13 @@ export function apparatus(root,r,female=false){
       const x=i?.438:-.438;
       const arm=link(moving,trim,.024);
       const handle=group(moving);
-      if(press)shaft(handle,rubber,0,0,0,.165,.018);
-      else rod(handle,rubber,v(0,0,-.095),v(0,0,.095),.017);
+      rod(handle,rubber,v(0,0,-.095),v(0,0,.095),.017);
       const disc=shaft(moving,rubber,0,0,0,.068,.172);
       updates.push(q=>{
         const grip=q.limbs[i].grip;
         const pivot=v(x,y,z);
-        const point=at(grip,press?Math.sign(x)*.079:0,0,press?0:-.077);
-        handle.position.copy(grip);
+        follow(handle,q.limbs[i]);
+        const point=v(0,0,-.077).applyQuaternion(handle.quaternion).add(grip);
         arm(pivot,point);
         disc.position.copy(pivot).lerp(point,.341);
         disc.position.x+=Math.sign(x)*.057;
@@ -749,12 +763,13 @@ function machine(frame,moving,updates,r,p){
       const pivot=v(s*.443,height,z);
       const arm=link(moving,trim,.023);
       const handle=group(moving);
-      if(deck)rod(handle,rubber,v(0,-.104,0),v(0,.104,0),.017);
+      if(deck)rod(handle,rubber,v(0,0,-.104),v(0,0,.104),.017);
       else shaft(handle,rubber,0,0,0,.223,.017);
       updates.push(q=>{
         const point=q.limbs[i].grip;
         handle.position.copy(point);
-        arm(pivot,at(point,deck?0:s*.098,deck?.102:0,0));
+        if(deck){follow(handle,q.limbs[i]);const end=Z.clone().applyQuaternion(handle.quaternion);arm(pivot,along(point,end,end.y<0?-.102:.102));}
+        else arm(pivot,at(point,s*.098,0,0));
       });
     }
   }

@@ -133,7 +133,9 @@ function jackknife() {
     // Arms swing in a plane from the floor overhead to the legs; bending out keeps the elbow steady.
     hands: [["w", .2, .08, -1.15], ["w", .2, .08, -1.15]], elbow: [[1, .1, 0], [1, .1, 0]] };
   const v = { ...lie, tilt: .75, head: .2, feet: [foot(.1, .66, .64, -.4), foot(.1, .66, .64, -.4)], hands: [["w", .18, .9, .15], ["w", .18, .9, .15]] };
-  return { keys: [{ t: 0, ...lie }, { t: .1, ...lie }, { t: .42, ...v }, { t: .52, ...v }, { t: .88, ...lie }], angle: 80, pitch: 10, duration: 4000 };
+  // Halfway, the long arms point at the ceiling.
+  const mid = { ...lie, tilt: 1.17, head: .08, feet: [foot(.11, .36, .8, -.85), foot(.11, .36, .8, -.85)], hands: [["w", .19, .93, -.64], ["w", .19, .93, -.64]] };
+  return { keys: [{ t: 0, ...lie }, { t: .1, ...lie }, { t: .26, ...mid }, { t: .42, ...v }, { t: .52, ...v }, { t: .7, ...mid }, { t: .88, ...lie }], angle: 80, pitch: 10, duration: 4000 };
 }
 
 // On one side. "bridge": side plank on the left forearm, held, the hips easing a little

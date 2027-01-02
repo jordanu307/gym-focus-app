@@ -16,8 +16,9 @@ function supported(c,female,r){
       if(h("curl"))return reach(arc(.036,.098*s),arc(.259+2.32*t));
       if(h("rotate")){
         const a=(h("down")?1-t:t)*PI;
-        return h("down")?reach(v(s,-.11,0),v(0,-1,0),v(cos(a),0,s*sin(a))):
-          reach(v(0,.1,-1),v(1,0,0),v(0,cos(a),sin(a)));
+        const twist=14+152*(h("down")?t:1-t); // the forearm turns, nothing else
+        return {...(h("down")?reach(v(s,-.11,0),v(0,-1,0),v(cos(a),0,s*sin(a))):
+          reach(v(0,.1,-1),v(1,0,0),v(0,cos(a),sin(a)))),twist};
       }
       if(h("fly")){
         const a=.187+1.328*t;
@@ -118,14 +119,16 @@ function forearms(c,female,r){
     arms:(s,sh,{bar})=>{
       if(h("one")&&s<0)return relax(s);
       if(h("upright"))return hand(bar,v(1,1,-.186));
-      if(kneeling)return reach(arc(.119,.025*s),arc(1.403+.335*t),v(h("reverse")?-1:1));
-      if(preacher)return reach(arc(.716,.083),arc(.885+2.059*t));
+      // Palms up, or palms down for "reverse". The wrist does the work.
+      if(kneeling)return {...reach(arc(.119,.025*s),arc(1.49+.16*t),v(h("reverse")?1:-1)),flex:(h("reverse")?-1:1)*(-.5+1.05*t)};
+      if(preacher)return {...reach(arc(.716,.083),arc(.885+2.059*t)),twist:8};
       if(h("roller")||h("wrist")){
         const a=s*sin(c*2*PI);
-        return hand(at(sh,-.05*s,-.055,.619),v(s*.23,-1,.292+.661*a),v(1));
+        return {...hand(at(sh,-.05*s,-.055,.619),v(s*.23,-1,.292+.661*a),v(1)),flex:-.45*a};
       }
       const back=h("behind");
-      return reach(arc(back?-.42:.192),arc(back?-.39+.2*t:.28+.168*t),v(back?-1:1));
+      // Palms away from the body behind the back, palms up in front.
+      return {...reach(arc(back?-.42:.192),arc(back?-.39+.06*t:.28+.06*t),v(back?1:-1)),flex:-.4+1*t};
     }
   });
 }

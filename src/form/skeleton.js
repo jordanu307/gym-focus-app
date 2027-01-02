@@ -18,7 +18,7 @@ export const hand=(grip,pole,axis)=>({grip,pole,axis});
 export const reach=(upper,lower,axis)=>({upper,lower,axis});
 export const leg=(ankle,shoe=0,pole)=>({ankle,shoe,pole});
 export const stride=(upper,lower,shoe=0)=>({upper,lower,shoe});
-export const relax=s=>reach(arc(.025,s*.187),arc(.158,s*.161),v(0,0,s));
+export const relax=s=>({...reach(arc(.025,s*.187),arc(.158,s*.161),v(0,0,s)),relaxed:true}); // an arm with nothing to do
 
 // Cubic interpolation with zero tangent at reversals and shared slopes at joins.
 // Keys are [time, value, ...]. Times can be nonuniform for drive/catch timing.
@@ -71,7 +71,8 @@ export function skeleton(c,female,{hip=v(0,.947,0),tilt=0,twist=0,roll=0,head=0,
       elbow=along(sh,upper.upper.clone().normalize(),lengths.arm);
       grip=along(elbow,upper.lower.clone().normalize(),lengths.forearm);
     }
-    return {s,shoulder:sh,socket,knee,ankle,elbow,grip,axis,shoe,fold};
+    const {twist,flex,flat,point,onto,neutral,idle}=upper;
+    return {s,shoulder:sh,socket,knee,ankle,elbow,grip,axis,shoe,fold,twist,flex,flat,point,onto,neutral,idle:idle??upper.relaxed};
   });
   return {...info,limbs,bar:info.bar||mid(limbs[0].grip,limbs[1].grip)};
 }
