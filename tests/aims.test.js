@@ -28,7 +28,7 @@ test("each goal changes the plan", () => {
   assert.equal(new Set(plan(me(["cardio"])).flatMap(cardio)).size, 3, "a gym takes turns between machines"); assert.deepEqual(new Set(plan(me(["cardio"], {}, { equipment: "home" })).flatMap(cardio)), new Set(["fx-jumping_jacks"]), "no equipment needed at home"); assert.equal(fit.exercises.at(-1).exId, cardio(fit)[0], "cardio comes last");
 });
 test("cardio fits in the time you have", () => {
-  for (const sessionMinutes of [30, 45, 60, 90]) for (const r of plan(me(["muscle", "cardio"], { sessionMinutes }))) assert.ok(routineMinutes(r.exercises) <= sessionMinutes + 3, `${sessionMinutes}: ${routineMinutes(r.exercises)}`);
+  for (const sessionMinutes of [10, 20, 30, 45, 60, 90, 120]) for (const r of plan(me(["muscle", "cardio"], { sessionMinutes }))) assert.ok(routineMinutes(r.exercises) <= sessionMinutes + 3, `${sessionMinutes}: ${routineMinutes(r.exercises)}`);
 });
 test("push-ups: 0 to 100 and more, and the old answers", () => {
   assert.deepEqual([null, undefined, "", true, false, 5, 10, 37, 100, 400, -3].map(pushUpCount), [null, null, null, 10, 0, 5, 10, 37, 100, 100, 0]); assert.deepEqual([0, 1, 99, 100].map(pushUpWords), ["None yet", "1", "99", "100+"]);

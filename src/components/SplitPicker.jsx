@@ -25,8 +25,8 @@ export function MiniBody({ muscles }) {
 }
 
 // best: the split Spotter would pick for this many days, marked so it's easy to choose.
-export const SplitChoices = ({ value, change, own = true, best, days }) => <div className="split-list" role="radiogroup" aria-label="Split">
-  {[{ id: "auto", name: "Pick for me", days: [] }, ...SPLITS, ...(own ? [{ id: "own", name: "Make my own", days: [] }] : [])].map((s) => <button key={s.id} role="radio" aria-label={s.name} aria-checked={value === s.id} onClick={() => { haptic(); change(s.id); }}>
+export const SplitChoices = ({ value, change, best, days }) => <div className="split-list" role="radiogroup" aria-label="Split">
+  {[{ id: "auto", name: "Pick for me", days: [] }, { id: "own", name: "Let me pick", days: [] }, ...SPLITS].map((s) => <button key={s.id} role="radio" aria-label={s.name} aria-checked={value === s.id} onClick={() => { haptic(); change(s.id); }}>
     <span><b>{s.name}{s.id === best && <em className="next-tag">Best for {days} {days === 1 ? "day" : "days"}</em>}</b><i className="round-mark" aria-hidden="true">{value === s.id && <IconCheck size={16} />}</i></span>
     {s.days.length > 0 && <span className="split-days">{s.days.map((d) => <span key={d.name}><MiniBody muscles={d.muscles} /><small>{d.name.replace(/ (day|body)( [AB])?$/, "$2").replace(/ and /, ", ")}</small></span>)}</span>}
   </button>)}</div>;
@@ -47,7 +47,7 @@ export default function SplitPicker({ onClose }) {
   const next = () => {
     haptic();
     const same = splitDays(profile).length && (id === "auto" ? profile.split.auto : profile.split.id === id && !profile.split.auto) && (id === "own" || JSON.stringify(weekOf(id).map((x) => x.name)) === JSON.stringify(splitDays(profile).map((x) => x.name)));
-    const start = same ? splitDays(profile) : id === "own" ? [{ name: "Day 1", muscles: [] }, { name: "Day 2", muscles: [] }, { name: "Day 3", muscles: [] }] : weekOf(id);
+    const start = same ? splitDays(profile) : id === "own" ? Array.from({ length: profile.weekGoal || 3 }, (_, i) => ({ name: `Day ${i + 1}`, muscles: [] })) : weekOf(id);
     setDays(start); edit(id === "own" && !same ? 0 : null); go(2);
   };
   const change = (i, patch) => setDays(days.map((x, n) => (n === i ? { ...x, ...patch } : x)));

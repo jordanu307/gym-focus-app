@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { gearFor, gearLabels } from "../lib/stats.js";
+import { lengthLabel } from "../lib/split.js";
 import { fullName } from "../data/exercises.js";
 import { haptic } from "../lib/haptics.js";
 import { HowToSheet } from "./HowTo.jsx";
@@ -29,8 +30,8 @@ export function WorkoutBuilder({ plan, profile, check, update, find }) {
       <label>Time today
         <select value={check.minutes ?? profile.sessionMinutes ?? 45}
           onChange={e => update({ minutes: Number(e.target.value) })}>
-          {[10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90].map(n =>
-            <option key={n} value={n}>{n} min</option>)}
+          {[10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 120].map(n =>
+            <option key={n} value={n}>{lengthLabel(n)}</option>)}
         </select>
       </label>
       <button className="text-btn" disabled={!canRefresh} onClick={() => {

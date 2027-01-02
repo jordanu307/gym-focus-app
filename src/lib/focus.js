@@ -124,21 +124,25 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(slots[b.id].flat())].filter(allowed)]));
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
   const maintain = ["cut", "maintain"].includes(phase);
-  // Sets grow with your level and your time: 2 while you learn, 3 for most people, 4 for advanced lifters with time for it.
-  const full = youth || level === 0 || maintain ? 2 : (phase === "bulk" || level > INTERMEDIATE) && minutes >= 60 ? 4 : minutes >= (level === 1 ? 45 : 30) ? 3 : 2;
+  // Sets grow with your level and your time: 2 while you learn (3 if you have two hours), 3 for most people, 4 for advanced lifters with time for it.
+  const full = youth || maintain || (level === 0 && minutes < 120) ? 2 : (phase === "bulk" || level > INTERMEDIATE) && minutes >= 60 ? 4 : minutes >= (level === 1 ? 45 : 30) ? 3 : 2;
   const less = (light ? 1 : 0) + (minutes <= 15 ? 1 : 0), sets = Math.max(1, full - less);
   // "Get stronger" puts one more set on your first two big lifts. "Stay consistent" keeps the workout short.
   const heavy = coach.goal === "strength" && level >= INTERMEDIATE && age >= 18 && !light && !maintain && minutes >= 30;
   const most = coach.goal === "habit" ? 4 : (level === 0 ? 5 : level > INTERMEDIATE ? 7 : 6) + (youth && minutes >= 60 ? 2 : 0); // under 18: more exercises, not more sets
+  // A longer workout gets more exercises. They go to muscles that still need the work: past about 11 sets in one workout a
+  // muscle gains very little from another (Remmert and others, 2025), so the extra ones stop at 12.
+  const extraTime = coach.goal === "habit" ? 0 : minutes >= 120 ? 4 : minutes >= 90 ? 2 : minutes >= 75 ? 1 : 0, enough = 12;
 
   // Take the first slot of every muscle, then the second, and so on, until the time is used up. The muscles you want to
   // build (from sign-up or the Goals page) are picked first and get one more exercise than the rest.
   const used = new Set(), chosen = [], known = new Set(saved.flatMap((w) => w.exercises.filter((x) => x.sets.some(isWork)).map((x) => x.exId)));
   let left = minutes * 60 - 300; // warm-up
   const add = (id, muscle, round = 0, mine) => {
-    if (!id || used.has(id) || (!mine && chosen.length >= most)) return;
+    if (!id || used.has(id) || (!mine && chosen.length >= most + extraTime)) return;
     const extra = heavy && BIG.includes(muscle) && find(id).compound && find(id).kind === "weight" && chosen.filter((x) => x.count > sets).length < 2 ? 1 : 0;
     const count = mine ? Math.max(1, mine.sets.length - less) : sets + extra, restSec = mine?.restSec ?? restFor(find(id), profile);
+    if (!mine && chosen.length >= most && chosen.filter((x) => x.muscle === muscle).reduce((n, x) => n + x.count, count) > enough) return;
     const cost = 60 + count * 60 + (count - 1) * Math.max(60, restSec);
     if (cost > left && chosen.length && (!mine || check.minutes)) return; // a routine is only cut short if you said you have less time today
     left -= cost; used.add(id); chosen.push({ id, muscle, restSec, round, count });

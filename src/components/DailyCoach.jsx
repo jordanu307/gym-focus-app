@@ -20,6 +20,7 @@ import SplitPicker from "./SplitPicker.jsx";
 import { splitDays, splitName } from "../data/splits.js";
 import { LEVELS } from "../data/levels.js";
 import { refreshPlan } from "../lib/plan.js";
+import { lengthLabel } from "../lib/split.js";
 import Thumb from "./Thumb.jsx";
 import { spotsIn } from "../data/spots.js";
 import Sheet, { Screen } from "./Sheet.jsx";
@@ -79,7 +80,7 @@ export function Setup({ profile, close, review, settings = false }) {
       <h2 className="display-md">Where do you train?</h2>
       <Choices label="Equipment" options={locations} value={draft.gear ? "" : draft.equipment} change={choose("equipment")} />
       <Equipment draft={draft} set={set} />
-      <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {profile.sessionMinutes ?? 45} min <IconNext size={18} /></span></button>
+      <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {lengthLabel(profile.sessionMinutes ?? 45)} <IconNext size={18} /></span></button>
       {profile.coach && <button className="set-row plan-row" onClick={() => { haptic(); editSplit(true); }}>Split<span>{splitName(profile)} <IconNext size={18} /></span></button>}
       {splitting && <SplitPicker onClose={() => editSplit(false)} />}
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
