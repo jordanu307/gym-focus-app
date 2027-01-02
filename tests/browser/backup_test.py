@@ -59,9 +59,9 @@ async def main():
         # A brand new phone: sign in and it's all there.
         two = await phone(b, None); await sign_in(two); s = await saved(two)
         assert names(s) == ["Upper body", "My arm day"] and s["customExercises"][0]["name"] == "Towel row" and s["profile"]["unit"] == "kg" and s["profile"]["weekGoal"] == 4 and s["profile"]["coach"]["experience"] == "advanced", s
-        await two.get_by_role("button", name="Workout", exact=True).last.click(); await two.get_by_role("heading", name="My arm day").wait_for(); print("A new phone gets everything back")
+        await two.get_by_role("button", name="Workout", exact=True).last.click(); await two.get_by_role("button", name="See My arm day").wait_for(); print("A new phone gets everything back")
         # Delete one there, and it's gone on the first phone too. A check-in or a photo doesn't use the internet.
-        await two.get_by_role("button", name="Options for My arm day").click(); await two.get_by_role("button", name="Delete routine").click(); await two.get_by_role("button", name="Delete", exact=True).click(); await two.wait_for_timeout(4500)
+        await two.get_by_role("button", name="See My arm day").click(); await two.get_by_role("button", name="Delete routine").click(); await two.get_by_role("button", name="Delete", exact=True).click(); await two.wait_for_timeout(4500)
         assert "My arm day" not in json.dumps(db["backup"]["data"])
         await one.evaluate("dispatchEvent(new Event('online'))"); await one.wait_for_timeout(2500); assert names(await saved(one)) == ["Upper body"], names(await saved(one)); print("Changes travel between phones")
         # Both changed without the internet: nothing is lost.
