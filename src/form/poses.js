@@ -89,9 +89,10 @@ export function pose(id,t,female=false) {
       if(id==="squat") pole=up.clone().multiplyScalar(-1).addScaledVector(front,-.42).add(v(s*.62));
       elbow=joint(shoulderJoint,grip,arm,forearm,pole);
     }
-    const turn=id==="curl"?1.21*(1-t)**4:0;
-    const axis=v(cos(turn),id==="lat"?-.29*s:0,-s*sin(turn)).normalize();
-    return {s,socket,knee,ankle,shoulder:shoulderJoint,elbow,grip,axis};
+    const axis=v(1,id==="lat"?-.29*s:0,0).normalize();
+    // Curls start with the thumbs forward and finish with the palms up.
+    const twist=id==="curl"?8+72*Math.max(0,1-t*2.2)**2:undefined;
+    return {s,socket,knee,ankle,shoulder:shoulderJoint,elbow,grip,axis,twist};
   });
   return {id,hip,tilt,head,bar,stackLift,limbs,up,front,shoulder,local};
 }

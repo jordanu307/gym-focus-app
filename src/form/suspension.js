@@ -64,7 +64,7 @@ function assisted(c,female,{has:h}){
       legs:s=>leg(plant(.134*s,.825-.517*t,-.463),-.463),arms:(s,sh)=>hand(at(sh,.231*s,-.058,.61),v(s,.046,0))});
   }
   if(h("partner"))return skeleton(c,female,{hip:v(0,female?.166:.146,0),tilt:-PI/2,
-    legs:()=>stride(arc(-1.649),arc(-1.69-1.774*t),1.394-.928*t),
+    legs:()=>stride(arc(-1.649),arc(-1.69-1.774*t),1.394+2.1*t),
     arms:(s,sh)=>hand(v(sh.x-.077*s,.071,sh.z+.231),v(s,.12,-.069))});
   if(h("donkey")){
     const a=.619*t;

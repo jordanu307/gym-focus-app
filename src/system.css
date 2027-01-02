@@ -205,7 +205,8 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
   .sheet-wrap { align-items:center; }
   .sheet { border-radius:var(--r-l); border-bottom:1px solid var(--line); padding:20px 24px 24px; }
   :root { --tabs:0px; }
-  .mini-bar,.app-update { left:var(--side); right:0; width:auto; transform:none; padding-inline:var(--gutter); }
+  .app-update { left:var(--side); right:0; width:auto; transform:none; padding-inline:var(--gutter); }
+  .mini-bar,.mini-fade { left:calc(var(--side) + (100% - var(--side)) / 2); } .mini-bar { bottom:20px; } .mini-fade { width:calc(100% - var(--side)); } :root:has(.mini-bar) { --strip:84px; }
   .player-view { max-width:420px; margin-inline:auto; }
   .ex-rows { display:block; }
 }

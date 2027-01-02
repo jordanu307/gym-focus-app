@@ -44,7 +44,7 @@ const BIG = ["chest", "back", "shoulders", "legs", "glutes"];
 const ARM_HALVES = { triceps: "tricepsLong,tricepsSide", biceps: "bicepsLong,bicepsShort,brachialis" }; // as written in data/splits.js
 // Too hard to start with, or only there to help until you can do a pull-up. You can still swap them in.
 const TOO_HARD = new Set(["pull-up", "chin-up", "chest-dip", "hanging-leg-raise", "fx-freehand_jump_squat"]);
-const suits = (id, level) => (level < INTERMEDIATE ? !TOO_HARD.has(id) : id !== "assisted-pull-up");
+export const suits = (id, level) => (level < INTERMEDIATE ? !TOO_HARD.has(id) : id !== "assisted-pull-up");
 // One from each list, then the next from each, and so on.
 const rounds = (lists) => Array.from({ length: Math.max(...lists.map((x) => x.length)) }, (_, i) => lists.map((x) => x[i]).filter(Boolean)).flat();
 const LATER = { glutes: 1, calves: 2, abs: 3 };
@@ -135,6 +135,10 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
     // Big lifts first, while you're fresh. Then lifts for one muscle, and calves and abs at the end.
     const lead = (x) => (parts.length && parts.some((s) => s.moves.includes(x.id)) ? 0 : 1);
     chosen.sort((a, b) => lead(a) - lead(b) || a.rank - b.rank || want.includes(b.muscle) - want.includes(a.muscle));
+    // Push and pull days finish one muscle before the next, so you aren't jumping back to chest after triceps. Muscles grow about the
+    // same in any order, and get strongest at whatever comes first (Nunes and others, 2021), so the third week starts with shoulders.
+    // Days with push and pull keep taking turns: one side rests while the other works.
+    if (half) { const first = (x) => chosen0.findIndex((y) => y.muscle === x.muscle), chosen0 = [...chosen]; chosen.sort((a, b) => first(a) - first(b)); }
   }
   const missing = picked.filter((b) => !usable[b.id].length);
   if (!chosen.length) return { name, reasons: [`${picked.map((b) => b.label).join(" and ")} needs some equipment. Tap Edit to add what you have.`], notes: [], exercises: [] };

@@ -137,11 +137,11 @@ function App({ onSignInPage }) {
       <LeftBehind />
       <AppUpdate busy={!!active || stack.some((s) => s.type === "edit")} />
       {active && !live && (
-        <button className="mini-bar" onClick={() => setOpen("active")}>
+        <><div className="mini-fade" aria-hidden="true" /><button className="mini-bar" onClick={() => setOpen("active")}>
           <span className="rec-dot" aria-hidden="true" />
           <span className="mini-text"><b>{active.title}</b><span>{leftOpen(active) ? "Not finished" : fmtClock(Date.now() - active.startedAt)}</span></span>
           <span className="mini-resume">Resume</span>
-        </button>
+        </button></>
       )}
 
       {!live && (

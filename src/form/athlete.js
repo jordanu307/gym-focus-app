@@ -212,7 +212,7 @@ function arm(parent,id,s,female,paint,glow) {
   oval(hand,porcelain,-s*.036,0,.02,.016,.034,.017).rotation.z=-s*.55;
   let open;
   return (limb,pose)=>{
-    const {elbow,grip,shoulder,axis}=limb;
+    const {elbow,grip,shoulder}=limb,axis=limb.hold||limb.axis; // hold: which way round the hand goes (hands.js)
     const bend=grip.clone().sub(elbow).normalize(),facing=armFacing(limb,id==="curl",pose);
     orient(upper,elbow,shoulder,facing.upper);
     orient(lower,grip,elbow,facing.lower);
@@ -229,6 +229,7 @@ function arm(parent,id,s,female,paint,glow) {
     }
     const normal=axis.clone().cross(bend).normalize();
     orient(hand,grip,grip.clone().add(normal.clone().cross(axis)),normal);
+    if(limb.flex)hand.rotateX(limb.flex); // a wrist curl bends at the wrist
   };
 }
 

@@ -5,6 +5,7 @@ import { stretches } from "../data/stretches.js";
 import { freshCheckIn } from "./checkin.js";
 import { makePlan, nameDays, splitRoutines } from "./split.js";
 import { RECIPE } from "../data/moves.js";
+import { inStyle, styleOf } from "./styles.js";
 
 export const planFor = (id) => {
   const { workouts, profile, customExercises } = getState();
@@ -38,6 +39,9 @@ export function newPlan() {
   const id = profile.split.auto ? "auto" : profile.split.id, next = planFor(id);
   return next.routines.length && sign(next.routines) !== sign(routines.filter((r) => r.fromSplit)) ? id : null;
 }
+
+// A workout from your plan, with its sets the way you like to train (top set, supersets and so on).
+export const myStyle = (routine) => { const { profile, customExercises } = getState(); return { ...routine, exercises: inStyle(routine.exercises, styleOf(profile).id, (x) => findExercise(x, customExercises)) }; };
 
 // Spotter got better at writing workouts (RECIPE in data/moves.js) and your plan is from before that: the new week, if it's
 // different. Your days stay the way you set them, and routines you edited stay too.

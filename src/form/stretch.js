@@ -91,39 +91,50 @@ export function stretchPose3D({move:id,direction:d},c,female){
     }
     case "shelf":{
       const lean=mix(.3,1.5,T)*S,y=.947-.033*T;
-      const sy=y+TORSO*cos(lean),grip=.965;
+      const sy=y+TORSO*cos(lean),grip=.974;
       const back1=1.065-TORSO*sin(lean)-sqrt(.647**2-(sy-grip)**2);
       p.hip=v(0,y,mix(.46,back1,S));p.tilt=-lean;p.head=-.12*T;
       p.legs=s=>{const u=step(T,s>0?0:.35,s>0?.65:1);return leg(plant(s*.155,mix(.5,.004,u),0,.05*sin(PI*u)));};
-      p.arms=(s,sh,info)=>to(s,sh,info,S,v(s*.193,grip,1.065),v(s,-.3,0),{via:v(0,.05,.05)});
+      p.arms=(s,sh,info)=>to(s,sh,info,S,v(s*.193,grip,1.065),v(s,-.3,0),{via:v(0,.2,-.08)});
       break;
     }
     case "doorway":{
       const x=W+.284,z=.1;
-      p.frame={x:x+.02,z:z+.088};
+      p.frame={x:x+.02,z:z+.1};
       p.hip=v(0,.947-.066*T,-.03*S+.27*T);
       p.legs=s=>s>0?footTo(s,T,.12,.47):leg(plant(-.151,mix(.041,-.115,T),.36*T,0),.36*T);
       p.arms=(s,sh)=>{
         const elbow=v(s*x,1.462,z).sub(sh).normalize();
-        return reach(swing(arc(.025,s*.187),elbow,S,v(s*.2,0,.12)),swing(arc(.158,s*.161),v(s*.02,1,0),S,v(s*.1,0,.9)));
+        // The hands go up behind the posts, never through them.
+        return reach(swing(arc(.025,s*.187),elbow,S,v(s*.2,0,-.12)),swing(arc(.158,s*.161),v(s*.02,1,0),S,v(s*.9,0,-.25)));
       };
       break;
     }
-    case "wallchest":case "wallbiceps":{
-      // One hand stays on a wall beside you while the whole body turns away from it.
-      const straight=id==="wallbiceps",long=straight?.646:ARM;
-      const anchor=straight?v(d*.6,1.44,-.4):v(d*.53,1.468,-.03);
-      const turn=-d*(straight?.08+.72*T:.08+.8*T);
-      const line=(straight?v(d*mix(.74,.45,T),-.06,-mix(.67,.89,T)):v(d*mix(.99,.77,T),-.03,-mix(.1,.63,T))).normalize();
-      const goal=along(anchor,line,-long).sub(spin(v(d*W,TORSO,0),turn));
-      p.sidewall=d*(straight?.627:.583);p.turn=true;p.twist=turn*S;
+    case "wallchest":{
+      // Like a doorway for one arm: the forearm stays on the edge of a wall in front while the body steps past it and turns away.
+      const elbow=v(d*.53,1.462,.075),turn=-d*(.04+.42*T),line=v(d,-.03,-mix(.06,.5,T)).normalize();
+      const goal=along(elbow,line,-ARM).sub(spin(v(d*W,TORSO,0),turn));
+      p.panel={x:d*.885,z:.166,wide:.82};p.turn=true;p.twist=turn*S;
+      p.hip=v(0,.947,0).lerp(v(goal.x,.945-.015*T,goal.z),S);
+      p.legs=s=>s===d?footTo(s,S,d*.13,-.04,0,spin(v(.136*s,.5,1),turn*.6)):footTo(s,T,p.hip.x-d*.16,.36,0,spin(v(.136*s,.5,1),turn*.8));
+      p.arms=(s,sh)=>{
+        if(s!==d)return undefined;
+        // The arm comes up out to the side, behind the edge of the wall.
+        return reach(swing(arc(.025,s*.187),elbow.clone().sub(sh).normalize(),S,v(s*.25,0,-.15)),swing(arc(.158,s*.161),up,S,v(s*.9,0,-.25)));
+      };
+      break;
+    }
+    case "wallbiceps":{
+      // The palm stays on a wall beside you, the arm straight and a little behind, while the body turns away.
+      const anchor=v(d*.6,1.44,-.36),turn=-d*(.03+.25*T),line=v(d*mix(.9,.68,T),-.06,-mix(.44,.73,T)).normalize();
+      const goal=along(anchor,line,-.646).sub(spin(v(d*W,TORSO,0),turn));
+      p.sidewall=d*.627;p.turn=true;p.twist=turn*S;
       p.hip=v(0,.947,0).lerp(v(goal.x,.94,goal.z),S);
-      p.legs=s=>s===d?footTo(s,S,d*.2,-.09,0,spin(v(.136*s,.5,1),turn*.6)):footTo(s,T,p.hip.x-d*.15,.2,0,spin(v(.136*s,.5,1),turn*.8));
+      p.legs=s=>s===d?footTo(s,S,p.hip.x+d*.13,-.09,0,spin(v(.136*s,.5,1),turn*.6)):footTo(s,T,p.hip.x-d*.15,.2,0,spin(v(.136*s,.5,1),turn*.8));
       p.arms=(s,sh)=>{
         if(s!==d)return undefined;
         const arm=anchor.clone().sub(sh).normalize();
-        return straight?reach(swing(arc(.025,s*.187),arm,S,v(-s*.05,0,-.35)),swing(arc(.158,s*.161),arm,S,v(-s*.05,0,-.3))):
-          reach(swing(arc(.025,s*.187),arm,S,v(s*.2,0,.25)),swing(arc(.158,s*.161),up,S,v(-s*.1,0,.95)));
+        return reach(swing(arc(.025,s*.187),arm,S,v(-s*.05,0,-.35)),swing(arc(.158,s*.161),arm,S,v(-s*.05,0,-.3)));
       };
       break;
     }
@@ -152,10 +163,10 @@ export function stretchPose3D({move:id,direction:d},c,female){
       break;
     }
     case "forearms":case "palm":{
-      const bend=.1*S+1.35*T,grip=v(d*.012,1.43,.565);
-      p.twist=d*.16*S;p.wrist=bend;p.grab=S;
+      const bend=.1*S+1.35*T,grip=v(d*.03,1.43,.568);
+      p.twist=d*.33*S;p.wrist=bend;p.grab=S;
       p.arms=(s,sh,info)=>s===d?to(s,sh,info,S,grip,v(d,-1,0),{via:v(0,0,.14)}):
-        to(s,sh,info,step(S,.3,1),at(grip,-d*.012,-.062*sin(bend)-.012*(1-T),.062*cos(bend)+.038),v(-d,-1,.04),{via:v(0,-.04,.12)});
+        to(s,sh,info,step(S,.3,1),at(grip,-d*.012,.036*cos(bend)-.062*sin(bend),.062*cos(bend)+.036*sin(bend)),v(-d,-1,.04),{via:v(0,-.04,.12)});
       break;
     }
     case "child":{
@@ -184,7 +195,7 @@ export function stretchPose3D({move:id,direction:d},c,female){
     case "lower":{
       const draw=u=>({upper:arc(mix(1.6,3.86,u)),lower:arc(mix(1.54,1.24,u)-.75*sin(PI*u))});
       const pull=draw(T);
-      p.legs=s=>s===d?stride(pull.upper,pull.lower,mix(-1.4,1.02,T)):leg(v(s*.121,.126,.869),-1.43);
+      p.legs=s=>s===d?stride(pull.upper,pull.lower,sole(pull.lower)):leg(v(s*.121,.126,.869),-1.43);
       p.arms=(s,sh,info)=>{
         const knee=along(at(p.hip,d*pelvis),pull.upper,THIGH),shin=along(knee,pull.lower,.075);
         return to(s,sh,info,step(T,.3,.92),at(shin,s*.06,.062,.045),v(s,-.5,.2),{via:v(s*.05,.16,0)});
@@ -209,7 +220,7 @@ export function stretchPose3D({move:id,direction:d},c,female){
       const socket=at(p.hip,-d*pelvis),knee=joint(socket,ankle,THIGH,lengths.shin,pole.clone());
       const cross=at(mid(socket,knee,.8),-d*.035,.055+.02*(1-T),.115);
       const own=v(d*.13,.087,.43);
-      p.legs=s=>s===d?leg(own.clone().lerp(cross,S).addScaledVector(up,.14*sin(PI*S)),-.36*S,v(d*S,1,.2*S)):leg(ankle,.78*T,pole);
+      p.legs=s=>s===d?leg(own.clone().lerp(cross,S).addScaledVector(up,.14*sin(PI*S)),-.36*S,v(d*S,1,.2*S)):leg(ankle,-.94*T,pole);
       // One hand pulls behind the bottom thigh, the other eases the crossed knee away.
       p.arms=(s,sh,info)=>s===d?to(s,sh,info,step(S,.4,1),at(info.knee,s*.01,.062,-.075),v(s*1.4,-.1,.2),{via:v(s*.04,.16,0)}):
         to(s,sh,info,step(T,.0,.7),at(mid(socket,knee,.58),s*.094,-.03,.03),v(s*1.5,-.5,.3),{via:v(s*.09,.03,0)});
@@ -251,7 +262,7 @@ export function stretchPose3D({move:id,direction:d},c,female){
     case "quads":{
       p.wall=.543;
       const thigh=arc(-.14*T+.1*sin(PI*S)*(1-T)),shin=arc(mix(.0,-2.5,S)-.24*T);
-      p.legs=s=>s===d?stride(thigh,shin,-2.12*S):leg(plant(s*.117,.036));
+      p.legs=s=>s===d?stride(thigh,shin,turnBack(shin)+.9*S*S):leg(plant(s*.117,.036));
       p.arms=(s,sh,info)=>s===d?to(s,sh,info,step(S,.4,1),at(info.ankle,s*.056,.052,-.02),v(s,.05,-1),{via:v(s*.1,0,-.06)}):
         to(s,sh,info,step(S,0,.6),v(s*.24,1.379,.519),v(s,-1,0),{via:v(0,.06,.02)});
       break;
@@ -281,7 +292,7 @@ export function stretchPose3D({move:id,direction:d},c,female){
       break;
     case "hamstrings":{
       const upper=arc(mix(1.6,3.2,S)),lower=arc(mix(1.54,2.1,S)-.5*sin(PI*S)+1.0*T);
-      p.legs=s=>s===d?stride(upper,lower,mix(-1.4,-.1,S)):leg(v(s*.121,.126,.869),-1.43);
+      p.legs=s=>s===d?stride(upper,lower,sole(lower)):leg(v(s*.121,.126,.869),-1.43);
       p.arms=(s,sh,info)=>to(s,sh,info,step(S,.45,1),at(along(at(p.hip,d*pelvis),upper,.31),s*.08,-.03,.052),v(s*1.6,-.4,.2),{via:v(s*.07,.13,0)});
       break;
     }
@@ -317,6 +328,10 @@ export function stretchPose3D({move:id,direction:d},c,female){
   return pose;
 }
 
+// Folding a leg up behind: the toes clear the floor first, then the foot turns with the shin.
+function turnBack(shin){const a=Math.atan2(-shin.z,-shin.y);return a*step(a,0,1.2);}
+// How far to pitch a shoe so the foot sits square on the end of this shin, toes pointed a little (or by `extra`).
+function sole(shin,extra=0){const a=Math.atan2(shin.z,-shin.y);return .14-a+extra;}
 // Fingers wrapping behind a thigh, for a hand on its left or right side.
 const around=(axis,s)=>v(1,0,0).cross(axis).multiplyScalar(-1).normalize().addScaledVector(v(-s,0,0),.12);
 // Which way each hand and foot faces.
@@ -338,14 +353,14 @@ function finish(pose,id,d,S,T){
       case "shoulders":if(!mine)face(v(0,1,-.1),back,step(S,.3,1));break;
       case "shelf":face(front,down);break;
       case "doorway":face(up,front);break;
-      case "wallchest":if(mine)face(up,v(d,0,0));break;
+      case "wallchest":if(mine)face(up,front);break;
       case "wallbiceps":if(mine)face(v(0,.12,-1),v(d,0,0),S,v(0,.8,-.8));break;
-      case "clasp":face(v(-s*.5,-.6,-.8),v(0,-1,.6));break;
+      case "clasp":face(v(-s*.3,-.75,-.6),v(-s,.05,.2));break;
       case "triceps":if(!mine)face(v(d,.1,.35),front,step(S,.4,1));break;
       case "forearms":case "palm":{
         const a=pose.wrist,sign=id==="palm"?1:-1;
         if(mine)face(v(0,-sin(a),cos(a)),v(0,cos(a),sin(a)).multiplyScalar(sign));
-        else face(v(d*.8,-.35,0),v(0,-cos(a),-sin(a)).multiplyScalar(-1),step(S,.3,1));
+        else face(v(d*.9,-.2*sin(a),0),v(0,-cos(a),-sin(a)),step(S,.3,1)); // the other palm presses on the fingers
         break;
       }
       case "child":case "cat":face(front,down,1);break;
@@ -358,7 +373,7 @@ function finish(pose,id,d,S,T){
       case "inner":face(v(-s*.6,-.5,.6),v(-s*.4,-.4,-1),1);break;
       case "fold":face(v(0,.25,1),down,1);break;
       case "calves":case "soleus":face(up,front);break;
-      case "quads":mine?face(v(-s*.45,.8,-.5),v(-s,0,.3),step(S,.4,1)):face(up,front,step(S,0,.6));break;
+      case "quads":mine?face(v(-s*.45,-.6,-.25),v(-s*.6,.35,.7),step(S,.4,1)):face(up,front,step(S,0,.6));break;
       case "hinge":face(v(0,-1,.5),v(0,-.4,-1));break;
       case "sidequad":if(mine)face(v(-d*.9,.1,-.3),down,step(S,.4,1));break;
       case "glutes":
@@ -371,7 +386,7 @@ function finish(pose,id,d,S,T){
       default:
     }
     if(pose.turn)limb.yaw=(mine?.5:.8)*(pose.twist||0);
-    if(id==="sidequad"){limb.roll=d*PI/2;limb.shoe=mine?mix(1.6,-1.16,.72*S+.28*T):1.6;limb.lying=true;}
+    if(id==="sidequad"){limb.roll=d*PI/2;limb.shoe=mine?mix(1.6,4.7,.72*S+.28*T):1.6;limb.lying=true;}
     if(id==="inner")limb.roll=-s*PI/2;
     if((id==="glutes"||id==="chairfour")&&mine)limb.yaw=-d*1.46*S;
   }

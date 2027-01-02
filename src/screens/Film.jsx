@@ -13,7 +13,7 @@ import { IN_APP } from "../lib/native.js";
 import { useNow } from "../lib/time.js";
 import { fullName } from "../data/exercises.js";
 import { DIM_TIMES, dimValue } from "../lib/dim.js";
-import { TYPE_NAME, lighter, setType } from "../lib/settypes.js";
+import { TYPE_NAME, isMain, lighter, setType } from "../lib/settypes.js";
 import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import DecimalField from "../components/DecimalField.jsx";
@@ -133,7 +133,7 @@ function useNext(w, ex, e, history) {
   const j = ex.sets.findLastIndex((s, k) => k < i && s.done && warm(s) === warm(set));
   const last = prevFor(i);
   const shown = suggestSet(set, ex.sets[j], last, j < 0 ? null : prevFor(j));
-  if (setType(set.type).share && set.weight == null && j >= 0) shown.weight = lighter(ex.sets[j].weight, set.type, w.unit);
+  if (setType(set.type).share && set.weight == null && j >= 0) shown.weight = lighter((set.type === "backoff" && ex.sets.slice(0, i).findLast((s) => s.done && isMain(s.type)) || ex.sets[j]).weight, set.type, w.unit);
   return { set, i, last, target, extra, shown };
 }
 const setWords = (e, v, unit) => (e.kind === "time" ? (v.seconds ? fmtClock(v.seconds * 1000) : "") + (v.miles ? ` ${v.miles} mi` : "")

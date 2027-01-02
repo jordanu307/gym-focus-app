@@ -18,16 +18,18 @@ NOTCH = "document.addEventListener('DOMContentLoaded', () => { const s = documen
 LOOK = r"""(safeTop) => {
   const out = [], H = innerHeight, W = innerWidth, seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && r.bottom > 1 && r.top < H - 1 && s.visibility !== 'hidden' && +s.opacity > .05; };
   const name = (e) => (e.className?.baseVal ?? e.className ?? '').toString().split(' ').slice(0, 2).join('.') || e.tagName, words = (e) => (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30);
-  const bars = [...document.querySelectorAll('body *')].filter((e) => { const p = getComputedStyle(e).position, r = e.getBoundingClientRect(); return (p === 'fixed' || e.matches('.screen-foot,.sheet-foot')) && seen(e) && r.height < H * .6 && !e.matches('.flash,.sr-only,.record-star,.ready') && !e.closest('.film,[aria-hidden=true]:not(.mini-bar)'); });
+  const bars = [...document.querySelectorAll('body *')].filter((e) => { const p = getComputedStyle(e).position, r = e.getBoundingClientRect(); return (p === 'fixed' || e.matches('.screen-foot,.sheet-foot')) && seen(e) && r.height < H * .6 && !e.matches('.flash,.sr-only,.record-star,.ready,.mini-fade') && !e.closest('.film,[aria-hidden=true]:not(.mini-bar)'); });
   const at = (x, y) => document.elementFromPoint(Math.min(W - 1, Math.max(1, x)), Math.min(H - 1, Math.max(1, y)));
   for (const b of bars) {  // a bar is either all there or all hidden
     const r = b.getBoundingClientRect(); let mine = 0, all = 0, over = null;
     for (let i = 1; i < 12; i++) for (let j = 1; j < 8; j++) { const x = r.left + r.width * i / 12, y = r.top + r.height * j / 8; if (x < 0 || x > W || y < 0 || y > H) continue; all++; const t = at(x, y); if (t && (b.contains(t) || t.contains(b))) mine++; else over ||= t; }
     if (all && mine && mine < all * .97) out.push(`${name(b)} is ${Math.round(100 - 100 * mine / all)}% covered by ${over ? name(over.closest('.mini-bar,.tabbar,.rec-go,.app-update,.rest-bar,.number-pad,.screen,.toast,.nudge') || over) : '?'}`);
   }
-  const low = bars.filter((b) => { const r = b.getBoundingClientRect(); return !b.matches('.sheet-foot') && r.width > W * .6 && r.bottom > H * .55 && at(r.left + r.width / 2, r.top + 4) && b.contains(at(r.left + r.width / 2, r.top + 4)); }).sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
-  let edge = H; for (const b of low) { const r = b.getBoundingClientRect(), gap = edge - r.bottom; if (gap > .6 && gap < 60) out.push(`the page peeks through ${Math.round(gap)}px under ${name(b)}`); edge = Math.min(edge, r.top); }
-  const mini = document.querySelector('.mini-bar')?.getBoundingClientRect();
+  const low = bars.filter((b) => { const r = b.getBoundingClientRect(); return !b.matches('.sheet-foot,.mini-bar,.mini-fade') && r.width > W * .6 && r.bottom > H * .55 && at(r.left + r.width / 2, r.top + 4) && b.contains(at(r.left + r.width / 2, r.top + 4)); }).sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
+  let edge = H; for (const b of low) { const r = b.getBoundingClientRect(), gap = edge - r.bottom; if (gap > .6 && gap < 60 + (document.querySelector('.mini-bar') ? 20 : 0) && !(document.querySelector('.mini-fade') && getComputedStyle(document.querySelector('.mini-fade')).backgroundImage === 'none')) out.push(`the page peeks through ${Math.round(gap)}px under ${name(b)}`); edge = Math.min(edge, r.top); }
+  const mini = document.querySelector('.mini-bar')?.getBoundingClientRect(), tabs = document.querySelector('.tabbar')?.getBoundingClientRect();
+  // The pill floats, but only just above the tabs, never on them, and never as wide as the phone.
+  if (mini && tabs?.height && (mini.bottom > tabs.top - 4 && W < 860 || mini.width > W - 30)) out.push('the workout pill touches the tabs or the edges');
   return { out, back: !!mini && !!at(mini.left + 40, mini.top + mini.height / 2)?.closest('.mini-bar') };
 }"""
 # Scrolls the page to its end: everything tappable has to come out from under the bars.

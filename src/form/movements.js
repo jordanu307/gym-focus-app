@@ -5,17 +5,22 @@ import {variationPose} from "./variationPose.js";
 // A rep has two clocks: t for a symmetric stroke, c for alternating limbs.
 import { pose, phaseAt, joint, lengths, v, sides, LIE } from "./poses.js";
 import { keyed, KEYED } from "./sequences.js";
+import { settle } from "./hands.js";
 
 const {arm,forearm,thigh,shin,torso}=lengths;
 const {sin,cos,sqrt,PI}=Math;
 const add=(p,d,r=1)=>p.clone().addScaledVector(d,r);
 const at=(p,x,y,z)=>add(p,v(x,y,z));
 const arc=a=>v(0,-cos(a),sin(a));
+const mix2=(a,b,k)=>a+(b-a)*k;
 export const original=["bench","squat","curl","lat","hip"];
 
 export function sample(r,c,female=false) {
   if(r.motion==="stretch")return stretchPose3D(r,c,female);
   if(r.motion==="warmup")return warmupPose(r,c,female);
+  return settle(r,drawn(r,c,female),drawn,c,female);
+}
+function drawn(r,c,female) {
   if(r.variation)return variationPose(r,c,female);
   const t=phaseAt(c);
   if(!r.motion) return pose(r.id,t,female);
@@ -220,6 +225,8 @@ export function sample(r,c,female=false) {
       ankle=add(knee,arc(l),shin);
       if(m==="pull"||m==="dip")shoe=.41;
       if(m==="hang")shoe=.56-t*1.26;
+      if(m==="leglift")shoe=footPitch-(l-PI/2); // the foot turns with the shin, so raised soles face the ceiling
+      if(m==="proneCurl")shoe=footPitch+1.691*t;
     }
     if(m==="calf"&&!h("shrug")||h("prone")) ankle=v(s*foot,.087*cos(shoe)+.192*sin(shoe),toe+.192-.192*cos(shoe)+.087*sin(shoe));
     if(m==="rope")ankle.y+=.119*t;
@@ -255,7 +262,8 @@ export function sample(r,c,female=false) {
       if(s===frontLeg)ankle=v(.123*s,.087+(h("reverse")?0:.064*sin(PI*gap)),.334*gap);
       else {
         shoe=1.16*gap;
-        ankle=v(.123*s,.087*cos(shoe)+.196*sin(shoe)+(h("reverse")?.064*sin(PI*gap):0)+(h("rear")?.299:0),-.46*gap);
+        ankle=v(.123*s,.087*cos(shoe)+.196*sin(shoe)+(h("reverse")?.064*sin(PI*gap):0),-.46*gap);
+        if(h("rear")){shoe=2.9;ankle.y=.503;ankle.z=-.41;} // laces down on the bench
       }
     }
     if(m==="rollout"||m==="kneel"||kneeling){
@@ -288,8 +296,8 @@ export function sample(r,c,female=false) {
       ankle=v(s*.107,.107+Math.max(0,-sin(a))*(h("walk")?.098:.315),.35*cos(a));
       shoe=.8*Math.max(0,-sin(a));
     }
-    if(m==="sled"&&h("calf")){ankle=v(s*.196,1.228,.6);shoe=-.76+.436*t;}
-    else if(m==="sled"){ankle=v(s*(h("narrow")?.12:.195),.628+(.60-.267*t),.60-.267*t);shoe=-.76;}
+    if(m==="sled"&&h("calf")){ankle=v(s*.196,1.222,.594);shoe=-2.56+.68*t;} // soles against the plate, toes up
+    else if(m==="sled"){ankle=v(s*(h("narrow")?.12:.195),.628+(.60-.267*t),.60-.267*t);shoe=-3*PI/4;}
     if(m==="hack"){ankle=v(s*(h("narrow")?.134:.195),.118,.142);shoe=-.43;}
     const legPole=v(s*(foot>.2?.38:.14),.62,1);
     if(m==="sled")legPole.set(.14*s,1,-.55);
@@ -300,16 +308,16 @@ export function sample(r,c,female=false) {
     if(m==="calf"&&seated)legPole.set(0,1,1);
     knee??=joint(socket,ankle,thigh,shin,legPole);
     const sh=add(shoulder,across,s*width);
-    let elbow,grip,axis=v(1),pole=v(s*.23,-1,-.33);
+    let elbow,grip,axis=v(1),pole=v(s*.23,-1,-.33),neutral=0,twist,flat,idle,point,flex;
     const hand=(x,y,z)=>at(sh,x*s,y,z);
     const fixed=(x,y,z)=>v(x*s,y,z);
     const sweep=(angle,spread=0)=>v(s*sin(spread),-cos(angle)*cos(spread),sin(angle)*cos(spread));
     const bend=(dir,fore)=>{elbow=add(sh,dir.normalize(),arm);grip=add(elbow,fore.normalize(),forearm);};
-    const rest=()=>{bend(sweep(.03,.117),sweep(.123,.171));axis=v(0,0,s);};
-    const horizontal=()=>{axis=v(0,0,s);};
+    const rest=()=>{bend(sweep(.03,.117),sweep(.123,.171));axis=v(0,0,s);neutral=1;};
+    const horizontal=()=>{axis=v(0,0,s);neutral=1;}; // palms facing each other
     const turn=a=>{axis=v(cos(a),0,-s*sin(a));};
     if(m==="machineDip"){
-      grip=hand(.081,-.23-.391*t,.136);pole=v(s*.18,-.21,-1);horizontal();
+      grip=hand(.081,-.33-.291*t,.07);pole=v(s*.18,-.21,-1);horizontal();
     }else if(m==="machineRow"||m==="kneelingRow"){
       const rear=h("rear"),high=h("high")||m==="kneelingRow";
       const b=1.506*t;
@@ -332,16 +340,16 @@ export function sample(r,c,female=false) {
       }else if(s===1){
         const a=(h("external")?t:1-t)*1.696-.765;
         bend(sweep(.08,.046),v(sin(a),.036,cos(a)));horizontal();
-      }else rest();
+      }else {rest();idle=true;}
     }else if(m==="highCurl"){
-      bend(v(s,-.032,0),v(s*cos(.051+2.25*t),sin(.051+2.25*t),.064));horizontal();
+      bend(v(s,-.032,0),v(s*cos(.051+2.25*t),sin(.051+2.25*t),.064));twist=8;
     }else if(m==="pinch"){rest();}
     else if(m==="squeeze"){
       grip=hand(.047-width,-.13,.229+(h("plate")?.382*t:0));pole=v(s,-1,-.221);horizontal();
     }else if(m==="tricepsMachine"){
       bend(sweep(.738,.057),sweep(2.831-1.927*t));horizontal();
     }else if(m==="balance"){
-      grip=at(hip,.193*s,-.061,-.269);horizontal();
+      grip=h("seated")?v(.176*s,.47,-.12):at(hip,.193*s,-.061,-.269);flat=true;point=v(0,0,1); // palms on the bench behind
     }else if(m==="superman"){
       bend(sweep(1.566+.324*t,.139),sweep(1.544+.324*t,.139));
     }else if(m==="heel"){
@@ -350,15 +358,15 @@ export function sample(r,c,female=false) {
     }else if(m==="concentration"){
       if(s===1){
         elbow=hand(-.026,-.302,-.072);elbow=add(sh,elbow.sub(sh).normalize(),arm);
-        grip=add(elbow,arc(.168+2.448*t),forearm);
-      }else grip=at(knee,0,.085,0);
+        grip=add(elbow,arc(.168+2.448*t),forearm);twist=10;
+      }else {grip=at(knee,0,.075,0);flat=true;}
     }else if(m==="lat"&&h("twin")){
       grip=hand(-.293+.548*t,.528-.664*t,.203);pole=v(s,-.311,-.065);horizontal();
     }else if(m==="lat"){
       grip=hand((h("vee")?.078:.195)-width,.601-.656*t,.149+.061*t+.05*sin(PI*t));
       if(h("vee")||h("single"))horizontal();
-      if(h("reverse"))axis.negate();
       pole=v(s*.4,-1,-.11);
+      if(h("reverse")){axis.negate();pole.set(s*.08,-1,.55);} // palms toward you, elbows in front
     } else if(m==="press") {
       const span=h("squeeze")?.086:h("close")?.238:h("wide")?.497:db?.181+.223*u:.383;
       const y=.628-Math.max(0,span-width)*.156-(floor?.302:h("pins")?.337:h("board")?.34:decline?.402:.441)*u;
@@ -366,8 +374,8 @@ export function sample(r,c,female=false) {
       if(h("smith"))grip.z=sh.z+.119;
       pole=h("squeeze")?v(.72*s,-.4,1):v(.183*s,-1,.23);
       if(h("neutral"))horizontal();
-      if(h("reverse"))axis.negate();
-      if(one) {grip=local(.217,.164);grip.x=s*.089;pole=v(s,.12,.35);}
+      if(h("reverse")){axis.negate();pole=v(.03*s,-1,1.1);} // elbows tucked beside the ribs
+      if(one) {idle=true;grip=local(.217,.145);grip.x=s*.089;pole=v(s,.12,.35);}
     } else if(m==="fly"||m==="deck"||m==="cross") {
       const f=m==="fly"?t:1-t, b=-.21+1.71*f;
       const side=sin(b), straight=cos(b);
@@ -375,8 +383,9 @@ export function sample(r,c,female=false) {
       const dir=m==="fly"?v(side*s,straight,height):v(side*s,height,straight);
       grip=add(sh,dir.normalize(),.635);
       pole=m==="fly"?v(.2*s,-.16,1):v(s*.18,-1,-.09);
-      turn(h("twist")?t*PI/2:PI/2);
-      if(one) {grip=local(.22,.17);grip.x=s*.11;}
+      if(m!=="fly"){axis=v(0,-s,0);neutral=1;} // upright handles, palms facing each other
+      else turn(h("twist")?t*PI/2:PI/2);
+      if(one) {idle=true;grip=local(.22,.145);grip.x=s*.11;}
     } else if(m==="machinePress"||m==="cablePress") {
       grip=h("overhead")?hand(.164-.108*t,.145+.488*t,.116-.083*t):hand(.104-.06*t,(h("high")?.275:h("low")?-.23:0)*t,.18+(h("high")||h("low")?.401:.469)*t);
       pole=v(.43*s,-1,-.22);
@@ -385,22 +394,25 @@ export function sample(r,c,female=false) {
       const angle=m==="skull"?start:start+(h("bent")?1.183:1.46)*t;
       const angle2=angle+(m==="skull"?.147+(h("behind")?1.86:1.385)*t:h("bent")?.64:.22);
       bend(sweep(angle,db&&m==="pullover"?-.26:0),sweep(angle2,db&&m==="pullover"?-.216:0));
-      if(db||h("rope")) horizontal();
+      if(db&&h("over"))twist=168;
+      else if(db&&h("reverse"))twist=14;
+      else if(db||h("rope")) horizontal();
       if(h("reverse"))axis.negate();
-      if(one) {grip=local(.21,.164);grip.x=s*.081;elbow=null;}
+      if(one) {idle=true;twist=undefined;grip=local(.21,.145);grip.x=s*.081;elbow=null;}
     } else if(m==="pushup"||m==="plank"){
       if(h("reverse"))axis.negate();
       const wide=h("change")?.141+.26*Math.min(1,Math.max(0,(t-.283)*2.31)):h("handle")?.054:h("wide")?.427:h("close")?.128:.289;
       const height=h("elevated")?.472:h("handle")?.089:.045;
+      point=v(0,0,h("reverse")?-1:1);
       if(m==="plank") {
         elbow=at(sh,0,-arm,0);
-        grip=at(elbow,0,0,forearm);
+        grip=at(elbow,0,0,forearm);flat=true;
       } else {
         grip=fixed(wide,height+(h("plyo")?.098*Math.max(0,1-3*t):0),h("elevated")?.432:.529);
-        pole=v(s*.7,0,-1);
+        pole=v(s*(h("reverse")?.08:.7),0,-1);
       }
     } else if(m==="benchdip"){
-      grip=fixed(.268,.47,.022);pole=v(s*.313,0,-1);
+      grip=fixed(.268,.452,.022);pole=v(s*.313,0,-1);flat=true;point=v(0,0,1);
     } else if(m==="dip"||m==="hang"&&h("dip")){
       grip=fixed(.308,.892,.094);pole=v(s*.06,0,-1);
     } else if(m==="pull"||m==="hang"){
@@ -408,18 +420,18 @@ export function sample(r,c,female=false) {
       if(h("chin")&&(!h("mixed")||s>0))axis.negate();
       if(h("vee"))horizontal();
       grip=fixed(span,2.411,.085);
-      pole=v(s*.62,-1,-.2);
+      pole=h("chin")&&(!h("mixed")||s>0)?v(s*.06,-1,.9):v(s*.62,-1,-.2); // palms toward you: elbows in front
     } else if(m==="overhead"){
       const span=h("arnold")?.143+.217*sin(t*PI):db?.388-.203*u:.294;
       grip=hand(span-width,.108+.529*u,.207*(1-u)+.049+.062*sin(PI*u));
       if(h("smith")){grip.z=.169;grip.y-=.018;}
       pole=v(.46*s,-1,-.29);
-      if(h("arnold"))turn(PI*(1-t));
+      if(h("arnold"))turn(-PI*(1-t)); // palms toward you, then facing each other, then forward
       if(h("neutral"))horizontal();
       if(h("reverse"))axis.negate();
     } else if(m==="upright"){
-      grip=hand(-.047,-.623+.643*u,.17+(h("smith")?0:.032*sin(PI*u)));
-      pole=v(s,1,-.22);
+      grip=hand(mix2(-.047,db?.05:.01,u),-.623+.45*u,h("smith")?.19:.17+.03*u+.02*sin(PI*u));
+      pole=v(s,.62,-.12);
     } else if(m==="shrug"){
       if(db)rest();
       else {grip=hand(h("snatch")?.272:.08,h("snatch")?-.555:-.627,h("behind")?-.154:.159);pole=v(s,0,-.3);}
@@ -427,13 +439,15 @@ export function sample(r,c,female=false) {
       const alpha=h("concentration")?.149:m==="preacher"?.782:h("drag")?-.75*t:.018;
       const spread=h("wide")?.187:h("close")?-.06:.071;
       const start=h("concentration")?.551:m==="preacher"?.9:db?.14:.391;
-      const end=m==="preacher"?2.97:h("drag")?2.53:2.38;
+      const end=m==="preacher"?2.97:h("drag")?1.86:2.38;
       const side=h("cross")?-1.087*u:h("wide")?.41:h("close")?-.119:0;
       bend(sweep(alpha,spread),sweep(start+(end-start)*u,side));
       if(h("plate")){bend(sweep(.021,-.16),sweep(.464+1.866*t,-.166));}
-      if(h("zottman"))turn(PI*(Math.min(1,Math.max(0,(c-.4)*5))-Math.max(0,(c-.9)*10)));
+      // Palms up. Dumbbells start beside the legs with the thumbs forward and turn up on the way.
+      axis=v(-1);
+      if(h("zottman")){const over=sin(PI/2*(Math.min(1,Math.max(0,(c-.42)*6.25))-Math.max(0,(c-.9)*10)))**2;twist=8+165*over;}
       else if(h("hammer")) horizontal();
-      else if(db&&!h("reverse")) turn(1.305*(1-u)**4);
+      else if(db&&!h("reverse")) twist=8+72*Math.max(0,1-u*2.2)**2;
       if(h("reverse"))axis.negate();
     } else if(m==="pushdown"){
       bend(sweep(.11,.029),sweep(1.68-1.613*t,h("rope")?-.223+.318*t:-.198));
@@ -451,7 +465,9 @@ export function sample(r,c,female=false) {
       elbow=add(sh,elbow.sub(sh).normalize(),arm);
       const wrist=at(elbow,0,0,.264);
       grip=add(elbow,at(wrist,0,.082*sin(-.82+1.63*t),.082*cos(-.82+1.63*t)).sub(elbow).normalize(),forearm);
-      if(h("reverse"))axis.negate();
+      // Palms up, or palms down for "reverse". Only the wrist works.
+      if(!h("reverse"))axis.negate();
+      flex=(h("reverse")?-1:1)*(-.5+1.05*t);
     } else if(m==="lateral"||m==="raise"){
       const angle=.16+u*(h("full")?2.94:h("partial")?1.098:1.378);
       const plane=m==="lateral"?1.46:h("scaption")?.74:0;
@@ -475,8 +491,8 @@ export function sample(r,c,female=false) {
       if(m==="tbar")grip.z=-1.19+sqrt(1.484**2-(grip.y-.067)**2);
       if(h("neutral")||h("one")||m==="tbar")horizontal();
       if(h("reverse"))axis.negate();
-      if(h("supported"))grip=fixed(.254,.477,.512);
-      else if(one)rest();
+      if(one&&h("supported")){grip=fixed(.25,.452,.43);flat=true;} // the other hand leans on the bench
+      else if(one){rest();idle=true;}
     } else if(m==="cableRow"||m==="erg"||m==="face"){
       const mask=m==="face";
       const pull=m==="erg"?Math.max(0,(t-.45)/.55):t;
@@ -541,10 +557,10 @@ export function sample(r,c,female=false) {
       else if(gear==="Barbell"){grip=local(.548,-.085);grip.x=s*.394;pole=v(.44*s,-1,-.63);}
       else {grip=at(hip,.163*s,.153,.054);pole=v(s*.4,0,-1);}
     } else throw new Error("Unknown motion "+m);
-    if(one&&!["row","skull","fly","press"].includes(m))rest();
+    if(one&&!["row","skull","fly","press"].includes(m)){rest();idle=true;}
     let fold;
     if(!elbow){pole=pole.clone();elbow=joint(sh,grip,arm,forearm,pole);fold=pole.negate();}
-    return {s,ankle,knee,socket,shoulder:sh,elbow,grip,axis,shoe,fold};
+    return {s,ankle,knee,socket,shoulder:sh,elbow,grip,axis,shoe,fold,neutral,twist,flat,idle,point,flex};
   });
   if(!bar)bar=h("one")||m==="concentration"?limbs[1].grip.clone():limbs[0].grip.clone().lerp(limbs[1].grip,.5);
   return {id:r.id,hip,tilt,head,bar,limbs,up,front,shoulder,local,waistTurn,t,c};

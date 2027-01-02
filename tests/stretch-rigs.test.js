@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Group,Vector3} from "three";
+import {Box3,Group,Vector3} from "three";
 import {GROUPS,library,stretches} from "../src/data/stretches.js";
 import {stretchRig} from "../src/data/stretchRigs.js";
 import {sample} from "../src/form/movements.js";
@@ -39,6 +39,10 @@ for(const [id,move] of Object.entries(library)){
       const travel=Math.max(...joints(hold).map((q,i)=>q.distanceTo(joints(start)[i])));
       assert.ok(travel>.12||Math.abs(hold.arch-start.arch)>.12,tag+" barely moves: "+travel.toFixed(3));
       assert.ok(start.glow<.05&&hold.glow>.95,tag);
+      // Posts, walls and counters: nothing may end up inside them, halfway through the move either.
+      const props=[];
+      root.updateMatrixWorld(true);
+      root.getObjectByName("stationary").traverseVisible(obj=>{if(obj.isMesh){const box=new Box3().setFromObject(obj,true);if(box.max.y>.5)props.push(box.expandByScalar(-.012));}});
       let last;
       for(let i=0;i<=100;i++){
         const p=sample(rig,i/100,female),points=joints(p);
@@ -51,7 +55,7 @@ for(const [id,move] of Object.entries(library)){
         assert.ok(depth<=.018,`${tag}: ${what} by ${Math.round(depth*1000)} mm at ${i}`);
         if(last)points.forEach((q,j)=>assert.ok(q.distanceTo(last[j])<.27,`${tag} jumps at ${i}`));
         last=points;
-        if(i%10)continue;
+        if(i%5)continue;
         draw(p);gear(p);root.updateMatrixWorld(true);
         let lowest=Infinity,far=-Infinity,side1=-Infinity;
         body.traverseVisible(obj=>{
@@ -59,6 +63,7 @@ for(const [id,move] of Object.entries(library)){
           const vertices=obj.geometry.attributes.position;
           for(let j=0;j<vertices.count;j++){
             point.fromBufferAttribute(vertices,j).applyMatrix4(obj.matrixWorld);
+            assert.ok(!props.some(box=>box.containsPoint(point)),`${tag} inside the ${id==="doorway"?"door frame":"furniture"} at ${i}: ${point.toArray().map(x=>x.toFixed(2))}`);
             lowest=Math.min(lowest,point.y);far=Math.max(far,point.z);
             if(p.sidewall)side1=Math.max(side1,point.x*Math.sign(p.sidewall));
           }

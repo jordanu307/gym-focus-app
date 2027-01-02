@@ -4,6 +4,7 @@ import { useCheck } from "../components/CheckIn.jsx";
 import { Screen } from "../components/Sheet.jsx";
 import Art from "../components/Art.jsx";
 import StretchDemo from "../components/StretchDemo.jsx";
+import StretchDone from "../components/StretchDone.jsx";
 import BodyMap from "../components/BodyMap.jsx";
 import MovePlayer, { HowTo } from "../components/MovePlayer.jsx";
 import { IconCheck, IconDown } from "../components/icons.jsx";
@@ -85,7 +86,7 @@ function Routine({ title, ids, on, onClose }) {
   if (playing) return <MovePlayer steps={buildRoutine(list)} verb="Hold" onClose={() => play(false)} onDone={onClose}
     demo={(move, paused) => <StretchDemo id={move.id} side={move.side} once paused={paused} />}
     onFinish={() => { const day = new Date().toDateString(), days = getState().profile.stretchDays || []; if (!days.includes(day)) updateProfile({ stretchDays: [...days, day] }); }}
-    end={{ title: "Nice stretching", art: "stretch", color: "violet", facts: [["Time", fmtClock(routineSeconds(list) * 1000)], ["Stretches", list.length]] }} />;
+    end={{ title: "Nice stretching", picture: <StretchDone ids={list} />, facts: [["Time", fmtClock(routineSeconds(list) * 1000)], ["Stretches", list.length]] }} />;
   return (
     <Screen title={title} className="recovery routine-page" onBack={onClose}
       foot={<div className="foot-row"><span><b>{fmtClock(routineSeconds(list) * 1000)}</b><small>{list.length} {list.length === 1 ? "stretch" : "stretches"}</small></span>

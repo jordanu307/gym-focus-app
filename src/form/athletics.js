@@ -40,9 +40,9 @@ function drills(c,female,{has:h}){
     legs:s=>{
       const k=.5+.5*s*w;
       return leg(plant(.113*s,-.694+.787*k,.791-.646*k,0.359*k),.791-.646*k);
-    },arms:s=>hand(v(.223*s,1.229,.823))});
+    },arms:s=>({...hand(v(.223*s,1.229,.834)),idle:true,onto:v(0,0,1),point:v(-.12*s,1,0).normalize()})});
   if(h("kneel"))return skeleton(c,female,{hip:v(0,.509,-.099),tilt:-.135,
-    legs:s=>s<0?leg(plant(-.128,.414)):stride(arc(-.121),arc(-1.708),.151),
+    legs:s=>s<0?leg(plant(-.128,.414)):stride(arc(-.121),arc(-1.61),2.97),
     arms:s=>pump(s,w)});
   if(h("start")){
     const [y,z,angle,lift]=curve(c,[[0,.507,-.243,-1.219,0],[.17,.586,-.203,-1.187,0],

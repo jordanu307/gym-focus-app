@@ -19,7 +19,7 @@ import SpotPicker from "./SpotPicker.jsx";
 import SplitPicker from "./SplitPicker.jsx";
 import { splitDays, splitName } from "../data/splits.js";
 import { LEVELS } from "../data/levels.js";
-import { refreshPlan } from "../lib/plan.js";
+import { myStyle, refreshPlan } from "../lib/plan.js";
 import { lengthLabel } from "../lib/split.js";
 import Thumb from "./Thumb.jsx";
 import { spotsIn } from "../data/spots.js";
@@ -81,7 +81,7 @@ export function Setup({ profile, close, review, settings = false }) {
       <Choices label="Equipment" options={locations} value={draft.gear ? "" : draft.equipment} change={choose("equipment")} />
       <Equipment draft={draft} set={set} />
       <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {lengthLabel(profile.sessionMinutes ?? 45)} <IconNext size={18} /></span></button>
-      {profile.coach && <button className="set-row plan-row" onClick={() => { haptic(); editSplit(true); }}>Split<span>{splitName(profile)} <IconNext size={18} /></span></button>}
+      {profile.coach && <button className="set-row plan-row" onClick={() => { haptic(); editSplit(true); }}>Plan<span>{splitName(profile)} <IconNext size={18} /></span></button>}
       {splitting && <SplitPicker onClose={() => editSplit(false)} />}
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
     </> : <>
@@ -111,7 +111,7 @@ export default function DailyCoach({ onOpenActive, label, focus, big }) {
   const warmUp = plan ? warmUpForExercises(plan.exercises, find) : [];
   const begin = () => {
     if (getState().active || !plan.exercises.length) return;
-    startWorkout(plan);
+    startWorkout(myStyle(plan));
     update({ picks: [], rotation: 0, splitDay: undefined });
     haptic("success");
     close();

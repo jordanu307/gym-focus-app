@@ -39,8 +39,8 @@ export default function MovePlayer({ steps, verb, ready = 3, demo, end: finish, 
 
   if (finished && !finish) return null; // nothing to show at the end: straight on to what comes next
   if (finished) return (
-    <Screen title="Done" label="All done" className="recovery rec-end" onBack={onDone} foot={<button className="btn accent wide" onClick={() => { haptic(); onDone(); }}>{finish.button || "Done"}</button>}>
-      <Art name={finish.art} color={finish.color} size={132} />
+    <Screen title="Done" label="All done" className={"recovery rec-end" + (finish.picture ? " play" : "")} onBack={onDone} foot={<button className="btn accent wide" onClick={() => { haptic(); onDone(); }}>{finish.button || "Done"}</button>}>
+      {finish.picture || <Art name={finish.art} color={finish.color} size={132} />}
       <h2 className="page-q">{finish.title}</h2>
       <dl className="end-facts">{finish.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     </Screen>

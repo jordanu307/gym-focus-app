@@ -60,8 +60,8 @@ function checkSurface(root, fixed, weights, pose, label, platform) {
       for (const box of near) {
         if (!box.intersectsBox(face) || !box.intersectsTriangle(tri)) continue;
         // The hands wrap around the handles. Only exempt that small region.
-        if (weights.includes(box) && pose.limbs.some(({ grip }) =>
-          [tri.a, tri.b, tri.c].every(v => v.distanceTo(grip) < .08))) continue;
+        if (weights.includes(box) && pose.limbs.some(({ grip, fingers }) =>
+          [tri.a, tri.b, tri.c].every(v => v.distanceTo(grip) < (fingers ? .14 : .08)))) continue;
         assert.fail(label + (weights.includes(box) ? " intersects weight" : " intersects fixed equipment") +
           " at " + tri.getMidpoint(p).toArray().map(x => x.toFixed(3)));
       }
@@ -140,6 +140,8 @@ function checkBall(person, ball, pose, label) {
       point.fromBufferAttribute(vertices, i).applyMatrix4(matrixWorld);
       if (local.copy(point).applyMatrix4(inverse).lengthSq() >= radius * radius) continue;
       if (pose.limbs.some(l => l.grip.distanceTo(point) < .08)) continue;
+      // An open hand is longer: its fingers may press up to 2 cm into the ball as it's caught or let go.
+      if ((radius - Math.sqrt(local.lengthSq())) * sphere.radius / radius < .02 && pose.limbs.some(l => l.fingers && l.grip.distanceTo(point) < .14)) continue;
       assert.fail(label + " inside load at " + point.toArray().map(x => x.toFixed(3)));
     }
   });
