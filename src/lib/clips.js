@@ -32,19 +32,22 @@ export function uploadPendingClips() {
   running = (async () => {
     try {
       for (const w of getState().workouts) {
+        if (user.id !== getAccount().user?.id) return;
         const t = w.timelapse;
         if (!t?.clip) continue;
         // Older than 7 days: friends can't watch it anymore, so the copies go.
         if (age(w) > DAYS * day) {
           if (t.clipPath) await supabase.storage.from(BUCKET).remove([t.clipPath]);
+          if (user.id !== getAccount().user?.id) return;
           await deleteClip(w.id);
+          if (user.id !== getAccount().user?.id) return;
           setTimelapse(w.id, { clip: null, clipPath: null, clipUntil: null });
           continue;
         }
         if (t.clip === "ready" && wanted(w)) await share(user.id, w);
         else if (t.clip === "shared" && !wanted(w)) await unshare(user.id, w);
       }
-      await tidy(user.id);
+      if (user.id === getAccount().user?.id) await tidy(user.id);
     } catch (e) {
       console.warn("Spotter: sharing clips will be tried again later.", e);
     } finally {
@@ -58,8 +61,9 @@ export function uploadPendingClips() {
 async function share(uid, w) {
   // Only upload once the workout itself is saved online (saving runs this again when it's done).
   const { data: row } = await supabase.from("workouts").select("id").eq("user_id", uid).eq("id", w.id).maybeSingle();
-  if (!row) return;
+  if (!row || uid !== getAccount().user?.id) return;
   const blob = await loadClip(w.id);
+  if (uid !== getAccount().user?.id) return;
   if (!blob) { setTimelapse(w.id, { clip: null }); return; }
   const path = `${uid}/${w.id}.${ext(blob.type)}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, upsert: true });
@@ -68,20 +72,21 @@ async function share(uid, w) {
   // Tell friends' apps where the clip is. If the workout isn't saved online yet, try again later.
   const { data } = await supabase.from("workouts").update({ video_key: path, video_expires_at: until })
     .eq("user_id", uid).eq("id", w.id).select("id");
-  if (!data?.length) return;
+  if (!data?.length || uid !== getAccount().user?.id) return;
   setTimelapse(w.id, { clip: "shared", clipPath: path, clipUntil: until });
 }
 
 async function unshare(uid, w) {
   await supabase.storage.from(BUCKET).remove([w.timelapse.clipPath]);
   await supabase.from("workouts").update({ video_key: null, video_expires_at: null }).eq("user_id", uid).eq("id", w.id);
+  if (uid !== getAccount().user?.id) return;
   setTimelapse(w.id, { clip: "ready", clipPath: null, clipUntil: null });
 }
 
 // Removes clips that are too old or whose workout was deleted, and keeps at most 10.
 async function tidy(uid) {
   const { data: files } = await supabase.storage.from(BUCKET).list(uid, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-  if (!files?.length) return;
+  if (!files?.length || uid !== getAccount().user?.id) return;
   const mine = new Map(getState().workouts.map((w) => [w.id, w]));
   const drop = files.filter((f, i) => {
     const w = mine.get(f.name.replace(/\.\w+$/, ""));

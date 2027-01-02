@@ -17,6 +17,7 @@ async def handle(route):
     J = lambda body, status=200: route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
     if path == "/auth/v1/token": return await J({"access_token":TOKEN,"token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"refresh_token":"r1","user":USER})
     if path == "/auth/v1/user": return await J(USER)
+    if path == "/auth/v1/logout": return await route.fulfill(status=204, body="")
     if path == "/rest/v1/profiles":
         if req.method == "PATCH":
             row = req.post_data_json
@@ -79,4 +80,4 @@ async def main():
         await one.get_by_role("button", name="Profile", exact=True).last.click(); await one.get_by_role("button", name="Edit profile").first.click(); await one.locator(".line input").nth(1).fill("badword99"); await one.get_by_role("button", name="Save", exact=True).click()
         await one.get_by_text("That name or username isn't allowed").wait_for(); print("Names that aren't allowed are explained")
         assert not one.errs and not two.errs, (one.errs, two.errs); await b.close(); print("Backup passed")
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
