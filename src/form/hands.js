@@ -9,7 +9,7 @@ import { Matrix4, Quaternion } from "three";
 import { armFacing } from "./athlete.js";
 import { v } from "./poses.js";
 
-const UP = v(0, 1, 0);
+const UP = v(0, 1, 0), none = () => false;
 const DEG = Math.PI / 180, { min, max, sin, cos, asin, atan2, abs } = Math;
 const clamp = (x, a, b) => max(a, min(b, x)), ease = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
 const flat = (d, y) => d.clone().addScaledVector(y, -d.dot(y));
@@ -39,7 +39,7 @@ const strain = (twist, f) => f.bent * max(0, -10 - twist, twist - 190) ** 2 / 4;
 const SPLIT = new Set(["face", "cableAbs", "kneel", "cross", "overhead", "fly", "cablePress", "highCurl", "cableRow", "rotator", "deck",
   "machineRow", "machineDip", "machineCrunch", "machineShrug", "machineDead", "tricepsMachine", "kneelingRow"]);
 export function turnsFreely(rig) {
-  const { gear, has: h, motion: m } = rig;
+  const { gear, has: h = none, motion: m } = rig;
   if (["pull", "hang", "dip", "pushup", "plank", "benchdip", "machineDip"].includes(m)) return false;
   if (["Dumbbell", "Kettlebell"].includes(gear)) return !(h("goblet") || h("shared") || h("plie") || h("planted") || m === "pullover");
   if (gear === "Cable" || gear === "Machine") return h("rope") || h("one") || SPLIT.has(m);
@@ -51,13 +51,13 @@ const OPEN = new Set(["abs", "back", "bridge", "deadbug", "leglift", "heel", "ja
   "bwKickback", "bwPlank", "bwSide", "bwStand", "bwStepKnee", "burpee", "jumpLateral", "jumpScissors", "jumpTravel", "jumpVertical", "jumpBox", "jumpStep", "boxJump", "hopSprint", "bounce", "ball", "benchdip", "climbing"]);
 const HOLDS = ["medicine", "plate", "handle", "ring", "towel", "chain"];
 export function emptyHand(rig, limb) {
-  const { gear, has: h, motion: m } = rig;
+  const { gear, has: h = none, motion: m } = rig;
   if (h("boxing")) return false; // fists
   if (limb.flat || limb.idle || gear === "Medicine ball") return true;
   return ["Bodyweight", "Exercise ball", "Other"].includes(gear) && OPEN.has(m) && !HOLDS.some((x) => h(x));
 }
 // One dumbbell in both hands, standing on end: a palm on each side of the top weight.
-const cups = ({ gear, has: h, motion: m }) => gear === "Dumbbell" && (h("goblet") || h("shared") || h("plie") || m === "pullover");
+const cups = ({ gear, has: h = none, motion: m }) => gear === "Dumbbell" && (h("goblet") || h("shared") || h("plie") || m === "pullover");
 function cup(limb, pose) { const f = forearm(limb, pose); limb.palm = flat(v(-limb.s), f.along); limb.fingers = f.along.clone(); }
 const toward = (from, to, k) => from.clone().multiplyScalar(1 - k).addScaledVector(to, k);
 // The turn that points fingers and palm these ways, and back again.
@@ -65,7 +65,7 @@ const turnOf = (fingers, palm) => { const y = fingers.clone().normalize(), x = y
 const frameOf = ({ along, face }) => turnOf(along, face);
 
 // Where a ball is: free, between both hands, or sitting in the palm of one (apparatus.js draws it in the same place).
-const ballNear = (rig, pose, limb, f) => pose.ball?.clone() || (rig.gear !== "Medicine ball" ? null : rig.has("one") ? (limb.s > 0 ? limb.grip.clone().addScaledVector(f.along, .1) : null) : pose.bar?.clone());
+const ballNear = (rig, pose, limb, f) => pose.ball?.clone() || (rig.gear !== "Medicine ball" ? null : rig.has?.("one") ? (limb.s > 0 ? limb.grip.clone().addScaledVector(f.along, .1) : null) : pose.bar?.clone());
 // The palm lies on the ball and the fingers follow its surface.
 function onBall(ball, grip, f) {
   const on = ball.clone().sub(grip).normalize();

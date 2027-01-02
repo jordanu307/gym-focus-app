@@ -61,3 +61,6 @@ test("a dumbbell or a cable handle turns with the hand that holds it", () => ass
   if (!limb.hold || limb.fingers) return false;
   const apart = limb.hold.angleTo(limb.axis) * 180 / Math.PI; return Math.min(apart, 180 - apart) > 2 && "handle out of the hand";
 }), []));
+test("the five original moves work without the exercise list around them", () => {
+  for (const id of ["bench", "squat", "curl", "lat", "hip"]) for (const limb of sample({ id }, .3).limbs) assert.ok(limb.grip.length() > 0, id);
+});
