@@ -30,8 +30,8 @@ def run(page, width):
     tap("Settings")
     tap("Workout settings")
     dim = page.get_by_label("Dim the screen after")
-    assert dim.locator("option").all_text_contents() == ["5 seconds", "10 seconds", "15 seconds", "30 seconds", "1 minute", "2 minutes"]
-    dim.select_option("60")
+    assert dim.locator("option").all_text_contents() == ["3 seconds", "5 seconds", "10 seconds", "15 seconds"]
+    dim.select_option("15")
     setting("Track effort (RPE)", "true")
     fits(".screen-body")
     page.screenshot(path=SHOTS / f"workout-settings-{width}.png")
@@ -41,15 +41,19 @@ def run(page, width):
     # Warm-up first, then it gets out of the way.
     tap("Workout")
     page.get_by_role("button", name="Start Push day", exact=True).first.click()
-    card = page.locator(".warm-card")
-    expect(card).to_be_visible()
-    card.get_by_role("button", name="Start").click()
+    card = page.locator(".warm-first")
+    expect(card).to_be_visible(); expect(card.get_by_role("heading", name="min to get warm")).to_be_visible(); fits(".warm-first .screen-body")
+    page.wait_for_timeout(900); page.screenshot(path=SHOTS / f"warm-first-{width}.png")
+    card.get_by_role("button", name="Start warm-up").click()
     expect(page.locator(".rig-stage canvas")).to_be_visible(timeout=20000)
     page.wait_for_timeout(1500)
     page.screenshot(path=SHOTS / f"warmup-{width}.png")
     page.locator(".screen").last.get_by_role("button", name="Close", exact=True).click()
-    card.get_by_role("button", name="Skip").click()
-    expect(card).to_have_count(0)
+    # Done early? The offer is still there. Done for real: straight to the workout, and it never comes back.
+    card.get_by_role("button", name="Start warm-up").click()
+    while page.locator(".rec-player").count(): page.locator(".player-keys").get_by_role("button", name="Skip").click(); page.wait_for_timeout(60)
+    expect(card).to_have_count(0); expect(page.locator(".toast")).to_contain_text("You’re warm")
+    tap("Minimize workout"); page.locator(".mini-bar").click(); expect(page.locator(".ex-card").first).to_be_visible(); expect(card).to_have_count(0)
 
     # Plates: the sheet starts at this set's own weight, and what you pick lands in the set.
     first = page.locator(".ex-card").first

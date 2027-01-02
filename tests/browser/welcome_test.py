@@ -85,7 +85,7 @@ def everything(browser, width):
     # Four days a week means four workouts, all of them saved, not one sample.
     expect(page.locator(".plan-day")).to_have_count(4); expect(page.locator(".plan-day").first.locator("li")).not_to_have_count(0)
     expect(page.locator(".plan-week p")).to_contain_text("Intermediate")
-    page.get_by_role("button", name="Change my split").click(); expect(page.locator(".split-page .next-tag")).to_have_text("Best for 4 days"); page.locator(".split-page button[aria-label='Back']").click()
+    page.get_by_role("button", name="Change my plan").click(); expect(page.locator(".split-page .next-tag")).to_have_text("Upper and lower"); page.locator(".split-page button[aria-label='Back']").click()
     page.screenshot(path=SHOTS / f"welcome-plan-{width}.png")
     go.click()
     title(page, "Save your progress")
@@ -109,8 +109,8 @@ def everything(browser, width):
         s.workouts = [{ id: 'w1', title: 'Upper A', unit: 'lb', startedAt: t, endedAt: t + 36e5, notes: '', timelapse: null, exercises: s.routines[0].exercises.map((x, i) => ({ key: 'e' + i, exId: x.exId, notes: '', restSec: 90, sets: [{ key: 's', type: 'normal', weight: 50, reps: 8, seconds: null, done: true, doneAt: t }] })) }]; localStorage.setItem(k, JSON.stringify(s)); }""")
     page.reload(); expect(page.locator(".coach-card")).to_contain_text("Lower A")
     # Changing how often you train offers new routines, and keeps the ones you edited.
-    page.get_by_role("button", name="Workout", exact=True).last.click(); expect(page.locator(".routine", has_text="Up next").locator("h3")).to_contain_text("Lower A")
-    page.get_by_role("button", name="Options for Upper B").click(); page.get_by_role("button", name="Edit routine").click(); page.get_by_role("button", name="Remove").first.click(); page.get_by_role("button", name="Save", exact=True).click()
+    page.get_by_role("button", name="Workout", exact=True).last.click(); expect(page.locator(".today-card b").first).to_have_text("Lower A"); expect(page.locator(".plan-line", has_text="Today")).to_contain_text("Lower A")
+    page.get_by_role("button", name="See Upper B").click(); page.get_by_role("button", name="Edit", exact=True).click(); page.get_by_role("button", name="Remove").first.click(); page.get_by_role("button", name="Save", exact=True).click(); page.locator(".screen").last.get_by_role("button", name="Back").click()
     page.get_by_role("button", name="Profile", exact=True).last.click(); page.locator("button[aria-label='Settings']").click(); page.locator(".set-row", has_text="Weekly goal").locator("select").select_option("6")
     page.get_by_text("Update your routines to match?").wait_for(); page.get_by_role("button", name="Update", exact=True).click(); page.wait_for_timeout(400)
     routines = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('spotter.') && JSON.parse(localStorage.getItem(k)).routines))).routines.map(r => r.name)")
@@ -144,6 +144,30 @@ def skipping(browser):
     expect(page.locator(".coach-card")).to_be_visible()
     assert not page.errors, page.errors
     page.close()
+
+
+def my_days(browser, width, height=844):
+    """"Let me pick": your own muscles for each day, one day at a time."""
+    page = start(browser, width, height=height); go = page.get_by_role("button", name="Continue", exact=True); later = page.get_by_role("button", name="Next day", exact=True)
+    tap(page, "Get started")
+    def skip_to(text):
+        while text not in page.locator(".welcome h1").inner_text(): tap(page, "Skip"); page.wait_for_timeout(60)
+    skip_to("How many days a week?"); pick(page, "4 days"); go.click(); title(page, "How do you want to split it up?")
+    expect(page.get_by_role("radio").first).to_have_attribute("aria-label", "Pick for me"); expect(page.get_by_role("radio").nth(1)).to_have_attribute("aria-label", "Let me pick")
+    page.screenshot(path=SHOTS / f"own-choice-{width}.png"); pick(page, "Let me pick"); go.click()
+    title(page, "What do you train on day 1?"); expect(page.get_by_role("tab")).to_have_count(4); expect(later).to_be_disabled()
+    tap(page, "Chest"); tap(page, "Arms"); page.wait_for_timeout(200); page.screenshot(path=SHOTS / f"own-days-{width}.png"); later.click()
+    title(page, "What do you train on day 2?"); tap(page, "Legs"); later.click(); title(page, "What do you train on day 3?"); page.locator(".pick", has_text="Back").click(); later.click(); title(page, "What do you train on day 4?"); tap(page, "Legs")
+    # Every day has something, so it's Continue now. Going back to a day shows what you picked and lets you change it.
+    expect(go).to_be_enabled(); page.get_by_role("tab", name="Day 1: Chest, Arms").click(); expect(page.get_by_role("button", name="Chest", exact=True)).to_have_attribute("aria-pressed", "true"); tap(page, "Abs"); tap(page, "Abs")
+    page.screenshot(path=SHOTS / f"own-done-{width}.png"); assert page.locator(".welcome main").evaluate("el => el.scrollWidth <= el.clientWidth"); go.click()
+    title(page, "How long is a workout?"); expect(page.get_by_role("radio")).to_have_count(8); expect(page.get_by_role("radio", name="10 min", exact=True)).to_be_visible(); page.screenshot(path=SHOTS / f"lengths-{width}.png"); pick(page, "120+ min"); go.click()
+    title(page, "When were you born?"); skip_to("Your plan is ready"); p = profile(page)
+    assert p["sessionMinutes"] == 120 and p["weekGoal"] == 4 and p["split"]["id"] == "own" and [d["name"] for d in p["split"]["days"]] == ["Chest and arms", "Leg day A", "Back day", "Leg day B"], p["split"]
+    expect(page.locator(".plan-day")).to_have_count(4); expect(page.locator(".plan-week")).to_contain_text("120+ min"); page.screenshot(path=SHOTS / f"own-plan-{width}.png"); assert not page.errors, page.errors; page.close()
+    # Skipping that page means Spotter picks, and no question gets lost on the way.
+    page = start(browser, width, height=height); tap(page, "Get started"); skip_to("How do you want to split it up?"); pick(page, "Let me pick"); page.get_by_role("button", name="Continue", exact=True).click(); title(page, "What do you train on day 1?"); tap(page, "Skip"); title(page, "How long is a workout?")
+    page.get_by_role("button", name="Back", exact=True).click(); title(page, "How do you want to split it up?"); skip_to("Your plan is ready"); assert profile(page)["split"]["auto"]; page.close()
 
 
 def young(browser):
@@ -206,7 +230,7 @@ def tour(browser):
         assert len(state["workouts"]) == 12 and not state["active"]
         # Leave a mess for the next person. A plain reload keeps it; opening the tour again doesn't.
         page.get_by_role("button", name="Workout", exact=True).last.click()
-        page.locator(".routine header .btn").first.click()
+        page.locator(".plan-line .btn").first.click()
         page.reload()
         assert json.loads(page.evaluate("localStorage.getItem('spotter.demo.v5')"))["active"]
     assert not page.errors, page.errors
@@ -218,6 +242,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME_PATH, args=["--use-gl=angle", "--use-angle=swiftshader"])
     for width in (390, 320, 1100):
         everything(browser, width)
+    for size in ((393, 852), (320, 568), (1100, 844)):
+        my_days(browser, *size)
     skipping(browser)
     young(browser)
     old_friends(browser)

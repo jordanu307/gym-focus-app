@@ -24,11 +24,11 @@ import { findExercise, fullName } from "../data/exercises.js";
 import { rigFor } from "../form/catalog.js";
 import { getState, IS_DEMO, updateProfile, useStore } from "../lib/store.js";
 import { Equipment } from "../components/WorkoutBuilder.jsx";
-import SplitPicker, { SplitChoices } from "../components/SplitPicker.jsx";
+import SplitPicker, { MiniBody, SplitChoices } from "../components/SplitPicker.jsx";
 import { bestSplit } from "../data/splits.js";
 import { LEVELS } from "../data/levels.js";
-import { routineMinutes } from "../lib/split.js";
-import { savePlan } from "../lib/plan.js";
+import { LENGTHS, lengthLabel, routineMinutes } from "../lib/split.js";
+import { saveOwnPlan, savePlan } from "../lib/plan.js";
 import { haptic } from "../lib/haptics.js";
 import { usePhoneBar } from "../lib/phoneBar.js";
 import "./welcome.css";
@@ -66,16 +66,17 @@ export default function Welcome({ onDone, again = false }) {
   // Skipping a wheel page forgets the number it was showing.
   const next = async (skipped) => {
     haptic();
+    const turn = !skipped && page?.turn?.(a); if (turn) return put(turn); // one page, several days
     const all = { ...a, ...skipped }; set(all);
     if (again && at === pages.length - 1 && !await ask({ title: "Switch to this new plan?", body: "Your goals and the routines Spotter made change to match these answers. Your workouts stay.", yes: "Switch", no: "Keep my plan", good: true })) return go(at + 2);
-    if (at === pages.length - 1) { const s = getState(); updateProfile({ ...profileFrom(all, s.profile, s.workouts, find), ...(IS_DEMO ? sampleProfile(all.name) : {}) }); savePlan(all.split || "auto"); save(getState().profile); setMade(false); }
-    go(at + 1);
+    if (at === pages.length - 1) { const s = getState(); updateProfile({ ...profileFrom(all, s.profile, s.workouts, find), ...(IS_DEMO ? sampleProfile(all.name) : {}) }); all.split === "own" ? saveOwnPlan(ownDays(all)) : savePlan(all.split || "auto"); save(getState().profile); setMade(false); }
+    go(at + (page?.when && !page.when(all) ? 0 : 1)); // skipping a page that only came up because of an answer takes it out of the list
   };
   const finish = () => { haptic("success"); updateProfile({ welcomed: true }); onDone(); };
 
   if (at < 0) return <Hello note={note} start={() => next()} skip={finish} again={again} />;
   const young = saved && metricsOf(saved).age && +metricsOf(saved).age < ACCOUNT_AGE;
-  const body = page ? <><h1>{page.title.split("push-ups").flatMap((x, i) => (i ? [<span key={i} className="keep">push-ups</span>, x] : [x]))}</h1>{page.hint && <p className="why">{page.hint}</p>}{page.note && <p className="why"><Art name="lock" color="violet" size={20} />{page.note}</p>}{page.body(a, put)}</>
+  const body = page ? <><h1>{(page.title.call ? page.title(a) : page.title).split("push-ups").flatMap((x, i) => (i ? [<span key={i} className="keep">push-ups</span>, x] : [x]))}</h1>{page.hint && <p className="why">{page.hint}</p>}{page.note && <p className="why"><Art name="lock" color="violet" size={20} />{page.note}</p>}{page.body(a, put)}</>
     : at === pages.length ? <Ready profile={saved} onReady={() => setMade(true)} />
       : <Login young={young} note={note} finish={finish} again={again} />;
   return <section className="welcome" aria-label="Welcome">
@@ -85,7 +86,7 @@ export default function Welcome({ onDone, again = false }) {
       {page ? <button className="text-btn" onClick={() => next(page.skip)}>Skip</button> : <span />}
     </header>
     <main key={page?.id || at} className={"q-" + (page?.id || "end")}>{body}</main>
-    {at <= pages.length && <footer><button className="btn accent wide" disabled={page ? !page.ok(a) : !made} onClick={() => next()}>{page?.last ? "Make my plan" : "Continue"}</button></footer>}
+    {at <= pages.length && <footer><button className="btn accent wide" disabled={page ? !page.ok(a) : !made} onClick={() => next()}>{page?.last ? "Make my plan" : page?.turn?.(a) ? "Next day" : "Continue"}</button></footer>}
   </section>;
 }
 const find = (id) => findExercise(id, getState().customExercises);
@@ -134,6 +135,18 @@ function Measure({ kind, a, put }) {
     put({ units: next.units, ...(next.units !== a.units ? {} : kind === "height" ? { cm: metric ? height : height * 2.54 } : { kg: metric ? weight : weight / LB }) });
   }} />;
 }
+// "Let me pick": a list of muscles for each day you said you'd train, one day at a time. The little bodies fill in as you go.
+const ownDays = (a) => Array.from({ length: +a.days || 3 }, (_, i) => a.own?.[i] || []), dayAt = (a) => Math.min(a.ownAt || 0, (+a.days || 3) - 1);
+function OwnDays({ a, put }) {
+  const days = ownDays(a), at = dayAt(a), mine = days[at], names = (m) => BUILD.filter((b) => m.includes(b.id)).map((b) => b.label).join(", ") || "nothing yet";
+  const change = (muscles) => { haptic(); put({ own: days.map((m, i) => (i === at ? muscles : m)) }); };
+  return <>
+    <div className={"own-days" + (days.length > 4 ? " many" : "")} role="tablist" aria-label="Days">{days.map((m, i) => <button key={i} role="tab" aria-selected={i === at} aria-label={`Day ${i + 1}: ${names(m)}`} onClick={() => { haptic(); put({ ownAt: i }); }}><MiniBody muscles={m} />Day {i + 1}</button>)}</div>
+    <div className="pick-grid" role="group" aria-label={`Muscles for day ${at + 1}`}>{[{ id: "all", label: "Full body" }, ...BUILD].map((b) => {
+      const all = b.id === "all", on = all ? ALL.every((id) => mine.includes(id)) : mine.includes(b.id);
+      return <button key={b.id} className={"pick" + (all ? " all" : "")} aria-pressed={on} onClick={() => change(all ? (on ? [] : ALL) : on ? mine.filter((x) => x !== b.id) : [...mine, b.id])}>{b.label}<i aria-hidden="true">{on && <IconCheck size={16} />}</i></button>; })}</div>
+  </>;
+}
 const PRIVATE = "Stays on your phone", PLACES = { home: "No equipment", db: "Dumbbells", gym: "Full gym", own: "My equipment" };
 
 const PAGES = [
@@ -148,9 +161,11 @@ const PAGES = [
   choice("equipment", "Where do you train?", "equipment", [["home", "No equipment", "house", "teal"], ["db", "Dumbbells", "dumbbell", "violet"], ["gym", "Full gym", "rack", "blue"], ["pick", "Let me pick", "star", "yellow"]]),
   { id: "gear", title: "What do you have?", when: (a) => a.equipment === "pick", ok: (a) => a.gear?.length > 0, body: (a, put) => <Equipment draft={{ gear: a.gear || [] }} set={(d) => put({ gear: d.gear })} label="" /> },
   choice("days", "How many days a week?", "days", ["2", "3", "4", "5", "6"].map((n) => [n, n + " days", "calendar", "green"])),
-  { id: "split", title: "How do you want to split it up?", ok: (a) => !!a.split, body: (a, put) => <SplitChoices own={false} value={a.split} change={(split) => put({ split })} days={+a.days || 3}
+  { id: "split", title: "How do you want to split it up?", skip: { split: undefined }, ok: (a) => !!a.split, body: (a, put) => <SplitChoices value={a.split} change={(split) => put({ split })}
     best={bestSplit({ weekGoal: +a.days || 3, coach: { experience: a.experience, equipment: a.equipment === "pick" ? a.gear?.length ? "gym" : "home" : a.equipment } })} /> },
-  choice("minutes", "How long is a workout?", "minutes", ["20", "30", "45", "60", "75", "90"].map((n) => [n, n + " min"]), { cols: true }),
+  { id: "own", title: (a) => `What do you train on day ${dayAt(a) + 1}?`, when: (a) => a.split === "own", skip: { split: undefined }, ok: (a) => ownDays(a)[dayAt(a)].length > 0,
+    turn: (a) => { const i = ownDays(a).findIndex((m) => !m.length); return i >= 0 && { ownAt: i }; }, body: (a, put) => <OwnDays a={a} put={put} /> },
+  choice("minutes", "How long is a workout?", "minutes", LENGTHS.map((n) => [String(n), lengthLabel(n)]), { cols: true }),
   { id: "born", title: "When were you born?", note: PRIVATE, ok: (a) => !!birthdayOf(a.born || {}), body: (a, put) => <Birthday value={a.born || {}} change={(born) => put({ born })} /> },
   choice("sex", "What’s your sex?", "sex", [["male", "Male"], ["female", "Female"], ["skip", "Prefer not to say"]], { note: PRIVATE }),
   { id: "height", title: "How tall are you?", note: PRIVATE, skip: { cm: undefined }, ok: (a) => !!a.cm, body: (a, put) => <Measure key="height" kind="height" a={a} put={put} /> },
@@ -174,14 +189,14 @@ function Ready({ profile, onReady }) {
     <h1>{profile.name ? `Your plan is ready, ${profile.name}` : "Your plan is ready"}</h1>
     <section className="plan-week"><b>{days} {days === 1 ? "workout" : "workouts"} a week</b>
       <div aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((d) => <i key={d} className={Math.round(d * days / 7) > Math.round((d - 1) * days / 7) ? "on" : ""} />)}</div>
-      <p>{[...aimsOf(me).map((x) => AIMS[x]), LEVELS[me.coach.experience], `${me.sessionMinutes || 45} min`, PLACES[me.coach.gear ? "own" : me.coach.equipment]].map((x) => <span key={x}>{x}</span>)}</p></section>
+      <p>{[...aimsOf(me).map((x) => AIMS[x]), LEVELS[me.coach.experience], lengthLabel(me.sessionMinutes || 45), PLACES[me.coach.gear ? "own" : me.coach.equipment]].map((x) => <span key={x}>{x}</span>)}</p></section>
     <div className="plan-days">
       {week.map((r, i) => <details key={r.id} className="plan-day" open={i === 0}>
         <summary><span><b>{r.name}</b><small>{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small></span></summary>
         <ul>{r.exercises.map((x) => <li key={x.exId}><Thumb e={find(x.exId)} size={60} /><span>{fullName(find(x.exId))}<small>{x.sets.length} sets</small></span></li>)}</ul>
       </details>)}
     </div>
-    <button className="btn panel wide" onClick={() => { haptic(); change(true); }}>Change my split</button>
+    <button className="btn panel wide" onClick={() => { haptic(); change(true); }}>Change my plan</button>
     {switching && <SplitPicker onClose={() => change(false)} />}
   </>;
 }

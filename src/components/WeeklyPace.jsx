@@ -8,7 +8,7 @@ import { offerPlan } from "./offerPlan.js";
 import "./weekly.css";
 
 const times = n => n + (n === 1 ? " workout" : " workouts");
-const days = [1, 2, 3, 4, 5, 6, 7];
+const days = [1, 2, 3, 4, 5, 6, 7], MOST = 840; // two hours, every day
 
 export default function WeeklyPace({ profile }) {
   const [editing, setEditing] = useState(false);
@@ -25,7 +25,7 @@ export function Plan({ profile, onClose }) {
   const [available, setAvailable] = useState(profile.availableDays ?? profile.weekGoal);
   const [session, setSession] = useState(profile.sessionMinutes ?? 45);
   const [minutes, setMinutes] = useState(String(profile.weekMinutes || profile.weekGoal * session));
-  const valid = Number.isInteger(+minutes) && +minutes >= 1 && +minutes <= 630;
+  const valid = Number.isInteger(+minutes) && +minutes >= 1 && +minutes <= MOST;
   const [byTime, setByTime] = useState(!!profile.weekMinutes);
   const { sessions, planned, shortfall } = weeklySchedule(+minutes, session, available);
   const save = () => {
@@ -49,9 +49,9 @@ export function Plan({ profile, onClose }) {
       </div>
       {byTime && <div className="plan-fields">
         <Choice label="Available days" value={available} options={days} change={setAvailable} />
-        <Choice label="Minutes per workout" value={session} options={[10, 15, 20, 30, 45, 60, 75, 90]} change={setSession} />
+        <Choice label="Minutes per workout" last="120+" value={session} options={[10, 15, 20, 30, 45, 60, 75, 90, 120]} change={setSession} />
         <label className="set-row">Weekly minutes
-          <input type="number" min="1" max="630" inputMode="numeric" value={minutes}
+          <input type="number" min="1" max={MOST} inputMode="numeric" value={minutes}
             onChange={e => setMinutes(e.target.value)} aria-invalid={!valid} />
         </label>
       </div>}
@@ -62,7 +62,7 @@ export function Plan({ profile, onClose }) {
           <strong key={count}>{byTime && !valid ? "–" : count}</strong>
           {!byTime && <button onClick={() => step(1)} disabled={goal >= 7} aria-label="More workouts">+</button>}
         </div>
-        {byTime && !valid ? <p>Enter 1–630 whole minutes.</p> : <>
+        {byTime && !valid ? <p>Enter 1–{MOST} whole minutes.</p> : <>
           <div className="week-sketch" aria-hidden="true">{days.map(d => {
             const active = Math.round(d*count/7) > Math.round((d-1)*count/7);
             return <i key={d} className={active ? "train" : ""} />;
@@ -77,10 +77,10 @@ export function Plan({ profile, onClose }) {
   );
 }
 
-function Choice({ label, value, options, change }) {
+function Choice({ label, value, options, change, last }) {
   return <label className="set-row">{label}
     <select value={value} onChange={e => change(Number(e.target.value))}>
-      {options.map(n => <option key={n} value={n}>{n}</option>)}
+      {options.map(n => <option key={n} value={n}>{last && n === options.at(-1) ? last : n}</option>)}
     </select>
   </label>;
 }

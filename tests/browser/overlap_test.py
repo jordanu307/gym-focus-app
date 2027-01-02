@@ -42,7 +42,7 @@ END = r"""async () => {
 # Words that slide up behind the clock.
 CLOCK = r"""async (safe) => { if (safe < 30 || document.querySelector('[data-layer],.active:not(.minimized),.welcome')) return []; scrollTo(0, Math.min(420, document.documentElement.scrollHeight)); await new Promise((ok) => setTimeout(ok, 150)); const hit = [];
   for (let x = 20; x < innerWidth; x += 24) for (const y of [14, 30, 46]) { const t = document.elementFromPoint(x, y); if (t && t.closest('.page') && !t.matches('.page,.home-side,.home-main,.feed,section,article,div')) hit.push(t.className?.baseVal ?? t.className ?? t.tagName); } return hit.length ? [`the page shows behind the clock (${[...new Set(hit)].slice(0, 3).join(', ')})`] : []; }"""
-LIVE = {"live", "live-empty", "live-pad", "set-type", "live-rest", "exercise-menu", "picker", "how-to", "finish", "film", "coach-plan"}
+LIVE = {"live", "live-empty", "live-pad", "set-type", "live-rest", "exercise-menu", "picker", "how-to", "finish", "film", "coach-plan", "warm-up"}
 MORE = [("recovery", lambda g: (g.tap("Recovery"), [g.tap(n) for n in ("Neck", "Chest", "Back")])),
         ("live-rest-pad", lambda g: (dict(screens())["live-rest"](g), g.page.get_by_label("Set 2 weight").click())), ("edit-pad", lambda g: (dict(screens())["edit-workout"](g), g.page.get_by_label("Set 1 weight").first.click()))]
 

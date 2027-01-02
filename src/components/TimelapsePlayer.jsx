@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadFrames, loadVideo } from "../lib/frames.js";
-import { canMakeVideo, makeVideo, shareOrDownload, playbackFps, paceVideo } from "../lib/timelapse.js";
+import { canMakeVideo, makeVideo, shareOrDownload, filmedSeconds, forVideo, playbackFps, paceVideo } from "../lib/timelapse.js";
 import { haptic } from "../lib/haptics.js";
 import { IconPlay, IconShare } from "./icons.jsx";
 
@@ -11,7 +11,7 @@ const fileName = (title, type) => `${title.replace(/[^\w ]+/g, "").trim() || "wo
 export default function TimelapsePlayer({ w }) {
   return w.timelapse?.video
     ? <VideoPlayer workoutId={w.id} title={w.title} />
-    : <PhotoPlayer workoutId={w.id} chunks={w.timelapse?.chunks || 0} title={w.title} />;
+    : <PhotoPlayer workoutId={w.id} chunks={w.timelapse?.chunks || 0} filmed={filmedSeconds(w.timelapse)} title={w.title} />;
 }
 
 function VideoPlayer({ workoutId, title = "workout" }) {
@@ -64,7 +64,7 @@ function VideoPlayer({ workoutId, title = "workout" }) {
 }
 
 // Plays photos at the export cadence on a canvas, decoding one ahead so playback stays smooth.
-function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
+function PhotoPlayer({ workoutId, chunks, filmed, title = "workout" }) {
   const [blobs, setBlobs] = useState(null);
   const [playing, setPlaying] = useState(true);
   const [progress, setProgress] = useState(null);
@@ -74,7 +74,7 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
 
   useEffect(() => {
     let alive = true;
-    loadFrames(workoutId, chunks).then((b) => alive && setBlobs(b)).catch(() => alive && setBlobs([]));
+    loadFrames(workoutId, chunks).then((b) => alive && setBlobs(forVideo(b, filmed))).catch(() => alive && setBlobs([]));
     return () => { alive = false; };
   }, [workoutId, chunks]);
 
@@ -93,7 +93,7 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
     let raf, last = 0, busy = false, next = null;
     const tick = (t) => {
       raf = requestAnimationFrame(tick);
-      if (busy || t - last < 1000 / playbackFps(blobs.length)) return;
+      if (busy || t - last < 1000 / playbackFps(blobs.length, filmed)) return;
       last = t;
       busy = true;
       const n = (iRef.current + 1) % blobs.length;
@@ -122,7 +122,7 @@ function PhotoPlayer({ workoutId, chunks, title = "workout" }) {
     setNote("");
     setProgress(0);
     try {
-      const video = await makeVideo(blobs, { onProgress: setProgress });
+      const video = await makeVideo(blobs, { filmed, onProgress: setProgress });
       const r = await shareOrDownload(video, fileName(title, video.type));
       if (r === "downloaded") setNote("Saved to your downloads.");
     } catch {

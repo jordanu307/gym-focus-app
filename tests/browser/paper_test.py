@@ -77,7 +77,7 @@ with sync_playwright() as p:
     shot("settings")
     page.get_by_role("dialog", name="Settings").get_by_role("button", name="Back").click()
     tap("Workout")
-    page.locator(".routine header .btn").first.click()
+    page.locator(".plan-line .btn").first.click(); page.locator(".warm-first").get_by_role("button", name="Skip").click()
     shot("logger")
     page.locator(".ex-name").first.click()
     tap("Pause")

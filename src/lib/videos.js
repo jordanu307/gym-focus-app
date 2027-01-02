@@ -1,14 +1,14 @@
 // Turns a saved workout's timelapse photos into one short video, then deletes the photos.
 //
-// Why: 450 photos take about 30 MB, but the same 15 seconds as a video take about 5 MB, because a
+// Why: 510 photos take about 34 MB, but the same 17 seconds as a video take about 7 MB, because a
 // video only stores what changes between pictures. So the phone keeps the video and a cover picture.
 //
 // It runs right after a workout is saved, and again whenever the app opens or comes back to the
 // screen, so a video that couldn't finish (the app was closed, or went to the background) gets
-// another try. Making a video plays the photos in real time, so 15 seconds of video take 15 seconds.
+// another try. Making a video plays the photos in real time, so 17 seconds of video take 17 seconds.
 import { useSyncExternalStore } from "react";
 import { deleteChunks, loadFrames, saveClip, saveCover, saveVideo } from "./frames.js";
-import { canMakeVideo, makeVideos, playbackFps } from "./timelapse.js";
+import { canMakeVideo, filmedSeconds, makeVideos, videoSeconds } from "./timelapse.js";
 import { getState, IS_DEMO, setTimelapse } from "./store.js";
 import { uploadPendingClips } from "./clips.js";
 
@@ -44,13 +44,13 @@ export function makePendingVideos() {
 async function makeOne(w) {
   making.add(w.id); emit();
   try {
-    const t = w.timelapse;
+    const t = w.timelapse, filmed = filmedSeconds(t);
     const blobs = await loadFrames(w.id, t.chunks);
     if (blobs.length < 2) throw new Error(`only ${blobs.length} photos found`);
-    const [video, clip] = await makeVideos(blobs, [{ bitrate: BITRATE }, CLIP], { stop: () => document.hidden });
+    const [video, clip] = await makeVideos(blobs, [{ bitrate: BITRATE }, CLIP], { filmed, stop: () => document.hidden });
     if (!video.size) throw new Error("the recorder returned an empty video");
     // Only delete the photos once the new video opens and has a picture.
-    if (!(await playable(video, blobs.length / playbackFps(blobs.length)))) throw new Error("the new video didn't open");
+    if (!(await playable(video, videoSeconds(filmed)))) throw new Error("the new video didn't open");
     const cover = blobs[Math.min(blobs.length - 1, 6)];
     // Save the new files before deleting the photos, so nothing is lost if this stops halfway.
     await saveVideo(w.id, video);
@@ -62,7 +62,7 @@ async function makeOne(w) {
     if (getState().workouts.find((x) => x.id === w.id)?.timelapse?.chunks !== t.chunks) throw new Error("someone else signed in, or the workout is gone");
     setTimelapse(w.id, {
       video: true, type: video.type, chunks: 0, frames: blobs.length, clip: hasClip ? "ready" : null,
-      seconds: Math.round((blobs.length / playbackFps(blobs.length)) * 10) / 10, bytes: video.size + cover.size,
+      seconds: Math.round(videoSeconds(filmed) * 10) / 10, bytes: video.size + cover.size,
     });
     await deleteChunks(w.id, t.chunks);
     if (hasClip) uploadPendingClips();

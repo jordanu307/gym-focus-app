@@ -64,7 +64,8 @@ export default function HowItWorks({ onBack, at, alone = false }) {
 
     <Part id="today" title="Today’s workout">
       <div className="works-row">{DAY.map((id) => <Thumb key={id} e={findExercise(id)} size={62} />)}</div>
-      <p>It follows your plan. Pick a muscle instead, and every exercise is for that muscle.</p>
+      <p>It follows your plan. Big lifts come first, and Pick for me trains each big muscle about twice a week.</p>
+      <p>Pick a muscle instead, and every exercise is for that muscle.</p>
       <p>If you’re sore there or trained it yesterday, you get a lighter version. If something hurts, you don’t get one.</p>
     </Part>
 

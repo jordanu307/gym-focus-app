@@ -28,7 +28,7 @@ test("every answer gives a whole week, for every split", () => {
 });
 test("the days you train decide the split", () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((days) => bestSplit(person({ days }))), ["full", "full", "full", "upper", "ppl", "ppl", "ppl"]);
-  assert.equal(bestSplit(person({ days: 5, level: "new" })), "upper"); assert.equal(bestSplit(person({ days: 6, eq: "home" })), "upper");
+  assert.equal(bestSplit(person({ days: 5, level: "new" })), "upper"); assert.equal(bestSplit(person({ days: 6, eq: "home" })), "full", "an upper body day without equipment is only push-ups");
   assert.deepEqual(plan({ days: 4 }).routines.map((r) => r.name), ["Upper A", "Lower A", "Upper B", "Lower B"]);
   assert.equal(plan({ days: 3 }).routines.length, 3); assert.equal(plan({ days: 6 }).routines.length, 6); assert.equal(plan({ days: 4 }).split.auto, true);
   assert.equal(plan({ days: 3 }, "ppl").split.auto, undefined);
@@ -47,12 +47,12 @@ test("the muscles you want to build get more, and are never left out", () => {
 });
 test("your level and goal change the work", () => {
   const sets = (o) => plan({ min: 90, ...o }).routines[0].exercises[0].sets.length;
-  assert.deepEqual(Object.keys(LEVELS).map((level) => sets({ level })), [2, 3, 3, 4, 4]);
+  assert.deepEqual(Object.keys(LEVELS).map((level) => sets({ level })), [3, 3, 3, 4, 4]);
   assert.equal(sets({ goal: "strength" }), 4); assert.equal(sets({ level: "expert", age: "16" }), 2);
   assert.ok(plan({ goal: "habit", min: 90 }).routines.every((r) => r.exercises.length <= 4));
   assert.ok(!plan({ level: "beginner" }).routines.some((r) => r.exercises.some((x) => find(x.exId).equipment === "Barbell")));
   const reps = (level) => exerciseTarget(find("squat-bb"), [], person({ level, goal: "strength" }), now).text;
-  assert.deepEqual([reps("beginner"), reps("regular"), reps("expert")], ["8 easy reps", "5 easy reps", "3 easy reps"]);
+  assert.deepEqual([reps("beginner"), reps("regular"), reps("expert")], ["8 to 12 hard reps", "5 to 8 hard reps", "3 to 6 hard reps"]);
 });
 test("today is your next routine, exactly as you saved it, and any day can be picked", () => {
   const { split, routines } = plan({ days: 4 }), me = person({ days: 4, split }), mine = routines.map((r, i) => ({ ...r, id: "r" + i, fromSplit: "x" }));
@@ -87,4 +87,17 @@ test("shuffling or swapping leaves the saved routine alone", () => {
   assert.notDeepEqual(go({ rotation: 1 }), saved.map((x) => x.exId));
   const swapped = saved.map((x) => x.exId); swapped[0] = focusPlan(split.days[0].muscles, [], me, { ...check, routine: saved }, find, stretches, now).exercises[0].alternatives[0];
   assert.deepEqual(go({ picks: swapped }).slice(0, 2), swapped.slice(0, 2));
+});
+test("an older plan gets offered the better workouts once, and nothing changes without a yes", async () => {
+  const store = await import("../src/lib/store.js"), { betterPlan, keepMyPlan, savePlan, takeBetterPlan } = await import("../src/lib/plan.js");
+  store.updateProfile({ ...person({ days: 4 }), split: null }); savePlan("auto"); assert.equal(betterPlan(), null, "a new plan is already the best one");
+  const older = () => store.saveSplit({ id: "upper", auto: true, days: [{ name: "Upper A", muscles: ["chest"] }] }, [{ name: "Upper A", exercises: [{ exId: "fx-drag_curl", restSec: 60, sets: [{ type: "normal" }] }] }]);
+  const from = (recipe) => store.updateProfile({ split: { ...store.getState().profile.split, recipe } }), names = () => store.getState().routines.map((r) => r.name).join();
+  older(); from(undefined); store.saveRoutine({ name: "Mine", exercises: [{ exId: "curl-db", sets: [{ type: "normal" }] }] });
+  assert.ok(betterPlan()); assert.match(names(), /Upper A/); assert.equal(store.getState().routines.filter((r) => r.fromSplit).length, 1);
+  keepMyPlan(); assert.equal(betterPlan(), null); assert.equal(store.getState().routines.filter((r) => r.fromSplit).length, 1);
+  from(1); takeBetterPlan(); assert.equal(betterPlan(), null); assert.equal(names().split(",").sort().join(), "Lower A,Lower B,Mine,Upper A,Upper B");
+  // Days you chose yourself keep their names and muscles.
+  store.saveSplit({ id: "own", days: [{ name: "Beach day", muscles: ["chest", "arms"] }] }, [{ name: "Beach day", exercises: [{ exId: "fx-drag_curl", restSec: 60, sets: [{ type: "normal" }] }] }]); from(1); takeBetterPlan();
+  assert.deepEqual(store.getState().profile.split.days, [{ name: "Beach day", muscles: ["chest", "arms"] }]); assert.ok(store.getState().routines.find((r) => r.name === "Beach day").exercises.length >= 4);
 });

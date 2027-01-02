@@ -20,7 +20,7 @@ export default function Site() {
       <section className="hero-band"><div className="wide hero-grid">
         <div>
           <h1>The workout tracker that films you</h1>
-          <p>Lean your phone on something and lift. Tap to log each set. At the end you get a score and a video of the whole workout, up to 15 seconds long.</p>
+          <p>Lean your phone on something and lift. Tap to log each set. At the end you get a score and a video of the whole workout, up to 17 seconds long.</p>
           <div className="go-row"><Open /><a className="btn big ghost" href={DEMO}>Try the demo</a></div>
           <p className="fine">Free. No ads. No account needed.</p>
         </div>

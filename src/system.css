@@ -178,7 +178,7 @@ select { appearance:none; -webkit-appearance:none; background-image:var(--arrow)
 /* ---------- Small phones ---------- */
 @media (max-width:360px) {
   :root { --t5:1.375rem; --t6:1.625rem; }
-  .card,.routine,.post,.recap .card { padding:16px; }
+  .card,.post,.recap .card { padding:16px; }
   .sets th,.sets td.prev { font-size:var(--t1) !important; }
   :is(.active,.edit-page) .ex-card { padding:14px 10px 10px; }
   .sets .set-tag,.sets .check { width:36px; }

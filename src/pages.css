@@ -99,12 +99,12 @@
 .demo-note { margin:18px 0; text-align:center; color:var(--mute); font-size:var(--t2); }
 
 /* ---------- Workout tab and Explore ---------- */
-.start-btns { display:grid; gap:14px; margin-bottom:22px; }
-.routines { display:block; }
-.routine { margin:0; padding:18px 0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; }
-.routine header { display:flex; align-items:center; gap:4px; } .routine header > div { flex:1; min-width:0; } .routine header small { display:block; margin-top:2px; color:var(--mute); font-size:var(--t2); font-weight:500; } .routine header .btn { flex:none; height:auto; min-width:84px; } .routine header .round-btn { margin-right:-10px; } .routine h3 { font-size:var(--t4); font-weight:700; }
-.routine .move-strip { margin-top:12px; } .routine p { margin:8px 0 0; color:var(--mute); font-size:var(--t2); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.new-routine { margin-top:24px; } .routines-empty { padding:22px 0 0; }
+.today-card { padding:18px; border-radius:var(--r-l); background:var(--accent-dim); } .today-open { display:grid; grid-template-columns:1fr auto; align-items:center; gap:14px 12px; width:100%; text-align:left; } .today-open b { display:block; font-size:var(--t5); font-weight:700; line-height:1.15; } .today-open small { display:block; margin-top:4px; font-size:var(--t3); font-weight:500; } .today-open .move-strip { grid-column:1/-1; } .today-card .btn { margin-top:16px; }
+.part-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; } .part-head .text-btn { min-height:44px; margin-right:-8px; padding-inline:8px; font-size:var(--t3); }
+.plan-news { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px 12px; margin-bottom:10px; padding:16px; border-radius:var(--r-l); background:var(--tint); --tint:#fff3cf; } [data-theme=dark] .plan-news { --tint:#3a3115; } .plan-news b { font-size:var(--t4); font-weight:700; line-height:1.2; } .plan-news .two-btns { grid-column:1/-1; margin:0; }
+.plan-line { display:flex; align-items:center; gap:12px; min-height:84px; border-top:1px solid var(--line); } .plan-line:first-child { border-top:0; } .plan-line > button:first-child { display:flex; align-items:center; gap:14px; flex:1; min-width:0; min-height:72px; text-align:left; } .plan-line b { display:block; font-size:var(--t4); font-weight:700; line-height:1.2; overflow-wrap:anywhere; } .plan-line small { display:block; margin-top:3px; color:var(--mute); font-size:var(--t2); font-weight:500; } .plan-line .btn { flex:none; min-width:84px; } .plan-line .next-tag { min-width:84px; margin:0; text-align:center; font-size:var(--t2); }
+@media (max-width:360px) { .plan-line .mini-body svg:last-child { display:none; } .plan-line small { white-space:nowrap; } }
+.other-ways .row-btn > span,.part-head + .row-btn > span { flex:1; } .delete-routine { margin-top:26px; } .move-rows.named li > span:last-child { flex:1; min-width:0; color:var(--text); font-size:var(--t3); white-space:normal; } .move-rows.named b { display:block; } .move-rows small { display:block; margin-top:3px; color:var(--mute); font-size:var(--t2); font-weight:500; }
 .shelves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 
 .shelf-tile { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:22px; min-height:138px; padding:16px; border-color:transparent; border-bottom-color:#0002; background:var(--tint); font-size:var(--t4); font-weight:700; text-align:left; }
@@ -222,7 +222,7 @@
   .page.home { max-width:1120px; display:grid; grid-template-columns:minmax(0,380px) minmax(0,1fr); gap:0 48px; align-items:start; }
   .home .top { grid-column:1/-1; } .home-side { position:sticky; top:24px; } .home .home-main .section-title { margin-top:4px; }
   .post { margin:0; padding-inline:0; }
-  .start-btns { grid-template-columns:1fr 1fr; } .shelves { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .shelves { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .area-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); } .overview { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .badge-grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
   .rec-go { left:calc(50% + var(--side) / 2); width:min(760px,calc(100% - var(--side))); }
@@ -277,6 +277,9 @@
 /* ---------- Warm-up ---------- */
 .warm-box { margin:20px 0; padding:14px 16px 6px; border-radius:var(--r-l); background:var(--tint); --tint:#ffeedd; } [data-theme=dark] .warm-box { --tint:#3f2c1a; } .warm-box header { display:flex; align-items:center; gap:10px; } .coach .warm-box h3 { flex:1; margin:0; font-size:var(--t4); font-weight:700; } .warm-box header span { font-size:var(--t2); font-weight:600; }
 .warm-box li button { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; text-align:left; font-size:var(--t3); } .warm-box li + li { border-top:1px solid #0000001a; } .warm-box li b { flex:1; font-weight:600; } .warm-box li span { font-size:var(--t2); } .warm-cue { font-size:var(--t3); line-height:1.45; }
+/* The warm-up that opens a workout: the whole screen, one big button. */
+.warm-first { background:var(--tint); --tint:#ffeedd; } [data-theme=dark] .warm-first { --tint:#3f2c1a; } .warm-first :is(.screen-head,.screen-foot) { border:0; background:var(--tint); } .warm-first .screen-body { display:flex; flex-direction:column; text-align:center; } .warm-first .screen-body > :first-child { margin-top:auto; } .warm-first .screen-body > :last-child { margin-bottom:auto; } .warm-first .rig-stage canvas { height:clamp(190px,42dvh,420px); }
+.warm-first h2 { margin:14px 0 8px; font-size:var(--t6); font-weight:700; line-height:1.1; } .warm-first ul { display:grid; gap:4px; font-size:var(--t4); font-weight:500; } .warm-keys { display:grid; gap:12px; width:100%; } .warm-keys .btn.accent { min-height:76px; font-size:var(--t5); } @media (max-height:640px) { .warm-first ul { display:none; } .warm-keys .btn.accent { min-height:64px; } }
 .warm-card { display:flex; align-items:center; gap:12px; margin:12px 0 16px; padding:14px; border-radius:var(--r-l); background:var(--tint); --tint:#ffeedd; } [data-theme=dark] .warm-card { --tint:#3f2c1a; } .warm-card div { flex:1; min-width:0; } .warm-card b { display:block; font-size:var(--t4); font-weight:800; } .warm-card span { font-size:var(--t2); font-weight:500; } .warm-card .text-btn { padding:0 6px; font-size:var(--t2); }
 
 /* ---------- Workout settings ---------- */

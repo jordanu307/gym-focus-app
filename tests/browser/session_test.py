@@ -39,7 +39,8 @@ with sync_playwright() as p:
     tap("Back")
     tap("Back")
     tap("Workout")
-    page.locator(".routine header .btn").first.click()
+    page.locator(".plan-line .btn").first.click()
+    page.locator(".warm-first").get_by_role("button", name="Skip").click()
     tap("Add exercise")
     page.get_by_label("Search exercises").fill("one arm floor press")
     page.locator(".picker .thumb-btn").first.click()
@@ -75,9 +76,10 @@ with sync_playwright() as p:
     assert active()["exercises"][0]["sets"][1]["done"]
     old = active()["id"]
     tap("Minimize workout")
-    page.get_by_role("button",name="Switch to").nth(1).click()
+    page.get_by_role("button",name="Start Leg day").click()
+    expect(page.get_by_role("dialog", name="Push day is still going")).to_contain_text("You logged 1 set.")
     shot("switch")
-    tap("Keep Push day")
+    tap("Keep going")
     # Discard asks first, in Spotter's own pop-up, and "Keep going" changes nothing.
     tap("Discard")
     pop = page.get_by_role("dialog", name="Discard this workout?")
@@ -87,8 +89,15 @@ with sync_playwright() as p:
     expect(pop).to_have_count(0)
     assert active()["id"] == old
     tap("Minimize workout")
-    page.get_by_role("button",name="Switch to").nth(1).click()
-    tap("Discard & start Leg day")
+    page.get_by_role("button",name="Start Leg day").click()
+    tap("Finish and save it"); expect(page.get_by_role("button", name="Save workout")).to_be_visible(); page.locator(".sheet").get_by_role("button", name="Close").click()
+    tap("Minimize workout"); page.get_by_role("button",name="Start Leg day").click()
+    tap("Delete it and start Leg day")
+    # The warm-up fills the screen. Putting the workout away and starting another asks nothing while nothing is logged.
+    expect(page.locator(".warm-first")).to_be_visible(); shot("warm-up")
+    page.locator(".warm-first").get_by_role("button", name="Back").click(); page.get_by_role("button",name="Start Pull day").click()
+    expect(page.locator(".title-input")).to_have_value("Pull day"); page.locator(".warm-first").get_by_role("button", name="Back").click(); page.get_by_role("button",name="Start Leg day").click()
+    page.locator(".warm-first").get_by_role("button", name="Skip").click(); expect(page.locator(".warm-first")).to_have_count(0)
     expect(page.locator(".title-input")).to_have_value("Leg day")
     assert active()["id"] != old
     tap("Complete set 2")

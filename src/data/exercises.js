@@ -87,8 +87,17 @@ const make = ([id, name, muscle, equipment, kind, target, sec, compound]) =>
   ({ id, name, muscle, equipment, kind, target, secondary: sec ? sec.split(" ") : [], compound: !!compound });
 
 export const CURATED = C.map(make);
-// The source list files this one under "Other", but it needs no equipment.
-const FIXES = { "fx-bodyweight_walking_lunge": { equipment: "Bodyweight" } };
+// Small corrections to the source list: a walking lunge needs no equipment, a floor press is a chest press, and some of
+// its names aren't what people in a gym call the lift.
+const named = (name) => ({ name }), CHEST = { muscle: "chest", target: "Chest", secondary: ["arms", "shoulders"] };
+const FIXES = {
+  "fx-dumbbell_floor_press": CHEST, "fx-floor_press": CHEST,
+  "fx-bodyweight_walking_lunge": { equipment: "Bodyweight" }, "fx-butt_lift_bridge": named("Glute Bridge"), "fx-hyperextensions_with_no_hyperextension_bench": named("Floor Back Extension"),
+  "fx-bent_over_two-dumbbell_row": named("Bent Over Row"), "fx-bent_over_two-dumbbell_row_with_palms_in": named("Palms-In Row"), "fx-freehand_jump_squat": named("Jump Squat"), "fx-push-ups_-_close_triceps_position": named("Close Grip Push-Up"),
+  "fx-push-up_wide": named("Wide Push-Up"), "fx-push-ups_with_feet_elevated": named("Feet Elevated Push-Up"), "fx-tricep_dumbbell_kickback": named("Triceps Kickback"),
+  "fx-concentration_curls": named("Concentration Curl"), "fx-calf_press_on_the_leg_press_machine": named("Calf Press on Leg Press"),
+  "fx-dumbbell_bench_press_with_neutral_grip": named("Neutral Grip Bench Press"),
+};
 export const EXERCISES = [...CURATED, ...LIBRARY.map(make).map((e) => (FIXES[e.id] ? { ...e, ...FIXES[e.id] } : e))];
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 

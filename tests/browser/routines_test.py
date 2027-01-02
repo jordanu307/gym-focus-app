@@ -23,8 +23,8 @@ with sync_playwright() as p:
     maya = page.locator("article.post").filter(has_text="Maya").first
     expect(maya.get_by_text("In your routines")).to_be_visible()
     button("Workout").click()
-    button("Options for My legs").click()
-    button("Edit routine").click()
+    button("See My legs").click()
+    button("Edit").click()
     page.get_by_role("button", name="One less set").first.click()
     button("Save").click()
     page.evaluate(refresh)

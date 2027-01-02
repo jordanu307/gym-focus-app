@@ -20,6 +20,7 @@ import SplitPicker from "./SplitPicker.jsx";
 import { splitDays, splitName } from "../data/splits.js";
 import { LEVELS } from "../data/levels.js";
 import { refreshPlan } from "../lib/plan.js";
+import { lengthLabel } from "../lib/split.js";
 import Thumb from "./Thumb.jsx";
 import { spotsIn } from "../data/spots.js";
 import Sheet, { Screen } from "./Sheet.jsx";
@@ -79,7 +80,7 @@ export function Setup({ profile, close, review, settings = false }) {
       <h2 className="display-md">Where do you train?</h2>
       <Choices label="Equipment" options={locations} value={draft.gear ? "" : draft.equipment} change={choose("equipment")} />
       <Equipment draft={draft} set={set} />
-      <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {profile.sessionMinutes ?? 45} min <IconNext size={18} /></span></button>
+      <button className="set-row plan-row" onClick={() => editPlan(true)}>Weekly plan<span>{profile.weekGoal} × {lengthLabel(profile.sessionMinutes ?? 45)} <IconNext size={18} /></span></button>
       {profile.coach && <button className="set-row plan-row" onClick={() => { haptic(); editSplit(true); }}>Split<span>{splitName(profile)} <IconNext size={18} /></span></button>}
       {splitting && <SplitPicker onClose={() => editSplit(false)} />}
       {planning && <Plan profile={profile} onClose={() => editPlan(false)} />}
@@ -91,13 +92,14 @@ export function Setup({ profile, close, review, settings = false }) {
 }
 
 // `focus` is the list of muscles to train (from the Goals page). Without it Spotter picks for you.
-export default function DailyCoach({ onOpenActive, label, focus }) {
+// `big` is the card at the top of the Workout tab, with its own Start button.
+export default function DailyCoach({ onOpenActive, label, focus, big }) {
   const { active, workouts, profile, customExercises, routines } = useStore();
   const { check, update } = useCheck();
   const { user } = useAccount();
   const [screen, show] = useState(null);
   const [parts, pickParts] = useState(false);
-  const onboarding = !label && user && !profile.trainingPromptSeen && !profile.coach && !screen;
+  const onboarding = !label && !big && user && !profile.trainingPromptSeen && !profile.coach && !screen;
   const close = () => show(null);
   const review = () => show("plan");
   const aim = (list, splitDay) => update({ focus: list, splitDay, picks: [], rotation: 0 }), days = splitDays(profile);
@@ -119,6 +121,12 @@ export default function DailyCoach({ onOpenActive, label, focus }) {
   const toggle = id => { haptic(); aim(train.includes(id) ? train.filter(x => x !== id) : [...train, id]); };
   return <>
     {label ? <button className="btn accent wide" onClick={openIt}>{label}</button>
+      : big ? <section className="today-card">
+        <button className="today-open" onClick={openIt}>
+          <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{plan?.exercises.length > 0 && <small>{plan.exercises.length} exercises, {plan.estimate} min</small>}</span>{coach && <IconNext size={24} />}
+          {plan?.exercises.length > 0 && <i className="move-strip" aria-hidden="true">{plan.exercises.slice(0, 6).map((x) => <Thumb key={x.exId} e={find(x.exId)} size={60} />)}</i>}</button>
+        {(!coach || plan.exercises.length > 0) && <button className="btn accent wide" onClick={coach ? begin : openIt}>{coach ? "Start today’s workout" : "Make my workout"}</button>}
+      </section>
       : <button className="coach-card" onClick={openIt}>
         <Art name="dumbbell" color="yellow" size={46} />
         <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{coach && <small>Today’s workout</small>}
