@@ -125,13 +125,13 @@ export const setTimelapse = (id, timelapse) =>
 // along, so fixing a mistake never counts as skipping sets.
 export function updateWorkout(id, next) {
   const count = (w) => w.exercises.reduce((n, x) => n + x.sets.filter((s) => s.type !== "warmup").length, 0);
-  write({ ...state, workouts: state.workouts.map((w) => (w.id !== id ? w : { ...w, ...next, ...(w.plannedSets != null ? { plannedSets: Math.max(count(next), w.plannedSets + count(next) - count(w)) } : {}) })).sort((a, b) => b.startedAt - a.startedAt) });
+  write({ ...state, workouts: state.workouts.map((w) => (w.id !== id ? w : { ...w, ...next, editedAt: Date.now(), ...(w.plannedSets != null ? { plannedSets: Math.max(count(next), w.plannedSets + count(next) - count(w)) } : {}) })).sort((a, b) => b.startedAt - a.startedAt) });
 }
 export const deleteWorkout = (id) => write({ ...state, workouts: state.workouts.filter((w) => w.id !== id) });
 
 // Who can see a workout once you're signed in: "friends" (default) or "private" (only you).
 export const setVisibility = (id, visibility) =>
-  write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, visibility } : w)) });
+  write({ ...state, workouts: state.workouts.map((w) => (w.id === id ? { ...w, visibility, editedAt: Date.now() } : w)) });
 
 // Friends only get the video of a workout if you said yes to that, for that workout.
 export const setShareVideo = (id, shareVideo) =>
@@ -143,6 +143,20 @@ export function mergeWorkouts(list) {
   const add = list.filter((w) => w?.id && !have.has(w.id));
   if (add.length) write({ ...state, workouts: [...state.workouts, ...add].sort((x, y) => y.startedAt - x.startedAt) });
   return add.length;
+}
+
+// The same workout changed on another phone: the newest edit wins. Notes, photos and heart rate never go online, so this
+// phone keeps its own.
+export function takeEdits(list) {
+  const newer = new Map(list.map((r) => [r.id, r])), mine = (w) => { const r = newer.get(w.id); return r && (r.editedAt || 0) > (w.editedAt || 0) ? r : null; };
+  if (!state.workouts.some(mine)) return 0;
+  let n = 0;
+  write({ ...state, workouts: state.workouts.map((w) => {
+    const r = mine(w); if (!r) return w;
+    n++; const notes = new Map(w.exercises.map((x) => [x.key, x.notes]));
+    return { ...w, ...r, fixedMs: r.fixedMs, notes: w.notes, timelapse: w.timelapse, exercises: r.exercises.map((x) => ({ ...x, notes: notes.get(x.key) || "" })) };
+  }).sort((a, b) => b.startedAt - a.startedAt) });
+  return n;
 }
 
 // ---------- Routines ----------

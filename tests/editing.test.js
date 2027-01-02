@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { nextText, stepText } from "../src/lib/padkeys.js";
 import { finishEdit, startEdit } from "../src/lib/editworkout.js";
-import { copyOfWorkout, getState, mergeWorkouts, updateProfile, updateWorkout } from "../src/lib/store.js";
-import { cleanWorkout } from "../src/lib/clean.js";
+import { copyOfWorkout, getState, mergeWorkouts, setVisibility, takeEdits, updateProfile, updateWorkout } from "../src/lib/store.js";
+import { cleanWorkout, forOnline } from "../src/lib/clean.js";
 import { findExercise } from "../src/data/exercises.js";
 import { workoutMs, workoutVolume } from "../src/lib/stats.js";
 
@@ -42,4 +42,12 @@ test("saving an edit, and copying a workout", () => {
   updateWorkout("w1", { ...edit((d) => { d.startedAt = T - 2e9; }, w).workout }); assert.deepEqual(getState().workouts.map((x) => x.id), ["w0", "w1"], "a new day moves it in the list");
   w = lift(); const c = copyOfWorkout(w); assert.equal(c.name, "Push day"); assert.deepEqual(c.exercises[0].sets[1], { type: "normal", weight: 135, reps: 8, seconds: null }); assert.ok(!c.exercises[0].sets.some((x) => x.done));
   updateProfile({ unit: "kg" }); assert.equal(copyOfWorkout(w).exercises[0].sets[1].weight, 61.2); updateProfile({ unit: "lb" });
+});
+test("the newest edit wins when you use two phones", () => {
+  const id = "two", here = () => getState().workouts.find((x) => x.id === id); mergeWorkouts([{ ...lift(), id, notes: "Felt strong", exercises: lift().exercises.map((x) => ({ ...x, notes: "Seat 4" })) }]);
+  const online = cleanWorkout(forOnline({ ...lift(), id, title: "Heavy push", editedAt: Date.now() + 5000, visibility: "private" }), id);
+  assert.equal(takeEdits([online]), 1); assert.equal(here().title, "Heavy push"); assert.equal(here().visibility, "private");
+  assert.equal(here().notes, "Felt strong", "notes never go online, so they stay"); assert.equal(here().exercises[0].notes, "Seat 4"); assert.equal(here().timelapse.frames, 9);
+  assert.equal(takeEdits([online]), 0, "the same edit isn't taken twice"); assert.equal(takeEdits([{ ...online, title: "Old", editedAt: 5 }]), 0); assert.equal(takeEdits([{ ...online, title: "Never edited", editedAt: undefined }]), 0); assert.equal(here().title, "Heavy push");
+  mergeWorkouts([{ ...lift(), id: "v" }]); setVisibility("v", "private"); assert.ok(getState().workouts.find((x) => x.id === "v").editedAt > 0, "going private counts as an edit, so an old phone can't undo it");
 });

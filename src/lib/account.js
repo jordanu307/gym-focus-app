@@ -5,7 +5,7 @@
 // Who can see what is decided by the database rules in supabase/migrations, not by this file.
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase.js";
-import { applyBackup, getState, subscribe, updateProfile, mergeWorkouts, IS_DEMO } from "./store.js";
+import { applyBackup, getState, subscribe, updateProfile, mergeWorkouts, takeEdits, IS_DEMO } from "./store.js";
 import { gradeWorkout } from "./grade.js";
 import { workoutVolume } from "./stats.js";
 import { findExercise } from "../data/exercises.js";
@@ -201,6 +201,8 @@ export function syncNow() {
       const have = new Set(getState().workouts.map((w) => w.id));
       const missing = (mine || []).filter((r) => !have.has(r.id)).map((r) => cleanWorkout(r.data, r.id));
       if (missing.length) mergeWorkouts(missing);
+      // Edited on another phone: bring the edit here before anything goes up, so the old version can't replace it.
+      takeEdits((mine || []).filter((r) => have.has(r.id) && r.data?.editedAt && !others.has(r.id)).map((r) => cleanWorkout(r.data, r.id)));
       // Anything in your account counts as saved, so deleting it on this phone deletes it online too.
       for (const r of mine || []) if (!saved.done[r.id]) saved.done[r.id] = "remote";
 

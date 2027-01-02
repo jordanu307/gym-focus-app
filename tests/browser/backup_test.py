@@ -28,7 +28,10 @@ async def handle(route):
         assert set(req.post_data_json) == {"data"}, req.post_data_json
         db["puts"] += 1; db["backup"] = {"data": req.post_data_json["data"], "updated_at": f"2026-12-31T00:00:{db['puts']:02d}Z"}
         return await J({"updated_at": db["backup"]["updated_at"]})
-    if path == "/rest/v1/workouts" and req.method == "POST": return await route.fulfill(status=201, body="")
+    if path == "/rest/v1/workouts" and req.method == "POST":
+        for row in req.post_data_json: db["workouts"][row["id"]] = row
+        return await route.fulfill(status=201, body="")
+    if path == "/rest/v1/workouts" and req.method == "GET" and "data" in u.query: return await J([{"id": k, "data": r["data"]} for k, r in db["workouts"].items()])
     return await J([])
 
 SPLIT = {"id":"upper","auto":True,"days":[{"name":"Upper body","muscles":["chest","back"]},{"name":"Lower body","muscles":["legs"]}]}
@@ -65,6 +68,13 @@ async def main():
         st = await saved(one); st["routines"].append(routine("t8","From phone one","deadlift")); await one.goto(DEV_URL + "privacy.html")  # with the app closed, so it can't save over this
         await one.evaluate("s => localStorage.setItem('spotter.v4', s)", json.dumps(st)); await one.goto(DEV_URL); await one.wait_for_timeout(4500)
         assert set(names(await saved(one))) == {"Upper body","From phone one","From phone two"} and "From phone one" in json.dumps(db["backup"]["data"]), names(await saved(one)); print("Two phones changed at once: both kept")
+        # A workout edited on one phone: the other phone takes the edit, and never puts the old version back.
+        at = int(time.time() * 1000) - 86400000; logged = lambda: {"id":"w1","title":"Push day","startedAt":at,"endedAt":at+2400000,"unit":"lb","notes":"","plannedSets":1,"visibility":"friends","timelapse":None,"exercises":[{"key":"e1","exId":"bench-bb","restSec":90,"notes":"","sets":[{"key":"s1","type":"normal","weight":135,"reps":8,"seconds":None,"done":True,"doneAt":at+600000}]}]}
+        a = await phone(b, {"profile":{"name":"Jo","username":"jo.lifts","welcomed":True,"trainingPromptSeen":True},"workouts":[logged()]}); await sign_in(a); assert db["workouts"]["w1"]["title"] == "Push day"
+        c = await phone(b, {"profile":{"name":"Jo","username":"jo.lifts","welcomed":True,"trainingPromptSeen":True},"workouts":[logged()]}); await sign_in(c)
+        await a.get_by_role("button", name="Profile", exact=True).last.click(); await a.get_by_role("tab", name="Workouts").click(); await a.get_by_role("button", name="Options for Push day").click(); await a.get_by_role("button", name="Edit workout").click()
+        await a.locator(".edit-page input").first.fill("Heavy push"); await a.get_by_role("button", name="Save changes").click(); await a.wait_for_timeout(4500); assert db["workouts"]["w1"]["title"] == "Heavy push", db["workouts"]["w1"]["title"]
+        await c.evaluate("dispatchEvent(new Event('online'))"); await c.wait_for_timeout(3500); assert (await saved(c))["workouts"][0]["title"] == "Heavy push" and db["workouts"]["w1"]["title"] == "Heavy push"; assert not a.errs and not c.errs, (a.errs, c.errs); print("An edited workout reaches the other phone")
         # A name that isn't allowed says so.
         await one.get_by_role("button", name="Profile", exact=True).last.click(); await one.get_by_role("button", name="Edit profile").first.click(); await one.locator(".line input").nth(1).fill("badword99"); await one.get_by_role("button", name="Save", exact=True).click()
         await one.get_by_text("That name or username isn't allowed").wait_for(); print("Names that aren't allowed are explained")
