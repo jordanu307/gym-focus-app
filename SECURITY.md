@@ -2,7 +2,7 @@
 
 ## Found a problem?
 
-Email joogiekaboogie@gmail.com and please don't post it publicly first. Say what you did and what happened. Don't open or change other people's data to prove it.
+Email spotterappinfo@gmail.com and please don't post it publicly first. Say what you did and what happened. Don't open or change other people's data to prove it.
 
 ## How it's protected
 

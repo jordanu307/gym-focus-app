@@ -375,3 +375,11 @@
 
 /* iPhone app: a newer version is ready */
 .app-update { position:fixed; z-index:32; left:50%; bottom:calc(92px + var(--safe-b)); translate:-50% 0; display:flex; align-items:center; justify-content:space-between; gap:12px; width:min(380px,calc(100vw - 32px)); padding:10px 10px 10px 18px; border-radius:var(--r-l); background:var(--panel); color:var(--text); font-size:var(--t3); box-shadow:0 10px 34px #14183638,0 0 0 1px var(--line-2); }
+
+/* Push-ups slider */
+.push-ups { display:grid; gap:10px; padding:20px 18px 14px; border:2px solid var(--line-2); border-bottom-width:5px; border-radius:var(--r-l); background:var(--panel); } .push-ups output { min-height:96px; display:grid; place-items:center; color:var(--accent); font-size:5.5rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; } .push-ups output.words { color:var(--text); font-size:2.25rem; }
+.push-ups .slider::-webkit-slider-runnable-track { height:14px; background:linear-gradient(to right,var(--fill) var(--played),var(--panel-3) var(--played)); } .push-ups .slider::-webkit-slider-thumb { width:36px; height:36px; margin-top:-11px; }
+.push-ups p { display:flex; justify-content:space-between; color:var(--mute); font-size:var(--t2); font-weight:600; font-variant-numeric:tabular-nums; } .pick-grid .pick.all { grid-column:1/-1; }
+
+/* The bar at the bottom stays while you read a page. On wide screens it's at the side, so there's nothing to make room for. */
+@media (max-width:859px) { .screen.with-bar { bottom:calc(70px + var(--safe-b)); } .screen.with-bar > .screen-body { padding-bottom:32px; } .screen.with-bar > .screen-foot { padding-bottom:14px; } }

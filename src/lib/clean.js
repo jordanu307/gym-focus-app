@@ -44,7 +44,7 @@ export const safePicture = (src) => (typeof src === "string" && /^data:image\/(j
 // ---------- Your backup ----------
 // Routines, exercises you made and training settings, saved so only you can read them (the backups table). Anything not on
 // this list stays on the phone: birthday, height, weight, check-ins, heart rate, stretches, your photo.
-const SETTINGS = ["unit", "weekGoal", "weekMinutes", "availableDays", "sessionMinutes", "aim", "build", "spots", "split", "favorite", "styles", "gym", "since", "bio", "link", "color",
+const SETTINGS = ["unit", "weekGoal", "weekMinutes", "availableDays", "sessionMinutes", "aim", "aims", "build", "spots", "split", "favorite", "styles", "gym", "since", "bio", "link", "color",
   "theme", "suggestRest", "restSec", "restByEx", "restAlerts", "restFlash", "dimSec", "dimPicture", "dimClock", "haptics", "sound", "keepAwake", "recordAlerts", "livePr", "prevFrom", "plates", "bar", "rpe",
   "stopwatch", "supersetScroll", "warmUp", "warmUpSets", "nudges", "trainingPromptSeen", "welcomed"];
 const COACH = ["goal", "experience", "equipment", "gear", "pushups", "phase"];

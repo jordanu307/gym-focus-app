@@ -8,7 +8,8 @@ import { fillCoach, planToday } from "../lib/focus.js";
 import { findExercise } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
 import { haptic } from "../lib/haptics.js";
-import { AIMS, BUILD, phasesFor } from "../lib/goals.js";
+import { AIMS, BUILD, aimsOf, mainAim, phasesFor } from "../lib/goals.js";
+import PushUps from "./PushUps.jsx";
 import { useCheck } from "./CheckIn.jsx";
 import { IconNext, IconCheck } from "./icons.jsx";
 import { Equipment, WorkoutBuilder } from "./WorkoutBuilder.jsx";
@@ -26,15 +27,15 @@ import { warmUpForExercises } from "../data/warmups.js";
 import "./coach.css";
 
 const locations = { home: "No equipment", db: "Dumbbells", gym: "Full gym" };
-const pushUps = { 0: "None yet", 5: "1 to 10", 10: "More than 10" };
 
-// Nothing starts picked. Tap an answer again to clear it.
+// Nothing starts picked. Tap an answer again to clear it. A list as the value means you can pick several.
 export function Choices({ label, options, value, change }) {
+  const many = Array.isArray(value), on = (key) => (many ? value.includes(key) : value === key);
   return <div className="coach-options" role="group" aria-label={label}>
     <h3>{label}</h3>
     {Object.entries(options).map(([key, text]) =>
-      <button key={key} aria-pressed={value === key} onClick={() => { haptic(); change(value === key ? undefined : key); }}>
-        {text}{value === key && <IconCheck size={16} />}
+      <button key={key} aria-pressed={on(key)} onClick={() => { haptic(); change(many ? (on(key) ? value.filter((x) => x !== key) : [...value, key]) : on(key) ? undefined : key); }}>
+        {text}{on(key) && <IconCheck size={16} />}
       </button>)}
   </div>;
 }
@@ -42,7 +43,7 @@ export function Choices({ label, options, value, change }) {
 // Three pages of questions, all optional. Skip moves on one page, and what you skip gets a safe default (fillCoach).
 export function Setup({ profile, close, review, settings = false }) {
   const { workouts, customExercises } = useStore();
-  const [draft, set] = useState(profile.coach || { goal: profile.aim });
+  const [draft, set] = useState({ ...profile.coach, aims: aimsOf(profile) });
   const [fields, change] = useState(metricsOf(profile));
   const { errors, age } = parseMetrics(fields);
   const [planning, editPlan] = useState(false), [splitting, editSplit] = useState(false);
@@ -52,17 +53,16 @@ export function Setup({ profile, close, review, settings = false }) {
     set({ ...draft, [key]: value, ...(key === "equipment" ? { gear: undefined } : {}) });
   };
   const save = () => {
-    const metrics = { ...fields }, coach = fillCoach(draft, workouts, profile, id => findExercise(id, customExercises));
+    const { aims, ...answers } = draft, metrics = { ...fields }, coach = fillCoach({ ...answers, goal: mainAim(aims) }, workouts, profile, id => findExercise(id, customExercises));
     for (const key of Object.keys(errors)) delete metrics[key];
     if (coach.equipment !== "gym") delete metrics.capacity;
-    updateProfile({ metrics, coach: { ...coach, metrics, phase: phasesFor(age)[draft.phase] ? draft.phase : undefined }, trainingPromptSeen: true });
+    updateProfile({ metrics, aims, aim: coach.goal, coach: { ...coach, metrics, phase: phasesFor(age)[draft.phase] ? draft.phase : undefined }, trainingPromptSeen: true });
     haptic("success");
     refreshPlan(); // your answers become a week of routines
     review();
   };
   // Continue wakes up once something on the page is answered. Skip moves on without an answer.
-  const answered = step === 3 || !!profile.coach || (step === 1 ? draft.goal || draft.experience || draft.pushups !== undefined : draft.equipment || draft.gear);
-  const reps = draft.pushups === undefined || draft.pushups === null ? undefined : String(draft.pushups === true ? 10 : draft.pushups === false ? 0 : draft.pushups);
+  const answered = step === 3 || !!profile.coach || (step === 1 ? draft.aims.length || draft.experience || draft.pushups !== undefined : draft.equipment || draft.gear);
   return <Screen key={step} title={step + " of 3"} className="coach"
     right={!profile.coach && <button className="text-btn" onClick={() => { haptic(); step < 3 ? next(step + 1) : save(); }}>Skip</button>}
     onBack={step === 1 ? close : () => next(step - 1)}
@@ -70,9 +70,10 @@ export function Setup({ profile, close, review, settings = false }) {
       {step < 3 ? "Continue" : settings ? "Save" : "See my workout"}</button>}>
     {step === 1 ? <>
       <h2 className="display-md">What brings you here?</h2>
-      <Choices label="Main goal" options={AIMS} value={draft.goal} change={choose("goal")} />
+      <Choices label="Goals" options={AIMS} value={draft.aims} change={choose("aims")} />
       <Choices label="Experience" options={LEVELS} value={draft.experience} change={choose("experience")} />
-      <Choices label="How many push-ups can you do?" options={pushUps} value={reps} change={key => choose("pushups")(key === undefined ? undefined : +key)} />
+      <div className="coach-options"><h3>How many push-ups can you do?</h3></div>
+      <PushUps value={draft.pushups} change={choose("pushups")} />
       {profile.coach && <button className="text-btn" onClick={() => { updateProfile({ coach: null }); close(); }}>Clear my answers</button>}
     </> : step === 2 ? <>
       <h2 className="display-md">Where do you train?</h2>

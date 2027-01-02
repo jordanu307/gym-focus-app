@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright, expect
 from browser_settings import CHROME_PATH, PREVIEW_URL
 
 APP = """window.said = []; window.answers = { ready: false, share: true, alerts: true, signIn: null };
-window.webkit = { messageHandlers: { spotter: { postMessage: async (m) => { said.push(m); return answers[m.do] ?? true; } } } };"""
+window.webkit = { messageHandlers: { spotter: { postMessage: async (m) => { said.push(m); return m.do in answers ? answers[m.do] : true; } } } };"""
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME_PATH); context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, bypass_csp=True); context.add_init_script(APP)
     page = context.new_page(); errors = []; page.on("pageerror", lambda e: errors.append(str(e))); page.goto(PREVIEW_URL + "?demo")
@@ -25,6 +25,8 @@ with sync_playwright() as p:
     page.reload(); page.wait_for_function("said.some(m => m.do === 'ready')"); tap("Profile"); page.get_by_role("tab", name="Workouts").tap(); page.locator(".past article.post").first.get_by_role("button", name="Options for").tap(); tap("Share workout"); share = page.locator(".sheet-foot button"); expect(share).to_be_enabled(timeout=15000); assert share.inner_text().strip() == "Share"; share.tap()
     page.wait_for_function("said.some(m => m.do === 'share' && m.data?.length > 1000)"); assert said("share")[-1]["name"].endswith(".png"); tap("Close") if page.get_by_role("button", name="Close", exact=True).count() else None
     assert not errors, errors; print("iPhone features passed")
+    # While testing, the first page has a way past the questions, in the app only.
+    page = context.new_page(); page.goto(PREVIEW_URL); page.get_by_role("button", name="Skip for now").tap(); expect(page.locator(".tabbar")).to_be_visible(); page.reload(); expect(page.locator(".tabbar")).to_be_visible(); page.evaluate("localStorage.clear()"); page.close()
     # Google sign-in: the page asks the app, and only ever with Spotter's own address and the app's own way back.
     page = context.new_page(); page.on("pageerror", lambda e: errors.append(str(e))); page.goto(PREVIEW_URL); page.evaluate("localStorage.setItem('spotter.v4', JSON.stringify({ profile: { name: 'Jo', welcomed: true, birthday: '2005-05-05' } }))"); page.reload(); page.wait_for_function("said.some(m => m.do === 'ready')")
     page.get_by_role("button", name="Profile", exact=True).first.tap(); page.get_by_role("button", name="Settings", exact=True).first.tap(); page.get_by_role("button", name="Continue with Google").first.tap(); page.wait_for_function("said.some(m => m.do === 'signIn')")

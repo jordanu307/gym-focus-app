@@ -44,7 +44,7 @@ async function signInFromApp() {
   const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: APP_RETURN, skipBrowserRedirect: true } });
   if (error || !data?.url) return sorry();
   const back = await ask("signIn", { url: data.url });
-  if (!back) return; // you closed it
+  if (typeof back !== "string") return; // you closed it
   const code = back.startsWith(APP_RETURN) && new URL(back).searchParams.get("code");
   if (!code || (await supabase.auth.exchangeCodeForSession(code)).error) return sorry();
   set({ note: "" });

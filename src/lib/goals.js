@@ -12,7 +12,16 @@ export const BUILD = [
   { id: "legs", label: "Legs", regions: ["quadOuter", "quadMid", "quadInner", "hamOuter", "hamInner"], families: ["squat", "legs"] },
   { id: "calves", label: "Calves", regions: ["gastroc", "soleus"], families: ["calves"] },
 ];
-export const AIMS = { muscle: "Build muscle", strength: "Get stronger", habit: "Stay consistent" };
+// What you want out of training. Pick as many as you like. What each one changes:
+//   strength, sport   fewer reps and an extra set on the big lifts, for adults past the beginner levels (focus.js, stats.js)
+//   muscle            the standard plan: 8 to 12 reps, a third set when there's time
+//   cardio, health    10 minutes of easy cardio after the weights (split.js)
+//   health, habit     shorter workouts, unless you also want muscle or strength
+export const AIMS = { muscle: "Build muscle", strength: "Get stronger", cardio: "Better cardio", sport: "Get better at sports", health: "Feel healthier", habit: "Stay consistent" };
+export const aimsOf = (profile) => { const list = profile.aims?.length ? profile.aims : [profile.coach?.goal || profile.aim]; return [...new Set(list)].filter((id) => Object.hasOwn(AIMS, id || "")); };
+// The one that sets reps and sets. Wanting both muscle and strength trains like strength: heavy big lifts, normal small ones.
+export const mainAim = (aims = []) => (aims.some((x) => x === "strength" || x === "sport") ? "strength" : aims.includes("muscle") ? "muscle" : aims.length ? "habit" : undefined);
+export const wantsCardio = (profile) => aimsOf(profile).some((x) => x === "cardio" || x === "health");
 
 // The body picture: whole muscles, or only the parts you picked inside a muscle.
 export const buildRegions = (ids = [], parts = []) => Object.fromEntries(BUILD.filter((b) => ids.includes(b.id)).flatMap((b) => {
