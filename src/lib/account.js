@@ -5,7 +5,8 @@
 // Who can see what is decided by the database rules in supabase/migrations, not by this file.
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase.js";
-import { applyBackup, getState, subscribe, updateProfile, mergeWorkouts, takeEdits, IS_DEMO } from "./store.js";
+import { selectAccount, readSync, writeSync } from "./localAccount.js";
+import { loadAccountState, applyBackup, getState, subscribe, updateProfile, mergeWorkouts, takeEdits, IS_DEMO } from "./store.js";
 import { gradeWorkout } from "./grade.js";
 import { workoutVolume } from "./stats.js";
 import { findExercise } from "../data/exercises.js";
@@ -20,7 +21,8 @@ const AUTO_USERNAME = /^user[0-9a-f]{10}$/; // the temporary username a new acco
 export const needsUsername = (account) => !!account.user && AUTO_USERNAME.test(account.profile?.username || "");
 const USERNAME = /^[a-z0-9._]{3,20}$/;
 
-let acct = { ready: IS_DEMO, user: null, profile: null, syncing: false, note: "" };
+let sessionScope = new AbortController();
+let acct = { slotVersion: 0, ready: IS_DEMO, user: null, profile: null, syncing: false, note: "" };
 const listeners = new Set();
 const set = (patch) => { acct = { ...acct, ...patch }; listeners.forEach((l) => l()); };
 
@@ -58,14 +60,17 @@ export async function signOut() {
 
 // Deletes your account and everything saved in it. Workouts on this phone stay on this phone.
 export async function deleteAccount() {
+  const { signal } = sessionScope;
   // Shared clips first (they're files, not database rows), then the account and everything in it. If the clips can't
   // be deleted, stop: once the account is gone nobody could delete them anymore.
   try { await removeAllClips(); } catch { return "Your shared clips couldn't be deleted. Check your connection and try again."; }
-  const { error } = await supabase.rpc("delete_my_account");
+  if (signal.aborted) return "The signed-in account changed.";
+  const { error } = await supabase.rpc("delete_my_account").abortSignal(signal);
+  if (signal.aborted) return "The signed-in account changed.";
   if (error) return error.message;
   await supabase.auth.signOut();
   clearSocial();
-  localStorage.removeItem(SYNC_KEY);
+  // Keep the ownership marker so a new account cannot inherit this phone’s data.
   set({ user: null, profile: null, note: "" });
   return null;
 }
@@ -84,30 +89,49 @@ export async function eraseThisPhone() {
 if (!IS_DEMO) {
   supabase.auth.onAuthStateChange((event, session) => {
     const user = session?.user || null;
+    if (user?.id !== acct.user?.id) {
+      sessionScope.abort();
+      sessionScope = new AbortController();
+      clearSocial();
+      let changed = false;
+      try { changed = user && selectAccount(user.id); }
+      catch {
+        // If we can't prove who owns local data, never sync it.
+        set({ ready: true, user: null, profile: null, syncing: false, note: "Can’t open this account. Check browser storage and try again." });
+        return;
+      }
+      if (changed) loadAccountState();
+      set({ profile: null, note: "", slotVersion: acct.slotVersion + (changed ? 1 : 0), user });
+    }
     set({ ready: true, user });
     // Supabase asks that nothing else is awaited inside this callback, so the work starts right after.
-    if (user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) setTimeout(() => afterSignIn(user), 0);
+    if (user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+      const { signal } = sessionScope;
+      setTimeout(() => afterSignIn(user, signal), 0);
+    }
     if (!user) set({ profile: null });
   });
 }
 
-async function afterSignIn(user) {
+async function afterSignIn(user, signal) {
+  if (signal.aborted) return;
   // Tidy the address bar after coming back from Google.
   if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
-  await loadProfile(user);
+  await loadProfile(user, signal);
+  if (signal.aborted) return;
   await syncNow();
-  refreshSocial();
+  if (!signal.aborted) refreshSocial();
 }
 
 // ---------- Profile ----------
-async function loadProfile(user) {
+async function loadProfile(user, signal) {
   const { data: server, error } = await supabase.from("profiles").select("id, username, name, avatar").eq("id", user.id).single();
-  if (error || !server) return;
-  // If someone else was signed in on this phone before, their name and photo aren't copied into this account.
-  const before = readSync()?.user, local = before && before !== user.id ? {} : getState().profile;
+  if (signal.aborted || error || !server) return;
+  const local = getState().profile;
   if (AUTO_USERNAME.test(server.username) && (USERNAME.test(local.username || "") || (local.name && local.name !== server.name))) {
     // A new account: bring over the profile you already set up on this phone, not your full Google name.
     const res = await saveProfileOnline({ username: local.username, name: local.name || server.name, photo: local.photo }, user.id);
+    if (signal.aborted) return;
     const note = res.error?.startsWith("That name") ? res.error : res.taken ? `Someone already has @${local.username}. Pick a new username in Edit profile so friends can find you.` : res.error || "";
     set({ profile: res.profile || server, note });
     return;
@@ -126,7 +150,9 @@ async function loadProfile(user) {
 export async function saveProfile({ name, username, photo }) {
   updateProfile({ name, username, photo });
   if (!acct.user) return null;
+  const { signal } = sessionScope;
   const res = await saveProfileOnline({ name, username, photo }, acct.user.id);
+  if (signal.aborted) return null;
   if (res.profile) set({ profile: res.profile, note: acct.note.startsWith("Someone already has") ? "" : acct.note });
   return res.error;
 }
@@ -158,10 +184,6 @@ async function smallAvatar(dataUrl) {
 
 // ---------- Workouts ----------
 // Remembers which version of each workout was already saved online, so only changes are sent.
-const SYNC_KEY = "spotter.sync.v1";
-const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch { return null; } };
-const writeSync = (v) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(v)); } catch { /* full */ } };
-
 // A short fingerprint of a workout, to notice when it changed.
 function fingerprint(row) {
   const str = JSON.stringify(row);
@@ -189,28 +211,30 @@ let again = false;
 export function syncNow() {
   if (!acct.user) return Promise.resolve();
   if (syncing) { again = true; return syncing; }
+  const { signal } = sessionScope;
   syncing = (async () => {
     set({ syncing: true });
     try {
       const me = acct.user.id;
-      let saved = readSync();
-      // On a shared phone, workouts that belong to the last person's account never go into yours.
-      const switched = !!saved?.user && saved.user !== me;
-      if (saved?.user !== me) saved = { user: me, done: {}, others: [...(saved?.others || []), ...Object.keys(saved?.done || {})] };
+      const saved = readSync() || { user: me, done: {} };
+      if (saved.user !== me) throw Error("Wrong account");
+      // Older builds kept a list of workouts belonging to other accounts.
       const others = new Set(saved.others || []);
 
       // 1. Workouts you deleted on this phone are deleted from your account first, so they don't come back.
       const localIds = new Set(getState().workouts.map((w) => w.id));
       const gone = Object.keys(saved.done).filter((id) => !localIds.has(id));
       if (gone.length) {
-        const { error } = await supabase.from("workouts").delete().eq("user_id", me).in("id", gone);
+        const { error } = await supabase.from("workouts").delete().eq("user_id", me).in("id", gone).abortSignal(signal);
+        if (signal.aborted) return;
         if (error) throw error;
         gone.forEach((id) => delete saved.done[id]);
         writeSync(saved);
       }
 
       // 2. Workouts in your account that aren't on this phone yet (saved from another phone).
-      const { data: mine, error: pullError } = await supabase.from("workouts").select("id, data").eq("user_id", me);
+      const { data: mine, error: pullError } = await supabase.from("workouts").select("id, data").eq("user_id", me).abortSignal(signal);
+      if (signal.aborted) return;
       if (pullError) throw pullError;
       const have = new Set(getState().workouts.map((w) => w.id));
       const missing = (mine || []).filter((r) => !have.has(r.id)).map((r) => cleanWorkout(r.data, r.id));
@@ -232,16 +256,19 @@ export function syncNow() {
       }
       for (let i = 0; i < rows.length; i += 50) {
         const part = rows.slice(i, i + 50);
-        const { error } = await supabase.from("workouts").upsert(part.map(([r]) => ({ ...r, user_id: me })), { onConflict: "user_id,id" });
+        const { error } = await supabase.from("workouts").upsert(part.map(([r]) => ({ ...r, user_id: me })), { onConflict: "user_id,id" }).abortSignal(signal);
+        if (signal.aborted) return;
         if (error) throw error;
         part.forEach(([r, fp]) => { saved.done[r.id] = fp; });
       }
       writeSync(saved);
-      await syncBackup(me, switched);
+      await syncBackup(me, signal);
+      if (signal.aborted) return;
       set({ note: acct.note.startsWith("Couldn't save") ? "" : acct.note });
       // Now that the workouts are online, share any clips that are waiting.
       uploadPendingClips();
     } catch {
+      if (signal.aborted) return;
       set({ note: "Couldn't save your workouts online right now. They're safe on this phone and will save later." });
     } finally {
       set({ syncing: false });
@@ -254,20 +281,19 @@ export function syncNow() {
 
 // Routines, exercises you made and your training settings. If only one side changed, that side is copied to the other;
 // if both did, they're put together so nothing you made is lost.
-async function syncBackup(me, switched) {
+async function syncBackup(me, signal) {
   const fp = () => fingerprint(cleanBackup(getState())), keep = (backup) => writeSync({ ...readSync(), backup });
-  const { data: row, error } = await supabase.from("backups").select("data, updated_at").eq("user_id", me).maybeSingle();
-  if (error) return; // no connection; the next change tries again
+  const { data: row, error } = await supabase.from("backups").select("data, updated_at").eq("user_id", me).abortSignal(signal).maybeSingle();
+  if (signal.aborted || error) return; // retry backups independently of clip sharing
   const put = async () => {
-    const now = fp(), sent = await supabase.from("backups").upsert({ data: cleanBackup(getState()) }, { onConflict: "user_id" }).select("updated_at").single();
-    if (!sent.error) keep({ fp: now, at: sent.data.updated_at });
+    const now = fp(), sent = await supabase.from("backups").upsert({ data: cleanBackup(getState()) }, { onConflict: "user_id" }).select("updated_at").abortSignal(signal).single();
+    if (signal.aborted || sent.error) return;
+    keep({ fp: now, at: sent.data.updated_at });
   };
-  // Someone else's routines are still on a shared phone: they don't go into this account.
-  if (switched && !row) return keep({ fp: fp(), at: null });
   const last = readSync()?.backup, changed = last?.fp !== fp();
   if (!row || row.updated_at === last?.at) return changed ? put() : undefined;
   const online = cleanBackup(row.data);
-  if (switched || (last && !changed)) { applyBackup(online); return keep({ fp: fp(), at: row.updated_at }); }
+  if (last && !changed) { applyBackup(online); return keep({ fp: fp(), at: row.updated_at }); }
   applyBackup(mergeBackups(cleanBackup(getState()), online));
   return put();
 }
@@ -284,6 +310,7 @@ if (!IS_DEMO) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       // Most changes to your profile (a check-in, a photo) aren't in the backup, so they don't use the internet.
+      if (!acct.user) return;
       if (!trained && fingerprint(cleanBackup(getState())) === readSync()?.backup?.fp) return;
       trained = false;
       syncNow();

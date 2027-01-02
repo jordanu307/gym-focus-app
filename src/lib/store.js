@@ -5,10 +5,12 @@ import { findExercise, isBuiltIn } from "../data/exercises.js";
 import { isUnnamed, nameFor } from "./names.js";
 import { restFor } from "./rest.js";
 import { saneWorkout } from "./limits.js";
+import { sameRoutine, untouchedSplit } from "./routines.js";
+import { phoneKey } from "./localAccount.js";
 import { convert } from "./stats.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
-const KEY = DEMO ? "spotter.demo.v5" : "spotter.v4";
+const key = () => DEMO ? "spotter.demo.v5" : phoneKey();
 
 const empty = {
   profile: {
@@ -29,7 +31,7 @@ const TOUR = DEMO && new URLSearchParams(location.search).has("welcome");
 function read() {
   if (TOUR) return demoState();
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+    const raw = JSON.parse(localStorage.getItem(key()) || "null");
     if (raw) return tidied({ ...empty, ...raw, profile: { ...empty.profile, ...raw.profile } });
   } catch { /* fall through */ }
   return DEMO ? demoState() : empty;
@@ -51,8 +53,14 @@ let state = read();
 const listeners = new Set();
 
 function write(next) {
+  try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* storage full or blocked */ }
+  replaceState(next);
+}
+
+export const loadAccountState = () => replaceState(read());
+
+function replaceState(next) {
   state = next;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
   listeners.forEach((l) => l());
 }
 
@@ -162,14 +170,18 @@ export function takeEdits(list) {
 // ---------- Routines ----------
 export function saveRoutine(r) {
   const routine = { ...r, id: r.id || newId() };
-  const old = state.routines.some((x) => x.id === routine.id); // an edited routine keeps its place
+  const old = state.routines.find(x => x.id === routine.id);
+  if (old?.fromSplit) {
+    routine.fromSplit = old.fromSplit;
+    if (!untouchedSplit(old) || old.name !== routine.name || !sameRoutine(old, routine)) routine.splitEdited = true;
+  }
   write({ ...state, routines: old ? state.routines.map((x) => (x.id === routine.id ? routine : x)) : [routine, ...state.routines] });
   return routine;
 }
 // Saves how you split your week, with a routine for each day. New ones replace the routines the last split made, unless
 // you changed those yourself. Your own routines are never touched.
 export function saveSplit(split, made = []) {
-  const keep = state.routines.filter((r) => !r.fromSplit || r.exercises.map((x) => x.exId).join() !== r.fromSplit);
+  const keep = state.routines.filter(r => !untouchedSplit(r));
   const edited = new Set(keep.filter((r) => r.fromSplit).map((r) => r.name));
   const fresh = made.filter((r) => !edited.has(r.name)).map((r) => ({ ...r, id: newId(), fromSplit: r.exercises.map((x) => x.exId).join() }));
   write({ ...state, routines: split ? [...fresh, ...keep] : state.routines, profile: { ...state.profile, split } });
@@ -198,8 +210,7 @@ export function routineFromFriend(w) {
   const pairs = (tag) => exercises.filter((e) => e.superset === tag).length > 1;
   return { name, exercises: exercises.map(({ superset, ...e }) => (superset && pairs(superset) ? { ...e, superset } : e)) };
 }
-const moves = (r) => r.exercises.map((e) => e.exId).join();
-export const sameRoutine = (a, b) => moves(a) === moves(b);
+export { sameRoutine };
 // "Leg day", or "Leg day 2" if you already have one.
 export function freeName(name, routines) {
   const taken = new Set(routines.map((r) => r.name));

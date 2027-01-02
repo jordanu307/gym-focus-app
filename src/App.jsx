@@ -41,11 +41,11 @@ const isNew = ({ profile: p, workouts, routines, active }) => !p.welcomed && !p.
 
 // New people see the welcome pages first. Everyone else, and anyone signed in, goes straight to the app.
 export default function Root() {
-  const { ready, user } = useAccount();
+  const { ready, user, slotVersion } = useAccount();
   const [welcome, show] = useState(() => PREVIEW || isNew(getState()));
   useEffect(() => { if (user && !getState().profile.welcomed) updateProfile({ welcomed: true }); }, [user]);
   if (HOW) return <Suspense fallback={null}><HowItWorks alone onBack={() => (history.length > 1 ? history.back() : location.assign("./"))} /></Suspense>;
-  if (!welcome || (user && !PREVIEW)) return <App />;
+  if (!welcome || (user && !PREVIEW)) return <App key={slotVersion} />;
   const done = () => { if (PREVIEW) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]welcome\b(=[^&]*)?/, "").replace(/^&/, "?")); show(false); };
   return <Suspense fallback={null}>{ready && <Welcome onDone={done} />}</Suspense>;
 }
