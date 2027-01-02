@@ -25,7 +25,7 @@ async def main():
         await tall(pg,"03-detail",3200)
         await pg.click(".screen button[aria-label='Back']"); await pg.wait_for_timeout(300)
         await pg.click(".tab >> nth=1"); await pg.wait_for_timeout(400); await shot(pg,"04-workout-tab")
-        await pg.click("text=Start routine >> nth=0"); await pg.wait_for_timeout(900); await shot(pg,"05-active")
+        await pg.click(".routine header .btn >> nth=0"); await pg.wait_for_timeout(900); await shot(pg,"05-active")
         await pg.click(".ex-name >> nth=0"); await pg.wait_for_timeout(1200); await shot(pg,"06-howto")
         await pg.click(".sheet button[aria-label='Close']"); await pg.wait_for_timeout(300)
         await pg.click(".ex-chips .chip >> nth=0"); await pg.wait_for_timeout(500); await shot(pg,"06b-rest-sheet")

@@ -1,9 +1,10 @@
 import { Screen } from "../components/Sheet.jsx";
-import Cover, { Avatar } from "../components/Cover.jsx";
+import Cover from "../components/Cover.jsx";
+import Thumb from "../components/Thumb.jsx";
+import Art from "../components/Art.jsx";
 import { useStore } from "../lib/store.js";
 import { findExercise, fullName } from "../data/exercises.js";
 import { allRecords, prValue, PR_LABELS, weekStreak } from "../lib/stats.js";
-import { IconFlame, IconTrophyFill } from "../components/icons.jsx";
 
 const day = 864e5;
 function group(t, now = Date.now()) {
@@ -13,14 +14,12 @@ function group(t, now = Date.now()) {
   if (t >= d0.getTime() - 6 * day) return "This week";
   return "Earlier";
 }
-function short(t, now = Date.now()) {
-  const d = Math.floor((now - t) / day);
-  return d < 1 ? `${Math.max(1, Math.floor((now - t) / 3600e3))}h` : d < 7 ? `${d}d` : `${Math.floor(d / 7)}w`;
-}
+// The heading already says today or yesterday, so only older rows need a day.
+const when = (t, heading) => heading === "This week" ? new Date(t).toLocaleDateString(undefined, { weekday: "long" }) : heading === "Earlier" ? new Date(t).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
 
 // Your records and streaks, newest first. Props and comments from friends join this list later.
 export default function Activity({ onBack, nav }) {
-  const { workouts, profile, customExercises } = useStore();
+  const { workouts, customExercises } = useStore();
   const find = (id) => findExercise(id, customExercises);
   // One row per exercise per workout, listing every record it set.
   const recs = [];
@@ -40,7 +39,7 @@ export default function Activity({ onBack, nav }) {
     <Screen title="Activity" serif onBack={onBack}>
       {streak > 1 && (
         <div className="act-row">
-          <span className="act-avatar"><Avatar name={profile.name} photo={profile.photo} size={52} /><i className="act-badge"><IconFlame size={14} /></i></span>
+          <Art name="flame" color="orange" size={56} />
           <p><b>{streak}-week streak</b></p>
         </div>
       )}
@@ -54,9 +53,9 @@ export default function Activity({ onBack, nav }) {
           <h2>{g.name}</h2>
           {g.items.map((r, i) => (
             <div className="act-row" key={i}>
-              <span className="act-avatar"><Avatar name={profile.name} photo={profile.photo} size={52} /><i className="act-badge"><IconTrophyFill size={14} /></i></span>
+              <Thumb e={find(r.exId)} size={56} />
               <button className="act-text" onClick={() => nav.exercise(r.exId)}>
-                <small>{short(r.w.startedAt)}</small><b>{fullName(find(r.exId))}</b>
+                <b>{fullName(find(r.exId))}</b>{when(r.w.startedAt, g.name) && <small>{when(r.w.startedAt, g.name)}</small>}
                 {r.list.map(p => <span className="act-value" key={p.kind}>{PR_LABELS[p.kind]} <strong>{prValue(p,r.w.unit)}</strong></span>)}
               </button>
               <Cover w={r.w} kind="mini" onOpen={() => nav.workout(r.w.id)} />

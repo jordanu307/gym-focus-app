@@ -40,7 +40,7 @@ def run(page, width):
 
     # Warm-up first, then it gets out of the way.
     tap("Workout")
-    page.get_by_role("button", name="Start routine", exact=True).first.click()
+    page.get_by_role("button", name="Start Push day", exact=True).first.click()
     card = page.locator(".warm-card")
     expect(card).to_be_visible()
     card.get_by_role("button", name="Start").click()

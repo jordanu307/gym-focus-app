@@ -28,36 +28,37 @@ export function Stats({ w, unit, score, records = 0 }) {
 
 // The best set of each exercise, not how many sets there were.
 export function Lifts({ w, find, onOpen, onExercise }) {
-  const more = w.exercises.length - 3;
+  const shown = w.exercises.length === 4 ? 4 : 3, more = w.exercises.length - shown;
   return <>
     <ul className="post-lifts">
-      {w.exercises.slice(0, 3).map((ex) => {
+      {w.exercises.slice(0, shown).map((ex) => {
         const e = find(ex.exId), best = bestSet(ex.sets);
         return <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={e} size={58} /><span>{fullName(e)}</span>{best && <b>{setText(best, setKind(best, e), w.unit)}</b>}</button></li>;
       })}
     </ul>
-    {more > 0 && <button className="see-more" onClick={onOpen}>See {more} more exercise{more === 1 ? "" : "s"}</button>}
+    {more > 0 && <button className="see-more" onClick={onOpen}>See {more} more exercises</button>}
   </>;
 }
 
 const fullDate = (at) => new Date(at).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 
-// old: in the list of past workouts it shows the date instead of "2 days ago", and leaves out comments.
+// old: in the list of your own past workouts it leads with the workout and its date, without your name and picture on every one, and leaves out comments.
 export default function Post({ w, profile, workouts, nav, old = false }) {
   const custom = useStore((s) => s.customExercises), [menu, open] = useState(false);
   const find = (id) => findExercise(id, custom);
   const prs = useMemo(() => new Set(findPRs(w, workouts).map((p) => p.exId)).size, [w, workouts]);
   const g = useMemo(() => gradeWorkout(w, workouts, find), [w, workouts]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onOpen = () => nav.workout(w.id);
+  const onOpen = () => nav.workout(w.id), lock = w.visibility === "private" && <IconLock size={15} aria-label="Only you can see this" />;
   return (
     <article className="post">
       <header className="post-head">
-        <Avatar name={profile.name || "You"} photo={profile.photo} color={profile.color} />
-        <div className="post-who"><b>{profile.name || "You"}</b><span>{old ? fullDate(w.startedAt) : ago(w.startedAt)}{w.visibility === "private" && <IconLock size={15} aria-label="Only you can see this" />}</span></div>
+        {old ? <button className="post-who" onClick={onOpen}><h2>{w.title}</h2><span>{fullDate(w.startedAt)}{lock}</span></button> : <>
+          <Avatar name={profile.name || "You"} photo={profile.photo} color={profile.color} />
+          <div className="post-who"><b>{profile.name || "You"}</b><span>{ago(w.startedAt)}{lock}</span></div></>}
         <button className="round-btn ghost" onClick={() => { haptic(); open(true); }} aria-label={`Options for ${w.title}`}><IconDots size={26} /></button>
       </header>
       <button className="post-main" onClick={onOpen}>
-        <h2>{w.title}</h2>
+        {!old && <h2>{w.title}</h2>}
         <Stats w={w} unit={profile.unit} score={g.score} records={prs} />
       </button>
       {w.timelapse?.frames > 0 && <AutoPlayer w={w} />}

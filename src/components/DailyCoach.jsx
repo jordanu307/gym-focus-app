@@ -29,10 +29,10 @@ import "./coach.css";
 const locations = { home: "No equipment", db: "Dumbbells", gym: "Full gym" };
 
 // Nothing starts picked. Tap an answer again to clear it. A list as the value means you can pick several.
-export function Choices({ label, options, value, change }) {
+export function Choices({ label, options, value, change, titled = false }) {
   const many = Array.isArray(value), on = (key) => (many ? value.includes(key) : value === key);
   return <div className="coach-options" role="group" aria-label={label}>
-    <h3>{label}</h3>
+    {!titled && <h3>{label}</h3>}
     {Object.entries(options).map(([key, text]) =>
       <button key={key} aria-pressed={on(key)} onClick={() => { haptic(); change(many ? (on(key) ? value.filter((x) => x !== key) : [...value, key]) : on(key) ? undefined : key); }}>
         {text}{on(key) && <IconCheck size={16} />}
@@ -69,8 +69,8 @@ export function Setup({ profile, close, review, settings = false }) {
     foot={<button className="btn wide accent" disabled={!answered || (step === 3 && !!Object.keys(errors).length)} onClick={step < 3 ? () => next(step + 1) : save}>
       {step < 3 ? "Continue" : settings ? "Save" : "See my workout"}</button>}>
     {step === 1 ? <>
-      <h2 className="display-md">What brings you here?</h2>
-      <Choices label="Goals" options={AIMS} value={draft.aims} change={choose("aims")} />
+      <h2 className="display-md">What are your goals?</h2>
+      <Choices titled label="Goals" options={AIMS} value={draft.aims} change={choose("aims")} />
       <Choices label="Experience" options={LEVELS} value={draft.experience} change={choose("experience")} />
       <div className="coach-options"><h3>How many push-ups can you do?</h3></div>
       <PushUps value={draft.pushups} change={choose("pushups")} />

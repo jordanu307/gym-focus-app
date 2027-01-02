@@ -42,7 +42,7 @@ export default function HowItWorks({ onBack, at, alone = false }) {
   useEffect(() => { if (at) document.getElementById("works-" + at)?.scrollIntoView({ block: "start" }); }, [at]);
   const legs = trainedMuscles([done(DAY)], findExercise);
   return <Screen title="How Spotter works" className={alone ? "alone" : ""} onBack={onBack}>
-    <section className="works works-top"><p>What each part of Spotter looks at, and why. The exact math is our own, but everything here is how it really works.</p></section>
+    <section className="works works-top"><p>What each part of Spotter looks at, and why. The exact math is our own.</p></section>
 
     <Part id="score" title="Workout score">
       <div className="works-score"><ScoreRing score={84} size={120} /><GradeRows g={SCORE} /></div>

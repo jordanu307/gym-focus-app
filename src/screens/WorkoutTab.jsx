@@ -76,13 +76,13 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
           {routines.map((r) => (
             <article key={r.id} className="routine">
               <header>
-                <h3>{r.name}{r.fromSplit && r.name === upNext && <em className="next-tag">Up next</em>}</h3>
+                <div><h3>{r.name}{r.fromSplit && r.name === upNext && <em className="next-tag">Up next</em>}</h3>
+                  <small>{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small></div>
+                <button className={"btn small " + (r.fromSplit && r.name === upNext ? "accent" : "panel")} aria-label={`${active ? "Switch to" : "Start"} ${r.name}`} onClick={() => begin(r)}>{active ? "Switch" : "Start"}</button>
                 <button className="round-btn" onClick={() => setMenu(r)} aria-label={`Options for ${r.name}`}><IconDots size={24} /></button>
               </header>
               <Strip list={r.exercises} find={find} />
-              <p>{r.exercises.map((x) => fullName(find(x.exId))).join(", ")}</p>
-              <small className="routine-size">{r.exercises.length} {r.exercises.length === 1 ? "exercise" : "exercises"}, {routineMinutes(r.exercises)} min</small>
-              <button className="btn accent wide" onClick={() => begin(r)}>{active ? "Switch to this" : "Start routine"}</button>
+              <p>{r.exercises.map((x) => find(x.exId).name).join(", ")}</p>
             </article>
           ))}
         </div>
