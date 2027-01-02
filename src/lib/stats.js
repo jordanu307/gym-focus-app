@@ -2,6 +2,7 @@ import { maxVolume } from "./limits.js";
 import { INTERMEDIATE, levelOf } from "../data/levels.js";
 import { BUILD, buildFamilies, phasesFor } from "./goals.js";
 import { restFor } from "./rest.js";
+import { setType } from "./settypes.js";
 // Workout math: volume, previous sets, personal records, weekly totals. No React here, so it's testable.
 export const LB_PER_KG = 2.20462;
 
@@ -12,6 +13,8 @@ export function convert(w, from, to) {
 }
 
 export const isWork = (set) => set.done && set.type !== "warmup";
+// Half reps count as work, but 12 of them isn't a 12-rep record.
+export const canRecord = (set) => isWork(set) && setType(set.type).record !== false;
 
 // Estimated one-rep max (Epley formula).
 export function e1rm(weight, reps) {
@@ -169,7 +172,7 @@ export function records(workouts, exId, unit) {
     if (!ex.length) continue;
     r.sessions++;
     for (const e of ex) for (const s of e.sets) {
-      if (!isWork(s)) continue;
+      if (!canRecord(s)) continue;
       const wt = convert(s.weight || 0, w.unit, unit);
       r.heaviest = Math.max(r.heaviest, wt);
       r.bestE1rm = Math.max(r.bestE1rm, e1rm(wt, s.reps));
@@ -209,7 +212,7 @@ export function topRecords(w, history) {
     const kind = ["heaviest", "e1rm", "reps", "time", "volume"].find((k) => prs.some((p) => p.exId === exId && p.kind === k));
     const field = { heaviest: "heaviest", e1rm: "bestE1rm", reps: "mostReps", time: "longest", volume: "bestSetVolume" }[kind];
     const score = { heaviest: (s) => (s.weight || 0) * 1000 + (s.reps || 0), e1rm: (s) => e1rm(s.weight, s.reps), reps: (s) => s.reps || 0, time: (s) => s.seconds || 0, volume: (s) => (s.weight || 0) * (s.reps || 0) }[kind];
-    const sets = w.exercises.filter((x) => x.exId === exId).flatMap((x) => x.sets.filter(isWork));
+    const sets = w.exercises.filter((x) => x.exId === exId).flatMap((x) => x.sets.filter(canRecord));
     const set = sets.reduce((a, b) => (score(b) > score(a) ? b : a), sets[0]);
     return { exId, kind, label: PR_LABELS[kind], set, old: records(before, exId, w.unit)[field] };
   });
@@ -380,7 +383,7 @@ export function allRecords(workouts) {
 export function prValue(p, unit) {
   if (p.kind === "time") return fmtClock(p.value * 1000);
   if (p.kind === "reps") return `${p.value} reps`;
-  return `${fmtNum(p.value)} ${unit}`;
+  return `${p.kind === "heaviest" ? fmtWeight(p.value) : fmtNum(p.value)} ${unit}`;
 }
 
 // "Today", "Yesterday", "3d", or a date.
@@ -501,7 +504,7 @@ export function nextWeight(e, weight, unit, { down = false, heavy = false, to = 
   return +(goal > weight ? goal : (Math.floor(weight / inc + 1e-6) + 1) * inc).toFixed(2);
 }
 
-// The sets to go by: the weight you did the most sets with, heavier if it's a tie. Drop sets don't count.
+// The sets to go by: the weight you did the most sets with, heavier if it's a tie. Drop sets, slow reps and the like don't count (alike in settypes.js).
 function mainSets(sets) {
   const count = new Map();
   for (const s of sets) count.set(s.weight, (count.get(s.weight) || 0) + 1);
@@ -519,7 +522,7 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   for (const w of workouts.filter((w) => w.endedAt <= now && w.endedAt > w.startedAt).sort((a, b) => b.endedAt - a.endedAt)) {
     const done = w.exercises.filter((x) => x.exId === e.id).flatMap((x) => x.sets).filter((s) => isWork(s) && (timed ? s.seconds > 0 : s.reps > 0));
     if (!done.length) continue;
-    const straight = done.filter((s) => s.type !== "drop"), sets = (straight.length ? straight : done).map((s) => ({ ...s, weight: convert(s.weight, w.unit, unit) }));
+    const straight = done.filter((s) => setType(s.type).alike !== false), sets = (straight.length ? straight : done).map((s) => ({ ...s, weight: convert(s.weight, w.unit, unit) }));
     sessions.push({ sets, main: e.kind === "weight" ? mainSets(sets) : sets, end: w.endedAt });
     if (sessions.length === 3) break;
   }

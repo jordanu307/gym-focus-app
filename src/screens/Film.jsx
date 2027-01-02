@@ -5,13 +5,14 @@ import { createPortal } from "react-dom";
 import { fmtClock, fmtNum, fmtWeight } from "../lib/stats.js";
 import { maxMiles, maxReps, maxSeconds, maxWeight } from "../lib/limits.js";
 import { cropBox, litStop, snapZoom, zoomStops } from "../lib/lens.js";
-import { setLabel, stepBy, suggestSet, weightStep } from "../lib/quicklog.js";
+import { setLabel, stepBy, suggestSet, weightStart, weightStep } from "../lib/quicklog.js";
 import { useLast } from "../lib/useLast.js";
 import { updateProfile, useStore } from "../lib/store.js";
 import { haptic } from "../lib/haptics.js";
 import { useNow } from "../lib/time.js";
 import { fullName } from "../data/exercises.js";
-import { DIM_TIMES, dimValue } from "./WorkoutSettings.jsx";
+import { DIM_TIMES, dimValue } from "../lib/dim.js";
+import { TYPE_NAME, lighter, setType } from "../lib/settypes.js";
 import Sheet from "../components/Sheet.jsx";
 import Thumb from "../components/Thumb.jsx";
 import DecimalField from "../components/DecimalField.jsx";
@@ -21,7 +22,7 @@ import "./film.css";
 export const dimLook = (profile) => ({ picture: profile.dimPicture ?? 15, clock: profile.dimClock ?? 60 });
 
 // w: the workout. ex, e: the exercise you're on. log: whether the log panel is open.
-export default function Film({ tl, open, dimmed, w, ex, info, history, rest, timing, log, setLog, onPick, onSet, onOver, onLog, onAddSet, onTime, onUndo, onRest, onSkipRest, onStartRest, onList, onClose, onFinish, onAddExercise, onSettings, onHow }) {
+export default function Film({ tl, open, dimmed, w, ex, info, history, rest, timing, log, setLog, onPick, onSet, onOver, onLog, onAddSet, onTime, onUndo, onRest, onSkipRest, onStartRest, onType, onList, onClose, onFinish, onAddExercise, onSettings, onHow }) {
   const [pop, setPop] = useState(null);
   const [shape, setShape] = useState("tall");
   const [touching, touch] = useState(false);
@@ -94,7 +95,7 @@ export default function Film({ tl, open, dimmed, w, ex, info, history, rest, tim
               <button key={s} aria-pressed={on} aria-label={`Zoom ${s} times`} onClick={() => { haptic(); tl.zoomTo(s); }}>{on ? `${tl.zoom.toFixed(1).replace(/\.0$/, "")}×` : s}</button>); })}</div>
             {tl.on && <NowCard w={w} ex={ex} info={info} history={history} onAddExercise={onAddExercise} onHow={onHow} onOpen={() => { haptic(); setLog(true); }} />}
           </div>}
-          {tl.on && log && <LogPanel key={ex?.key} {...{ w, ex, info, history, timing, onPick, onSet, onOver, onAddSet, onTime, onFinish, onAddExercise, onHow }} onLog={logged}
+          {tl.on && log && <LogPanel key={ex?.key} {...{ onType, w, ex, info, history, timing, onPick, onSet, onOver, onAddSet, onTime, onFinish, onAddExercise, onHow }} onLog={logged}
             onUndo={onUndo} onList={() => { haptic(); setLog(false); onList(); }} />}
           {!log && <div className="film-keys">
         {tl.on ? <button className="film-btn" onClick={() => { haptic(); onStartRest(); }} aria-label="Start a rest timer"><IconTimer size={26} /></button> : <span />}
@@ -135,7 +136,9 @@ function useNext(w, ex, e, history) {
   const warm = (s) => s.type === "warmup";
   const j = ex.sets.findLastIndex((s, k) => k < i && s.done && warm(s) === warm(set));
   const last = prevFor(i);
-  return { set, i, last, target, extra, shown: suggestSet(set, ex.sets[j], last, j < 0 ? null : prevFor(j)) };
+  const shown = suggestSet(set, ex.sets[j], last, j < 0 ? null : prevFor(j));
+  if (setType(set.type).share && set.weight == null && j >= 0) shown.weight = lighter(ex.sets[j].weight, set.type, w.unit);
+  return { set, i, last, target, extra, shown };
 }
 const setWords = (e, v, unit) => (e.kind === "time" ? (v.seconds ? fmtClock(v.seconds * 1000) : "") + (v.miles ? ` ${v.miles} mi` : "")
   : e.kind === "weight" ? (v.weight == null && v.reps == null ? "" : `${fmtWeight(v.weight || 0)} ${unit}${v.reps ? ` × ${v.reps}` : ""}`) : v.reps ? `${v.reps} reps` : "");
@@ -149,7 +152,7 @@ function NowSet({ w, ex, e, history, onOpen, onHow }) {
   const { shown, i } = useNext(w, ex, e, history);
   return <div className="film-now">
     <button className="film-how" onClick={() => onHow(ex.exId)} aria-label={`How to do ${fullName(e)}`}><Thumb e={e} size={60} /><i><IconPlay size={16} /></i></button>
-    <button className="film-next" onClick={onOpen} aria-label={`Log ${fullName(e)}`}><div><b>{e.name}</b><span>{setLabel(ex.sets, i)}{shown && setWords(e, shown, w.unit) && <em>{setWords(e, shown, w.unit)}</em>}</span>
+    <button className="film-next" onClick={onOpen} aria-label={`Log ${fullName(e)}`}><div><b>{e.name}</b><span>{["normal", "warmup"].includes(ex.sets[i].type) ? setLabel(ex.sets, i) : TYPE_NAME[ex.sets[i].type]}{shown && setWords(e, shown, w.unit) && <em>{setWords(e, shown, w.unit)}</em>}</span>
       <p className="film-sets" aria-hidden="true">{ex.sets.map((s) => <i key={s.key} className={s.done ? "done" : ""} />)}</p></div>
     <strong>Log</strong></button>
   </div>;
@@ -166,13 +169,13 @@ function LogPanel(props) {
   </div>;
 }
 
-function LogSet({ w, ex, e, history, timing, onPick, onOver, onSet, onLog, onAddSet, onTime, onUndo, onList, onHow }) {
+function LogSet({ w, ex, e, history, timing, onType, onPick, onOver, onSet, onLog, onAddSet, onTime, onUndo, onList, onHow }) {
   const profile = useStore((s) => s.profile);
   const { set, i, shown, last, target, extra } = useNext(w, ex, e, history);
   const at = w.exercises.findIndex((x) => x.key === ex.key), many = w.exercises.length > 1;
   const go = (d) => { haptic(); onPick(w.exercises[(at + d + w.exercises.length) % w.exercises.length].key); };
   const bar = ["Barbell", "Smith Machine"].includes(e.equipment);
-  const weights = { step: weightStep(w.unit), start: bar ? (w.unit === "kg" ? 20 : 45) : weightStep(w.unit) * 2 };
+  const weights = { step: weightStep(w.unit), start: weightStart(w.unit, bar) };
   const running = timing?.exKey === ex.key ? timing : null;
   const hint = !set ? null : target ? ["Target", target.text] : last ? ["Last time", setWords(e, last, w.unit)] : null;
   const cardio = e.muscle === "cardio";
@@ -180,7 +183,7 @@ function LogSet({ w, ex, e, history, timing, onPick, onOver, onSet, onLog, onAdd
     <div className="film-log" role="group" aria-label="Log a set">
       <header>
         {many ? <button onClick={() => go(-1)} aria-label="Previous exercise"><IconBack size={26} /></button> : <span />}
-        <div><h2>{fullName(e)}</h2><p>{set ? setLabel(ex.sets, i) : "All sets done"}</p></div>
+        <div><h2>{fullName(e)}</h2>{set ? <button className="film-type" onClick={() => { haptic(); onType(ex.key, set.key); }} aria-label={`${setLabel(ex.sets, i)}, ${TYPE_NAME[set.type]}. Change type`}>{setLabel(ex.sets, i)}{!["normal", "warmup"].includes(set.type) && <b>{TYPE_NAME[set.type]}</b>}</button> : <p>All sets done</p>}</div>
         {many ? <button onClick={() => go(1)} aria-label="Next exercise"><IconNext size={26} /></button> : <span />}
       </header>
       {hint?.[1] && <p className="film-hint"><b>{hint[0]}</b> {hint[1]}</p>}
@@ -205,7 +208,7 @@ function Stepper({ label, name, value, step, start, decimal, distance, clock, ma
   const stop = () => clearTimeout(timer.current);
   useEffect(() => stop, []);
   const bump = (dir) => { document.activeElement?.matches("input") && document.activeElement.blur(); const v = Math.min(max, stepBy(now.current, step, dir, start)); now.current = v; haptic(); onChange(v); };
-  const hold = (dir) => { stop(); const again = () => { bump(dir); timer.current = setTimeout(again, 90); }; timer.current = setTimeout(again, 450); };
+  const hold = (dir) => { let n = 0; stop(); const again = () => { bump(dir); timer.current = setTimeout(again, ++n > 8 ? 45 : 90); }; timer.current = setTimeout(again, 450); };
   const key = (dir, sign) => <button aria-label={(dir < 0 ? "Less " : "More ") + name} onClick={() => bump(dir)} onPointerDown={() => hold(dir)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}>{sign}</button>;
   return <div className="film-step">{key(-1, "−")}
     <label>{clock ? <b className={value ? "" : "zero"}>{value ? fmtClock(value * 1000) : "0:00"}</b>
@@ -228,19 +231,18 @@ function ReadySet({ w, ex, e, history }) {
 export const Go = () => createPortal(<div className="ready full go" role="status"><i /><b>Go</b></div>, document.body);
 
 // Covers everything while you lift. The camera keeps running underneath, as bright as you chose.
-export function Dimmed({ film, w, rest, timing, current, onWake }) {
+export function Dimmed({ film, on, w, rest, timing, current, onWake }) {
   const profile = useStore((s) => s.profile), look = dimLook(profile);
   const now = useNow(250), ref = useRef(null);
   useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close(); }, []);
   const text = fmtClock(Math.max(0, timing ? now - timing.since : rest ? rest.endsAt - now : now - w.startedAt));
-  return (
+  return createPortal(
     <dialog className="dim" ref={ref} onCancel={onWake} aria-label="Screen dimmed" style={{ background: `rgb(0 0 0 / ${film ? 1 - look.picture / 100 : 1})` }}>
-      <button onClick={onWake} aria-label={rest ? "Wake the screen" : "Wake the screen and log a set"} style={{ "--clock": look.clock / 100 }}>
-        <span className={"film-clock" + (rest ? " resting" : "") + (text.length > 5 ? " long" : "")}><span className="rec">{timing ? "Set time" : rest ? "Rest" : "Filming"}</span><b>{text}</b></span>
-        <span className="dim-low">{current && <><b>{current.name}</b><span>{current.set}</span></>}<em>{rest ? "Tap to wake" : "Tap to log"}</em></span>
+      <button onClick={onWake} aria-label={rest || !film ? "Wake the screen" : "Wake the screen and log a set"} style={{ "--clock": look.clock / 100 }}>
+        <span className={"film-clock" + (rest ? " resting" : "") + (text.length > 5 ? " long" : "")}><span className={on && !rest && !timing ? "rec" : ""}>{timing ? "Set time" : rest ? "Rest" : on ? "Filming" : "Workout"}</span><b>{text}</b></span>
+        <span className="dim-low">{current && <><b>{current.name}</b><span>{current.set}</span></>}<em>{rest || !film ? "Tap to wake" : "Tap to log"}</em></span>
       </button>
-    </dialog>
-  );
+    </dialog>, document.body);
 }
 
 // Your own camera at the brightness you picked, so the sliders show what you'll get.
@@ -268,12 +270,10 @@ export function FilmSettings({ videoRef, onClose, onMore }) {
     <Sheet title="While filming" onClose={onClose}>
       <h3 className="film-h">Dim the screen after</h3>
       <ul className="menu cols">{DIM_TIMES.map(([sec, words]) => <li key={sec}><button className={delay === sec ? "on" : ""} aria-pressed={delay === sec} onClick={() => { haptic(); updateProfile({ dimSec: sec }); }}>{words.replace("seconds", "sec").replace("minute", "min")}</button></li>)}</ul>
-      {delay > 0 && <>
-        <h3 className="film-h">When it’s dim</h3>
-        <DimPreview videoRef={videoRef} look={look} />
-        {slide("Camera brightness", "dimPicture", look.picture, 0, 100)}
-        {slide("Clock brightness", "dimClock", look.clock, 0, 100)}
-      </>}
+      <h3 className="film-h">When it’s dim</h3>
+      <DimPreview videoRef={videoRef} look={look} />
+      {slide("Camera brightness", "dimPicture", look.picture, 0, 100)}
+      {slide("Clock brightness", "dimClock", look.clock, 0, 100)}
       <button className="btn panel wide" onClick={() => { haptic(); onMore(); }}>All workout settings</button>
     </Sheet>
   );

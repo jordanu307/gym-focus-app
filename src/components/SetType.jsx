@@ -1,21 +1,26 @@
-// Normal, warm-up, drop or failure: the sheet behind a set's number.
+// What kind of set it is: normal, drop, to failure and so on. The list and the plain words are in lib/settypes.js.
+import { useState } from "react";
 import Sheet from "./Sheet.jsx";
+import { SET_TYPES } from "../lib/settypes.js";
 import { haptic } from "../lib/haptics.js";
-import { IconCheck } from "./icons.jsx";
+import { IconCheck, IconPlus } from "./icons.jsx";
 
-export const TYPE_LABEL = { warmup: "W", drop: "D", failure: "F" };
-export const TYPE_NAME = { normal: "Normal set", warmup: "Warm-up set", drop: "Drop set", failure: "Failure set" };
+export { TYPE_LABEL, TYPE_NAME } from "../lib/settypes.js";
 
-export default function SetType({ type: now, onPick, onRemove, onClose }) {
-  return <Sheet title="Set type" onClose={onClose}>
-    <ul className="menu">
-      {Object.entries(TYPE_NAME).map(([type, label]) => (
-        <li key={type}><button className={now === type ? "on" : ""} onClick={() => { haptic(); onPick(type); onClose(); }}>
-          <span className="menu-label"><span className={"set-tag t-" + type}>{TYPE_LABEL[type] || "1"}</span>{label}</span>
-          {now === type && <IconCheck size={18} />}
+// onSuperset and onRemove are only there where they make sense.
+export default function SetType({ type: now, title = "Set type", onPick, onRemove, onSuperset, onClose }) {
+  const [help, show] = useState(false);
+  return <Sheet title={title} onClose={onClose}>
+    <ul className="menu set-types">
+      {SET_TYPES.map(({ id, label, name, how }) => (
+        <li key={id}><button className={now === id ? "on" : ""} onClick={() => { haptic(); onPick(id); onClose(); }}>
+          <span className="menu-label"><span className={"set-tag t-" + id} aria-hidden="true">{label || "1"}</span><span>{name}{help && <small>{how}</small>}</span></span>
+          {now === id && <IconCheck size={18} />}
         </button></li>
       ))}
-      <li><button className="danger" onClick={() => { onRemove(); onClose(); }}>Remove set</button></li>
+      {onSuperset && <li><button onClick={() => { onClose(); onSuperset(); }}><span className="menu-label"><span className="set-tag t-superset" aria-hidden="true"><IconPlus size={18} /></span><span>Superset{help && <small>Two exercises back to back. You rest after the last one.</small>}</span></span></button></li>}
     </ul>
+    {!help && <button className="text-btn what-sets" onClick={() => { haptic(); show(true); }}>What do these mean?</button>}
+    {onRemove && <button className="btn panel danger wide" onClick={() => { onRemove(); onClose(); }}>Remove set</button>}
   </Sheet>;
 }

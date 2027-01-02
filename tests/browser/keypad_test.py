@@ -15,12 +15,12 @@ def run(p, width, height):
     key = lambda name: tap(pad.get_by_role("button", name=name, exact=True)); box = lambda n, what, which=0: page.get_by_label(f"Set {n} {what}").nth(which)
     tap(box(1, "weight")); expect(pad).to_be_visible(); assert box(1, "weight").get_attribute("inputmode") == "none", "the phone's keyboard stays away"
     for k in "72": key(k)
-    key("Decimal point"); key("5"); expect(box(1, "weight")).to_have_value("72.5"); key("Add 5"); expect(box(1, "weight")).to_have_value("75"); key("Take away 5"); expect(box(1, "weight")).to_have_value("70")
+    key("Decimal point"); key("5"); expect(box(1, "weight")).to_have_value("72.5"); key("Add 2.5"); expect(box(1, "weight")).to_have_value("75"); key("Take away 2.5"); expect(box(1, "weight")).to_have_value("72.5")
     key("Next box"); key("8"); key("Add 1"); expect(box(1, "reps")).to_have_value("9"); key("Tick this set"); expect(page.get_by_label("Undo set 1")).to_have_count(1); expect(pad).to_have_count(0)
     # A lift you've done before: + counts from last time. Limits still hold, and the row stays above the pad.
     squat = box(3, "weight", 1); tap(squat); page.wait_for_timeout(600); last = float(squat.get_attribute("placeholder"))
     assert page.evaluate("document.querySelector('.pad-on').getBoundingClientRect().bottom < document.querySelector('.number-pad').getBoundingClientRect().top")
-    key("Add 5"); expect(squat).to_have_value(f"{last + 5:g}")
+    key("Add 2.5"); expect(squat).to_have_value(f"{last + 2.5:g}")
     for _ in range(5): key("9")
     expect(squat).to_have_value("999"); expect(page.get_by_text("The most for this lift")).to_be_visible()
     key("Delete"); expect(squat).to_have_value("99"); tap(page.locator(".active-stats")); expect(pad).to_have_count(0); expect(squat).to_have_value("99")

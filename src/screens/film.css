@@ -91,3 +91,6 @@
   .ready.full b { animation:ready-in .3s cubic-bezier(.2,.8,.2,1); } @keyframes ready-in { from { scale:1.35; } } .ready.go { animation:ready-go 1.4s both; } .ready.go i { animation:none; } @keyframes ready-go { 0%,65% { opacity:1; } 100% { opacity:0; } }
   .film-clock.ending b { animation:film-tick 1s infinite; } @keyframes film-tick { 0% { scale:1.05; } 40%,100% { scale:1; } }
 }
+.film-log header .film-type { display:block; width:auto; height:auto; min-height:36px; margin:0 auto; padding:4px 14px; border-radius:18px; background:none; color:#d8d8e4; font-size:var(--t3); font-weight:500; text-decoration:underline dotted #ffffff80; text-underline-offset:5px; }
+.film-type b { display:block; color:#c3b8ff; font-weight:650; }
+.film-next div > span { display:flex; flex-wrap:wrap; gap:0 12px; } .film-next span em { margin:0; white-space:nowrap; }

@@ -79,10 +79,10 @@ export default function NumberPad() {
   if (!me) return null;
 
   const f = me.field, by = f.stepLabel ?? f.step;
-  // Holding + − or delete keeps going.
+  // Holding + − or delete keeps going, faster after a moment.
   const again = (run) => ({
     onClick: () => { if (!held.current) run(); held.current = false; },
-    onPointerDown: () => { stop(); held.current = false; const go = () => { held.current = true; run(); hold.current = setTimeout(go, 90); }; hold.current = setTimeout(go, 420); },
+    onPointerDown: () => { let n = 0; stop(); held.current = false; const go = () => { held.current = true; run(); hold.current = setTimeout(go, ++n > 8 ? 45 : 90); }; hold.current = setTimeout(go, 420); },
     onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop, onContextMenu: (e) => e.preventDefault(),
   });
   const Digit = (n) => <button key={n} className="digit" onClick={() => press(n)}>{n}</button>;
