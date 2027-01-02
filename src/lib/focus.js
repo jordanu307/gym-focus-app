@@ -3,7 +3,7 @@
 // Pain is the one exception: then there is no workout.
 import { inOrder } from "./order.js";
 import { BUILD } from "./goals.js";
-import { dailyPlan, dayStart, exerciseTarget, gearFor, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
+import { dailyPlan, dayStart, exerciseTarget, gearFor, hurt, isWork, parseMetrics, recentAreas, requirements, trainingPhase } from "./stats.js";
 import { restFor } from "./rest.js";
 import { spotsIn, spotsOf } from "../data/spots.js";
 import { nextUp, splitDays } from "../data/splits.js";
@@ -52,7 +52,7 @@ const LATER = { glutes: 1, calves: 2, abs: 3 };
 export function focusPlan(ids, workouts, profile, check, find, areas, now = Date.now()) {
   const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id)).sort((a, b) => (LATER[a.id] || 0) - (LATER[b.id] || 0)); // big lifts first, abs last
   const name = focusName(ids);
-  if (check.pain) return { name: "Rest day", reasons: ["Skip training with pain or an injury. Ask a doctor or physical therapist."], notes: [], exercises: [] };
+  if (check.pain) return hurt();
   const { age, weight, capacity } = parseMetrics(coach.metrics ?? {});
   const youth = age !== null && age < 18, level = levelOf(coach);
   const skipMachines = weight && capacity && weight > capacity;
@@ -64,10 +64,11 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   const sore = picked.filter((b) => uses(b, check.sore)), fresh = picked.filter((b) => !sore.includes(b) && uses(b, Object.keys(yesterday)));
   const tired = check.feel === "much", phase = trainingPhase(coach), deload = phase === "deload";
   const light = tired || deload || sore.length > 0 || fresh.length > 0;
+  const already = saved.some((w) => w.endedAt >= dayStart(now));
   const join = (list) => list.map((b) => b.label.toLowerCase()).join(" and ");
   const notes = [
     sore.length && `Lighter today: your ${join(sore)} ${sore.length > 1 || /s$/.test(sore[0].id) ? "are" : "is"} sore`,
-    fresh.length && `Lighter today: you trained ${join(fresh)} yesterday`,
+    fresh.length && `Lighter: you ${already ? "already trained" : "trained"}${fresh.length > 2 ? "" : " " + join(fresh)} ${already ? "today" : "yesterday"}`,
     tired && "Lighter today: your last workout was too much", deload && "Deload week: lighter on purpose", youth && "Under 18: train with a coach watching",
   ].filter(Boolean);
 
@@ -203,10 +204,10 @@ export function planToday(workouts, profile, check, find, areas, now = Date.now(
 }
 function pickToday(workouts, profile, check, find, areas, now, routines) {
   if (check.focus?.length) return focusPlan(check.focus, workouts, profile, check, find, areas, now);
-  const rest = dailyPlan(workouts, profile, check, find, areas, now);
-  // With a split, today is the next day of it, or the day you tapped (even on a rest day).
+  if (check.pain) return hurt();
+  // With a split, today is the next day of it, or the day you tapped. There's always a workout here: people decide for
+  // themselves when to take a day off.
   const days = splitDays(profile), tapped = days.find((x) => x.name === check.splitDay);
-  if (!tapped && /^Rest/.test(rest.name)) return rest;
   if (days.length) {
     // Something on the next day is sore? A day that leaves it alone goes first, if you have one.
     const next = nextUp(days, workouts, find, now), order = days.map((_, i) => days[(next + i) % days.length]);
@@ -216,5 +217,8 @@ function pickToday(workouts, profile, check, find, areas, now, routines) {
     return { ...focusPlan(day.muscles, workouts, profile, { ...check, routine: routine?.exercises, spots: check.spots ?? day.spots ?? profile.spots }, find, areas, now), name: day.name, ...(routine ? { id: routine.id } : {}) };
   }
   const ids = autoFocus(workouts, profile, check, find, areas, now);
-  return ids.length ? focusPlan(ids, workouts, profile, check, find, areas, now) : rest;
+  if (ids.length) return focusPlan(ids, workouts, profile, check, find, areas, now);
+  // Everything is sore or was just trained: what's left, or else a lighter workout for the whole body.
+  const left = dailyPlan(workouts, profile, check, find, areas, now);
+  return left.exercises.length > 1 ? left : focusPlan(SPLITS.at(-1), workouts, profile, check, find, areas, now);
 }

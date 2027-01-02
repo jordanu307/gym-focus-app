@@ -68,7 +68,7 @@ export default function Profile({ nav }) {
       <div className="my-top">
         <Avatar name={name} photo={profile.photo} color={profile.color} size={92} />
         <div><b>{name}</b>
-          <dl><div><dd>{workouts.length}</dd><dt>Workouts</dt></div><div><dd>{social.friends.length}</dd><dt>Friends</dt></div><div><dd>{weekStreak(workouts)}</dd><dt>Week streak</dt></div></dl></div>
+          <dl><div><dd>{workouts.length}</dd><dt>Workouts</dt></div><div><dd>{social.friends.length}</dd><dt>Friends</dt></div><div><dd>{weekStreak(workouts, undefined, profile.restDays)}</dd><dt>Week streak</dt></div></dl></div>
       </div>
       {(profile.bio || link || about.length > 0 || profile.styles?.length > 0) && <div className="me-about">
         {profile.bio && <p>{profile.bio}</p>}

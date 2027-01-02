@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { convert, e1rm, workoutVolume, doneSets, previousSets, records, findPRs, weekStreak, weeks, fmtClock, fmtDuration, weekStart, weekSummary, restDays, longestWorkout, allRecords, thisWeekCount, ago } from "../src/lib/stats.js";
+import { convert, e1rm, workoutVolume, doneSets, previousSets, records, findPRs, weekStreak, weeks, fmtClock, fmtDuration, weekStart, weekSummary, dateOf, daysOff, isDate, longestWorkout, allRecords, thisWeekCount, ago } from "../src/lib/stats.js";
 import { findExercise, fullName, EXERCISES } from "../src/data/exercises.js";
 import { PATTERNS, patternFor } from "../src/data/patterns.js";
 
@@ -60,6 +60,14 @@ test("week streak counts weeks in a row with a workout", () => {
   assert.equal(weekStreak(ws, now), 3);
   assert.equal(weekStreak([W(8, [])], now), 1); // last week still counts until this week ends
   assert.equal(weekStreak([], now), 0);
+});
+test("a rest day you log keeps the streak going through a week off, but doesn't add to it", () => {
+  const at = (ago) => dateOf(now - ago * day), ws = [W(0, []), W(7, []), W(21, [])];
+  assert.equal(weekStreak(ws, now), 2); assert.equal(weekStreak(ws, now, [at(14)]), 3);
+  assert.equal(weekStreak(ws, now, [at(1)]), 2, "in a week you trained it changes nothing");
+  assert.equal(weekStreak([], now, [at(0), at(7)]), 0, "only resting isn't a streak");
+  assert.deepEqual(daysOff([at(0), at(3)], ws), [at(3)], "a day you trained isn't a rest day");
+  assert.ok(isDate("2027-01-02")); for (const bad of ["2027-02-30", "2027-1-2", "x", null, 5, "2027-01-02T00:00"]) assert.ok(!isDate(bad), String(bad));
 });
 
 test("weekly totals line up oldest to newest", () => {
@@ -119,10 +127,8 @@ test("week summary splits each workout's time across muscle groups by working se
   assert.equal(s.days.filter((d) => d.ms).length, 1);
 });
 
-test("rest days, longest workout and this week's count", () => {
+test("longest workout and this week's count", () => {
   const ws = [W(2, [["bench-bb", [[135, 5]]]], "lb", 45), W(4, [["bench-bb", [[135, 5]]]], "lb", 80)];
-  assert.equal(restDays(ws, now), 2);
-  assert.equal(restDays([], now), null);
   assert.equal(longestWorkout(ws), 80 * 60e3);
   assert.equal(thisWeekCount(ws, now), 2);
 });

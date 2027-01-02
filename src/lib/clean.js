@@ -5,6 +5,7 @@ import { cleanType } from "./settypes.js";
 import { findExercise } from "../data/exercises.js";
 import { saneWorkout } from "./limits.js";
 import { isUnnamed, nameFor } from "./names.js";
+import { isDate } from "./stats.js";
 
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 const num = (v, min, max) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null);
@@ -69,12 +70,13 @@ const cleanRoutine = (r, i) => ({
 });
 const cleanMade = (e) => ({ id: e.id, name: text(e.name, 60) || "Exercise", muscle: text(e.muscle, 20), target: text(e.target, 30), secondary: [], compound: false, equipment: text(e.equipment, 30), kind: ["weight", "reps", "time"].includes(e.kind) ? e.kind : "weight", custom: true });
 
+const cleanDates = (x) => [...new Set(x.filter(isDate))].sort().slice(-1000);
 export function cleanBackup(raw) {
   const b = raw && typeof raw === "object" ? raw : {}, p = b.profile && typeof b.profile === "object" ? b.profile : {};
   return {
     routines: list(b.routines, 200).map(cleanRoutine).filter((r) => r.exercises.length),
     customExercises: list(b.customExercises, 500).filter((e) => /^custom-[a-z0-9]{4,30}$/.test(e.id || "")).map(cleanMade),
-    profile: { ...only(SETTINGS, p), ...(p.coach && typeof p.coach === "object" ? { coach: only(COACH, p.coach) } : {}) },
+    profile: { ...only(SETTINGS, p), ...(Array.isArray(p.restDays) ? { restDays: cleanDates(p.restDays) } : {}), ...(p.coach && typeof p.coach === "object" ? { coach: only(COACH, p.coach) } : {}) },
   };
 }
 
@@ -91,6 +93,6 @@ export function mergeBackups(here, there) {
   return {
     routines: add(preferred, other.routines.filter(r => !same(r) && !(untouchedSplit(r) && win.profile.split))),
     customExercises: add(win.customExercises, other.customExercises),
-    profile: { ...other.profile, ...win.profile, restByEx: { ...other.profile.restByEx, ...win.profile.restByEx } },
+    profile: { ...other.profile, ...win.profile, ...(here.profile.restDays || there.profile.restDays ? { restDays: cleanDates([...(here.profile.restDays || []), ...(there.profile.restDays || [])]) } : {}), restByEx: { ...other.profile.restByEx, ...win.profile.restByEx } },
   };
 }

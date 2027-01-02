@@ -83,7 +83,7 @@ async def main():
         await pg.screenshot(path=SHOTS / "c1-feed-clip.png")
         # Part 1: film and save a workout of my own.
         await pg.evaluate("window.scrollTo(0,0)")
-        await pg.click(".tab >> nth=1"); await pg.click("text=Empty workout"); await pg.wait_for_timeout(600)
+        await pg.click(".tab >> nth=1"); await pg.click("text=New workout"); await pg.wait_for_timeout(600)
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(700)
         await pg.click(".ex-row >> nth=0"); await pg.click("text=/Add 1 exercise/"); await pg.wait_for_timeout(500)
         await pg.get_by_role("button", name="Film a timelapse").click()

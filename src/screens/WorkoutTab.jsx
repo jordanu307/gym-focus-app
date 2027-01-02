@@ -10,12 +10,9 @@ import { restFor } from "../lib/rest.js";
 import { nextUp, splitDays } from "../data/splits.js";
 import { routineMinutes } from "../lib/split.js";
 import { betterPlan, keepMyPlan, myStyle, takeBetterPlan } from "../lib/plan.js";
-import { exerciseTarget } from "../lib/stats.js";
+import { dayStart, exerciseTarget } from "../lib/stats.js";
 import Art from "../components/Art.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
-import { useCheck } from "../components/CheckIn.jsx";
-import { planToday } from "../lib/focus.js";
-import { stretches } from "../data/stretches.js";
 import SplitPicker, { MiniBody } from "../components/SplitPicker.jsx";
 import StylePicker from "../components/StylePicker.jsx";
 import { useReorder } from "../components/Reorder.jsx";
@@ -40,15 +37,14 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
   const plan = routines.filter((r) => r.fromSplit), mine = routines.filter((r) => !r.fromSplit), seen = routines.find((r) => r.id === looking);
   const better = useMemo(() => plan.length > 0 && !!betterPlan(), [profile, routines]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { check } = useCheck(), resting = useMemo(() => !!profile.coach && !planToday(workouts, profile, check, find, stretches, undefined, routines)?.exercises.length, [workouts, profile, check, routines]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  const done = workouts.some((w) => w.endedAt >= dayStart(Date.now())); // already trained today
   const begin = (made) => { const r = made?.fromSplit ? myStyle(made) : made; if (active) return onReplace(r); haptic("success"); startWorkout(r); onOpenActive(); };
   const open = (x) => () => { haptic(); go(x); };
   const line = (r) => <li key={r.id} className="plan-line">
     <button onClick={() => { haptic(); look(r.id); }} aria-label={`See ${r.name}`}>
       <MiniBody muscles={[...new Set(r.exercises.map((x) => groupOf(find(x.exId))))]} />
       <span><b>{r.name}</b><small>{plural(r.exercises.length, "exercise")}, {routineMinutes(r.exercises)} min</small></span></button>
-    {active && active.routineId === r.id ? <em className="next-tag">Now</em> : r.fromSplit && r.name === upNext && !active && !resting ? <em className="next-tag">Today</em> : <button className="btn panel small" aria-label={`Start ${r.name}`} onClick={() => begin(r)}>Start</button>}
+    {active && active.routineId === r.id ? <em className="next-tag">Now</em> : r.fromSplit && r.name === upNext && !active ? <em className="next-tag">{done ? "Next" : "Today"}</em> : <button className="btn panel small" aria-label={`Start ${r.name}`} onClick={() => begin(r)}>Start</button>}
   </li>;
 
   return (
@@ -57,6 +53,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
 
       {/* With a workout going, the strip at the bottom is the way back to it. */}
       <DailyCoach big onOpenActive={onOpenActive} />
+      {!active && <button className="btn wide new-workout" onClick={() => begin(null)}><IconPlus size={24} /> New workout</button>}
 
       {(plan.length > 0 || profile.coach) && <>
         <header className="part-head"><h2 className="section-title">Your plan</h2>{plan.length > 0 && <button className="text-btn accent" onClick={open("plan")}>Choose plan</button>}</header>
@@ -73,8 +70,7 @@ export default function WorkoutTab({ onOpenActive, onReplace }) {
       <div className="other-ways">
         <button className="row-btn" onClick={open("ready")}><Art name="rack" color="blue" size={34} /><span>Ready-made workouts</span><IconNext size={20} /></button>
         <button className="row-btn" onClick={() => { haptic(); setEditing({ name: "", exercises: [] }); }}><Art name="ruler" color="green" size={34} /><span>Make your own routine</span><IconNext size={20} /></button>
-        {!active && <><button className="row-btn" onClick={() => begin(null)}><Art name="dumbbell" color="violet" size={34} /><span>Empty workout</span><IconNext size={20} /></button>
-          <button className="row-btn" onClick={open("timed")}><Art name="clock" color="orange" size={34} /><span>Timed workout</span><IconNext size={20} /></button></>}
+        {!active && <button className="row-btn" onClick={open("timed")}><Art name="clock" color="orange" size={34} /><span>Timed workout</span><IconNext size={20} /></button>}
       </div>
 
       {/* Any exercise can be timed. */}

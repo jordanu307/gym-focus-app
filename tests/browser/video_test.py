@@ -11,7 +11,7 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type in ("warning","error","info","log") and errs.append(m.text))
         await pg.add_init_script(SEEN_WELCOME)
         await pg.goto(PREVIEW_URL); await pg.wait_for_selector(".logo", timeout=30000)
-        await pg.click(".tab >> nth=1"); await pg.click("text=Empty workout"); await pg.wait_for_timeout(600)
+        await pg.click(".tab >> nth=1"); await pg.click("text=New workout"); await pg.wait_for_timeout(600)
         cam = await pg.inner_text(".cam-row")
         print("camera panel text before filming:", cam.replace("\n"," | "))
         await pg.click(".active-body >> text=Add exercise"); await pg.wait_for_timeout(700)

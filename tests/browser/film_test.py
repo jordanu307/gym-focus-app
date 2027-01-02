@@ -50,7 +50,7 @@ with sync_playwright() as p:
     tap = lambda name, **k: page.get_by_role("button", name=name, exact=True, **k).last.click()
     active = lambda: json.loads(page.evaluate("localStorage.getItem('spotter.v4')"))["active"]
     cams = lambda: page.evaluate("window.__cams")
-    page.locator(".tab").nth(1).click(); page.get_by_text("Empty workout").click()
+    page.locator(".tab").nth(1).click(); page.get_by_text("New workout").click()
     page.locator(".active-body").get_by_text("Add exercise").click()
     page.get_by_label("Search exercises").fill("bench press barbell"); page.locator(".picker .ex-row").first.click()
     page.get_by_text("Add 1 exercise").click()

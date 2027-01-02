@@ -68,7 +68,7 @@ export function Plan({ profile, onClose }) {
             return <i key={d} className={active ? "train" : ""} />;
           })}</div>
           <div className="plan-result">
-            <b>{times(count)}</b>, {byTime ? planned + " min" : (7-count) + (count === 6 ? " rest day" : " rest days")}
+            <b>{times(count)}</b>{byTime ? `, ${planned} min` : " a week"}
             {byTime && shortfall > 0 && <p>{shortfall} min short of your goal</p>}
           </div>
         </>}

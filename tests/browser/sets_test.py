@@ -9,7 +9,7 @@ def run(p, width, height):
     page.on("pageerror", lambda e: errors.append(str(e))); page.goto(PREVIEW_URL + "?demo")
     tap = (lambda x: x.tap()) if phone else (lambda x: x.click())
     button = lambda name: page.get_by_role("button", name=name, exact=True)
-    tap(button("Workout").first); tap(page.get_by_text("Empty workout")); tap(page.locator(".active-body").get_by_text("Add exercise"))
+    tap(button("Workout").first); tap(page.get_by_text("New workout")); tap(page.locator(".active-body").get_by_text("Add exercise"))
     for name in ["incline bench press dumbbell", "bicep curl dumbbell"]: page.get_by_label("Search exercises").fill(name); tap(page.locator(".picker .ex-row").first)
     tap(page.get_by_text("Add 2 exercises")); pad, card = page.locator(".number-pad"), page.locator(".ex-card").first
     key = lambda name: tap(pad.get_by_role("button", name=name, exact=True)); box = lambda n, what: card.get_by_label(f"Set {n} {what}")

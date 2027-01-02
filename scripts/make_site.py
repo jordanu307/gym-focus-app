@@ -31,7 +31,7 @@ with sync_playwright() as p:
     tap("Profile"); page.locator(".me-tabs, [role=tablist]").first.evaluate("e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY + 250)"); shot("improve")
     page.evaluate("window.scrollTo(0, 0)"); 
     # A plan made from someone's answers, which is what most people see.
-    tap("Workout"); page.get_by_text("Empty workout").click(); tap("Discard"); page.wait_for_timeout(300)  # the demo saves itself on the first change
+    tap("Workout"); page.get_by_text("New workout").click(); tap("Discard"); page.wait_for_timeout(300)  # the demo saves itself on the first change
     page.evaluate("() => { const k = 'spotter.demo.v5', s = JSON.parse(localStorage.getItem(k)); s.profile.coach = { goal: 'muscle', experience: 'regular', equipment: 'gym', pushups: 20, metrics: { units: 'us', age: '24' } }; s.profile.metrics = s.profile.coach.metrics; s.profile.weekGoal = 4; s.profile.sessionMinutes = 60; s.routines = []; localStorage.setItem(k, JSON.stringify(s)); }")
     page.reload(); page.wait_for_selector(".logo"); tap("Workout"); page.get_by_role("button", name="Choose a plan").click(); page.get_by_role("button", name="Use this plan").click(); shot("plan")
     page.locator(".plan-line .btn").first.click(); page.locator(".warm-first").get_by_role("button", name="Skip").click(); page.wait_for_timeout(1200)

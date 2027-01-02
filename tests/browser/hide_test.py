@@ -10,7 +10,7 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.add_init_script(SEEN_WELCOME)
         await pg.goto(PREVIEW_URL); await pg.wait_for_selector(".logo", timeout=30000)
-        await pg.click(".tab >> nth=1"); await pg.click("text=Empty workout"); await pg.wait_for_timeout(800)
+        await pg.click(".tab >> nth=1"); await pg.click("text=New workout"); await pg.wait_for_timeout(800)
         await pg.screenshot(path=SHOTS / "h1-before.png")
         await pg.get_by_role("button", name="Film a timelapse").click()
         await pg.click("button[aria-label='Start filming']"); await pg.wait_for_timeout(2000)

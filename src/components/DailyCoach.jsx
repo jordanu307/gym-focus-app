@@ -3,7 +3,7 @@ import Metrics from "./Metrics.jsx";
 import { Plan } from "./WeeklyPace.jsx";
 import { useState } from "react";
 import { useStore, updateProfile, getState, startWorkout } from "../lib/store.js";
-import { metricsOf, parseMetrics } from "../lib/stats.js";
+import { dayStart, metricsOf, parseMetrics } from "../lib/stats.js";
 import { fillCoach, planToday } from "../lib/focus.js";
 import { findExercise } from "../data/exercises.js";
 import { stretches } from "../data/stretches.js";
@@ -109,6 +109,8 @@ export default function DailyCoach({ onOpenActive, label, focus, big }) {
   if (active) return null;
   const plan = coach && planToday(workouts, profile, check, find, stretches, undefined, routines);
   const warmUp = plan ? warmUpForExercises(plan.exercises, find) : [];
+  // Already trained today? Then this is the one after it.
+  const which = workouts.some((w) => w.endedAt >= dayStart(Date.now())) ? "Next workout" : "Today’s workout";
   const begin = () => {
     if (getState().active || !plan.exercises.length) return;
     startWorkout(myStyle(plan));
@@ -125,17 +127,17 @@ export default function DailyCoach({ onOpenActive, label, focus, big }) {
         <button className="today-open" onClick={openIt}>
           <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{plan?.exercises.length > 0 && <small>{plan.exercises.length} exercises, {plan.estimate} min</small>}</span>{coach && <IconNext size={24} />}
           {plan?.exercises.length > 0 && <i className="move-strip" aria-hidden="true">{plan.exercises.slice(0, 6).map((x) => <Thumb key={x.exId} e={find(x.exId)} size={60} />)}</i>}</button>
-        {(!coach || plan.exercises.length > 0) && <button className="btn accent wide" onClick={coach ? begin : openIt}>{coach ? "Start today’s workout" : "Make my workout"}</button>}
+        {(!coach || plan.exercises.length > 0) && <button className="btn accent wide" onClick={coach ? begin : openIt}>{coach ? `Start ${which.toLowerCase()}` : "Make my workout"}</button>}
       </section>
       : <button className="coach-card" onClick={openIt}>
         <Art name="dumbbell" color="yellow" size={46} />
-        <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{coach && <small>Today’s workout</small>}
+        <span><b>{coach ? plan.name : "Get a workout made for you"}</b>{coach && <small>{which}</small>}
           {plan?.exercises.length > 0 && <i className="move-strip" aria-hidden="true">{plan.exercises.slice(0, 4).map((x) => <Thumb key={x.exId} e={find(x.exId)} size={44} />)}</i>}</span>
         <IconNext size={24} />
       </button>}
     {onboarding && <Setup profile={profile} close={() => updateProfile({ trainingPromptSeen: true })} review={review} />}
     {screen === "setup" && <Setup profile={profile} close={close} review={review} />}
-    {screen === "plan" && plan && <Screen key="plan" title="Today’s workout" className="coach" onBack={close}
+    {screen === "plan" && plan && <Screen key="plan" title={which} className="coach" onBack={close}
       right={<button className="text-btn" onClick={() => show("setup")}>Edit</button>}
       foot={<button className="btn accent wide" onClick={plan.exercises.length ? begin : close}>
         {plan.exercises.length ? "Start workout" : "Done"}</button>}>

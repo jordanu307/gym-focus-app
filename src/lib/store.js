@@ -8,7 +8,7 @@ import { restFor } from "./rest.js";
 import { saneWorkout } from "./limits.js";
 import { sameRoutine, untouchedSplit } from "./routines.js";
 import { phoneKey } from "./localAccount.js";
-import { convert } from "./stats.js";
+import { convert, dateOf } from "./stats.js";
 
 const DEMO = typeof location !== "undefined" && new URLSearchParams(location.search).has("demo");
 const key = () => DEMO ? "spotter.demo.v5" : phoneKey();
@@ -76,6 +76,9 @@ export function newId() {
 }
 
 export const updateProfile = (patch) => write({ ...state, profile: { ...state.profile, ...patch } });
+
+// date: "2027-01-02"
+export const setRestDay = (date, on) => updateProfile({ restDays: on ? [...new Set([...(state.profile.restDays || []), date])].sort() : (state.profile.restDays || []).filter((d) => d !== date) });
 
 // ---------- Live workout ----------
 const blankSet = (from = {}) => ({ key: newId(), type: "normal", weight: null, reps: null, seconds: null, done: false, ...from });
@@ -230,7 +233,7 @@ export function adopt(old) {
   const from = tidied({ ...empty, ...old, profile: { ...empty.profile, ...old.profile } }), add = (a, b) => [...a, ...b.filter((x) => x?.id && !a.some((y) => y.id === x.id))];
   const mine = state.profile, clean = (w) => (w.timelapse?.clip === "shared" ? { ...w, timelapse: { ...w.timelapse, clip: "ready", clipPath: null, clipUntil: null } } : w);
   write({ ...state, workouts: add(state.workouts, from.workouts.map(clean)).sort((x, y) => y.startedAt - x.startedAt), routines: add(state.routines, from.routines), customExercises: add(state.customExercises, from.customExercises),
-    profile: mine.coach ? mine : { ...from.profile, name: mine.name || from.profile.name, username: mine.username, photo: mine.photo || from.profile.photo } });
+    profile: { ...(mine.coach ? mine : { ...from.profile, name: mine.name || from.profile.name, username: mine.username, photo: mine.photo || from.profile.photo }), restDays: [...new Set([...(mine.restDays || []), ...(from.profile.restDays || [])])].sort() } });
 }
 
 // ---------- Custom exercises ----------
@@ -300,6 +303,6 @@ function demoState() {
     { id: "r-legs", name: "Leg day", exercises: legs(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
     { id: "r-pull", name: "Pull day", exercises: pull(0).map(([exId, sets]) => ({ exId, sets: sets.map(([, , type = "normal"]) => ({ type })) })) },
   ];
-  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts", bio: "Chasing a two-plate bench. Mornings only.", gym: "Garage gym", since: "2023", color: "orange", metrics: { units: "us", weight: "168", feet: "5", inches: "10", gender: "male" } }, workouts, routines };
+  return { ...empty, profile: { ...empty.profile, name: "Alex", username: "alex.lifts", bio: "Chasing a two-plate bench. Mornings only.", gym: "Garage gym", since: "2023", color: "orange", restDays: [dateOf(now - 2 * day)], metrics: { units: "us", weight: "168", feet: "5", inches: "10", gender: "male" } }, workouts, routines };
 }
 export const IS_DEMO = DEMO;

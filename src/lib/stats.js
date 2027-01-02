@@ -315,15 +315,22 @@ function weekParts(ws, unit, find) {
   return parts;
 }
 
-// Weeks in a row (ending this week or last week) with at least one workout.
-export function weekStreak(workouts, now = Date.now()) {
-  const have = new Set(workouts.map((w) => weekStart(w.startedAt)));
+// Weeks in a row (ending this week or last week) with at least one workout. A week off with a rest day logged in it keeps the
+// streak going but doesn't add to it. Nobody checks: it's your own streak.
+export function weekStreak(workouts, now = Date.now(), restDays = []) {
+  const have = new Set(workouts.map((w) => weekStart(w.startedAt))), off = new Set(restDays.map((d) => weekStart(dayAt(d))));
   let wk = weekStart(now);
   if (!have.has(wk)) wk = shiftDays(wk, -7);
   let n = 0;
-  while (have.has(wk)) { n++; wk = shiftDays(wk, -7); }
+  while (have.has(wk) || off.has(wk)) { if (have.has(wk)) n++; wk = shiftDays(wk, -7); }
   return n;
 }
+// Rest days are saved as plain dates, like "2027-01-02", so they don't move when you travel.
+export const dateOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+export const dayAt = (date) => new Date(date + "T00:00").getTime();
+export const isDate = (x) => typeof x === "string" && /^20\d\d-\d\d-\d\d$/.test(x) && dateOf(dayAt(x)) === x;
+// Logged rest days without the ones you ended up training on.
+export const daysOff = (restDays = [], workouts = []) => { const trained = new Set(workouts.map((w) => dateOf(w.startedAt))); return restDays.filter((d) => !trained.has(d)); };
 
 // One week, Sunday to Saturday, for the stacked day chart. Each workout's time is split across
 // muscle groups by its share of working sets. muscle = "all" or one group id.
@@ -361,13 +368,6 @@ export const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); 
 
 export const longestWorkout = (workouts) => Math.max(0, ...workouts.map(workoutMs));
 export const totalTime = (workouts) => workouts.reduce((n, w) => n + workoutMs(w), 0);
-
-// Whole days since you last trained (0 if you trained today, null if never).
-export function restDays(workouts, now = Date.now()) {
-  if (!workouts.length) return null;
-  const last = Math.max(...workouts.map((w) => w.startedAt));
-  return Math.round((dayStart(now) - dayStart(last)) / 864e5);
-}
 
 // Workouts this week (Sunday to Saturday).
 export const thisWeekCount = (workouts, now = Date.now()) => {
@@ -639,15 +639,15 @@ const priority = {
   habit: ["bridge", "press", "core", "row", "squat"],
 };
 
+// Pain is the only thing that stops a workout. Nobody gets told to rest because they trained a lot.
+export const hurt = () => ({ name: "Something hurts", reasons: ["Skip training with pain or an injury. Ask a doctor or physical therapist."], notes: [], exercises: [] });
+
 export function dailyPlan(workouts, profile, check, find, areas, now = Date.now()) {
   const { goal, equipment, pushups } = profile.coach, level = levelOf(profile.coach);
   const { sore, feel, pain } = check;
-  const rest = reason => ({ name: "Rest day", reasons: [reason], exercises: [] });
-  if (pain) return rest("Skip training with pain or injury. Ask a healthcare professional for guidance.");
+  if (pain) return hurt();
   const today = dayStart(now);
   const saved = workouts.filter(w => w.endedAt <= now && w.endedAt > w.startedAt);
-  if (saved.some(w => w.endedAt >= today)) return rest("You already logged a workout today.");
-  if (weeklyPace(saved, profile, now).count >= profile.weekGoal) return rest("You reached your workout goal for this week.");
   const yesterday = dayStart(today - 1);
   const history = recentAreas(saved, find, areas, now);
   const last = recentAreas(saved.filter(w => w.endedAt >= yesterday), find, areas, now);
@@ -696,7 +696,7 @@ export function dailyPlan(workouts, profile, check, find, areas, now = Date.now(
       pool.push({ exId, family, score, restSec: restFor(e, profile) });
     }
   }
-  if (!pool.length) return { ...rest("Rest today"), reasons: ["No suitable moves fit today’s constraints. Take today off.", ...reasons] };
+  if (!pool.length) return { name: "Nothing fits today", reasons: ["No exercise fits everything you told Spotter today.", ...reasons], notes: [], exercises: [] };
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45;
   const volume = phase === "bulk" || (aimsOf(profile).includes("muscle") && phase !== "cut");
   const sets = youth || easy || level === 0 || minutes <= 15 ? 1

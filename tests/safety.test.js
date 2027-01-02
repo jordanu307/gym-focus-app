@@ -78,3 +78,9 @@ test("the finished app loads its styles in the order they're listed", { skip: !e
   for (const [x, i] of at) assert.ok(i >= 0, x + " is missing");
   const order = at.map(([, i]) => i); assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
+test("rest days are backed up as plain dates, and two phones keep both lists", () => {
+  const b = (restDays) => cleanBackup({ profile: { restDays } });
+  assert.deepEqual(b(["2027-01-02", "2027-01-02", "<b>", 4, "2026-12-30", "2027-02-31"]).profile.restDays, ["2026-12-30", "2027-01-02"]);
+  assert.deepEqual(b("no").profile, {}); assert.deepEqual(b([]).profile.restDays, [], "taking the last one away is saved too");
+  assert.deepEqual(mergeBackups(b(["2027-01-01"]), b(["2026-12-30"])).profile.restDays, ["2026-12-30", "2027-01-01"]);
+});

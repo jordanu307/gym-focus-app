@@ -115,3 +115,11 @@ test("dragging today's exercises changes the order and nothing else", () => {
   assert.deepEqual(q.exercises.map((x) => x.exId), turned);
   assert.deepEqual(q.exercises.map((x) => x.sets.length).reverse(), p.exercises.map((x) => x.sets.length)); assert.equal(q.estimate, p.estimate);
 });
+test("there is always a workout, however much you trained, unless something hurts", () => {
+  const all = ["bench-bb", "squat-bb", "lat-pulldown", "shoulder-press-db", "curl-db", "hip-thrust", "calf-raise", "crunch"], busy = (ago) => all.map((id, i) => ({ ...workout(id, ago + i * 6e4), id: id + ago }));
+  for (const level of ["beginner", "regular", "expert"]) for (const w of [busy(36e5), busy(36e5).concat(busy(day)), [0, 1, 2, 3, 4, 5, 6].flatMap((d) => busy(36e5 + d * day))]) {
+    const p = planToday(w, { ...profile({ experience: level }), weekGoal: 1 }, check(), find, stretches, now);
+    assert.ok(p.exercises.length > 1, `${level}: ${p.name}`); assert.ok(!/rest/i.test(p.name), p.name);
+  }
+  const p = planToday([], profile(), check({ pain: true }), find, stretches, now); assert.equal(p.exercises.length, 0); assert.match(p.reasons[0], /pain/);
+});

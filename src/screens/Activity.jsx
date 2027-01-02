@@ -19,7 +19,7 @@ const when = (t, heading) => heading === "This week" ? new Date(t).toLocaleDateS
 
 // Your records and streaks, newest first. Props and comments from friends join this list later.
 export default function Activity({ onBack, nav }) {
-  const { workouts, customExercises } = useStore();
+  const { workouts, customExercises, profile } = useStore();
   const find = (id) => findExercise(id, customExercises);
   // One row per exercise per workout, listing every record it set.
   const recs = [];
@@ -27,7 +27,7 @@ export default function Activity({ onBack, nav }) {
     const same = recs.find((x) => x.w === r.w && x.exId === r.exId);
     if (same) same.list.push(r); else recs.push({ w: r.w, exId: r.exId, list: [r] });
   }
-  const streak = weekStreak(workouts);
+  const streak = weekStreak(workouts, undefined, profile.restDays);
   const groups = [];
   for (const r of recs) {
     const g = group(r.w.startedAt);
