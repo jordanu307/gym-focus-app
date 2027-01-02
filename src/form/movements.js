@@ -1,4 +1,5 @@
 import {stretchPose3D} from "./stretch.js";
+import {lunge} from "./lunges.js";
 import {warmupPose} from "./warmup.js";
 import {variationPose} from "./variationPose.js";
 // Movement parameters are in metres and radians. +z is the athlete's front.
@@ -128,13 +129,8 @@ function drawn(r,c,female) {
     toe=.797;foot=.132;tilt=m==="erg"?-.44+.68*t:.045;
     footPitch=-.53;
   }
-  if(m==="split"||m==="walk"){
-    const moving=h("step")||h("reverse")||m==="walk";
-    hip=v(0,.95-.409*(m==="walk"?phaseAt(c*2):t),0);
-    if(h("rear"))hip.y-=.012*(1-t);
-    tilt=-.136-.116*t;
-    if(!moving)hip.y-=.083*(1-t);
-  }
+  const step=m==="split"||m==="walk"?lunge(m==="walk"?"walk":h("rear")?"rear":h("reverse")?"back":h("step")?"forward":"fixed",c):null;
+  if(step){hip=v(0,step.y,step.z);tilt=-step.lean;}
   if(m==="back"){
     hip=v(0,.764,0); tilt=-1.58+.89*t;
     legMotion=()=>({k:-.74,l:-.76});
@@ -255,17 +251,7 @@ function drawn(r,c,female) {
     if(m==="bridge"&&h("single")&&s===-1) {
       knee=add(socket,arc(2.44),thigh);ankle=add(knee,arc(2.36),shin);shoe=-1.8;
     }
-    if(m==="split"||m==="walk"){
-      const frontLeg=m==="walk"?(c<.5?1:-1):1;
-      const fixed=h("rear")||!(h("step")||h("reverse")||m==="walk");
-      const gap=fixed?1:m==="walk"?phaseAt(c*2):Math.min(1,t*2);
-      if(s===frontLeg)ankle=v(.123*s,.087+(h("reverse")?0:.064*sin(PI*gap)),.334*gap);
-      else {
-        shoe=1.16*gap;
-        ankle=v(.123*s,.087*cos(shoe)+.196*sin(shoe)+(h("reverse")?.064*sin(PI*gap):0),-.46*gap);
-        if(h("rear")){shoe=2.9;ankle.y=.503;ankle.z=-.41;} // laces down on the bench
-      }
-    }
+    if(step){const f=step.feet[s<0?0:1];ankle=v(.123*s,f.y,f.z);shoe=f.p;}
     if(m==="rollout"||m==="kneel"||kneeling){
       knee=v(socket.x,.073,0); ankle=add(knee,arc(-1.879),shin);shoe=1.58;
     }

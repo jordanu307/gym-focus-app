@@ -95,7 +95,7 @@ function guided(c,female,{has:h}){
       if(pistol)return stride(arc(.963+.671*t),arc(.69+.954*t),-.48);
       if(split)return leg(plant(-.132,-.619,1.531,.346),1.531,v(-.1,-1,.38));
       const k=1-t;
-      return leg(v(-.129,.213+.345*k,-.683+.852*k),1.336-.981*k,v(-.12,-.29,1));
+      return leg(v(-.129,.213+.345*k,-.683+.852*k),1.05-.695*k,v(-.12,-.29,1));
     },
     arms:(s,sh,{local})=>hand(local(.527,-.119,.388*s),v(s,-1,-.53))});
 }
