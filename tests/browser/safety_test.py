@@ -26,7 +26,7 @@ async def main():
         assert await pg.evaluate("[...document.querySelectorAll('video')].some(v => v.readyState > 0) || !!document.querySelector('.post img')")
         for tab in ("Workout", "Recovery", "Profile", "Home"): await pg.get_by_role("button", name=tab, exact=True).first.click(); await pg.wait_for_timeout(1200)
         # A finished workout with its video, then an exercise in 3D. (film_test covers filming under the same rules.)
-        await pg.locator("article.post button").first.click(); await pg.wait_for_timeout(1500); await pg.locator(".workout-log button").first.click(); await pg.wait_for_timeout(3000)
+        await pg.locator("article.post .post-main").first.click(); await pg.wait_for_timeout(1500); await pg.locator(".workout-log button").first.click(); await pg.wait_for_timeout(3000)
         await pg.screenshot(path=SHOTS / "s1-exercise.png")
         assert not blocked(), blocked(); assert not outside, outside
         print("Everything the demo needs works, and it talks to nobody else")

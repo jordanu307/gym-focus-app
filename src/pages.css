@@ -251,7 +251,7 @@
 
 /* ---------- Live workout ---------- */
 .active .active-top input { border:0; background:none; }
-.active .sets .check { color:var(--mute); } .active .sets .check.on { color:#fff; }
+:is(.active,.edit-page) .sets .check { color:var(--mute); } :is(.active,.edit-page) .sets .check.on { color:#fff; }
 .year .muscle-map svg { height:clamp(170px,30dvh,290px); }
 @media (min-width:860px) {
   .page.profile-page { max-width:760px; } .trend .week-card,.trend .chart-fig { max-width:520px; margin-inline:auto; } .home .feed { margin-top:0; }
@@ -341,3 +341,17 @@
 .about { flex-wrap:wrap; gap:4px 22px; } .about :is(a,button) { display:flex; align-items:center; min-height:44px; color:var(--accent); font-size:inherit; font-weight:inherit; text-decoration:underline; }
 .next-box .how-btn,.on-next .how-btn { color:#fff; } :is(.next-box,.on-next) .aim-list .move { background:#ffffff2b; color:#fff; }
 .on-next .aim-list li:not(.add) b { font-size:clamp(26px,calc(20vw - 37px),44px); }
+
+/* Every past workout, on your Profile */
+.past-month { display:flex; align-items:baseline; justify-content:space-between; margin:26px 0 0; font-size:var(--t5); font-weight:750; } .past-month span { font-size:var(--t2); font-weight:500; color:var(--mute); } .past > .past-month:first-child { margin-top:6px; }
+.past .post { padding-bottom:16px; } .past-more { height:1px; } .post-who span svg { margin-left:6px; vertical-align:-2px; } .post-head > .round-btn { margin-right:-8px; }
+.menu.icons .menu-label { gap:16px; } .menu.icons svg { flex:none; color:var(--mute); } .menu.icons .danger svg { color:inherit; }
+.share-pic { display:grid; place-items:center; } .share-pic img,.share-pic i { display:block; width:min(100%,320px); aspect-ratio:4/5; border-radius:var(--r-l); } .share-pic i { background:var(--panel-2); }
+/* Fixing a finished workout */
+.edit-page .ex-card { margin:16px 0; padding:16px; border:2px solid var(--line); border-radius:var(--r-l); } .edit-page .ex-card header { margin-bottom:10px; } .edit-page .ex-card header .ex-name { flex:1; min-width:0; } .edit-page .ex-card .ex-name span { color:var(--mute); font-size:var(--t2); }
+.edit-page .line :is(input,textarea) { flex:1; min-width:0; min-height:54px; padding:0; border:0; border-radius:0; background-color:transparent; color:var(--text); font:500 var(--t3)/1.3 var(--font); text-align:left; } .edit-page .line textarea { padding:16px 0; resize:none; }
+.edit-page .line .pad-on { background:none !important; color:var(--accent); } .edit-page .line:has(.pad-on) { border-color:var(--accent); }
+.edit-page .sets.fix :is(th,td):nth-child(n) { width:auto; } .edit-page .sets.fix :is(th,td):first-child { width:52px; } .edit-page .sets.fix :is(th,td):last-child { width:48px; }
+.edit-page .sets .set-tag { background:var(--panel-2); } .drop-set { display:grid; place-items:center; width:44px; height:48px; margin-left:auto; color:var(--mute); }
+.edit-page .screen-foot .err-text { margin:0 0 10px; text-align:center; }
+@media (max-width:360px) { .profile-page .icon-tabs button { font-size:var(--t2); } }

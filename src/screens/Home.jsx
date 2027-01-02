@@ -1,8 +1,7 @@
 // Home: your week, today's workout, the leaderboard, then a feed of your workouts and your friends'.
 import { ordinal, useBoard } from "./Leaderboard.jsx";
 import Art from "../components/Art.jsx";
-import { ScoreRing } from "../components/Grade.jsx";
-import { setText } from "./WorkoutDetail.jsx";
+import Post, { Lifts, Stats } from "../components/Post.jsx";
 import Responses from "../components/Responses.jsx";
 import TryWorkout from "../components/TryWorkout.jsx";
 import DailyCoach from "../components/DailyCoach.jsx";
@@ -10,17 +9,14 @@ import { Screen } from "../components/Sheet.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { haptic } from "../lib/haptics.js";
 import { useStore } from "../lib/store.js";
-import { findExercise, fullName } from "../data/exercises.js";
-import { bestSet, setKind, weekStreak, weeklyPace, workoutPace, fmtClock, timedOnly, timedTotals, fmtMiles, ago, allRecords, findPRs, fmtDuration, fmtNum, weekStart, workoutMs, workoutVolume } from "../lib/stats.js";
-import { gradeWorkout } from "../lib/grade.js";
+import { findExercise } from "../data/exercises.js";
+import { weekStreak, weeklyPace, ago, allRecords, fmtDuration, weekStart, workoutMs } from "../lib/stats.js";
 import { useSocial, refreshSocial, fromRow } from "../lib/social.js";
 import { Avatar } from "../components/Cover.jsx";
-import AutoPlayer from "../components/AutoPlayer.jsx";
 import RemoteClip from "../components/RemoteClip.jsx";
 import WeeklyPace from "../components/WeeklyPace.jsx";
-import Thumb from "../components/Thumb.jsx";
 
-import { IconBell, IconCalendar, IconCheck, IconNext, IconTrophyFill, Logo } from "../components/icons.jsx";
+import { IconBell, IconCalendar, IconCheck, IconNext, Logo } from "../components/icons.jsx";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -142,59 +138,10 @@ export default function Home({ nav, onStart, onOpenActive }) {
       <div className="feed">
         {feed.map((it) => it.friend
           ? <FriendPost key={it.key} w={it.w} friend={it.friend} unit={profile.unit} onOpen={() => nav.friendWorkout(it.friend.id, it.w.id)} onPerson={() => nav.person(it.friend.id)} onExercise={nav.exercise} onStart={nav.start} />
-          : <Post key={it.key} w={it.w} profile={profile} workouts={workouts} onOpen={() => nav.workout(it.w.id)} onExercise={nav.exercise} />)}
+          : <Post key={it.key} w={it.w} profile={profile} workouts={workouts} nav={nav} />)}
       </div>
       </div>
     </section>
-  );
-}
-
-
-function Stats({ w, unit, score, records = 0 }) {
-  const { seconds, miles } = timedTotals(w), pace = workoutPace(w), volume = workoutVolume(w, unit);
-  return <dl className="facts-row">
-    <div><dt>Time</dt><dd>{timedOnly(w) ? fmtClock(seconds * 1000) : fmtDuration(workoutMs(w))}</dd></div>
-    {miles != null && <div><dt>Miles</dt><dd>{fmtMiles(miles)}</dd></div>}
-    {pace && <div><dt>Pace</dt><dd>{pace}/mi</dd></div>}
-    {(!seconds || volume > 0) && <div><dt>Volume</dt><dd>{fmtNum(volume)} {unit}</dd></div>}
-    {records > 0 && <div><dt>Records</dt><dd className="pr-text"><IconTrophyFill size={19} />{records}</dd></div>}
-    {score != null && <ScoreRing score={score} size={56} />}
-  </dl>;
-}
-
-// The best set of each exercise, not how many sets there were.
-function Lifts({ w, find, onOpen, onExercise }) {
-  const more = w.exercises.length - 3;
-  return <>
-    <ul className="post-lifts">
-      {w.exercises.slice(0, 3).map((ex) => {
-        const e = find(ex.exId), best = bestSet(ex.sets);
-        return <li key={ex.key}><button onClick={() => onExercise(ex.exId)}><Thumb e={e} size={58} /><span>{fullName(e)}</span>{best && <b>{setText(best, setKind(best, e), w.unit)}</b>}</button></li>;
-      })}
-    </ul>
-    {more > 0 && <button className="see-more" onClick={onOpen}>See {more} more exercise{more === 1 ? "" : "s"}</button>}
-  </>;
-}
-
-function Post({ w, profile, workouts, onOpen, onExercise }) {
-  const custom = useStore((s) => s.customExercises);
-  const find = (id) => findExercise(id, custom);
-  const prs = new Set(findPRs(w, workouts).map((p) => p.exId)).size;
-  const g = useMemo(() => gradeWorkout(w, workouts, find), [w, workouts]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <article className="post">
-      <header className="post-head">
-        <Avatar name={profile.name || "You"} photo={profile.photo} color={profile.color} />
-        <div className="post-who"><b>{profile.name || "You"}</b><span>{ago(w.startedAt)}</span></div>
-      </header>
-      <button className="post-main" onClick={onOpen}>
-        <h2>{w.title}</h2>
-        <Stats w={w} unit={profile.unit} score={g.score} records={prs} />
-      </button>
-      {w.timelapse?.frames > 0 && <AutoPlayer w={w} />}
-      <Lifts {...{ w, find, onOpen, onExercise }} />
-      <Responses w={w} />
-    </article>
   );
 }
 

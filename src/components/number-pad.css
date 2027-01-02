@@ -1,0 +1,18 @@
+.number-pad { position:fixed; z-index:64; left:50%; bottom:0; display:grid; grid-template-columns:repeat(3,1fr) .82fr; gap:8px; width:min(100vw,460px); padding:12px 12px calc(14px + var(--safe-b));
+  border-radius:var(--r-l) var(--r-l) 0 0; background:var(--panel-3); box-shadow:0 -10px 34px #14183624; translate:-50% 0; animation:pad-up .2s cubic-bezier(.2,.8,.2,1); user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+@keyframes pad-up { from { transform:translateY(40%); opacity:.4; } }
+.number-pad > button { display:grid; place-items:center; height:clamp(46px,7.4vh,60px); border-radius:var(--r-m); color:var(--text); font:600 1.6rem/1 var(--font); font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent; }
+.number-pad .digit { background:var(--panel); box-shadow:0 2px 0 #1a1e3a1f; }
+.number-pad .side { background:color-mix(in srgb,var(--accent) 14%,var(--panel)); color:var(--accent); font-size:1.25rem; font-weight:700; }
+.number-pad .bare { font-size:2rem; }
+.number-pad .go { background:#6547ff; color:#fff; } .number-pad .go.done { background:var(--green); }
+.number-pad > button:active { scale:.95; filter:brightness(.93); }
+[data-theme=dark] .number-pad { background:#14161f; box-shadow:0 -10px 34px #0008; } [data-theme=dark] .number-pad .digit { background:#2c3042; box-shadow:none; } [data-theme=dark] .number-pad .side { background:#242544; }
+.pad-open :is(.active-body,.edit-page .screen-body) { padding-bottom:calc(var(--pad-h) + 32px); }
+[data-pad] { caret-color:transparent; }
+.sets [data-pad].pad-on, [data-pad].pad-on { border-color:var(--accent) !important; background:var(--panel) !important; }
+/* What you typed before is picked, and the next key replaces it. */
+.pad-fresh { color:var(--accent) !important; }
+@media (prefers-reduced-motion:reduce) { .number-pad { animation:none; } }
+@media (min-width:900px) { .number-pad { bottom:24px; padding-bottom:14px; border-radius:var(--r-l); } }
+@media (max-height:620px) { .number-pad { gap:6px; padding-block:8px calc(8px + var(--safe-b)); } .number-pad > button { height:44px; } }

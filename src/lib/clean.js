@@ -26,7 +26,7 @@ export function cleanWorkout(raw, id) {
   return saneWorkout({
     id: text(id ?? w.id, 64), title: isUnnamed(title) ? nameFor(exercises, findExercise) : title, startedAt, endedAt: Math.max(startedAt, num(w.endedAt, 0, 1e14) ?? startedAt),
     unit: w.unit === "kg" ? "kg" : "lb", notes: "", routineId: text(w.routineId, 64) || null, ...(num(w.plannedSets, 0, 5000) != null ? { plannedSets: num(w.plannedSets, 0, 5000) } : {}),
-    ...(w.timed === true ? { timed: true } : {}), visibility: w.visibility === "private" ? "private" : "friends", timelapse: null, exercises,
+    ...(w.timed === true ? { timed: true } : {}), ...(num(w.fixedMs, 6e4, 12 * 36e5) != null ? { fixedMs: num(w.fixedMs, 6e4, 12 * 36e5) } : {}), ...(num(w.editedAt, 1, 1e14) != null ? { editedAt: num(w.editedAt, 1, 1e14) } : {}), visibility: w.visibility === "private" ? "private" : "friends", timelapse: null, exercises,
   }, findExercise);
 }
 
