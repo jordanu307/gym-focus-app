@@ -517,6 +517,7 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
   const { age } = parseMetrics(coach?.metrics ?? metricsOf(profile));
   const adult = age >= 18, level = levelOf(coach), phase = trainingPhase(coach ?? {});
   const hold = ["cut", "maintain"].includes(phase), timed = e.kind === "time", cardio = e.muscle === "cardio";
+  const hard = adult && level > 0 && !easy; // brand new, under 18 or no age: start easy
   const strong = adult && level >= INTERMEDIATE && (coach?.goal === "strength" || phase === "strength") && e.compound && e.kind === "weight";
   const sessions = [];
   for (const w of workouts.filter((w) => w.endedAt <= now && w.endedAt > w.startedAt).sort((a, b) => b.endedAt - a.endedAt)) {
@@ -538,21 +539,25 @@ export function exerciseTarget(e, workouts, profile, now = Date.now(), easy = fa
     return result(`${min + Math.max(1, Math.floor(min / 10))} minutes`, "time", "Up to 10% longer than last time.");
   }
   if (timed) {
-    if (!last) return result("15 sec", "same", "Start with a comfortable hold.");
+    if (!last) return hard && !sessions.length ? result("30 sec", "same", "Stop when your form goes.") : result("15 sec", "same", "Start with a comfortable hold.");
     const min = Math.min(...last.sets.map((s) => s.seconds));
     if (easy || hold || min >= 60) return result(min + " sec", "same", "Hold it with steady form.");
     return result(Math.min(60, min + 5) + " sec", "time", "Five seconds longer than your shortest hold.");
   }
 
-  const low = strong ? (level > INTERMEDIATE ? 3 : 5) : 8;
-  if (!last) return result(low + " easy reps", "same", "No recent sets. Log a comfortable first set.");
+  // A first time has no numbers to beat, so it's a range and how it should feel. Muscle grows from sets that end close to the most
+  // you can do, with heavy weights or light ones, so "easy" is only for people who are still learning the lift.
+  const range = strong ? (level > INTERMEDIATE ? [3, 6] : [5, 8]) : e.kind === "reps" ? (/pull-?up|chin-?up|dip/i.test(e.name) ? [5, 10] : e.compound ? [8, 15] : [10, 15]) : e.compound ? [8, 12] : [10, 15];
+  const back = sessions.length && !last; // after a month off the first set is easy too
+  const first = () => (hard && !back ? result(`${range[0]} to ${range[1]} hard reps`, "same", "Pick a weight you could lift about two more times.") : result("8 easy reps", "same", "Log a comfortable first set."));
+  if (!last) return first();
   const values = last.main.map((s) => s.reps), least = Math.min(...values);
   const addRep = (label = (n) => `${n} reps`, why = "One more rep than your weakest set.") =>
     least >= MAX_REPS ? result(label(least), "same", "That's plenty of reps.") : result(label(least + 1 + plus(values)), "reps", why);
   if (e.kind === "reps") return easy || hold ? result(least + " reps", "same", "Same reps, steady form.") : addRep();
 
   const weight = last.main[0].weight, name = (n) => `${n} ${unit}`;
-  if (!(weight > 0)) return result(low + " easy reps", "same", "Log the weight to get a target.");
+  if (!(weight > 0)) return first();
   if (/assisted/i.test(e.name)) { // the weight helps you here, so less of it is harder
     const less = weight - (unit === "kg" ? 2.5 : 5);
     if (easy || hold) return result(`${name(weight)} help × ${least}`, "same", "Same help, steady form.");

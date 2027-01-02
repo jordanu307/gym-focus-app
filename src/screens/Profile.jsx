@@ -133,7 +133,7 @@ function Trainings({ workouts, find, unit }) {
   return (
     <section className="trend">
       <div className="seg-chips ranges" role="group" aria-label="Chart range">
-        {[[1, "Week"], [6, "6 weeks"], [12, "3 months"]].map(([n, label]) =>
+        {[[1, "Week"], [4, "Month"], [12, "3 months"]].map(([n, label]) =>
           <button key={n} className={"chip" + (range === n ? " solid" : "")} aria-pressed={range === n} onClick={() => { haptic(); setRange(n); }}>{label}</button>)}
       </div>
       {range === 1 ? <Week workouts={workouts} find={find} /> : <Trend workouts={workouts} find={find} unit={unit} range={range} />}
@@ -165,7 +165,7 @@ function Trend({ workouts, find, unit, range }) {
   const total = wk.reduce((n, w) => n + w[metric], 0), parts = {};
   for (const w of wk) for (const [id, n] of Object.entries(w.parts[metric])) parts[id] = (parts[id] || 0) + n;
   return <div className="week-card">
-    <div className="week-nav solo"><div><b>{m.head(total, unit)}</b><span>{range === 6 ? "Last 6 weeks" : "Last 3 months"}</span></div></div>
+    <div className="week-nav solo"><div><b>{m.head(total, unit)}</b><span>{range === 4 ? "Last 4 weeks" : "Last 3 months"}</span></div></div>
     {wk.some(w => w.workouts) ? <WeekStack key={range + metric} weeks={wk} metric={metric} axis={m.axis} format={(v) => m.short(v, unit)} />
       : <p className="muted chart-empty">No workouts yet</p>}
     {total > 0 && <MuscleTime total={total} parts={parts} format={(v) => m.short(v, unit)} />}

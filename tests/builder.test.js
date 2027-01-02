@@ -30,7 +30,9 @@ test("goals, effort, phases, units and a long break change the target", () => {
   assert.equal(target(history,{},true).text, "90 lb × 8");
   assert.equal(target([lift(2,[7,6],50,"kg")]).text,"110.2 lb × 7+");
   assert.match(target([lift(31)]).text,/easy reps/);
-  assert.match(target([]).text,/easy reps/);
+  assert.equal(target([]).text,"5 to 8 hard reps"); assert.equal(target([],{goal:"muscle"}).text,"8 to 12 hard reps");
+  for (const easier of [{experience:"new"},{metrics:{age:"16"}},{metrics:{}}]) assert.equal(target([],easier).text,"8 easy reps");
+  assert.equal(target([],{},true).text,"8 easy reps");
   assert.equal(gradeWorkout(history[0],history,find,profile).next[0].text,target(history).text);
 });
 test("time budget accounts for rest, phase and setup", () => {

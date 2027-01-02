@@ -91,8 +91,8 @@ test("more weight is only suggested to adults, and never a big jump", () => {
 });
 
 test("dimming is always on and can't get stuck", () => {
-  assert.equal(dimValue({}), 10); assert.equal(dimValue({ dimSec: 0 }), 10, "the old Never"); assert.equal(dimValue({ dimSec: 20 }), 15); assert.equal(dimValue({ dimSec: 60 }), 60);
-  assert.equal(dimAfter({}), 10); assert.equal(dimAfter({}, { menu: true }), 30); assert.equal(dimAfter({ dimSec: 120 }, { menu: true }), 120); assert.equal(dimAfter({}, { reading: true }), 60);
+  assert.equal(dimValue({}), 10); assert.equal(dimValue({ dimSec: 0 }), 10, "the old Never"); assert.equal(dimValue({ dimSec: 20 }), 15); assert.equal(dimValue({ dimSec: 60 }), 15);
+  assert.equal(dimAfter({}), 10); assert.equal(dimAfter({}, { menu: true }), 30); assert.equal(dimAfter({ dimSec: 3 }), 3); assert.equal(dimAfter({}, { reading: true }), 60);
   const now = 1e6, dim = (since, left) => shouldDim({ now, touched: now - since * 1000, after: 10, restEnds: left == null ? null : now + left * 1000 });
   assert.equal(dim(9), false); assert.equal(dim(10), true); assert.equal(dim(10, 60), true); assert.equal(dim(10, 5), false, "bright for the last seconds of a rest"); assert.equal(dim(500), true);
 });

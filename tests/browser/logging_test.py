@@ -30,7 +30,7 @@ def run(page, width):
     tap("Settings")
     tap("Workout settings")
     dim = page.get_by_label("Dim the screen after")
-    assert dim.locator("option").all_text_contents() == ["5 seconds", "10 seconds", "15 seconds", "30 seconds", "1 minute", "2 minutes"]
+    assert dim.locator("option").all_text_contents() == ["3 seconds", "5 seconds", "10 seconds", "15 seconds"]
     dim.select_option("60")
     setting("Track effort (RPE)", "true")
     fits(".screen-body")

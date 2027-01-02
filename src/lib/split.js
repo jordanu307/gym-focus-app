@@ -18,8 +18,8 @@ export function splitRoutines(days, workouts, profile, check, find, areas, now =
   return days.map((day, i) => {
     const plan = focusPlan(day.muscles, older, lifting, { ...calm, rotation: day.turn || 0, focus: day.muscles, spots: day.spots ?? profile.spots }, find, areas, now);
     const exercises = plan.exercises.map((x) => {
-      // Two days that share a muscle get different exercises when there's another good one.
-      const id = used.has(x.exId) ? x.alternatives.find((a) => !used.has(a) && find(a).target === find(x.exId).target) || x.exId : x.exId;
+      // Two days that share a movement get another exercise that's just as good, if there is one. Repeating a good lift is fine.
+      const id = used.has(x.exId) ? x.twins.find((a) => !used.has(a)) || x.exId : x.exId;
       used.add(id);
       return { exId: id, restSec: x.restSec, sets: x.sets };
     });
@@ -50,5 +50,6 @@ export function nameDays(list) {
 export const LENGTHS = [10, 20, 30, 45, 60, 75, 90, 120];
 export const lengthLabel = (n) => (n >= 120 ? "120+ min" : n + " min");
 
-// About how long a routine takes: a warm-up, a minute to set up each exercise, a minute a set, and the rests.
-export const routineMinutes = (exercises) => Math.round(5 + exercises.reduce((n, x) => n + 60 + x.sets.length * 60 * (x.exId === ANYWHERE || CARDIO.includes(x.exId) ? CARDIO_MIN : 1) + (x.sets.length - 1) * Math.max(60, x.restSec || 0), 0) / 60);
+const warmUpTime = (exercises) => { const sets = exercises.reduce((n, x) => n + x.sets.length, 0); return sets <= 3 ? 3 : sets <= 6 ? 4 : 5; };
+// About how long a routine takes: a warm-up (a short one for a few sets), a minute to set up each exercise, a minute a set, and the rests.
+export const routineMinutes = (exercises) => Math.round(warmUpTime(exercises) + exercises.reduce((n, x) => n + 60 + x.sets.length * 60 * (x.exId === ANYWHERE || CARDIO.includes(x.exId) ? CARDIO_MIN : 1) + (x.sets.length - 1) * Math.max(60, x.restSec || 0), 0) / 60);

@@ -8,55 +8,10 @@ import { spotsIn, spotsOf } from "../data/spots.js";
 import { nextUp, splitDays } from "../data/splits.js";
 import { INTERMEDIATE, levelOf } from "../data/levels.js";
 import { groupOf } from "../data/groups.js";
+import { BY_MUSCLE, dayMoves, fillIn } from "../data/moves.js";
 
-// Each muscle has slots, one kind of movement each, best choice first. The first exercise you have the
-// equipment for fills the slot, so a chest day is a flat press, an incline press and a fly, not three presses.
-export const SLOTS = {
-  chest: [
-    ["bench-bb", "bench-db", "chest-press-m", "push-up", "fx-incline_push-up"],
-    ["incline-bench-db", "incline-bench-bb", "fx-incline_push-up"],
-    ["cable-fly", "pec-deck", "fly-db", "fx-push-up_wide"],
-    ["chest-press-m", "chest-dip", "fx-dumbbell_bench_press_with_neutral_grip", "fx-push-ups_with_feet_elevated"],
-    ["fx-incline_dumbbell_flyes", "push-up", "fx-pushups_close_and_wide_hand_positions"],
-  ],
-  back: [
-    ["lat-pulldown", "pull-up", "row-db"],
-    ["cable-row", "row-bb", "tbar-row", "fx-bent_over_two-dumbbell_row"],
-    ["row-db", "assisted-pull-up", "fx-dumbbell_incline_row", "fx-hyperextensions_with_no_hyperextension_bench"],
-    ["face-pull", "shrug-db", "fx-middle_back_shrug"],
-    ["back-ext", "chin-up", "fx-bent_over_two-dumbbell_row_with_palms_in"],
-  ],
-  shoulders: [
-    ["shoulder-press-db", "ohp-bb", "shoulder-press-m", "fx-shoulder_press_-_with_bands"],
-    ["lateral-raise-db", "lateral-raise-cable", "fx-lateral_raise_-_with_bands"],
-    ["rear-delt-fly", "fx-reverse_flyes", "fx-band_pull_apart"],
-    ["fx-front_dumbbell_raise", "arnold-press"],
-    ["arnold-press", "upright-row"],
-  ],
-  arms: [
-    ["curl-db", "curl-bb", "cable-curl"],
-    ["pushdown", "fx-lying_dumbbell_tricep_extension", "skull-crusher", "fx-push-ups_-_close_triceps_position", "fx-bench_dips"],
-    ["hammer-curl", "incline-curl", "preacher-curl"],
-    ["overhead-ext", "fx-seated_triceps_press", "fx-body_tricep_press", "fx-bench_dips"],
-    ["incline-curl", "fx-concentration_curls", "cable-curl"],
-  ],
-  abs: [
-    ["plank"], ["crunch", "cable-crunch"], ["fx-reverse_crunch", "hanging-leg-raise"],
-    ["fx-dead_bug", "russian-twist"], ["fx-side_bridge", "fx-alternate_heel_touchers"],
-  ],
-  glutes: [
-    ["hip-thrust", "fx-butt_lift_bridge"], ["fx-single_leg_glute_bridge", "kb-swing"], ["fx-glute_kickback"],
-    ["fx-step-up_with_knee_raise"], ["fx-flutter_kicks"],
-  ],
-  legs: [
-    ["squat-bb", "leg-press", "goblet-squat", "fx-bodyweight_squat"],
-    ["rdl", "fx-stiff-legged_dumbbell_deadlift", "leg-curl", "fx-bodyweight_walking_lunge"],
-    ["split-squat", "lunge-db", "fx-bodyweight_walking_lunge"],
-    ["leg-ext", "fx-dumbbell_step_ups"],
-    ["leg-curl", "fx-dumbbell_rear_lunge"],
-  ],
-  calves: [["calf-raise", "fx-standing_dumbbell_calf_raise"], ["fx-dumbbell_seated_one-leg_calf_raise"], ["fx-calf_raise_on_a_dumbbell"]],
-};
+// Each muscle's movements as plain lists of exercises, best first (data/moves.js). Finding exercises uses the same lists.
+export const SLOTS = Object.fromEntries(Object.entries(BY_MUSCLE).map(([id, list]) => [id, list.map((v) => v.tiers.flat())]));
 
 // Bodyweight moves that still need something to hang from, dip on or hook under.
 const NEEDS_STATION = new Set(["pull-up", "chin-up", "chest-dip", "triceps-dip", "hanging-leg-raise", "back-ext", "ab-wheel"]);
@@ -86,6 +41,12 @@ export function focusName(ids) {
 }
 
 const BIG = ["chest", "back", "shoulders", "legs", "glutes"];
+const ARM_HALVES = { triceps: "tricepsLong,tricepsSide", biceps: "bicepsLong,bicepsShort,brachialis" }; // as written in data/splits.js
+// Too hard to start with, or only there to help until you can do a pull-up. You can still swap them in.
+const TOO_HARD = new Set(["pull-up", "chin-up", "chest-dip", "hanging-leg-raise", "fx-freehand_jump_squat"]);
+const suits = (id, level) => (level < INTERMEDIATE ? !TOO_HARD.has(id) : id !== "assisted-pull-up");
+// One from each list, then the next from each, and so on.
+const rounds = (lists) => Array.from({ length: Math.max(...lists.map((x) => x.length)) }, (_, i) => lists.map((x) => x[i]).filter(Boolean)).flat();
 const LATER = { glutes: 1, calves: 2, abs: 3 };
 export function focusPlan(ids, workouts, profile, check, find, areas, now = Date.now()) {
   const coach = profile.coach, picked = BUILD.filter((b) => ids.includes(b.id)).sort((a, b) => (LATER[a.id] || 0) - (LATER[b.id] || 0)); // big lifts first, abs last
@@ -114,55 +75,66 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
     if (!canUse(e, coach) || (skipMachines && ["Machine", "Cable"].includes(e.equipment))) return false;
     return !(e.equipment === "Barbell" && (level < INTERMEDIATE || !age || youth));
   };
+  // The split's own push and pull days ask for half of the arm. That's not an exact part, it's just which arm exercises fit.
+  const wanted = check.spots ?? profile.spots ?? [], half = ["triceps", "biceps"].find((x) => wanted.length && wanted.join() === ARM_HALVES[x]);
   // Exact parts (upper chest, biceps long head): today's pick, or the ones from the Goals page. Their moves take
   // turns with the usual ones and go first, while you're fresh.
-  const parts = spotsIn(ids, check.spots ?? profile.spots), partsOf = (b) => parts.filter((s) => s.muscle === b.id);
-  const slots = Object.fromEntries(picked.map((b) => {
-    const mine = partsOf(b), base = SLOTS[b.id];
-    return [b.id, mine.length ? base.flatMap((slot, i) => [...mine.map((s) => s.moves).filter((_, j) => i < 2 || j === i % mine.length), slot]) : base];
-  }));
-  const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(slots[b.id].flat())].filter(allowed)]));
+  const parts = half ? [] : spotsIn(ids, wanted);
+  const ofMuscle = (id) => {
+    const base = BY_MUSCLE[id].filter((v) => !half || !v.side || v.side === half), mine = parts.filter((s) => s.muscle === id).map((s) => ({ id: "part " + s.id, muscle: id, tiers: [s.moves] }));
+    return mine.length ? base.flatMap((v, i) => [...mine.filter((_, j) => i < 2 || j === i % mine.length), v]) : base;
+  };
+  const usable = Object.fromEntries(picked.map((b) => [b.id, [...new Set(ofMuscle(b.id).flatMap((v) => v.tiers.flat()))].filter(allowed)]));
   const minutes = check.minutes ?? profile.sessionMinutes ?? 45, turn = check.rotation ?? 0;
   const maintain = ["cut", "maintain"].includes(phase);
-  // Sets grow with your level and your time: 2 while you learn (3 if you have two hours), 3 for most people, 4 for advanced lifters with time for it.
-  const full = youth || maintain || (level === 0 && minutes < 120) ? 2 : (phase === "bulk" || level > INTERMEDIATE) && minutes >= 60 ? 4 : minutes >= (level === 1 ? 45 : 30) ? 3 : 2;
-  const less = (light ? 1 : 0) + (minutes <= 15 ? 1 : 0), sets = Math.max(1, full - less);
+  // Three hard sets for almost everyone with the time for it, four for advanced lifters and while bulking, two when it's short, under
+  // 18, or while you're only keeping what you have. In half an hour, two sets of four or five lifts beat three sets of two.
+  const full = youth || maintain ? 2 : (phase === "bulk" || level > INTERMEDIATE) && minutes >= 60 ? 4 : minutes >= 45 ? 3 : 2;
+  // Lighter days drop a set, but never to one: a single set isn't a workout. Only 15 minutes or an easy week you chose do that.
+  const less = (light ? 1 : 0) + (minutes <= 15 ? 1 : 0), fewest = minutes <= 15 || deload ? 1 : 2, sets = Math.max(fewest, full - less);
   // "Get stronger" puts one more set on your first two big lifts. "Stay consistent" keeps the workout short.
   const heavy = coach.goal === "strength" && level >= INTERMEDIATE && age >= 18 && !light && !maintain && minutes >= 30;
-  const most = coach.goal === "habit" ? 4 : (level === 0 ? 5 : level > INTERMEDIATE ? 7 : 6) + (youth && minutes >= 60 ? 2 : 0); // under 18: more exercises, not more sets
+  const most = coach.goal === "habit" ? 4 : (level > INTERMEDIATE ? 7 : 6) + (youth && minutes >= 60 ? 2 : 0) - (light && full - less < fewest ? 1 : 0); // under 18: more exercises, not more sets
   // A longer workout gets more exercises. They go to muscles that still need the work: past about 11 sets in one workout a
   // muscle gains very little from another (Remmert and others, 2025), so the extra ones stop at 12.
   const extraTime = coach.goal === "habit" ? 0 : minutes >= 120 ? 4 : minutes >= 90 ? 2 : minutes >= 75 ? 1 : 0, enough = 12;
 
-  // Take the first slot of every muscle, then the second, and so on, until the time is used up. The muscles you want to
-  // build (from sign-up or the Goals page) are picked first and get one more exercise than the rest.
+  // The day's movements in the order a coach would fill them, until the time is used up.
   const used = new Set(), chosen = [], known = new Set(saved.flatMap((w) => w.exercises.filter((x) => x.sets.some(isWork)).map((x) => x.exId)));
-  let left = minutes * 60 - 300; // warm-up
-  const add = (id, muscle, round = 0, mine) => {
+  let left = minutes * 60 - (minutes <= 10 ? 180 : minutes <= 20 ? 240 : 300); // warm-up
+  const add = (id, muscle, move, mine) => {
     if (!id || used.has(id) || (!mine && chosen.length >= most + extraTime)) return;
-    const extra = heavy && BIG.includes(muscle) && find(id).compound && find(id).kind === "weight" && chosen.filter((x) => x.count > sets).length < 2 ? 1 : 0;
-    const count = mine ? Math.max(1, mine.sets.length - less) : sets + extra, restSec = mine?.restSec ?? restFor(find(id), profile);
+    const e = find(id), extra = heavy && BIG.includes(muscle) && e.compound && e.kind === "weight" && chosen.filter((x) => x.count > sets).length < 2 ? 1 : 0;
+    let count = mine ? Math.max(Math.min(fewest, mine.sets.length), mine.sets.length - less) : sets + extra, restSec = mine?.restSec ?? restFor(e, profile);
     if (!mine && chosen.length >= most && chosen.filter((x) => x.muscle === muscle).reduce((n, x) => n + x.count, count) > enough) return;
-    const cost = 60 + count * 60 + (count - 1) * Math.max(60, restSec);
+    const time = (n) => 60 + n * 60 + (n - 1) * Math.max(60, restSec);
+    // No room for three sets of a smaller lift? Two still fit at the end.
+    if (!mine && count > 2 && move?.rank > 1 && time(count) > left && time(2) <= left) count = 2;
+    const cost = time(count);
     if (cost > left && chosen.length && (!mine || check.minutes)) return; // a routine is only cut short if you said you have less time today
-    left -= cost; used.add(id); chosen.push({ id, muscle, restSec, round, count });
+    left -= cost; used.add(id); chosen.push({ id, muscle, restSec, count, twins: move?.same ?? [], rank: move?.rank ?? (["calves", "abs"].includes(muscle) ? 3 : e.compound ? 1 : 2) });
   };
   // Your saved routine for the day, exactly as it is, unless you swapped or shuffled something.
   const mine = check.routine || [], swaps = (check.picks ?? []).map((id) => [id, picked.find((b) => usable[b.id].includes(id))?.id ?? (mine.some((x) => x.exId === id) ? groupOf(find(id)) : null)]).filter(([, m]) => m);
+  const want = picked.filter((b) => (profile.build || []).includes(b.id)).map((b) => b.id);
   if (swaps.length) swaps.forEach(([id, m]) => add(id, m));
-  else if (mine.length && !turn) mine.forEach((x) => add(x.exId, groupOf(find(x.exId)), 0, x));
+  else if (mine.length && !turn) mine.forEach((x) => add(x.exId, groupOf(find(x.exId)), null, x));
   else {
-    const want = picked.filter((b) => (profile.build || []).includes(b.id)), rest = picked.filter((b) => !want.includes(b));
-    const next = Object.fromEntries(picked.map((b) => [b.id, 0]));
-    const turns = want.length && rest.length ? [want, rest, want, ...Array.from({ length: 14 }, () => picked)] : Array.from({ length: 15 }, () => picked);
-    turns.forEach((group, round) => group.forEach((b) => {
-      // Lifts you already do come first, so you can build on them.
-      const options = (slots[b.id][next[b.id]++] || []).filter((id) => usable[b.id].includes(id) && !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
-      if (options.length) add(options[turn % options.length], b.id, want.length && rest.length ? Math.max(0, round - 1) : round);
-    }));
-    // Whatever was picked first, you still do the big lifts first.
-    const place = (x) => picked.findIndex((b) => b.id === x.muscle);
-    chosen.sort((a, b) => a.round - b.round || place(a) - place(b));
+    let moves = parts.length ? rounds(picked.map((b) => ofMuscle(b.id))) : fillIn(dayMoves(ids, half, turn), (v) => v.tiers.flat().some((id) => allowed(id) && suits(id, level)));
+    // The muscles you want to build always get two exercises, right after the first two lifts.
+    if (want.length < picked.length) {
+      const first = moves.slice(0, 2), more = rounds(want.map((id) => ofMuscle(id).filter((v) => !first.includes(v) && v.tiers.flat().some(allowed)).slice(0, first.some((v) => v.muscle === id) ? 1 : 2)));
+      moves = [...new Set([...first, ...more, ...moves])];
+    }
+    for (const v of moves) {
+      // The best group of exercises you have the equipment for. Lifts you already do come first, so you can build on them.
+      const best = v.tiers.map((tier) => tier.filter((id) => allowed(id) && suits(id, level))).find((tier) => tier.length);
+      const same = best?.filter((id) => !used.has(id)).sort((x, y) => known.has(y) - known.has(x));
+      if (same?.length) add(same[turn % same.length], v.muscle, { rank: v.rank, same });
+    }
+    // Big lifts first, while you're fresh. Then lifts for one muscle, and calves and abs at the end.
+    const lead = (x) => (parts.length && parts.some((s) => s.moves.includes(x.id)) ? 0 : 1);
+    chosen.sort((a, b) => lead(a) - lead(b) || a.rank - b.rank || want.includes(b.muscle) - want.includes(a.muscle));
   }
   const missing = picked.filter((b) => !usable[b.id].length);
   if (!chosen.length) return { name, reasons: [`${picked.map((b) => b.label).join(" and ")} needs some equipment. Tap Edit to add what you have.`], notes: [], exercises: [] };
@@ -170,12 +142,12 @@ export function focusPlan(ids, workouts, profile, check, find, areas, now = Date
   if (noMove.length) notes.push(`${noMove.map((s) => s.label).join(" and ")} needs equipment you haven’t added`);
   if (missing.length) notes.push(`${missing.map((b) => b.label).join(" and ")} needs equipment you haven’t added`);
   return {
-    name, reasons: notes, notes, canRefresh: picked.some((b) => slots[b.id].some((s) => s.filter((id) => usable[b.id].includes(id)).length > 1)),
+    name, reasons: notes, notes, canRefresh: picked.some((b) => ofMuscle(b.id).some((v) => v.tiers.flat().filter((id) => usable[b.id].includes(id)).length > 1)),
     estimate: Math.ceil(minutes - left / 60),
-    exercises: chosen.map(({ id, muscle, restSec, count }) => ({
+    exercises: chosen.map(({ id, muscle, restSec, count, twins }) => ({
       exId: id, restSec, spot: parts.find((s) => spotsOf(find(id)).includes(s.id))?.label, sets: Array.from({ length: count }, () => ({ type: "normal" })),
       target: exerciseTarget(find(id), saved, profile, now, light || phase === "cut"),
-      alternatives: (usable[muscle] || []).filter((x) => !used.has(x)),
+      alternatives: [...new Set([...twins, ...(usable[muscle] || [])])].filter((x) => !used.has(x)), twins,
     })),
   };
 }

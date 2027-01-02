@@ -3,17 +3,18 @@
 import { INTERMEDIATE, levelOf } from "./levels.js";
 import { groupOf } from "./groups.js";
 
-// spots: which part of a muscle a day is about, like triceps on push day.
-const d = (name, muscles, spots) => ({ name, muscles: muscles.split(" "), ...(spots ? { spots: spots.split(" ") } : {}) });
+// spots: which part of a muscle a day is about, like triceps on push day. turn: the A, B or C version of the day (data/moves.js).
+const d = (name, muscles, spots, turn) => ({ name, muscles: muscles.split(" "), ...(spots ? { spots: spots.split(" ") } : {}), ...(turn ? { turn } : {}) });
+const EVERYTHING = "legs chest back shoulders arms glutes abs"; // every big muscle, two or three times a week
 const TRICEPS = "tricepsLong tricepsSide", BICEPS = "bicepsLong bicepsShort brachialis";
 export const SPLITS = [
-  { id: "full", name: "Full body", days: [d("Full body A", "chest back legs abs"), d("Full body B", "shoulders back glutes arms")] },
+  { id: "full", name: "Full body", days: [d("Full body A", EVERYTHING), d("Full body B", EVERYTHING, "", 1)] },
   { id: "upper", name: "Upper and lower", days: [d("Upper body", "chest back shoulders arms"), d("Lower body", "legs glutes calves abs")] },
   { id: "ppl", name: "Push, pull, legs", days: [d("Push day", "chest shoulders arms", TRICEPS), d("Pull day", "back arms", BICEPS), d("Leg day", "legs glutes calves")] },
   { id: "pairs", name: "Two muscles a day", days: [d("Chest and back", "chest back"), d("Shoulders and arms", "shoulders arms"), d("Legs and glutes", "legs glutes")] },
   { id: "one", name: "One muscle a day", days: [d("Chest day", "chest"), d("Back day", "back"), d("Leg day", "legs glutes calves"), d("Shoulder day", "shoulders"), d("Arm day", "arms")] },
 ];
-const FULL_C = d("Full body C", "legs chest back arms");
+const FULL_C = d("Full body C", EVERYTHING, "", 2);
 export const findSplit = (id) => SPLITS.find((s) => s.id === id);
 
 // The days you train, with your own changes. Empty means "Pick for me".
@@ -24,8 +25,9 @@ export const splitName = (profile) => (!splitDays(profile).length ? "Pick for me
 // means the whole body each time, and more days means sharing the muscles out.
 export function bestSplit(profile) {
   const days = profile.weekGoal || 3, coach = profile.coach || {};
-  if (days <= 3) return "full";
-  if (days === 4 || coach.equipment === "home") return "upper";
+  // Without equipment an upper body day is only push-ups, so the whole body every time works better.
+  if (days <= 3 || coach.equipment === "home") return "full";
+  if (days === 4) return "upper";
   return days >= 6 || levelOf(coach) >= INTERMEDIATE ? "ppl" : "upper";
 }
 

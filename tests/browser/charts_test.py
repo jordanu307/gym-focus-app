@@ -53,7 +53,7 @@ with sync_playwright() as p:
         expect(slider).to_have_attribute("aria-valuetext", latest)
 
     def weeks(indices):
-        """6 weeks and 3 months work like the days: tap a bar and its details pop out next to it."""
+        """Month and 3 months work like the days: tap a bar and its details pop out next to it."""
         card, tip = page.locator(".trend"), page.locator(".day-detail")
         bars = page.locator(".day-taps button")
         box = card.bounding_box()
@@ -101,7 +101,7 @@ with sync_playwright() as p:
         page.locator(".week-nav b").tap()
         expect(tip).to_have_count(0)
         check(".trend", f"days-{width}")
-        tap("6 weeks")
+        tap("Month")
         for metric in ("Time","Volume","Reps"):
             page.get_by_role("tab", name=metric, exact=True).click()
             check(".trend", f"{metric}-{width}")

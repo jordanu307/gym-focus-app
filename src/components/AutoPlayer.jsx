@@ -2,7 +2,7 @@
 // and stops when it scrolls away. Tap to pause. Only the post that's mostly on screen plays.
 import { useEffect, useRef, useState } from "react";
 import { loadCover, loadFrames, loadVideo } from "../lib/frames.js";
-import { playbackFps, paceVideo } from "../lib/timelapse.js";
+import { filmedSeconds, forVideo, playbackFps, paceVideo } from "../lib/timelapse.js";
 import { haptic } from "../lib/haptics.js";
 import { IconPlay } from "./icons.jsx";
 
@@ -53,7 +53,7 @@ export default function AutoPlayer({ w }) {
   // Photos (a workout whose video isn't made yet): load them the first time it plays.
   useEffect(() => {
     if (isVideo || !playing || blobs) return;
-    loadFrames(w.id, w.timelapse.chunks).then(setBlobs).catch(() => setBlobs([]));
+    loadFrames(w.id, w.timelapse.chunks).then((b) => setBlobs(forVideo(b, filmedSeconds(w.timelapse)))).catch(() => setBlobs([]));
   }, [isVideo, playing, blobs, w.id, w.timelapse.chunks]);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function AutoPlayer({ w }) {
     let raf, last = 0, busy = false, i = at.current, next = null;
     const tick = (t) => {
       raf = requestAnimationFrame(tick);
-      if (busy || t - last < 1000 / playbackFps(blobs.length)) return;
+      if (busy || t - last < 1000 / playbackFps(blobs.length, filmedSeconds(w.timelapse))) return;
       last = t;
       busy = true;
       const n = (i + 1) % blobs.length;
